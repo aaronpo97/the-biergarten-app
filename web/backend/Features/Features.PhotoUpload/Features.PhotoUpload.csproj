@@ -11,6 +11,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Features.PhotoUpload.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="AWSSDK.S3" Version="4.0.102.4" />
     </ItemGroup>
 

@@ -15,6 +15,7 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
     private readonly IAmazonS3 _client;
     private readonly IAmazonS3 _presignClient;
     private readonly Protocol _presignProtocol;
+    private readonly S3RetryPolicy _retryPolicy = new();
 
     /// <summary>
     ///     Initializes a new instance of the <see cref="S3FileStorageProvider" /> class, reading storage
@@ -75,6 +76,15 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
                 : Protocol.HTTPS;
     }
 
+    /// <summary>Initializes a new instance for tests, injecting the S3 client directly.</summary>
+    internal S3FileStorageProvider(IAmazonS3 client, string bucket)
+    {
+        _client = client;
+        _presignClient = client;
+        _bucket = bucket;
+        _presignProtocol = Protocol.HTTPS;
+    }
+
     /// <inheritdoc/>
     public async Task UploadAsync(
         string key,
@@ -83,15 +93,30 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
         CancellationToken cancellationToken = default
     )
     {
-        PutObjectRequest request = new()
-        {
-            BucketName = _bucket,
-            Key = key,
-            InputStream = content,
-            ContentType = contentType,
-        };
+        // Buffered up front so each retry attempt gets its own independent stream:
+        // PutObjectRequest.AutoCloseStream defaults to true, so the SDK closes the InputStream
+        // once it's been read, even on a failed attempt, which would make the caller's stream
+        // unusable on retry.
+        await using MemoryStream buffer = new();
+        await content.CopyToAsync(buffer, cancellationToken);
+        byte[] bufferedContent = buffer.GetBuffer();
+        int bufferedLength = (int)buffer.Length;
 
-        await _client.PutObjectAsync(request, cancellationToken);
+        await _retryPolicy.ExecuteAsync(
+            () =>
+            {
+                PutObjectRequest request = new()
+                {
+                    BucketName = _bucket,
+                    Key = key,
+                    InputStream = new MemoryStream(bufferedContent, 0, bufferedLength),
+                    ContentType = contentType,
+                };
+                return _client.PutObjectAsync(request, cancellationToken);
+            },
+            $"Uploading '{key}' to bucket '{_bucket}'",
+            cancellationToken
+        );
     }
 
     /// <inheritdoc/>
