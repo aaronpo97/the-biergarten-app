@@ -57,8 +57,11 @@ export const AuthRequired: Story = {
     args: { reason: 'auth' },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
-        await expect(canvas.getByRole('link', { name: 'Register' })).toHaveAttribute(
+        await expect(canvas.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+            'href',
+            '/login',
+        );
+        await expect(canvas.getByRole('link', { name: 'Create account' })).toHaveAttribute(
             'href',
             '/register',
         );

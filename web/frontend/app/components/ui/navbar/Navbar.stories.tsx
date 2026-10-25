@@ -28,8 +28,8 @@ export const Guest: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('link', { name: /the biergarten app/i })).toBeInTheDocument();
-        await expect(canvas.getByRole('link', { name: /login/i })).toBeInTheDocument();
-        await expect(canvas.getByRole('link', { name: /register user/i })).toBeInTheDocument();
+        await expect(canvas.getByRole('link', { name: /sign in/i })).toBeInTheDocument();
+        await expect(canvas.getByRole('link', { name: /create account/i })).toBeInTheDocument();
     },
 };
 

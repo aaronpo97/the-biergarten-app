@@ -39,8 +39,8 @@ const CONTENT: Record<Reason, Content> = {
         description:
             'This feature requires a valid session. Log in or create an account to continue.',
         actions: [
-            { to: '/login', label: 'Login', className: 'btn-primary' },
-            { to: '/register', label: 'Register', className: 'btn-outline' },
+            { to: '/login', label: 'Sign in', className: 'btn-primary' },
+            { to: '/register', label: 'Create account', className: 'btn-outline' },
         ],
     },
 };

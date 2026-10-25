@@ -36,7 +36,7 @@ const BreweryCard = ({ brewery }: BreweryCardProps) => (
                     onClick={(e) => e.stopPropagation()}
                     className="link link-primary text-sm mt-2 self-start"
                 >
-                    View on map &rarr;
+                    View on map
                 </a>
             )}
         </div>

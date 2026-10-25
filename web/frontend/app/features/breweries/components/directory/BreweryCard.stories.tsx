@@ -76,7 +76,7 @@ export const WithLocation: Story = {
         const cardLink = canvas.getByRole('link', { name: /cascade hollow brewing/i });
         await expect(cardLink).toHaveAttribute('href', '/breweries/brewery-1');
 
-        const mapLink = canvas.getByRole('link', { name: 'View on map →' });
+        const mapLink = canvas.getByRole('link', { name: 'View on map' });
         await expect(mapLink).toHaveAttribute('href', expect.stringContaining('mlat=45.5152'));
         await expect(mapLink).toHaveAttribute('target', '_blank');
     },

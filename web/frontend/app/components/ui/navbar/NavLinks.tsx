@@ -1,3 +1,4 @@
+import { DisclosureButton } from '@headlessui/react';
 import { Link } from 'react-router';
 
 const navLinks = [
@@ -28,14 +29,23 @@ const NavLinks = ({ variant, showRegister }: NavLinksProps) => {
     return (
         <div className="flex flex-col gap-2">
             {navLinks.map((link) => (
-                <Link key={link.to} to={link.to} className="btn btn-ghost btn-sm justify-start">
+                <DisclosureButton
+                    key={link.to}
+                    as={Link}
+                    to={link.to}
+                    className="btn btn-ghost justify-start text-base"
+                >
                     {link.label}
-                </Link>
+                </DisclosureButton>
             ))}
             {showRegister && (
-                <Link to="/register" className="btn btn-ghost btn-sm justify-start">
-                    Register User
-                </Link>
+                <DisclosureButton
+                    as={Link}
+                    to="/register"
+                    className="btn btn-ghost justify-start text-base"
+                >
+                    Create account
+                </DisclosureButton>
             )}
         </div>
     );

@@ -105,7 +105,7 @@ export const AdvancesToPersonalDetails: Story = {
         const canvas = within(canvasElement);
         await completeAccountStep(canvas);
         await expect(canvas.getByRole('heading', { name: 'About you' })).toBeInTheDocument();
-        await expect(canvas.getByText(/step 2 of 3 · personal details/i)).toBeInTheDocument();
+        await expect(canvas.getByText(/step 2 of 3: personal details/i)).toBeInTheDocument();
     },
 };
 

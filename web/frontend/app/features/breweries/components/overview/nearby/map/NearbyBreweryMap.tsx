@@ -148,7 +148,7 @@ const NearbyBreweryMap = ({
                         <p className="text-sm text-base-content/70">{pin.cityLabel}</p>
                     )}
                     <a href={`/breweries/${pin.id}`} className="link link-primary text-sm">
-                        View brewery &rarr;
+                        View brewery
                     </a>
                 </Popup>
             </Marker>

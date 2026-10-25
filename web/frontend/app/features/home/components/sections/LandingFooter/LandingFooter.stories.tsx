@@ -26,7 +26,10 @@ export const SignedOut: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
 
-        await expect(canvas.getByRole('link', { name: 'Login' })).toHaveAttribute('href', '/login');
+        await expect(canvas.getByRole('link', { name: 'Sign in' })).toHaveAttribute(
+            'href',
+            '/login',
+        );
         await expect(canvas.queryByRole('link', { name: 'Dashboard' })).not.toBeInTheDocument();
         await expect(canvas.getByText('Please drink responsibly.')).toBeInTheDocument();
     },
@@ -41,6 +44,6 @@ export const SignedIn: Story = {
             'href',
             '/dashboard',
         );
-        await expect(canvas.queryByRole('link', { name: 'Login' })).not.toBeInTheDocument();
+        await expect(canvas.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
     },
 };

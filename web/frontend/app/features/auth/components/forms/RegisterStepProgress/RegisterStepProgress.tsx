@@ -16,7 +16,7 @@ const RegisterStepProgress = ({ step, totalSteps, name }: RegisterStepProgressPr
         </div>
 
         <p className="text-[0.8125rem] font-semibold text-[var(--color-muted)]">
-            Step {step} of {totalSteps} · {name}
+            Step {step} of {totalSteps}: {name}
         </p>
     </div>
 );

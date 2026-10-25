@@ -1,3 +1,4 @@
+import { Disclosure, DisclosurePanel } from '@headlessui/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import NavLinks from './NavLinks';
@@ -28,13 +29,22 @@ export const Desktop: Story = {
 
 export const MobileGuest: Story = {
     args: { variant: 'mobile', showRegister: true },
+    decorators: [
+        (Story) => (
+            <Disclosure>
+                <DisclosurePanel static>
+                    <Story />
+                </DisclosurePanel>
+            </Disclosure>
+        ),
+    ],
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('link', { name: 'Breweries' })).toHaveAttribute(
             'href',
             '/breweries',
         );
-        await expect(canvas.getByRole('link', { name: /register user/i })).toHaveAttribute(
+        await expect(canvas.getByRole('link', { name: /create account/i })).toHaveAttribute(
             'href',
             '/register',
         );
@@ -43,11 +53,20 @@ export const MobileGuest: Story = {
 
 export const MobileAuthenticated: Story = {
     args: { variant: 'mobile', showRegister: false },
+    decorators: [
+        (Story) => (
+            <Disclosure>
+                <DisclosurePanel static>
+                    <Story />
+                </DisclosurePanel>
+            </Disclosure>
+        ),
+    ],
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getAllByRole('link')).toHaveLength(4);
         await expect(
-            canvas.queryByRole('link', { name: /register user/i }),
+            canvas.queryByRole('link', { name: /create account/i }),
         ).not.toBeInTheDocument();
     },
 };

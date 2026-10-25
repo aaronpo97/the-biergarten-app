@@ -32,7 +32,7 @@ test.describe('storybook component coverage', () => {
         test(`Navbar guest renders in ${theme}`, async ({ page }) => {
             await page.goto(`/iframe.html?id=navigation-navbar--guest&globals=theme:${theme}`);
             await expect(page.getByRole('link', { name: /the biergarten app/i })).toBeVisible();
-            await expect(page.getByRole('link', { name: /^login$/i })).toBeVisible();
+            await expect(page.getByRole('link', { name: /^sign in$/i })).toBeVisible();
             await expect(page.locator(`[data-theme="${theme}"]`)).toBeVisible();
         });
     }

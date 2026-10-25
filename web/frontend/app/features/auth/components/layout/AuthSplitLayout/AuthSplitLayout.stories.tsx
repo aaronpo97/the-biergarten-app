@@ -114,7 +114,7 @@ export const Register: Story = {
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText(/step 1 of 3 · account/i)).toBeInTheDocument();
+        await expect(canvas.getByText(/step 1 of 3: account/i)).toBeInTheDocument();
         await expect(canvas.getByRole('button', { name: /continue/i })).toBeInTheDocument();
     },
 };

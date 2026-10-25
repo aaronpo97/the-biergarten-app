@@ -13,7 +13,7 @@ import type { Route } from './+types/login';
 
 export const meta = ({}: Route.MetaArgs) => {
     return [
-        { title: 'Login | The Biergarten App' },
+        { title: 'Sign in | The Biergarten App' },
         {
             name: 'description',
             content:
@@ -43,7 +43,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
         const payload = await login(result.data.username, result.data.password);
         return createAuthSession(payload, '/dashboard');
     } catch (err) {
-        return { error: err instanceof Error ? err.message : 'Login failed.' };
+        return { error: err instanceof Error ? err.message : 'Sign-in failed.' };
     }
 };
 

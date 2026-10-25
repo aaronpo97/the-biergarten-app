@@ -118,7 +118,7 @@ export const login = async (username: string, password: string) => {
 
     if (!res.ok) {
         const text = await res.text();
-        throw new Error(text || `Login failed (${res.status})`);
+        throw new Error(text || `Sign-in failed (${res.status})`);
     }
 
     const data: ApiResponse<LoginPayload> = await res.json();
