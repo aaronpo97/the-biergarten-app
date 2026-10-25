@@ -1,7 +1,7 @@
 # Ships Playwright's own browsers preinstalled, matching the @playwright/test
 # version pinned in package.json, so the Storybook Vitest and Playwright
 # suites (both browser-driven) don't need a separate browser-install step.
-FROM mcr.microsoft.com/playwright:v1.62.1-jammy AS test
+FROM mcr.microsoft.com/playwright:v1.64.1-jammy AS test
 WORKDIR /src
 COPY package.json package-lock.json ./
 RUN npm ci
