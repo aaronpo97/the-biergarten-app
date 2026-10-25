@@ -1,6 +1,9 @@
 # Stage 1: install every dependency (including dev deps needed to build)
 FROM node:22-alpine AS deps
 WORKDIR /src
+# npm <11.11.1 has a bug that rejects a valid lockfile's optional/devOptional entries
+# during `npm ci` (npm/cli#8726, fixed by npm/cli#9083).
+RUN npm install -g npm@^11.11.1
 COPY package.json package-lock.json ./
 RUN npm ci
 
@@ -13,6 +16,7 @@ RUN npm run build
 # Stage 3: production-only dependencies for the runtime image
 FROM node:22-alpine AS prod-deps
 WORKDIR /src
+RUN npm install -g npm@^11.11.1
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 

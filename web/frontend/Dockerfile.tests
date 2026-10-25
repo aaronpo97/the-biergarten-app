@@ -3,6 +3,9 @@
 # suites (both browser-driven) don't need a separate browser-install step.
 FROM mcr.microsoft.com/playwright:v1.64.1-jammy AS test
 WORKDIR /src
+# npm <11.11.1 has a bug that rejects a valid lockfile's optional/devOptional entries
+# during `npm ci` (npm/cli#8726, fixed by npm/cli#9083).
+RUN npm install -g npm@^11.11.1
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
