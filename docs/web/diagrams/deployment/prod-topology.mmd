@@ -1,0 +1,19 @@
+flowchart TB
+    Internet(["Internet"])
+
+    subgraph Host["Docker host"]
+        Proxy["Reverse proxy<br/>(nginx/Caddy/Traefik — not part of this repo)"]
+
+        subgraph prodnet["prodnet (biergarten-prodnet)"]
+            Frontend["frontend<br/>Express + React Router SSR<br/>127.0.0.1:5656"]
+            API["api.core<br/>ASP.NET Core 10 :8080<br/>no published port"]
+            DB["sqlserver<br/>SQL Server 2022<br/>no published port"]
+            S3["seaweedfs<br/>S3 gateway :8333<br/>no published port"]
+        end
+    end
+
+    Internet --> Proxy
+    Proxy -->|"127.0.0.1:5656 (only published port)"| Frontend
+    Frontend -->|"http://api.core:8080"| API
+    API --> DB
+    API --> S3

@@ -23,6 +23,18 @@ no data flowing over them.
 --8<-- "web/diagrams/deployment/prod.mmd"
 ```
 
+### Production network topology
+
+The sequence diagram above shows call order; this shows which services are
+reachable from where. Only `frontend` publishes a host port, bound to
+`127.0.0.1` so a reverse proxy (outside this repo) is the only way in.
+`api.core`, `sqlserver`, and `seaweedfs` sit on `prodnet` with no published
+port at all.
+
+```mermaid
+--8<-- "web/diagrams/deployment/prod-topology.mmd"
+```
+
 ## Database-only (`docker-compose.db.yaml`)
 
 ```mermaid
