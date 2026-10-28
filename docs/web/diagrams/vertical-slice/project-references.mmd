@@ -21,11 +21,7 @@ Domain["Domain.Entities"]
 DBConn["Database.Connection"]
 end
 
-subgraph INFRA["Slice-specific Infrastructure"]
-direction LR
-PwdHash["Infrastructure.PasswordHashing"]
-EmailTemplates["Infrastructure.Email.Templates"]
-end
+EmailTemplates["Features.Emails.Templates"]
 
 UsersSlice == project ref, sends UploadPhotoCommand ==> PhotoSlice
 EmailsSlice == project ref, handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification ==> UsersSlice
@@ -33,6 +29,6 @@ BrewerySlice --> FOUNDATION
 LocationsSlice --> FOUNDATION
 BeersSlice --> FOUNDATION
 PhotoSlice --> FOUNDATION
-UsersSlice --> FOUNDATION & PwdHash
+UsersSlice --> FOUNDATION
 EmailsSlice --> EmailTemplates
 DBConn -- Dapper SQL, no ORM --> Tables[("SQL Server<br>Tables")]

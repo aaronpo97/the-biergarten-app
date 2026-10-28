@@ -19,7 +19,7 @@ The project uses a multi-layered testing approach across backend and frontend:
 | Suite                          | Purpose                                                                                                                                                                                                                                                                 |
 | ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **API.Specs**                  | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                     |
-| **Features.\*.Tests**          | One unit test project per backend feature slice (`Features.Users.Tests`, `Features.Breweries.Tests`, `Features.Emails.Tests`, `Features.PhotoUpload.Tests`), covering that slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
+| **Features.\*.Tests**          | One unit test project per backend feature slice (`Features.Users.Tests`, `Features.Breweries.Tests`, `Features.Emails.Tests`, `Features.Locations.Tests`, `Features.PhotoUpload.Tests`), covering that slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
 | **Storybook Vitest project**   | Browser-based interaction tests for shared website stories                                                                                                                                                                                                              |
 | **Storybook Playwright suite** | Browser checks against Storybook-rendered components                                                                                                                                                                                                                    |
 
@@ -60,6 +60,7 @@ cat test-results/api-specs/results.trx
 cat test-results/Features.Users.Tests.trx
 cat test-results/Features.Breweries.Tests.trx
 cat test-results/Features.Emails.Tests.trx
+cat test-results/Features.Locations.Tests.trx
 cat test-results/Features.PhotoUpload.Tests.trx
 cat test-results/frontend/vitest-storybook.xml
 cat test-results/frontend/playwright-storybook.xml
@@ -87,6 +88,7 @@ cd web/backend
 dotnet test --project Features/Features.Users.Tests/Features.Users.Tests.csproj
 dotnet test --project Features/Features.Breweries.Tests/Features.Breweries.Tests.csproj
 dotnet test --project Features/Features.Emails.Tests/Features.Emails.Tests.csproj
+dotnet test --project Features/Features.Locations.Tests/Features.Locations.Tests.csproj
 dotnet test --project Features/Features.PhotoUpload.Tests/Features.PhotoUpload.Tests.csproj
 dotnet test --project Shared/Shared.Application.Tests/Shared.Application.Tests.csproj
 
@@ -189,6 +191,15 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
 **Features.Emails.Tests**:
 
 - Registration and resend-confirmation email dispatch handlers
+- `EmailDispatcher`: dispatching through the configured email provider
+- `SmtpEmailProvider`: sending over SMTP
+- `EmailTemplateProvider`: template rendering
+
+**Features.Locations.Tests**:
+
+- Country, state/province, and city create commands and their handlers
+- Country, state/province, and city get-by-id/get-all queries and their handlers
+- The city controller
 
 **Features.PhotoUpload.Tests**:
 
@@ -196,6 +207,9 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
   and photo persistence via the mocked storage provider and repository
 - Upload validator: min/max file size bounds, and PNG/JPEG/WebP signature checks
   (including rejection of files with a mismatched or missing signature)
+- `S3FileStorageProvider` and `S3RetryPolicy`: retrying transient S3 errors with
+  exponential backoff, while non-transient errors (for example access denied)
+  are not retried
 
 **Frontend UI Coverage**:
 
@@ -251,24 +265,29 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
 ```
 API.Specs/
 ├── Features/
-│   ├── Registration.feature            # Registration scenarios
+│   ├── Registration.feature            # Registration scenarios, including a failing mail server
 │   ├── Login.feature                   # Login scenarios
 │   ├── Confirmation.feature            # Email confirmation scenarios
-│   ├── ResendConfirmation.feature      # Resend-confirmation scenarios
+│   ├── ResendConfirmation.feature      # Resend-confirmation scenarios, including a failing mail server
 │   ├── TokenRefresh.feature            # Refresh token scenarios
 │   ├── AccessTokenValidation.feature   # Protected endpoint access scenarios
 │   ├── Breweries.feature               # Brewery create/read/update/delete and count scenarios
 │   ├── NotFound.feature                # 404 handling
-│   └── PublicUserProfile.feature       # Public profile & authenticated account scenarios
+│   ├── AccountManagement.feature       # Username, email, password, profile updates and account deletion
+│   ├── UserFollow.feature              # Follow, unfollow, follow status and the following list
+│   └── PublicUserProfile.feature       # Public profile scenarios
 ├── Steps/
 │   ├── AuthSteps.cs                    # Step definitions for the Auth features
 │   ├── UserSteps.cs                    # Step definitions for the public profile & user-account features
+│   ├── AccountSteps.cs                 # Step definitions for the account management feature
+│   ├── EmailSteps.cs                   # Step definitions for email dispatch assertions and mail-server failures
+│   ├── FollowSteps.cs                  # Step definitions for the follow feature
 │   ├── BrewerySteps.cs                 # Step definitions for the Breweries feature
 │   └── ApiGeneralSteps.cs              # Shared/general step definitions
 ├── Mocks/
-│   ├── MockEmailDispatcher.cs          # Substitutes Features.Emails' IEmailDispatcher
+│   ├── MockEmailDispatcher.cs          # Substitutes Features.Emails' IEmailDispatcher (can be set to fail)
 │   ├── MockEmailProvider.cs            # Substitutes Features.Emails' IEmailProvider
-│   └── MockFileStorageProvider.cs      # Substitutes Features.ImageUploads' IFileStorageProvider
+│   └── MockFileStorageProvider.cs      # Substitutes Features.PhotoUpload's IFileStorageProvider
 └── TestApiFactory.cs                   # Test server setup (swaps in the mocks above)
 ```
 
@@ -319,13 +338,16 @@ Features.Users.Tests/
 └── TestSupport/                        # shared test fixtures/helpers
 ```
 
-`Features.Breweries.Tests` and `Features.PhotoUpload.Tests` follow the same
-shape: a `Commands/`/`Queries/` folder with one test file per handler, plus a
+`Features.Breweries.Tests`, `Features.Locations.Tests` and
+`Features.PhotoUpload.Tests` follow the same shape: a `Commands/`/`Queries/` folder with one test file per handler, plus a
 `*ValidatorTests.cs` file beside each handler whose command or query has a
 FluentValidation validator (`Features.Breweries.Tests` has one of these in
 `Queries/` as well, for the nearby-search query). `Features.Emails.Tests`
-differs: its handlers respond to MediatR notifications, so its test files live
-under `Notifications/`.
+differs: its handlers respond to MediatR notifications, so those test files live
+under `Notifications/`, with the dispatcher and SMTP provider tests in
+`Services/` and the template provider tests in `Templates/`.
+`Features.Locations.Tests` also has a `Controllers/` folder for the city
+controller tests.
 
 ## Writing tests
 

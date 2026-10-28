@@ -201,7 +201,7 @@ std::optional<ApplicationOptions> ParseArguments(
           !var_map["temperature"].defaulted() ||
           !var_map["top-p"].defaulted() || !var_map["top-k"].defaulted() ||
           !var_map["n-ctx"].defaulted() || !var_map["seed"].defaulted() ||
-          !var_map["n_gpu_layers"].defaulted();
+          !var_map["n-gpu-layers"].defaulted();
 
       if (user_provided_sampling) {
          // Warn but do not fail — the run is still valid, the flags are just

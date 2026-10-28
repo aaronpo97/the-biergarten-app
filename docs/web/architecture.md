@@ -89,8 +89,6 @@ flowchart TB
     subgraph INFRA["Infrastructure Layer"]
         direction LR
         I1["Database.Connection"]
-        I3["Infrastructure.PasswordHashing"]
-        I4["Email.Templates"]
     end
 
     DB[("Database (SQL Server)")]
@@ -159,13 +157,17 @@ commands sent from other slices, never over HTTP.
 `Features.PhotoUpload` also has no `Controllers/` folder; its
 `UploadPhotoCommand` is sent by other features' handlers (for example, a future
 brewery photo upload command) rather than bound to an HTTP route directly.
+`S3FileStorageProvider` retries transient S3 errors with exponential backoff
+(`S3RetryPolicy`, four attempts by default); non-transient errors are not
+retried.
 
 **Dependencies**:
 
 - `Domain.Entities`, `Domain.Exceptions`
-- `Database.Connection` (generic ADO.NET connection/command plumbing) plus
-  whichever infrastructure project the slice needs (`Infrastructure.PasswordHashing`
-  for Users, `Infrastructure.Email.Templates` for Emails)
+- `Database.Connection` (generic ADO.NET connection/command plumbing)
+- Slice-specific code stays inside the slice: Argon2id password hashing lives in
+  `Features.Users/Identity`, and email template rendering lives in
+  `Features.Emails.Templates`, which `Features.Emails` references
 - `Shared.Contracts`, `Shared.Application`
 - No other `Features.*` project, with two exceptions: `Features.Users`
   references `Features.PhotoUpload` directly for avatar uploads, and
@@ -207,8 +209,6 @@ whichever slices need them
 | Project                          | Description                                                                                                                                                                                         |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Database.Connection`            | Generic ADO.NET connection/command plumbing (`DefaultSqlConnectionFactory`, the abstract `DapperRepository` base class), not domain-specific; each slice's own `Repository/` folder builds on this. |
-| `Infrastructure.PasswordHashing` | Argon2id password hashing.                                                                                                                                                                          |
-| `Infrastructure.Email.Templates` | Email template rendering (Razor components).                                                                                                                                                        |
 
 **Dependencies**:
 
@@ -604,7 +604,7 @@ healthcheck:
 ```mermaid
 flowchart TB
     IT["Integration Tests<br/>API.Specs (Reqnroll)"]
-    UT["Unit Tests (per slice, handler tests)<br/>Features.Users.Tests, Features.Breweries.Tests,<br/>Features.Emails.Tests, Features.PhotoUpload.Tests<br/>(commands/queries/handlers, with repository/service<br/>dependencies mocked via Moq)"]
+    UT["Unit Tests (per slice, handler tests)<br/>Features.Users.Tests, Features.Breweries.Tests,<br/>Features.Emails.Tests, Features.Locations.Tests,<br/>Features.PhotoUpload.Tests<br/>(commands/queries/handlers, with repository/service<br/>dependencies mocked via Moq)"]
 
     IT --- UT
 ```

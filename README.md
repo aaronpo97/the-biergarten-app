@@ -11,7 +11,7 @@ breweries. It provides:
 
 The repository is organized into:
 
-- A .NET backend (Web API + database migrations/seed) under `web/backend/`
+- A .NET backend (Web API + database schema project and seed) under `web/backend/`
 - A server-rendered React website (React Router + Vite) under `web/frontend/`
 - A C++20 data-generation CLI under `tooling/pipeline/`
 
@@ -122,7 +122,7 @@ npm run test:storybook:playwright
 ```text
 web/
   backend/          .NET API: API.Core (host), Features.* (vertical slices),
-                     Shared.*, Domain.*, Infrastructure.*, Database.* projects
+                     Shared.*, Domain.*, Configuration, Database.* projects
   frontend/         React Router website + Storybook + Playwright/Vitest
 
 tooling/
