@@ -1,10 +1,10 @@
 ---
 title: Testing strategy — unit, integration, and Storybook suites
-last-updated: 2026-08-31
+last-updated: 2026-10-27
 tags:
   - testing
   - ci
-  - xunit
+  - xunit-v3
   - reqnroll
   - storybook
 ---
@@ -84,14 +84,14 @@ its own test project under `Shared/`:
 
 ```bash
 cd web/backend
-dotnet test Features/Features.Users.Tests/Features.Users.Tests.csproj
-dotnet test Features/Features.Breweries.Tests/Features.Breweries.Tests.csproj
-dotnet test Features/Features.Emails.Tests/Features.Emails.Tests.csproj
-dotnet test Features/Features.PhotoUpload.Tests/Features.PhotoUpload.Tests.csproj
-dotnet test Shared/Shared.Application.Tests/Shared.Application.Tests.csproj
+dotnet test --project Features/Features.Users.Tests/Features.Users.Tests.csproj
+dotnet test --project Features/Features.Breweries.Tests/Features.Breweries.Tests.csproj
+dotnet test --project Features/Features.Emails.Tests/Features.Emails.Tests.csproj
+dotnet test --project Features/Features.PhotoUpload.Tests/Features.PhotoUpload.Tests.csproj
+dotnet test --project Shared/Shared.Application.Tests/Shared.Application.Tests.csproj
 
 # Or run all of them at once via the solution:
-for proj in Features/*.Tests Shared/*.Tests; do dotnet test "$proj"; done
+for proj in Features/*.Tests Shared/*.Tests; do dotnet test --project "$proj"; done
 ```
 
 **Requirements**:
@@ -111,7 +111,7 @@ npm run test:storybook
 
 ```bash
 cd web/backend
-dotnet test API/API.Specs/API.Specs.csproj
+dotnet test --project API/API.Specs/API.Specs.csproj
 ```
 
 **Requirements**:
@@ -213,11 +213,18 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
 
 ## Testing frameworks and tools
 
-### xUnit
+### xUnit v3
 
-- Primary unit testing framework
+- Primary unit testing framework (all seven backend test projects run on `xunit.v3`)
 - Used for handler and service layer tests
 - Supports parallel test execution
+- Test projects are self-contained executables (`OutputType=Exe`); each runs standalone via
+  `Microsoft.Testing.Platform` rather than through VSTest
+- `web/backend/global.json` pins `dotnet test` to the `Microsoft.Testing.Platform` runner, which
+  .NET 10 SDK requires for `xunit.v3` projects — see
+  [Testing with `dotnet test`](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test)
+- TRX output goes through the `Microsoft.Testing.Extensions.TrxReport` extension and the
+  `--report-trx`/`--report-trx-filename` flags, not the VSTest `--logger` syntax
 
 ### Reqnroll (Gherkin/BDD)
 

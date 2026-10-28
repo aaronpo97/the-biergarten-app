@@ -38,4 +38,4 @@ WORKDIR /src
 RUN apt-get update && apt-get install -y curl && rm -rf /var/lib/apt/lists/*
 RUN mkdir -p /app/test-results/api-specs
 WORKDIR /src/API/API.Specs
-ENTRYPOINT ["dotnet", "test", "API.Specs.csproj", "-c", "Release", "--logger", "trx;LogFileName=/app/test-results/api-specs/results.trx"]
+ENTRYPOINT ["dotnet", "test", "--project", "API.Specs.csproj", "-c", "Release", "--results-directory", "/app/test-results/api-specs", "--", "--report-trx", "--report-trx-filename", "results.trx"]
