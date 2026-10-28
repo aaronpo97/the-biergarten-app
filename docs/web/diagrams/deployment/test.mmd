@@ -2,7 +2,7 @@ sequenceDiagram
     box Test Environment (docker-compose.test.yaml)
     participant TestDB as SQL Server, isolated instance<br/>Biergarten Test Database<br/>no host port published
     participant TestSeaweedFS as seaweedfs<br/>S3-compatible object storage
-    participant TestMig as Migrations (test)
+    participant TestSchema as Schema (test)
     participant TestSeed as Seed (test)<br/>minimal: test.user only
     participant Specs as API.Specs<br/>Reqnroll + xUnit<br/>(integration tests)
     participant UnitTests as unit.tests<br/>xUnit + Moq<br/>Features.*.Tests, one container
@@ -10,9 +10,9 @@ sequenceDiagram
     end
     participant Results as test-results/ (mounted volume)
 
-    TestMig-->>TestDB: depends_on
-    TestMig->>TestDB: Migrate
-    TestSeed-->>TestMig: depends_on
+    TestSchema-->>TestDB: depends_on
+    TestSchema->>TestDB: Publish schema
+    TestSeed-->>TestSchema: depends_on
     TestSeed-->>TestSeaweedFS: depends_on
     TestSeed->>TestDB: Seed
 

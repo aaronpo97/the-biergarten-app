@@ -7,8 +7,8 @@ compile-time references in one graph is what made the old diagram unreadable.
 ## Host wiring
 
 Each host (`API.Core`, `Database.Seed`) decides for itself which `Features.*`
-assemblies to register — there's no shared bootstrap. `Database.Migrations`
-doesn't wire up any slice; it applies schema directly.
+assemblies to register — there's no shared bootstrap. `Database.Schema`
+doesn't wire up any slice; it publishes the schema directly.
 
 ```mermaid
 --8<-- "web/diagrams/vertical-slice/host-wiring.mmd"
@@ -86,9 +86,9 @@ see the notes for what else each of those foundation projects pulls in.
   - no ORM, no stored procedures
   - Replaces the old `Infrastructure.Sql` project
 
-- **Database.Migrations**: separate console app
-  - `schema.dbml` + SQL scripts
-  - applies DDL directly
+- **Database.Schema**: a SQL Database Project, not a .NET host
+  - `schema.dbml` + declarative `.sql` files, one per schema object
+  - built into a `.dacpac` and published with `sqlpackage`
   - distinct from `Database.Seed`, which loads data through the feature slices'
     own DI extensions
 

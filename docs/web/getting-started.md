@@ -65,7 +65,7 @@ section for details on `generate-env.sh`.
 docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up -d
 ```
 
-This starts SQL Server, migrations, seeding, the API, Mailpit (local dev SMTP),
+This starts SQL Server, the schema publish, seeding, the API, Mailpit (local dev SMTP),
 and SeaweedFS (local dev S3-compatible object storage for photo uploads).
 
 Available endpoints:
@@ -140,11 +140,15 @@ export SEAWEEDFS_SECRET_ACCESS_KEY="<generated>"
 export SEAWEEDFS_BUCKET="my-bucket"
 ```
 
-### 2. Run migrations and seed
+### 2. Publish the schema and seed
 
 ```bash
 cd web/backend
-dotnet run --project Database/Database.Migrations/Database.Migrations.csproj
+dotnet tool install -g microsoft.sqlpackage  # once per machine
+dotnet build Database/Database.Schema/Database.Schema.sqlproj
+sqlpackage /Action:Publish \
+  /SourceFile:Database/Database.Schema/bin/Debug/Database.Schema.dacpac \
+  /TargetConnectionString:"$DB_CONNECTION_STRING"
 dotnet run --project Database/Database.Seed/Database.Seed.csproj
 ```
 

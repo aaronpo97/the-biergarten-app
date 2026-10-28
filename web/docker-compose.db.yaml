@@ -24,16 +24,16 @@ services:
       start_period: 30s
     networks:
       - devnet
-  database.migrations:
+  database.schema:
     env_file: ".env.dev"
-    image: database.migrations
-    container_name: dev-env-database-migrations
+    image: database.schema
+    container_name: dev-env-database-schema
     depends_on:
       sqlserver:
         condition: service_healthy
     build:
       context: ./backend
-      dockerfile: Database/Database.Migrations/Dockerfile
+      dockerfile: Database/Database.Schema/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -53,7 +53,7 @@ services:
     image: database.seed
     container_name: dev-env-database-seed
     depends_on:
-      database.migrations:
+      database.schema:
         condition: service_completed_successfully
       seaweedfs:
         condition: service_started

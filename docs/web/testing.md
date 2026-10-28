@@ -36,7 +36,7 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api
 This command:
 
 1. Starts a fresh SQL Server instance
-2. Runs database migrations
+2. Publishes the database schema
 3. Seeds test data
 4. Executes all test suites in parallel, including the frontend's Storybook
    Vitest and Playwright suites (`frontend.tests`, which needs no database)
@@ -45,7 +45,7 @@ This command:
 
 `wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
 stopped, regardless of which one finishes first. Long-running services
-(`sqlserver`, `seaweedfs`) and the one-shot `database.migrations` /
+(`sqlserver`, `seaweedfs`) and the one-shot `database.schema` /
 `database.seed` jobs keep running in the background alongside them and are torn
 down separately (see below); `wait` doesn't touch them.
 
@@ -378,7 +378,7 @@ The workflow inspects the exit code of each test container
 is uploaded as a build artifact regardless of outcome.
 
 `up -d` + `wait` keeps container teardown independent of any single container's
-exit. The one-shot `database.migrations`/`database.seed` jobs exit 0 partway
+exit. The one-shot `database.schema`/`database.seed` jobs exit 0 partway
 through the run, and `frontend.tests` (which has no database dependency)
 reliably finishes before `api.specs`/`unit.tests` start; because `wait` blocks
 on all three test containers, neither early exit ends the run prematurely.

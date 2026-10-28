@@ -1,14 +1,14 @@
-#   docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml run --rm --build database.migrations
+#   docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml run --rm --build database.schema
 name: biergarten-prod-migrate
 
 services:
-  database.migrations:
+  database.schema:
     env_file: ".env.prod"
-    image: database.migrations
-    container_name: prod-env-database-migrations
+    image: database.schema
+    container_name: prod-env-database-schema
     build:
       context: ./backend
-      dockerfile: Database/Database.Migrations/Dockerfile
+      dockerfile: Database/Database.Schema/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000

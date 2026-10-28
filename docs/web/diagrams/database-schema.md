@@ -2,7 +2,7 @@
 
 Six diagrams, one per SQL Server schema — mirrors the `Auth` / `Geolocation` /
 `Media` / `Brewery` / `Beer` / `Social` schema split under
-`web/backend/Database/Database.Migrations/scripts/`. Every table also has a
+`web/backend/Database/Database.Schema/`. Every table also has a
 `RowVersion ROWVERSION` column (optimistic concurrency), omitted below for
 brevity. Tables marked `(*)` have no repository/feature slice yet.
 

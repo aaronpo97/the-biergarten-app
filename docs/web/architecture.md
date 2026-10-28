@@ -497,36 +497,45 @@ For the table-by-table schema and the custom SQL error code scheme, see
 
 - Performance optimization via execution plans
 - Query logic scoped to the repository that owns it, not spread across layers
-- Version-controlled schema (migrations)
+- Version-controlled schema (SQL Database Project)
 - Easier query profiling and tuning
 
-### Migration strategy
+### Schema strategy
 
-**Tool**: DbUp
+**Tool**: `Microsoft.Build.Sql` SQL Database Project, deployed with
+`sqlpackage`
 
 **Process**:
 
-1. Write a SQL script under `Database.Migrations/scripts/`
-2. Embed it in the `Database.Migrations` project
-3. `Database.Migrations` runs each script against the target database on
-   startup, tracked so a script never re-runs once applied
+1. Edit the table or schema's `.sql` file under `Database.Schema/Tables/` or
+   `Database.Schema/Schemas/` to reflect the desired end state
+2. Building the project produces a `.dacpac`
+3. `Database.Schema` publishes the `.dacpac` with `sqlpackage`, which diffs it
+   against the target database and applies only what differs
 
-**Migration Files**:
+**Project Files**:
 
 ```
-scripts/
-└── 01-schema/
-    ├── 01-UserAccount.sql
-    ├── 02-Photo.sql
+Database.Schema/
+├── Schemas/
+│   ├── Auth.sql
+│   ├── ...
+│   └── Social.sql
+└── Tables/
+    ├── Auth/
+    │   ├── UserAccount.sql
+    │   └── ...
     ├── ...
-    ├── 16-UserProfile.sql
-    └── 17-UserAvatar.sql        # one script per CREATE TABLE
+    └── Social/
+        ├── UserFollow.sql
+        ├── UserProfile.sql
+        └── UserAvatar.sql        # one file per CREATE TABLE
 ```
 
-Each table has its own script, numbered so a table's foreign keys always point
-at an earlier-numbered script. As the schema evolves, new numbered scripts get
-added rather than editing an existing one in place, so DbUp's already-applied
-tracking stays valid.
+Each table has its own file, one per schema folder. There is no load order to
+maintain and no migration history to preserve: `sqlpackage` resolves
+dependencies itself from the project's object model, and a schema change is
+just an edit to the relevant file.
 
 ### Data seeding
 
@@ -556,7 +565,7 @@ are not seeded either.
 | Container             | Purpose                                                      |
 | --------------------- | ------------------------------------------------------------ |
 | `sqlserver`           | SQL Server 2022                                              |
-| `database.migrations` | Schema migration runner                                      |
+| `database.schema`     | Schema publisher (SQL Database Project via `sqlpackage`)     |
 | `database.seed`       | Data seeder                                                  |
 | `api.core`            | ASP.NET Core Web API                                         |
 | `mailpit`             | Local dev/test SMTP server + web UI (not used in production) |

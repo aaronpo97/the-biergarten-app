@@ -1,6 +1,6 @@
 ---
 title: SQL Server database schema, migrations, and error handling
-last-updated: 2026-08-31
+last-updated: 2026-10-27
 tags:
   - sql
   - repository
@@ -15,55 +15,38 @@ convention. For the vertical-slice code that talks to this schema, see
 
 ## Schema
 
-The schema is split into six SQL Server schemas, one per feature area, each
-living in its own numbered folder under
-`web/backend/Database/Database.Migrations/scripts/`. The folder numbers
-(`01`-`06`) fix the load order so foreign-key dependencies resolve — DbUp runs
-embedded scripts in alphabetical-by-resource-name order, so e.g. `04-Brewery`
-(which references `Auth`, `Geolocation`, and `Media`) runs after all three.
-Each folder's `00-Schema.sql` creates its SQL schema before its tables run:
+The schema is split into six SQL Server schemas, one per feature area, defined
+declaratively in a SQL Database Project at
+`web/backend/Database/Database.Schema/`. Each schema has a `CREATE SCHEMA`
+file under `Schemas/` and one file per table under `Tables/<Schema>/`; there is
+no load order to maintain, since `sqlpackage` resolves foreign-key and other
+object dependencies itself rather than running files in a fixed sequence:
 
 ```
-scripts
-  ├── 01-Auth          (UserAccount, UserVerification, UserCredential)
-  │     ├── 00-Schema.sql
-  │     ├── 01-UserAccount.sql
-  │     ├── 02-UserVerification.sql
-  │     └── 03-UserCredential.sql
-  ├── 02-Geolocation   (Country, StateProvince, City)
-  │     ├── 00-Schema.sql
-  │     ├── 01-Country.sql
-  │     ├── 02-StateProvince.sql
-  │     └── 03-City.sql
-  ├── 03-Media         (Photo)
-  │     ├── 00-Schema.sql
-  │     └── 01-Photo.sql
-  ├── 04-Brewery       (BreweryPost, BreweryPostLocation, BreweryPostPhoto)
-  │     ├── 00-Schema.sql
-  │     ├── 01-BreweryPost.sql
-  │     ├── 02-BreweryPostLocation.sql
-  │     └── 03-BreweryPostPhoto.sql
-  ├── 05-Beer          (BeerStyle, BeerPost, BeerPostPhoto, BeerPostComment)
-  │     ├── 00-Schema.sql
-  │     ├── 01-BeerStyle.sql
-  │     ├── 02-BeerPost.sql
-  │     ├── 03-BeerPostPhoto.sql
-  │     └── 04-BeerPostComment.sql
-  └── 06-Social        (UserFollow, UserProfile, UserAvatar)
-        ├── 00-Schema.sql
-        ├── 01-UserFollow.sql
-        ├── 02-UserProfile.sql
-        └── 03-UserAvatar.sql
+Database.Schema
+  ├── Schemas
+  │     ├── Auth.sql
+  │     ├── Beer.sql
+  │     ├── Brewery.sql
+  │     ├── Geolocation.sql
+  │     ├── Media.sql
+  │     └── Social.sql
+  └── Tables
+        ├── Auth          (UserAccount, UserVerification, UserCredential)
+        ├── Geolocation   (Country, StateProvince, City)
+        ├── Media         (Photo)
+        ├── Brewery       (BreweryPost, BreweryPostLocation, BreweryPostPhoto)
+        ├── Beer          (BeerStyle, BeerPost, BeerPostPhoto, BeerPostComment)
+        └── Social        (UserFollow, UserProfile, UserAvatar)
 ```
 
-Each script is run in order by `Database.Migrations` (DbUp) on startup. Tables
-are referenced schema-qualified in code (e.g. `Auth.UserAccount`), not under
-the default `dbo` schema. Each table is queried directly by the owning
+Tables are referenced schema-qualified in code (e.g. `Auth.UserAccount`), not
+under the default `dbo` schema. Each table is queried directly by the owning
 feature slice's repository (see
 [Direct SQL via Dapper/ADO.NET](architecture.md#direct-sql-via-dapperadonet)).
 
 A generated DBML copy of the schema (for import into a diagramming tool such as
-dbdiagram.io) lives at `web/backend/Database/Database.Migrations/schema.dbml`.
+dbdiagram.io) lives at `web/backend/Database/Database.Schema/schema.dbml`.
 
 All tables use a `UNIQUEIDENTIFIER` primary key defaulting to `NEWID()`, and
 most carry a `RowVersion ROWVERSION` column used for optimistic concurrency on
@@ -99,11 +82,13 @@ repository or seed data yet:
 | `BeerPostComment`  | A comment + 1-5 `Rating` on a `BeerPost`                                                                                                                               |
 | `BreweryPostPhoto` | Links a `BreweryPost` to a `Photo`                                                                                                                                     |
 
-## Managing Migrations (DbUp)
+## Managing the schema (SQL Database Project)
 
-Migrations are handled by the `Database.Migrations` container using DbUp.
-Scripts are placed in the `scripts/` directory, applied in order, and tracked so
-that each one runs only once.
+The schema is deployed by the `Database.Schema` container, which builds the
+`Database.Schema.sqlproj` project into a `.dacpac` and publishes it with
+`sqlpackage`. `sqlpackage` diffs the project's declared schema against the
+target database and applies only what differs, so publishing against a
+database that already matches the project is a no-op.
 
 **Note:** The schema is currently considered volatile. At this stage of
 development, fresh database instances are provisioned for both development and
@@ -111,12 +96,10 @@ testing, so no production data exists yet.
 
 ### How to Make Schema Changes
 
-- **Now (no production data):** Update the schema by editing the original DDL
-  statements directly.
-- **Later (with production data):** Add a new, numbered script for any schema
-  changes. Never edit an existing script in place — DbUp tracks completion by
-  script name, so modifying an already-applied script means the changes will be
-  ignored on existing databases.
+Edit the table or schema's `.sql` file directly under `Tables/` or `Schemas/`
+to reflect the desired end state, the same way you would edit any other
+source file. There is no migration history to preserve: the next publish
+diffs the project against the target database and applies the difference.
 
 ## Data seeding
 

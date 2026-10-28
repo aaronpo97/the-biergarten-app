@@ -1,6 +1,6 @@
 ---
 title: Docker deployment, configuration, and troubleshooting
-last-updated: 2026-08-31
+last-updated: 2026-10-27
 tags:
   - docker
   - docker-compose
@@ -15,7 +15,7 @@ The Biergarten App.
 The project uses Docker Compose to orchestrate multiple services:
 
 - SQL Server 2022 database
-- Database migrations runner (DbUp)
+- Database schema publisher (SQL Database Project via `sqlpackage`)
 - Database seeder
 - .NET API
 - React Router website (SSR frontend)
@@ -43,7 +43,7 @@ See the [deployment diagram](diagrams/deployment.md) for visual representation.
 
 ```yaml
 sqlserver           # SQL Server 2022 (port 1434)
-database.migrations # DbUp migrations
+database.schema     # Schema publish (sqlpackage)
 database.seed      # Seed initial data
 api.core           # Web API (ports 8080, 8081)
 frontend           # React Router website (port 3000)
@@ -95,7 +95,7 @@ docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v
 
 ```yaml
 sqlserver           # Test database
-database.migrations # Fresh schema
+database.schema     # Fresh schema
 database.seed      # Test data
 api.specs          # Reqnroll BDD tests
 unit.tests         # All Features.*.Tests and Shared.*.Tests unit test projects
@@ -120,7 +120,7 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
 
 `wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
 stopped, regardless of which one finishes first; `up --abort-on-container-exit`
-isn't used here because the one-shot `database.migrations`/`database.seed` jobs
+isn't used here because the one-shot `database.schema`/`database.seed` jobs
 and `frontend.tests` (no database dependency) can exit before the other test
 containers, which would end the run prematurely. See
 [Testing](testing.md#running-tests-with-docker-recommended) for details.
@@ -177,26 +177,27 @@ enforcing distributions such as RHEL, AlmaLinux and Fedora.
 
 #### Migrating production (`docker-compose.prod.migrate.yaml`)
 
-`database.migrations` is a run-once job in its own compose file rather than a
-service in the prod stack, so the schema is migrated when an operator asks for
-it instead of on every boot. It attaches to the external `biergarten-prodnet`
-network, which the main prod stack creates, and sets `CLEAR_DATABASE=false` so a
-run never drops the database:
+`database.schema` is a run-once job in its own compose file rather than a
+service in the prod stack, so the schema is published when an operator asks
+for it instead of on every boot. It attaches to the external
+`biergarten-prodnet` network, which the main prod stack creates, and sets
+`CLEAR_DATABASE=false` so a run never drops the database:
 
 ```bash
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
-  run --rm --build database.migrations
+  run --rm --build database.schema
 ```
 
-DbUp records every script it has applied, so a re-run applies only what is new.
-Run this with `sqlserver` already up and healthy, and before the seed job.
+`sqlpackage` diffs the project's declared schema against the target database,
+so a re-run applies only what differs. Run this with `sqlserver` already up
+and healthy, and before the seed job.
 
 #### Restart tolerance
 
 `sqlserver`, `api.core`, `seaweedfs` and `frontend` run under
 `restart: unless-stopped`, so the stack returns on its own after a container
 crash, a Docker daemon restart or a host reboot, provided Docker itself starts at
-boot (`systemctl enable docker`). The migration and seed jobs stay out of the
+boot (`systemctl enable docker`). The schema and seed jobs stay out of the
 stack, so a reboot replays neither.
 
 The daemon replays restart policies without replaying the `depends_on` graph, so
@@ -253,7 +254,7 @@ docker volume create seaweedfsdata-prod
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d --wait
 
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
-  run --rm --build database.migrations
+  run --rm --build database.schema
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
   run --rm --build database.seed
 
@@ -308,7 +309,7 @@ ethics documentation.
 
 ```yaml
 sqlserver           # SQL Server 2022 (port 1434)
-database.migrations # DbUp migrations
+database.schema     # Schema publish (sqlpackage)
 database.seed      # Seed initial data
 ```
 
@@ -329,7 +330,7 @@ mail capture still run in containers
 
 ```yaml
 sqlserver           # SQL Server 2022 (port 1433)
-database.migrations # DbUp migrations
+database.schema     # Schema publish (sqlpackage)
 database.seed      # Seed initial data
 mailpit            # Local dev SMTP server + UI (port 8025)
 ```
@@ -350,7 +351,7 @@ Docker Compose manages startup order using health checks:
 
 ```mermaid
 graph TD
-    A[sqlserver: health check passes] --> B[database.migrations: completes successfully]
+    A[sqlserver: health check passes] --> B[database.schema: completes successfully]
     B --> C[database.seed: completes successfully]
     C --> D[api.core / tests: start when ready]
     E[seaweedfs: container started] --> D
@@ -359,7 +360,7 @@ graph TD
 In development, `api.core` also depends on `seaweedfs`
 (`condition: service_started`, not a health check) alongside `database.seed`.
 
-Production has a shorter chain, because the migration and seed jobs run outside
+Production has a shorter chain, because the schema and seed jobs run outside
 the stack: `api.core` waits for `seaweedfs` to pass its health check, and
 `frontend` waits for `api.core` to report healthy. This ordering applies to
 `docker compose up`; see [Restart tolerance](#restart-tolerance) for what happens

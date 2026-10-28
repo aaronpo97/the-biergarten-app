@@ -157,7 +157,7 @@ $rng.Dispose()
 - **Handler**: Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler
 - **Validation**: Token signature, expiration, and malformed token checks
 
-### Migration control
+### Schema publish control
 
 ```bash
 CLEAR_DATABASE=true
@@ -165,8 +165,8 @@ CLEAR_DATABASE=true
 
 - **Required**: No
 - **Default**: `false`
-- **Effect**: If set to `true`, drops and recreates the database during
-  migrations
+- **Effect**: If set to `true`, drops and recreates the database before
+  publishing the schema
 - **Usage**: Development and testing environments only
 - **Warning**: Never use in production
 
@@ -445,7 +445,7 @@ SEAWEEDFS_ACCESS_KEY_ID=<generated-with-openssl>
 SEAWEEDFS_SECRET_ACCESS_KEY=<generated-with-openssl>
 SEAWEEDFS_BUCKET=my-bucket
 
-# Migration
+# Schema publish
 CLEAR_DATABASE=true
 
 # ASP.NET Core
