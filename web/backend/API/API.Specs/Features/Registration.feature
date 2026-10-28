@@ -60,3 +60,23 @@ Scenario: Registration endpoint only accepts POST requests
     Given the API is running
     When I submit a registration request using a GET request
     Then the response has HTTP status 404
+
+Scenario: Registration succeeds even when the confirmation email cannot be sent
+    Given the API is running
+    And the mail server is unavailable
+    And I have registered a new account
+    And I have a valid access token for my account
+    Then the response has HTTP status 201
+    And the number of registration emails dispatched should be 1
+    When I retrieve the public profile by ID
+    Then the response has HTTP status 200
+    And the public profile response should match the registered account
+
+Scenario: Registration dispatches exactly one confirmation email for the new account
+    Given the API is running
+    When I submit a registration request with values:
+        | Username | FirstName | LastName | Email               | DateOfBirth | Password   |
+        | newuser  | New       | User     | newuser@example.com | 1990-01-01  | Password1! |
+    Then the response has HTTP status 201
+    And the number of registration emails dispatched should be 1
+    And the registration email should carry a confirmation token for the registered account

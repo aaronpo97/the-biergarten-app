@@ -32,7 +32,8 @@ internal class TestApiFactory : WebApplicationFactory<Program>
             if (emailDispatcherDescriptor != null)
                 services.Remove(emailDispatcherDescriptor);
 
-            services.AddScoped<IEmailDispatcher, MockEmailDispatcher>();
+            // Singleton so scenarios can inspect, and configure failures on, the same instance the app uses.
+            services.AddSingleton<IEmailDispatcher, MockEmailDispatcher>();
 
             ServiceDescriptor? fileStorageDescriptor = services.SingleOrDefault(d =>
                 d.ServiceType == typeof(IFileStorageProvider)
