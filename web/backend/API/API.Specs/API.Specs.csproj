@@ -14,7 +14,6 @@
         <PackageReference Include="xunit.runner.visualstudio" Version="4.0.1" />
         <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" Version="2.5.2" />
         <PackageReference Include="FluentAssertions" Version="7.2.0" />
-        <PackageReference Include="dbup" Version="5.0.41" />
 
         <!-- Reqnroll core, xUnit v3 adapter and code-behind generator -->
         <PackageReference Include="Reqnroll" Version="3.3.3" />
