@@ -6,12 +6,6 @@ public static class ConfigurationKeys
     public const string RefreshTokenSecret = "REFRESH_TOKEN_SECRET";
     public const string ConfirmationTokenSecret = "CONFIRMATION_TOKEN_SECRET";
 
-    /// <summary>
-    ///     Fallback configuration section path for the access-token signing key, checked when
-    ///     <see cref="AccessTokenSecret" /> is not set.
-    /// </summary>
-    public const string JwtSecretKeyFallback = "Jwt:SecretKey";
-
     public const string WebsiteBaseUrl = "WEBSITE_BASE_URL";
 
     public const string SmtpHost = "SMTP_HOST";

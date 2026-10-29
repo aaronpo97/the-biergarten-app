@@ -462,22 +462,10 @@ reference. Product and engineering documentation points to `web/frontend`.
 | `iat`         | Issued at timestamp  |
 | `exp`         | Expiration timestamp |
 
-**Configuration** (appsettings.json):
-
-```json
-{
-  "Jwt": {
-    "ExpirationMinutes": 60,
-    "Issuer": "biergarten-api",
-    "Audience": "biergarten-users"
-  }
-}
-```
-
-This block exists in `appsettings.json`, but nothing in the code currently reads
-it: actual token lifetimes come from the hardcoded `TokenServiceExpirationHours`
-constants, and `JwtInfrastructure` hardcodes `ValidateIssuer`/`ValidateAudience`
-to `false`, so `Issuer`/`Audience` are not enforced.
+**Configuration**: token lifetimes come from the `TokenServiceExpirationHours`
+constants, and `JwtInfrastructure` sets `ValidateIssuer`/`ValidateAudience` to
+`false`, so no issuer or audience is enforced. There are no `Jwt:*` settings in
+`appsettings.json`.
 
 ## Database architecture
 
