@@ -260,8 +260,8 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         string email = row["Email"] ?? "";
         string dateOfBirth = row["DateOfBirth"] ?? "";
 
-        if (dateOfBirth == "{underage_date}")
-            dateOfBirth = DateTime.UtcNow.AddYears(-18).ToString("yyyy-MM-dd");
+        if (dateOfBirth == UnderageDatePlaceholder)
+            dateOfBirth = UnderageDateOfBirth();
 
         // Keep default registration fixture values unique across repeated runs.
         if (email == "newuser@example.com")

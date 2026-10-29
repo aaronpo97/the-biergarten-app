@@ -164,8 +164,8 @@ public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     )]
     public async Task WhenIUpdateMyProfile(string firstName, string lastName, string dateOfBirth)
     {
-        if (dateOfBirth == "{underage_date}")
-            dateOfBirth = DateTime.UtcNow.AddYears(-18).ToString("yyyy-MM-dd");
+        if (dateOfBirth == UnderageDatePlaceholder)
+            dateOfBirth = UnderageDateOfBirth();
 
         await SendJsonAsync(
             HttpMethod.Patch,
