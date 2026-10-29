@@ -1,7 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Http;
 
-namespace Features.ImageUploads.Commands.UploadPhoto;
+namespace Features.PhotoUpload.Commands.UploadPhoto;
 
 /// <summary>Validates <see cref="UploadPhotoCommand" />.</summary>
 public class UploadPhotoValidator : AbstractValidator<UploadPhotoCommand>

@@ -1,4 +1,4 @@
-using Features.ImageUploads.Commands.UploadPhoto;
+using Features.PhotoUpload.Commands.UploadPhoto;
 using FluentAssertions;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;

@@ -296,7 +296,8 @@ only:
 - `Features.Users/Repository/IUserListRepository.cs`,
   `Features.Users/Repository/IUserProfileRepository.cs`
 - `Features.Breweries/Repository/IBreweryRepository.cs`
-- `Features.PhotoUpload/Repository/IPhotoUploadRepository.cs`
+- `Features.PhotoUpload/Repository/PhotoUploadRepository.cs`: declares and
+  implements `IPhotoUploadRepository`
 - `Database.Connection/DefaultSqlConnectionFactory.cs`: the generic connection
   factory every slice's repository builds on
 - `Database.Connection/DapperRepository.cs`: shared abstract base class every

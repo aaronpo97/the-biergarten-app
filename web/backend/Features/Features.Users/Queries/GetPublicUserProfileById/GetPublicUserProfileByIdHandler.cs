@@ -1,6 +1,6 @@
 using Domain.Entities;
 using Domain.Exceptions;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Services;
 using Features.Users.Dtos;
 using Features.Users.Repository;
 using MediatR;

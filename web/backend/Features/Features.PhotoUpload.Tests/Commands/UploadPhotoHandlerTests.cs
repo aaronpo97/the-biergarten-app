@@ -1,7 +1,7 @@
 using Domain.Entities;
-using Features.ImageUploads.Commands.UploadPhoto;
-using Features.ImageUploads.Repository;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Commands.UploadPhoto;
+using Features.PhotoUpload.Repository;
+using Features.PhotoUpload.Services;
 using FluentAssertions;
 using Microsoft.AspNetCore.Http;
 using Moq;

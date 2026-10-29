@@ -1,5 +1,5 @@
 using Domain.Entities;
-using Features.ImageUploads.Commands.UploadPhoto;
+using Features.PhotoUpload.Commands.UploadPhoto;
 using Features.Users.Repository;
 using MediatR;
 

@@ -1,7 +1,7 @@
 using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Services;
 using FluentAssertions;
 using Moq;
 

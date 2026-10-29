@@ -1,5 +1,5 @@
 using Domain.Entities;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Services;
 using Features.Users.Dtos;
 using Features.Users.Queries.GetAllUsers;
 using Features.Users.Repository;

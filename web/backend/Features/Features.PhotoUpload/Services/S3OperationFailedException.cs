@@ -1,4 +1,4 @@
-namespace Features.ImageUploads.Services;
+namespace Features.PhotoUpload.Services;
 
 /// <summary>
 ///     The exception that is thrown when an S3 operation keeps failing with a transient error after

@@ -1,5 +1,5 @@
 using Domain.Entities;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Services;
 using Features.Users.Repository;
 
 namespace Features.Users.Dtos;

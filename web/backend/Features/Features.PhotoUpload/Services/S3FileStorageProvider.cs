@@ -3,7 +3,7 @@ using Amazon.S3.Model;
 using Configuration;
 using Microsoft.Extensions.Configuration;
 
-namespace Features.ImageUploads.Services;
+namespace Features.PhotoUpload.Services;
 
 /// <summary>
 ///     File storage service backed by an S3-compatible object store (e.g. SeaweedFS, AWS S3).

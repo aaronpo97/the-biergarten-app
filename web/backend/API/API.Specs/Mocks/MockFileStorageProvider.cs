@@ -1,4 +1,4 @@
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Services;
 
 namespace API.Specs.Mocks;
 

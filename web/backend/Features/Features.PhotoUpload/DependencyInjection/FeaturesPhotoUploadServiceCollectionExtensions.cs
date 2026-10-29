@@ -1,8 +1,8 @@
-using Features.ImageUploads.Repository;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Repository;
+using Features.PhotoUpload.Services;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Features.ImageUploads.DependencyInjection;
+namespace Features.PhotoUpload.DependencyInjection;
 
 /// <summary>Registers the services required by the PhotoUpload feature.</summary>
 public static class FeaturesPhotoUploadServiceCollectionExtensions

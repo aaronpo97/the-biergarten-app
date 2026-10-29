@@ -4,7 +4,7 @@ using Database.Connection;
 using Domain.Entities;
 using Domain.Exceptions;
 
-namespace Features.ImageUploads.Repository;
+namespace Features.PhotoUpload.Repository;
 
 public interface IPhotoUploadRepository
 {

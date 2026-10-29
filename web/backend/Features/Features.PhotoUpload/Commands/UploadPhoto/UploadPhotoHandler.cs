@@ -1,9 +1,9 @@
 using Domain.Entities;
-using Features.ImageUploads.Repository;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Repository;
+using Features.PhotoUpload.Services;
 using MediatR;
 
-namespace Features.ImageUploads.Commands.UploadPhoto;
+namespace Features.PhotoUpload.Commands.UploadPhoto;
 
 /// <summary>Handles <see cref="UploadPhotoCommand" />.</summary>
 public class UploadPhotoHandler(

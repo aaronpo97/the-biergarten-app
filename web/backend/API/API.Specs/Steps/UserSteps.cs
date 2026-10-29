@@ -1,7 +1,7 @@
 using System.Text.Json;
 using API.Specs.Mocks;
 using Database.Connection;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Services;
 using Features.Users.Commands.Profile.UploadAvatar;
 using Features.Users.Repository;
 using FluentAssertions;

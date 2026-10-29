@@ -1,7 +1,7 @@
 using API.Core;
 using API.Specs.Mocks;
 using Features.Emails.Services;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;

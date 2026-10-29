@@ -1,6 +1,6 @@
 using System.Net;
 using Amazon.S3;
-using Features.ImageUploads.Services;
+using Features.PhotoUpload.Services;
 using FluentAssertions;
 
 namespace Features.PhotoUpload.Tests.Services;

@@ -1,7 +1,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Http;
 
-namespace Features.ImageUploads.Commands.UploadPhoto;
+namespace Features.PhotoUpload.Commands.UploadPhoto;
 
 /// <summary>
 ///     Uploads a new photo to storage under <c>{Key}/{generated photo id}</c> and records it. Sent by

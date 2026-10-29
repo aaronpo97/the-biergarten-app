@@ -1,7 +1,7 @@
 using System.Net;
 using Amazon.S3;
 
-namespace Features.ImageUploads.Services;
+namespace Features.PhotoUpload.Services;
 
 /// <summary>
 ///     Retries an S3 operation with exponential backoff when it fails with a transient error (e.g. a
