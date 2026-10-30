@@ -35,9 +35,12 @@ public class BreweryController(IMediator mediator) : ControllerBase
     /// </returns>
     [AllowAnonymous]
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<ResponseBody<BreweryDto>>> GetById(Guid id)
+    public async Task<ActionResult<ResponseBody<BreweryDto>>> GetById(
+        Guid id,
+        CancellationToken cancellationToken
+    )
     {
-        BreweryDto? brewery = await mediator.Send(new GetBreweryByIdQuery(id));
+        BreweryDto? brewery = await mediator.Send(new GetBreweryByIdQuery(id), cancellationToken);
         if (brewery is null)
             return NotFound(new ResponseBody { Message = $"Brewery with ID {id} not found." });
 
@@ -64,11 +67,13 @@ public class BreweryController(IMediator mediator) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ResponseBody<IEnumerable<BreweryDto>>>> GetAll(
         [FromQuery] int? limit,
-        [FromQuery] int? offset
+        [FromQuery] int? offset,
+        CancellationToken cancellationToken
     )
     {
         IEnumerable<BreweryDto> breweries = await mediator.Send(
-            new GetAllBreweriesQuery(limit, offset)
+            new GetAllBreweriesQuery(limit, offset),
+            cancellationToken
         );
         return Ok(
             new ResponseBody<IEnumerable<BreweryDto>>
@@ -85,9 +90,9 @@ public class BreweryController(IMediator mediator) : ControllerBase
     /// <remarks>This endpoint permits anonymous access.</remarks>
     [AllowAnonymous]
     [HttpGet("count")]
-    public async Task<ActionResult<ResponseBody<int>>> GetCount()
+    public async Task<ActionResult<ResponseBody<int>>> GetCount(CancellationToken cancellationToken)
     {
-        int count = await mediator.Send(new GetBreweryCountQuery());
+        int count = await mediator.Send(new GetBreweryCountQuery(), cancellationToken);
         return Ok(
             new ResponseBody<int>
             {
@@ -105,10 +110,11 @@ public class BreweryController(IMediator mediator) : ControllerBase
     [HttpGet("locations")]
     public async Task<
         ActionResult<ResponseBody<IEnumerable<BreweryWithLocationDto>>>
-    > GetAllLocations()
+    > GetAllLocations(CancellationToken cancellationToken)
     {
         IEnumerable<BreweryWithLocationDto> breweries = await mediator.Send(
-            new GetAllBreweryLocationsQuery()
+            new GetAllBreweryLocationsQuery(),
+            cancellationToken
         );
         return Ok(
             new ResponseBody<IEnumerable<BreweryWithLocationDto>>
@@ -139,11 +145,13 @@ public class BreweryController(IMediator mediator) : ControllerBase
     > GetLocationsWithinRange(
         [FromQuery] double latitude,
         [FromQuery] double longitude,
-        [FromQuery] double rangeInMetres
+        [FromQuery] double rangeInMetres,
+        CancellationToken cancellationToken
     )
     {
         IEnumerable<BreweryWithLocationDto> breweries = await mediator.Send(
-            new GetBreweryLocationsWithinRangeQuery(latitude, longitude, rangeInMetres)
+            new GetBreweryLocationsWithinRangeQuery(latitude, longitude, rangeInMetres),
+            cancellationToken
         );
         return Ok(
             new ResponseBody<IEnumerable<BreweryWithLocationDto>>
@@ -160,7 +168,8 @@ public class BreweryController(IMediator mediator) : ControllerBase
     /// <returns>A <c>201 Created</c> response containing the new post.</returns>
     [HttpPost]
     public async Task<ActionResult<ResponseBody<BreweryDto>>> Create(
-        [FromBody] CreateBreweryRequest request
+        [FromBody] CreateBreweryRequest request,
+        CancellationToken cancellationToken
     )
     {
         BreweryDto brewery = await mediator.Send(
@@ -169,7 +178,8 @@ public class BreweryController(IMediator mediator) : ControllerBase
                 request.BreweryName,
                 request.Description,
                 request.Location
-            )
+            ),
+            cancellationToken
         );
         return Created(
             $"/api/brewery/{brewery.BreweryPostId}",
@@ -194,7 +204,8 @@ public class BreweryController(IMediator mediator) : ControllerBase
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ResponseBody<BreweryDto>>> Update(
         Guid id,
-        [FromBody] UpdateBreweryRequest request
+        [FromBody] UpdateBreweryRequest request,
+        CancellationToken cancellationToken
     )
     {
         if (request.BreweryPostId != id)
@@ -208,7 +219,8 @@ public class BreweryController(IMediator mediator) : ControllerBase
                 request.BreweryName,
                 request.Description,
                 request.Location
-            )
+            ),
+            cancellationToken
         );
 
         return Ok(
@@ -227,9 +239,15 @@ public class BreweryController(IMediator mediator) : ControllerBase
     ///     A confirmation response, or <c>404 Not Found</c> if the post is absent.
     /// </returns>
     [HttpDelete("{id:guid}")]
-    public async Task<ActionResult<ResponseBody>> Delete(Guid id)
+    public async Task<ActionResult<ResponseBody>> Delete(
+        Guid id,
+        CancellationToken cancellationToken
+    )
     {
-        await mediator.Send(new DeleteBreweryCommand(id, User.GetAuthenticatedUserId()));
+        await mediator.Send(
+            new DeleteBreweryCommand(id, User.GetAuthenticatedUserId()),
+            cancellationToken
+        );
         return Ok(new ResponseBody { Message = "Brewery deleted successfully." });
     }
 }

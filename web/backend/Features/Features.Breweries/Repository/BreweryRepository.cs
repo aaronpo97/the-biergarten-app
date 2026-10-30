@@ -108,9 +108,13 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>Gets brewery posts in reverse chronological order.</summary>
-    public async Task<IEnumerable<BreweryPost>> GetAllAsync(int? limit, int? offset)
+    public async Task<IEnumerable<BreweryPost>> GetAllAsync(
+        int? limit,
+        int? offset,
+        CancellationToken cancellationToken = default
+    )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         return await connection.QueryAsync<
             BreweryPost,
             BreweryPostLocation,
@@ -119,49 +123,53 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             Country,
             BreweryPost
         >(
-            """
-            SELECT
-                bp.BreweryPostID,
-                bp.PostedByID,
-                bp.BreweryName,
-                bp.Description,
-                bp.CreatedAt,
-                bp.UpdatedAt,
-                bp.RowVersion,
-                bpl.BreweryPostLocationID,
-                bpl.AddressLine1,
-                bpl.AddressLine2,
-                bpl.PostalCode,
-                CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
-                c.CityID,
-                c.CityName,
-                sp.StateProvinceID,
-                sp.StateProvinceName,
-                sp.ISO3166_2 AS Iso31662,
-                co.CountryID,
-                co.CountryName,
-                co.ISO3166_1 AS Iso31661
-            FROM Brewery.BreweryPost bp
-            LEFT JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
-            LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
-            LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
-            LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
-            ORDER BY bp.CreatedAt DESC
-            OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
-            """,
+            new CommandDefinition(
+                """
+                SELECT
+                    bp.BreweryPostID,
+                    bp.PostedByID,
+                    bp.BreweryName,
+                    bp.Description,
+                    bp.CreatedAt,
+                    bp.UpdatedAt,
+                    bp.RowVersion,
+                    bpl.BreweryPostLocationID,
+                    bpl.AddressLine1,
+                    bpl.AddressLine2,
+                    bpl.PostalCode,
+                    CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
+                    c.CityID,
+                    c.CityName,
+                    sp.StateProvinceID,
+                    sp.StateProvinceName,
+                    sp.ISO3166_2 AS Iso31662,
+                    co.CountryID,
+                    co.CountryName,
+                    co.ISO3166_1 AS Iso31661
+                FROM Brewery.BreweryPost bp
+                LEFT JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
+                LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
+                LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
+                LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
+                ORDER BY bp.CreatedAt DESC
+                OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
+                """,
+                new { Offset = offset ?? 0, Limit = limit ?? int.MaxValue },
+                cancellationToken: cancellationToken
+            ),
             MapBreweryRow,
-            new { Offset = offset ?? 0, Limit = limit ?? int.MaxValue },
-            splitOn: "BreweryPostLocationID,CityID,StateProvinceID,CountryID"
+            "BreweryPostLocationID,CityID,StateProvinceID,CountryID"
         );
     }
 
     /// <summary>Gets brewery posts within the requested distance from an origin.</summary>
     public async Task<IEnumerable<BreweryPost>> GetAllLocationsWithinRange(
         CoordinateData coords,
-        double rangeInMetres
+        double rangeInMetres,
+        CancellationToken cancellationToken = default
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         return await connection.QueryAsync<
             BreweryPost,
             BreweryPostLocation,
@@ -171,35 +179,44 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             DistanceRow,
             BreweryPost
         >(
-            """
-            DECLARE @Origin geography = geography::Point(@Latitude, @Longitude, 4326);
+            new CommandDefinition(
+                """
+                DECLARE @Origin geography = geography::Point(@Latitude, @Longitude, 4326);
 
-            SELECT
-                bp.BreweryPostID,
-                bp.BreweryName,
-                bpl.BreweryPostLocationID,
-                bpl.AddressLine1,
-                bpl.AddressLine2,
-                bpl.PostalCode,
-                CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
-                c.CityID,
-                c.CityName,
-                sp.StateProvinceID,
-                sp.StateProvinceName,
-                sp.ISO3166_2 AS Iso31662,
-                co.CountryID,
-                co.CountryName,
-                co.ISO3166_1 AS Iso31661,
-                bpl.Coordinates.STDistance(@Origin) AS DistanceMetres
-            FROM Brewery.BreweryPost bp
-            INNER JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
-            LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
-            LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
-            LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
-            WHERE bpl.Coordinates IS NOT NULL
-              AND bpl.Coordinates.STDistance(@Origin) <= @RangeInMetres
-            ORDER BY bpl.Coordinates.STDistance(@Origin) ASC
-            """,
+                SELECT
+                    bp.BreweryPostID,
+                    bp.BreweryName,
+                    bpl.BreweryPostLocationID,
+                    bpl.AddressLine1,
+                    bpl.AddressLine2,
+                    bpl.PostalCode,
+                    CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
+                    c.CityID,
+                    c.CityName,
+                    sp.StateProvinceID,
+                    sp.StateProvinceName,
+                    sp.ISO3166_2 AS Iso31662,
+                    co.CountryID,
+                    co.CountryName,
+                    co.ISO3166_1 AS Iso31661,
+                    bpl.Coordinates.STDistance(@Origin) AS DistanceMetres
+                FROM Brewery.BreweryPost bp
+                INNER JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
+                LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
+                LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
+                LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
+                WHERE bpl.Coordinates IS NOT NULL
+                  AND bpl.Coordinates.STDistance(@Origin) <= @RangeInMetres
+                ORDER BY bpl.Coordinates.STDistance(@Origin) ASC
+                """,
+                new
+                {
+                    coords.Latitude,
+                    coords.Longitude,
+                    RangeInMetres = rangeInMetres,
+                },
+                cancellationToken: cancellationToken
+            ),
             (post, location, city, stateProvince, country, distance) =>
                 MapBreweryRowWithDistance(
                     post,
@@ -210,20 +227,16 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     distance,
                     coords
                 ),
-            new
-            {
-                coords.Latitude,
-                coords.Longitude,
-                RangeInMetres = rangeInMetres,
-            },
-            splitOn: "BreweryPostLocationID,CityID,StateProvinceID,CountryID,DistanceMetres"
+            "BreweryPostLocationID,CityID,StateProvinceID,CountryID,DistanceMetres"
         );
     }
 
     /// <summary>Gets brewery posts that have location data.</summary>
-    public async Task<IEnumerable<BreweryPost>> GetAllLocations()
+    public async Task<IEnumerable<BreweryPost>> GetAllLocations(
+        CancellationToken cancellationToken = default
+    )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         return await connection.QueryAsync<
             BreweryPost,
             BreweryPostLocation,
@@ -232,33 +245,36 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             Country,
             BreweryPost
         >(
-            """
-            SELECT
-                bp.BreweryPostID,
-                bp.BreweryName,
-                bpl.BreweryPostLocationID,
-                bpl.AddressLine1,
-                bpl.AddressLine2,
-                bpl.PostalCode,
-                CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
-                c.CityID,
-                c.CityName,
-                sp.StateProvinceID,
-                sp.StateProvinceName,
-                sp.ISO3166_2 AS Iso31662,
-                co.CountryID,
-                co.CountryName,
-                co.ISO3166_1 AS Iso31661
-            FROM Brewery.BreweryPost bp
-            INNER JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
-            LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
-            LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
-            LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
-            WHERE bpl.Coordinates IS NOT NULL
-            ORDER BY bp.BreweryPostID ASC
-            """,
+            new CommandDefinition(
+                """
+                SELECT
+                    bp.BreweryPostID,
+                    bp.BreweryName,
+                    bpl.BreweryPostLocationID,
+                    bpl.AddressLine1,
+                    bpl.AddressLine2,
+                    bpl.PostalCode,
+                    CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
+                    c.CityID,
+                    c.CityName,
+                    sp.StateProvinceID,
+                    sp.StateProvinceName,
+                    sp.ISO3166_2 AS Iso31662,
+                    co.CountryID,
+                    co.CountryName,
+                    co.ISO3166_1 AS Iso31661
+                FROM Brewery.BreweryPost bp
+                INNER JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
+                LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
+                LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
+                LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
+                WHERE bpl.Coordinates IS NOT NULL
+                ORDER BY bp.BreweryPostID ASC
+                """,
+                cancellationToken: cancellationToken
+            ),
             MapBreweryRow,
-            splitOn: "BreweryPostLocationID,CityID,StateProvinceID,CountryID"
+            "BreweryPostLocationID,CityID,StateProvinceID,CountryID"
         );
     }
 
@@ -459,17 +475,20 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>Deletes the brewery post identified by <paramref name="id" />.</summary>
-    public async Task DeleteAsync(Guid id)
+    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         int rows = await connection.ExecuteAsync(
-            """
-            DELETE FROM
-                Brewery.BreweryPost
-            WHERE
-                BreweryPostID = @BreweryPostId
-            """,
-            new { BreweryPostId = id }
+            new CommandDefinition(
+                """
+                DELETE FROM
+                    Brewery.BreweryPost
+                WHERE
+                    BreweryPostID = @BreweryPostId
+                """,
+                new { BreweryPostId = id },
+                cancellationToken: cancellationToken
+            )
         );
 
         if (rows == 0)
@@ -477,13 +496,18 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>Creates a brewery post and its location in a transaction.</summary>
-    public async Task CreateAsync(BreweryPost brewery)
+    public async Task CreateAsync(
+        BreweryPost brewery,
+        CancellationToken cancellationToken = default
+    )
     {
         if (brewery.Location is null)
             throw new ArgumentException("Location must be provided when creating a brewery.");
 
-        await using DbConnection connection = await CreateConnection();
-        await using DbTransaction transaction = await connection.BeginTransactionAsync();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+        await using DbTransaction transaction = await connection.BeginTransactionAsync(
+            cancellationToken
+        );
 
         try
         {
@@ -498,7 +522,8 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                                         UserAccountID = @PostedById
                         """,
                         new { brewery.PostedById },
-                        transaction
+                        transaction,
+                        cancellationToken: cancellationToken
                     )
                 )
                 is not null;
@@ -517,7 +542,8 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                                         CityID = @CityId
                         """,
                         new { brewery.Location.CityId },
-                        transaction
+                        transaction,
+                        cancellationToken: cancellationToken
                     )
                 )
                 is not null;
@@ -540,7 +566,8 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         brewery.Description,
                         brewery.PostedById,
                     },
-                    transaction
+                    transaction,
+                    cancellationToken: cancellationToken
                 )
             );
 
@@ -578,11 +605,12 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         brewery.Location.Coordinates?.Longitude,
                         Srid = GeographySrid,
                     },
-                    transaction
+                    transaction,
+                    cancellationToken: cancellationToken
                 )
             );
 
-            await transaction.CommitAsync();
+            await transaction.CommitAsync(cancellationToken);
         }
         catch
         {

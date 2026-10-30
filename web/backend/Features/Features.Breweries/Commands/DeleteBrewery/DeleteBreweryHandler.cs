@@ -26,6 +26,6 @@ public class DeleteBreweryHandler(IBreweryRepository repository)
             cancellationToken
         );
 
-        await repository.DeleteAsync(request.BreweryPostId);
+        await repository.DeleteAsync(request.BreweryPostId, cancellationToken);
     }
 }

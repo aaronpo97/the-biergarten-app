@@ -21,7 +21,8 @@ public class GetBreweryLocationsWithinRangeHandler(IBreweryRepository repository
     {
         IEnumerable<BreweryPost> breweries = await repository.GetAllLocationsWithinRange(
             new CoordinateData(request.Latitude, request.Longitude),
-            request.RangeInMetres
+            request.RangeInMetres,
+            cancellationToken
         );
         return breweries.Select(b => b.ToSimplifiedDto());
     }

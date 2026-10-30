@@ -28,7 +28,7 @@ public class CreateBreweryHandlerTests
         BreweryPost? persisted = null;
         _repoMock
             .Setup(r => r.CreateAsync(It.IsAny<BreweryPost>()))
-            .Callback<BreweryPost>(b => persisted = b)
+            .Callback<BreweryPost, CancellationToken>((b, _) => persisted = b)
             .Returns(Task.CompletedTask);
         _repoMock
             .Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))

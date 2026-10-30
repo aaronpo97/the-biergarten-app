@@ -31,7 +31,11 @@ public interface IBreweryRepository
     /// <param name="offset">
     ///     Skips returned posts; <see langword="null" /> skips none.
     /// </param>
-    Task<IEnumerable<BreweryPost>> GetAllAsync(int? limit, int? offset);
+    Task<IEnumerable<BreweryPost>> GetAllAsync(
+        int? limit,
+        int? offset,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     ///     Gets located brewery posts within a radius, ordered by distance.
@@ -44,13 +48,14 @@ public interface IBreweryRepository
     /// </param>
     Task<IEnumerable<BreweryPost>> GetAllLocationsWithinRange(
         CoordinateData coords,
-        double rangeInMetres
+        double rangeInMetres,
+        CancellationToken cancellationToken = default
     );
 
     /// <summary>
     ///     Gets brewery posts with location data.
     /// </summary>
-    Task<IEnumerable<BreweryPost>> GetAllLocations();
+    Task<IEnumerable<BreweryPost>> GetAllLocations(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Saves a brewery post and its location using optimistic concurrency.
@@ -72,7 +77,7 @@ public interface IBreweryRepository
     /// <exception cref="Domain.Exceptions.NotFoundException">
     ///     Thrown if the brewery post cannot be found.
     /// </exception>
-    Task DeleteAsync(Guid id);
+    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Creates a brewery post and its required location.
@@ -83,5 +88,5 @@ public interface IBreweryRepository
     /// <exception cref="Domain.Exceptions.NotFoundException">
     ///     Thrown if the posting user or location city cannot be found.
     /// </exception>
-    Task CreateAsync(BreweryPost brewery);
+    Task CreateAsync(BreweryPost brewery, CancellationToken cancellationToken = default);
 }

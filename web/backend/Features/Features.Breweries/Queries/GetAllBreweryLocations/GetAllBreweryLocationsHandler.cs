@@ -19,7 +19,7 @@ public class GetAllBreweryLocationsHandler(IBreweryRepository repository)
         CancellationToken cancellationToken
     )
     {
-        IEnumerable<BreweryPost> breweries = await repository.GetAllLocations();
+        IEnumerable<BreweryPost> breweries = await repository.GetAllLocations(cancellationToken);
         return breweries.Select(b => b.ToSimplifiedDto());
     }
 }

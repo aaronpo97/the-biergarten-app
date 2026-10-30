@@ -11,11 +11,16 @@ public abstract class DapperRepository(ISqlConnectionFactory connectionFactory)
     /// <summary>
     ///     Creates and opens a new database connection using the configured <see cref="ISqlConnectionFactory" />.
     /// </summary>
+    /// <param name="cancellationToken">
+    ///     Cancels the open. Optional, so existing callers need no change.
+    /// </param>
     /// <exception cref="DbException">Thrown when the connection cannot be opened.</exception>
-    protected async Task<DbConnection> CreateConnection()
+    protected async Task<DbConnection> CreateConnection(
+        CancellationToken cancellationToken = default
+    )
     {
         DbConnection connection = connectionFactory.CreateConnection();
-        await connection.OpenAsync();
+        await connection.OpenAsync(cancellationToken);
         return connection;
     }
 

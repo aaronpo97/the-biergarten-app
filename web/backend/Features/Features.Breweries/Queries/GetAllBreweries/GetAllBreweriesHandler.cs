@@ -21,7 +21,8 @@ public class GetAllBreweriesHandler(IBreweryRepository repository)
     {
         IEnumerable<BreweryPost> breweries = await repository.GetAllAsync(
             request.Limit,
-            request.Offset
+            request.Offset,
+            cancellationToken
         );
         return breweries.Select(b => b.ToDto());
     }
