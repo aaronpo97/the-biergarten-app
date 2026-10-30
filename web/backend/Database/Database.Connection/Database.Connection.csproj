@@ -6,19 +6,13 @@
         <RootNamespace>Database.Connection</RootNamespace>
     </PropertyGroup>
     <ItemGroup>
-        <PackageReference Include="Dapper" Version="2.1.79" />
-        <PackageReference Include="NetTopologySuite" Version="2.6.0" />
-        <PackageReference Include="NetTopologySuite.IO.SqlServerBytes" Version="2.1.0" />
-        <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.2" />
-        <PackageReference Include="Microsoft.SqlServer.Types" Version="160.1000.6" />
-        <PackageReference
-            Include="Microsoft.Extensions.Configuration.Abstractions"
-            Version="10.0.1"
-        />
-        <PackageReference
-            Include="Microsoft.Extensions.DependencyInjection.Abstractions"
-            Version="10.0.0"
-        />
+        <PackageReference Include="Dapper" />
+        <PackageReference Include="NetTopologySuite" />
+        <PackageReference Include="NetTopologySuite.IO.SqlServerBytes" />
+        <PackageReference Include="Microsoft.Data.SqlClient" />
+        <PackageReference Include="Microsoft.SqlServer.Types" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     </ItemGroup>
     <ItemGroup>
         <ProjectReference Include="..\..\Configuration\Configuration.csproj" />

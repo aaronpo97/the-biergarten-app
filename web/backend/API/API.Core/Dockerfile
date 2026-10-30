@@ -15,6 +15,8 @@ WORKDIR /src
 # independent of source-only edits. Restoring against Biergarten.API.slnx avoids hand-maintaining a per-project
 # dependency list here that silently drifts out of sync as ProjectReferences change.
 COPY ["Biergarten.API.slnx", "./"]
+# Central package management: every csproj below gets its versions from here.
+COPY ["Directory.Packages.props", "./"]
 COPY ["API/API.Core/API.Core.csproj", "API/API.Core/"]
 COPY ["API/API.Specs/API.Specs.csproj", "API/API.Specs/"]
 COPY ["Database/Database.Connection/Database.Connection.csproj", "Database/Database.Connection/"]

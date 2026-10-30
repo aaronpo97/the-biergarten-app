@@ -5,6 +5,8 @@ WORKDIR /src
 # See API.Core/Dockerfile for why this copies every project file (with real relative paths) and
 # restores against Biergarten.API.slnx rather than hand-listing API.Specs' transitive dependencies.
 COPY ["Biergarten.API.slnx", "./"]
+# Central package management: every csproj below gets its versions from here.
+COPY ["Directory.Packages.props", "./"]
 COPY ["API/API.Core/API.Core.csproj", "API/API.Core/"]
 COPY ["API/API.Specs/API.Specs.csproj", "API/API.Specs/"]
 COPY ["Database/Database.Connection/Database.Connection.csproj", "Database/Database.Connection/"]

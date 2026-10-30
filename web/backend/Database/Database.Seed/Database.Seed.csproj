@@ -8,13 +8,13 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="idunno.Password.Generator" Version="2.0.0" />
-        <PackageReference Include="MediatR" Version="12.5.0" />
-        <PackageReference Include="Microsoft.Data.SqlClient" Version="7.0.2" />
-        <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.11" />
-        <PackageReference Include="SkiaSharp" Version="4.151.1" />
-        <PackageReference Include="SkiaSharp.NativeAssets.Linux" Version="4.151.1" />
-        <PackageReference Include="Spectre.Console" Version="0.57.2" />
+        <PackageReference Include="idunno.Password.Generator" />
+        <PackageReference Include="MediatR" />
+        <PackageReference Include="Microsoft.Data.SqlClient" />
+        <PackageReference Include="Microsoft.Data.Sqlite" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+        <PackageReference Include="Spectre.Console" />
     </ItemGroup>
 
     <ItemGroup>
