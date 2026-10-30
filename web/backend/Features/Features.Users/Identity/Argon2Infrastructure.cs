@@ -48,7 +48,7 @@ public class Argon2Infrastructure : IPasswordInfrastructure
     {
         try
         {
-            // Split the PHC format: $argon2id$v=19$m=65536,t=3,p=4$salt$hash
+            // Split the PHC format: $argon2id$v=19$m=65536,t=4,p=2$salt$hash
             string[] parts = stored.Split('$', StringSplitOptions.RemoveEmptyEntries);
 
             // We expect exactly 5 parts when empty entries (the one before the first $) are removed

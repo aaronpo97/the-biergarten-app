@@ -20,11 +20,11 @@ namespace Features.Users.Controllers;
 /// </summary>
 /// <remarks>
 ///     Every endpoint requires <c>[Authorize(AuthenticationSchemes = "JWT")]</c> except
-///     <see cref="GetPublicProfile" />, which is <see cref="AllowAnonymousAttribute" /> since it
-///     only returns an allowlisted DTO. <see cref="GetAuthenticated" /> serves the caller's own
-///     account, taken from the access token. Neither <see cref="GetAll" /> nor
-///     <see cref="GetPublicProfile" /> may expose another user's <c>Email</c> or
-///     <c>DateOfBirth</c>.
+///     <see cref="GetPublicProfile" /> and <see cref="GetFollowing" />, both of which are
+///     <see cref="AllowAnonymousAttribute" /> since they only return allowlisted DTOs.
+///     <see cref="GetAuthenticated" /> serves the caller's own account, taken from the access
+///     token. None of <see cref="GetAll" />, <see cref="GetPublicProfile" /> or
+///     <see cref="GetFollowing" /> may expose another user's <c>Email</c> or <c>DateOfBirth</c>.
 /// </remarks>
 [ApiController]
 [Route("api/[controller]")]
