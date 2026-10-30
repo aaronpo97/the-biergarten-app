@@ -70,16 +70,6 @@ public class ApiGeneralSteps(ScenarioContext scenario)
         scenario[ResponseBodyKey] = responseBody;
     }
 
-    [Then("the response status code should be {int}")]
-    public void ThenTheResponseStatusCodeShouldBeInt(int expected)
-    {
-        scenario
-            .TryGetValue<HttpResponseMessage>(ResponseKey, out HttpResponseMessage? response)
-            .Should()
-            .BeTrue();
-        ((int)response!.StatusCode).Should().Be(expected);
-    }
-
     [Then("the response has HTTP status {int}")]
     public void ThenTheResponseHasHttpStatusInt(int expectedCode)
     {

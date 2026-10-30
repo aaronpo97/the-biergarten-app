@@ -54,6 +54,23 @@ public abstract class ApiStepsBase(ScenarioContext scenario)
         return factory;
     }
 
+    /// <summary>
+    ///     Sends <paramref name="request" /> and stores the response and its body under
+    ///     <see cref="ResponseKey" /> and <see cref="ResponseBodyKey" />, where the assertion steps
+    ///     read them.
+    /// </summary>
+    /// <returns>
+    ///     The response body, for the few steps that also need to read it directly.
+    /// </returns>
+    protected async Task<string> SendAndStoreAsync(HttpRequestMessage request)
+    {
+        HttpResponseMessage response = await GetClient().SendAsync(request);
+        string responseBody = await response.Content.ReadAsStringAsync();
+        Scenario[ResponseKey] = response;
+        Scenario[ResponseBodyKey] = responseBody;
+        return responseBody;
+    }
+
     protected HttpClient GetClient()
     {
         if (Scenario.TryGetValue<HttpClient>(ClientKey, out HttpClient? client))

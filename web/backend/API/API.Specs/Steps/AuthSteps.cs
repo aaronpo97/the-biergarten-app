@@ -133,7 +133,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [When("I submit a login request with a username and password")]
     public async Task WhenISubmitALoginRequestWithAUsernameAndPassword()
     {
-        HttpClient client = GetClient();
         (string username, string password) = Scenario.TryGetValue(TestUserKey, out (string username, string password) user)
             ? user
             : ("test.user", "password");
@@ -145,17 +144,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a login request with a missing username")]
     public async Task WhenISubmitALoginRequestWithAMissingUsername()
     {
-        HttpClient client = GetClient();
         string body = JsonSerializer.Serialize(new { password = "test" });
 
         HttpRequestMessage requestMessage = new(HttpMethod.Post, "/api/auth/login")
@@ -163,17 +157,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a login request with a missing password")]
     public async Task WhenISubmitALoginRequestWithAMissingPassword()
     {
-        HttpClient client = GetClient();
         string body = JsonSerializer.Serialize(new { username = "test" });
 
         HttpRequestMessage requestMessage = new(HttpMethod.Post, "/api/auth/login")
@@ -181,27 +170,18 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a login request with both username and password missing")]
     public async Task WhenISubmitALoginRequestWithBothUsernameAndPasswordMissing()
     {
-        HttpClient client = GetClient();
         HttpRequestMessage requestMessage = new(HttpMethod.Post, "/api/auth/login")
         {
             Content = new StringContent("{}", Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [Then("the response JSON should have an access token")]
@@ -235,23 +215,17 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [When("I submit a login request using a GET request")]
     public async Task WhenISubmitALoginRequestUsingAgetRequest()
     {
-        HttpClient client = GetClient();
         HttpRequestMessage requestMessage = new(HttpMethod.Get, "/api/auth/login")
         {
             Content = new StringContent("{}", Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a registration request with values:")]
     public async Task WhenISubmitARegistrationRequestWithValues(Table table)
     {
-        HttpClient client = GetClient();
         DataTableRow? row = table.Rows[0];
 
         string username = row["Username"] ?? "";
@@ -292,33 +266,23 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a registration request using a GET request")]
     public async Task WhenISubmitARegistrationRequestUsingAGetRequest()
     {
-        HttpClient client = GetClient();
         HttpRequestMessage requestMessage = new(HttpMethod.Get, "/api/auth/register")
         {
             Content = new StringContent("{}", Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [Given("I have registered a new account")]
     public async Task GivenIHaveRegisteredANewAccount()
     {
-        HttpClient client = GetClient();
         string suffix = Guid.NewGuid().ToString("N")[..8];
         var registrationData = new
         {
@@ -336,10 +300,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Content = new StringContent(body, Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        string responseBody = await SendAndStoreAsync(requestMessage);
 
         using JsonDocument doc = JsonDocument.Parse(responseBody);
         JsonElement root = doc.RootElement;
@@ -511,7 +472,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [When("I submit a request to a protected endpoint with a valid access token")]
     public async Task WhenISubmitARequestToAProtectedEndpointWithAValidAccessToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("accessToken", out string? t)
             ? t
             : "invalid-token";
@@ -521,31 +481,23 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Headers = { { "Authorization", $"Bearer {token}" } },
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a request to a protected endpoint with an invalid access token")]
     public async Task WhenISubmitARequestToAProtectedEndpointWithAnInvalidAccessToken()
     {
-        HttpClient client = GetClient();
         HttpRequestMessage requestMessage = new(HttpMethod.Get, "/api/protected")
         {
             Headers = { { "Authorization", "Bearer invalid-token-format" } },
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a confirmation request with the valid token")]
     public async Task WhenISubmitAConfirmationRequestWithTheValidToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("confirmationToken", out string? t)
             ? t
             : "valid-token";
@@ -560,16 +512,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit the same confirmation request again")]
     public async Task WhenISubmitTheSameConfirmationRequestAgain()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("confirmationToken", out string? t)
             ? t
             : "valid-token";
@@ -584,16 +532,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a confirmation request with a malformed token")]
     public async Task WhenISubmitAConfirmationRequestWithAMalformedToken()
     {
-        HttpClient client = GetClient();
         const string token = "malformed-token-not-jwt";
         string? accessToken = Scenario.TryGetValue<string>("accessToken", out string? at)
             ? at
@@ -606,16 +550,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a refresh token request with a valid refresh token")]
     public async Task WhenISubmitARefreshTokenRequestWithTheValidRefreshToken()
     {
-        HttpClient client = GetClient();
         if (Scenario.TryGetValue<string>("accessToken", out string? oldAccessToken))
             Scenario[PreviousAccessTokenKey] = oldAccessToken;
         if (Scenario.TryGetValue<string>("refreshToken", out string? oldRefreshToken))
@@ -628,79 +568,53 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         HttpRequestMessage requestMessage = new(HttpMethod.Post, "/api/auth/refresh");
         requestMessage.Headers.Add("X-Refresh-Token", token);
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a refresh token request with an invalid refresh token")]
     public async Task WhenISubmitARefreshTokenRequestWithAnInvalidRefreshToken()
     {
-        HttpClient client = GetClient();
-
         HttpRequestMessage requestMessage = new(HttpMethod.Post, "/api/auth/refresh");
         requestMessage.Headers.Add("X-Refresh-Token", "invalid-refresh-token");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a refresh token request with the expired refresh token")]
     public async Task WhenISubmitARefreshTokenRequestWithTheExpiredRefreshToken()
     {
-        HttpClient client = GetClient();
-
         HttpRequestMessage requestMessage = new(HttpMethod.Post, "/api/auth/refresh");
         requestMessage.Headers.Add("X-Refresh-Token", "expired-refresh-token");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a refresh token request with a missing refresh token")]
     public async Task WhenISubmitARefreshTokenRequestWithAMissingRefreshToken()
     {
-        HttpClient client = GetClient();
-
         HttpRequestMessage requestMessage = new(HttpMethod.Post, "/api/auth/refresh");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a refresh token request using a GET request")]
     public async Task WhenISubmitARefreshTokenRequestUsingAGetRequest()
     {
-        HttpClient client = GetClient();
         HttpRequestMessage requestMessage = new(HttpMethod.Get, "/api/auth/refresh")
         {
             Content = new StringContent("{}", Encoding.UTF8, "application/json"),
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     // Protected Endpoint Steps
     [When("I submit a request to a protected endpoint without an access token")]
     public async Task WhenISubmitARequestToAProtectedEndpointWithoutAnAccessToken()
     {
-        HttpClient client = GetClient();
         HttpRequestMessage requestMessage = new(HttpMethod.Get, "/api/protected");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [Given("I am logged in with an immediately-expiring access token")]
@@ -721,7 +635,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [When("I submit a request to a protected endpoint with the expired token")]
     public async Task WhenISubmitARequestToAProtectedEndpointWithTheExpiredToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("accessToken", out string? t)
             ? t
             : "expired-token";
@@ -731,16 +644,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Headers = { { "Authorization", $"Bearer {token}" } },
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a request to a protected endpoint with the tampered token")]
     public async Task WhenISubmitARequestToAProtectedEndpointWithTheTamperedToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("accessToken", out string? t)
             ? t
             : "tampered-token";
@@ -750,10 +659,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Headers = { { "Authorization", $"Bearer {token}" } },
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When(
@@ -761,7 +667,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     )]
     public async Task WhenISubmitARequestToAProtectedEndpointWithMyRefreshTokenInsteadOfAccessToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("refreshToken", out string? t)
             ? t
             : "refresh-token";
@@ -771,10 +676,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Headers = { { "Authorization", $"Bearer {token}" } },
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [Given("I have a valid confirmation token")]
@@ -786,7 +688,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [When("I submit a confirmation request with the expired token")]
     public async Task WhenISubmitAConfirmationRequestWithTheExpiredToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("confirmationToken", out string? t)
             ? t
             : "expired-confirmation-token";
@@ -801,16 +702,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a confirmation request with the tampered token")]
     public async Task WhenISubmitAConfirmationRequestWithTheTamperedToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("confirmationToken", out string? t)
             ? t
             : "tampered-confirmation-token";
@@ -825,16 +722,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a confirmation request with a missing token")]
     public async Task WhenISubmitAConfirmationRequestWithAMissingToken()
     {
-        HttpClient client = GetClient();
         string? accessToken = Scenario.TryGetValue<string>("accessToken", out string? at)
             ? at
             : string.Empty;
@@ -843,16 +736,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a confirmation request using an invalid HTTP method")]
     public async Task WhenISubmitAConfirmationRequestUsingAnInvalidHttpMethod()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("confirmationToken", out string? t)
             ? t
             : "valid-confirmation-token";
@@ -862,10 +751,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
         );
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When(
@@ -873,7 +759,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     )]
     public async Task WhenISubmitARequestToAProtectedEndpointWithMyConfirmationTokenInsteadOfAccessToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("confirmationToken", out string? t)
             ? t
             : "confirmation-token";
@@ -883,16 +768,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Headers = { { "Authorization", $"Bearer {token}" } },
         };
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a confirmation request with an invalid token")]
     public async Task WhenISubmitAConfirmationRequestWithAnInvalidToken()
     {
-        HttpClient client = GetClient();
         const string token = "invalid-confirmation-token";
         string? accessToken = Scenario.TryGetValue<string>("accessToken", out string? at)
             ? at
@@ -905,16 +786,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a confirmation request with the valid token without an access token")]
     public async Task WhenISubmitAConfirmationRequestWithTheValidTokenWithoutAnAccessToken()
     {
-        HttpClient client = GetClient();
         string? token = Scenario.TryGetValue<string>("confirmationToken", out string? t)
             ? t
             : "valid-token";
@@ -924,10 +801,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
         );
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [Then("the response JSON should have a new access token")]
@@ -985,7 +859,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [When("I submit a resend confirmation request for my account")]
     public async Task WhenISubmitAResendConfirmationRequestForMyAccount()
     {
-        HttpClient client = GetClient();
         Guid userId = Scenario.TryGetValue(RegisteredUserIdKey, out Guid id)
             ? id
             : throw new InvalidOperationException("registered user ID not found");
@@ -1000,16 +873,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a resend confirmation request for a non-existent user")]
     public async Task WhenISubmitAResendConfirmationRequestForANonExistentUser()
     {
-        HttpClient client = GetClient();
         Guid fakeUserId = Guid.NewGuid();
         string? accessToken = Scenario.TryGetValue<string>("accessToken", out string? at)
             ? at
@@ -1022,16 +891,12 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 
     [When("I submit a resend confirmation request without an access token")]
     public async Task WhenISubmitAResendConfirmationRequestWithoutAnAccessToken()
     {
-        HttpClient client = GetClient();
         Guid userId = Scenario.TryGetValue(RegisteredUserIdKey, out Guid id) ? id : Guid.NewGuid();
 
         HttpRequestMessage requestMessage = new(
@@ -1039,9 +904,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             $"/api/auth/confirm/resend?userId={userId}"
         );
 
-        HttpResponseMessage response = await client.SendAsync(requestMessage);
-        string responseBody = await response.Content.ReadAsStringAsync();
-        Scenario[ResponseKey] = response;
-        Scenario[ResponseBodyKey] = responseBody;
+        await SendAndStoreAsync(requestMessage);
     }
 }
