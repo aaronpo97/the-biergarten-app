@@ -7,5 +7,5 @@ public class CreateCityHandler(ILocationRepository repository)
     : IRequestHandler<CreateCityCommand, Guid>
 {
     public Task<Guid> Handle(CreateCityCommand request, CancellationToken cancellationToken) =>
-        repository.CreateCityAsync(request.CityName, request.StateProvinceId);
+        repository.CreateCityAsync(request.CityName, request.StateProvinceId, cancellationToken);
 }

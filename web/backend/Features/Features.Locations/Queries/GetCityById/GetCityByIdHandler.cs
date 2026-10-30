@@ -8,5 +8,5 @@ public class GetCityByIdHandler(ILocationRepository repository)
     : IRequestHandler<GetCityByIdQuery, CityDto?>
 {
     public Task<CityDto?> Handle(GetCityByIdQuery request, CancellationToken cancellationToken) =>
-        repository.GetCityByIdAsync(request.CityId);
+        repository.GetCityByIdAsync(request.CityId, cancellationToken);
 }

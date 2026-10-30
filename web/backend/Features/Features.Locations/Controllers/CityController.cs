@@ -15,9 +15,12 @@ public class CityController(IMediator mediator) : ControllerBase
 {
     [AllowAnonymous]
     [HttpGet("{id:guid}")]
-    public async Task<ActionResult<ResponseBody<CityDto>>> GetById(Guid id)
+    public async Task<ActionResult<ResponseBody<CityDto>>> GetById(
+        Guid id,
+        CancellationToken cancellationToken
+    )
     {
-        CityDto? city = await mediator.Send(new GetCityByIdQuery(id));
+        CityDto? city = await mediator.Send(new GetCityByIdQuery(id), cancellationToken);
         if (city is null)
             return NotFound(new ResponseBody { Message = $"City with ID {id} not found." });
 
@@ -30,10 +33,14 @@ public class CityController(IMediator mediator) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<ResponseBody<IEnumerable<CityDto>>>> GetAll(
         [FromQuery] int? limit,
-        [FromQuery] int? offset
+        [FromQuery] int? offset,
+        CancellationToken cancellationToken
     )
     {
-        IEnumerable<CityDto> cities = await mediator.Send(new GetAllCitiesQuery(limit, offset));
+        IEnumerable<CityDto> cities = await mediator.Send(
+            new GetAllCitiesQuery(limit, offset),
+            cancellationToken
+        );
         return Ok(
             new ResponseBody<IEnumerable<CityDto>>
             {

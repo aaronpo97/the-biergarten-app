@@ -13,6 +13,7 @@ public class CreateStateProvinceHandler(ILocationRepository repository)
         repository.CreateStateProvinceAsync(
             request.StateProvinceName,
             request.IsoCode,
-            request.CountryId
+            request.CountryId,
+            cancellationToken
         );
 }

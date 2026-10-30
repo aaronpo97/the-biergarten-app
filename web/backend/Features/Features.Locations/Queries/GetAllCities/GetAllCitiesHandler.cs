@@ -10,5 +10,5 @@ public class GetAllCitiesHandler(ILocationRepository repository)
     public Task<IEnumerable<CityDto>> Handle(
         GetAllCitiesQuery request,
         CancellationToken cancellationToken
-    ) => repository.GetAllCitiesAsync(request.Limit, request.Offset);
+    ) => repository.GetAllCitiesAsync(request.Limit, request.Offset, cancellationToken);
 }

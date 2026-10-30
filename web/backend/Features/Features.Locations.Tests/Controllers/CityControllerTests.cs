@@ -28,7 +28,10 @@ public class CityControllerTests
             .Setup(m => m.Send(new GetCityByIdQuery(city.CityId), It.IsAny<CancellationToken>()))
             .ReturnsAsync(city);
 
-        ActionResult<ResponseBody<CityDto>> result = await _controller.GetById(city.CityId);
+        ActionResult<ResponseBody<CityDto>> result = await _controller.GetById(
+            city.CityId,
+            CancellationToken.None
+        );
 
         OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
         ResponseBody<CityDto> body = ok.Value.Should().BeOfType<ResponseBody<CityDto>>().Subject;
@@ -44,7 +47,10 @@ public class CityControllerTests
             .Setup(m => m.Send(new GetCityByIdQuery(id), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CityDto?)null);
 
-        ActionResult<ResponseBody<CityDto>> result = await _controller.GetById(id);
+        ActionResult<ResponseBody<CityDto>> result = await _controller.GetById(
+            id,
+            CancellationToken.None
+        );
 
         NotFoundObjectResult notFound = result
             .Result.Should()
@@ -64,7 +70,8 @@ public class CityControllerTests
 
         ActionResult<ResponseBody<IEnumerable<CityDto>>> result = await _controller.GetAll(
             null,
-            null
+            null,
+            CancellationToken.None
         );
 
         OkObjectResult ok = result.Result.Should().BeOfType<OkObjectResult>().Subject;
@@ -83,7 +90,7 @@ public class CityControllerTests
             .Setup(m => m.Send(It.IsAny<GetAllCitiesQuery>(), It.IsAny<CancellationToken>()))
             .ReturnsAsync([]);
 
-        await _controller.GetAll(5, 15);
+        await _controller.GetAll(5, 15, CancellationToken.None);
 
         _mediatorMock.Verify(
             m => m.Send(new GetAllCitiesQuery(5, 15), It.IsAny<CancellationToken>()),

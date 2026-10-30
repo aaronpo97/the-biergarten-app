@@ -7,5 +7,5 @@ public class CreateCountryHandler(ILocationRepository repository)
     : IRequestHandler<CreateCountryCommand, Guid>
 {
     public Task<Guid> Handle(CreateCountryCommand request, CancellationToken cancellationToken) =>
-        repository.CreateCountryAsync(request.CountryName, request.IsoCode);
+        repository.CreateCountryAsync(request.CountryName, request.IsoCode, cancellationToken);
 }
