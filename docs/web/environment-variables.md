@@ -22,7 +22,11 @@ The application uses environment variables for:
 
 ### Backend (.NET API)
 
-Direct environment variable access via `Environment.GetEnvironmentVariable()`.
+Configuration is read through `IConfiguration`, with the keys named as
+constants in `Configuration/ConfigurationKeys.cs`. Required values go through
+`ConfigurationHelpers.GetKeyOrThrow` (and the typed `GetIntKeyOrThrow` /
+`GetBooleanKeyOrThrow`), which throw an `InvalidOperationException` when a value
+is missing or unparseable.
 
 ### Frontend (`web/frontend`)
 
@@ -254,7 +258,7 @@ account emails.
 
 ```bash
 SMTP_HOST=mailpit                        # Required, no default
-SMTP_PORT=1025                           # Optional, defaults to 587
+SMTP_PORT=1025                           # Required
 SMTP_USERNAME=<username>                 # Optional, no default
 SMTP_PASSWORD=<password>                 # Optional, no default
 SMTP_USE_SSL=false                       # Optional, defaults to true
@@ -358,7 +362,7 @@ from the template in place; edit them manually if you go that route.
 | `CONFIRMATION_TOKEN_SECRET`   |    ✓    |          |   ✓    |   Yes    | Confirmation token signing   |
 | `WEBSITE_BASE_URL`            |    ✓    |          |        |   Yes    | Website URL for emails       |
 | `SMTP_HOST`                   |    ✓    |          |   ✓    |   Yes    | SMTP server host             |
-| `SMTP_PORT`                   |    ✓    |          |   ✓    |    No    | Defaults to `587`            |
+| `SMTP_PORT`                   |    ✓    |          |   ✓    |   Yes    | SMTP server port             |
 | `SMTP_USERNAME`               |    ✓    |          |   ✓    |    No    | SMTP auth username           |
 | `SMTP_PASSWORD`               |    ✓    |          |   ✓    |    No    | SMTP auth password           |
 | `SMTP_USE_SSL`                |    ✓    |          |   ✓    |    No    | Defaults to `true`           |
@@ -373,7 +377,7 @@ from the template in place; edit them manually if you go that route.
 | `SESSION_SECRET`              |         |    ✓     |   ✓    |   Yes    | Website session signing      |
 | `NODE_ENV`                    |         |    ✓     |   ✓    |    No    | Runtime mode                 |
 | `PORT`                        |         |    ✓     |   ✓    |    No    | Frontend server port         |
-| `CLEAR_DATABASE`              |    ✓    |          |   ✓    |    No    | Dev/test reset flag          |
+| `CLEAR_DATABASE`              |         |          |   ✓    |    No    | Read by the schema publish script, not the API |
 | `ASPNETCORE_ENVIRONMENT`      |    ✓    |          |   ✓    |   Yes    | ASP.NET environment          |
 | `ASPNETCORE_URLS`             |    ✓    |          |   ✓    | Yes\*\*  | API binding address          |
 | `SA_PASSWORD`                 |         |          |   ✓    |   Yes    | SQL Server container         |
@@ -392,7 +396,9 @@ Docker, `dotnet run` falls back to the `applicationUrl` in
 
 ### Backend validation
 
-Variables are validated at startup:
+Variables are validated lazily, when the service that reads them is first
+resolved, not during startup. A missing value therefore surfaces on the first
+request that needs it rather than when the host boots:
 
 - Missing required variables (`ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`,
   `CONFIRMATION_TOKEN_SECRET`, `SMTP_HOST`, `SMTP_FROM_EMAIL`,

@@ -51,9 +51,10 @@ Each feature (`Features.Users`, `Features.Breweries`, `Features.Emails`,
 `Features.Locations`, `Features.PhotoUpload`) is a single project that owns its
 own MediatR commands/queries/handlers, validators, and repository end to end.
 
-`Features.Emails`, `Features.Locations`, and `Features.PhotoUpload` have no
-`Controllers/` folder; all three are invoked internally by other slices via
-MediatR/DI, never over HTTP:
+`Features.Emails` and `Features.PhotoUpload` have no `Controllers/` folder; both
+are invoked internally by other slices via MediatR/DI, never over HTTP.
+`Features.Locations` exposes `CityController`, which `API.Core` references and
+registers alongside the other slices' controllers:
 
 ```mermaid
 flowchart TB
@@ -69,15 +70,15 @@ flowchart TB
         direction LR
         S1["Features.Users<br/>Controllers, Commands/Queries,<br/>Handlers, Repository"]
         S2["Features.Breweries<br/>Controller, Commands/Queries,<br/>Handlers, Repository"]
-        S3["Features.Emails<br/>(internal only)<br/>Commands, Handlers,<br/>EmailDispatcher"]
-        S4["Features.Locations<br/>(internal only)<br/>Repository"]
+        S3["Features.Emails<br/>(internal only)<br/>Notifications,<br/>EmailDispatcher"]
+        S4["Features.Locations<br/>CityController, Queries,<br/>Repository"]
         S5["Features.PhotoUpload<br/>(internal only)<br/>Commands, Handlers,<br/>Repository"]
     end
 
     subgraph SHARED["Shared Projects"]
         direction LR
         SH1["Shared.Contracts<br/>ResponseBody envelope"]
-        SH2["Shared.Application<br/>ValidationBehavior"]
+        SH2["Shared.Application<br/>Validation, Performance,<br/>UnhandledException<br/>behaviors"]
     end
 
     subgraph DOMAIN["Domain Layer"]
@@ -192,7 +193,7 @@ needs it, or because duplicating it four times would be worse than sharing it
 | Project              | Purpose                                                                                                                                                                                       |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Shared.Contracts`   | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped |
-| `Shared.Application` | `ValidationBehavior<TRequest,TResponse>`, the MediatR pipeline behavior that runs FluentValidation before a handler executes                                                                  |
+| `Shared.Application` | The three MediatR pipeline behaviors: `ValidationBehavior<TRequest,TResponse>` (runs FluentValidation before a handler executes), `PerformanceLoggingBehavior` (logs requests slower than the configured threshold) and `UnhandledExceptionLoggingBehavior` (logs and rethrows, redacting properties named `password` or `token`) |
 
 **Rules**:
 
@@ -231,6 +232,8 @@ whichever slices need them
 | `UserAccount`         | User profile data.                                                                                 |
 | `UserCredential`      | Authentication credentials.                                                                        |
 | `UserVerification`    | Account verification state.                                                                        |
+| `UserProfile`         | A user's biography and profile details.                                                            |
+| `UserAvatar`          | The join between a user account and its active avatar photo.                                       |
 | `BreweryPost`         | A user-submitted brewery listing.                                                                  |
 | `BreweryPostLocation` | A brewery's address and coordinates.                                                               |
 | `City`                | A city referenced by a brewery location.                                                           |
@@ -300,8 +303,9 @@ only:
   implements `IPhotoUploadRepository`
 - `Database.Connection/DefaultSqlConnectionFactory.cs`: the generic connection
   factory every slice's repository builds on
-- `Database.Connection/DapperRepository.cs`: shared abstract base class every
-  repository extends, providing `CreateConnection()` and a
+- `Database.Connection/Repository.cs`: declares `DapperRepository`, the shared
+  abstract base class every repository extends, providing `CreateConnection()`
+  and a
   `RollbackQuietlyAsync()` helper that rolls back a transaction while swallowing
   any exception the rollback itself raises, so the exception that triggered the
   rollback is what propagates

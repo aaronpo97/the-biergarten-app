@@ -18,6 +18,12 @@ The Biergarten API validates JSON Web Tokens (JWTs) across three token types:
 | **Refresh Tokens**      | 21 days    | Obtaining new access tokens |
 | **Confirmation Tokens** | 30 minutes | Email confirmation          |
 
+These are the lifetimes baked into the token, from the
+`TokenServiceExpirationHours` constants. Validation does not override
+`TokenValidationParameters.ClockSkew`, so the framework default of five minutes
+applies on top: a token is accepted for roughly five minutes past its stated
+expiry.
+
 ## Components
 
 ### Infrastructure layer
@@ -202,7 +208,7 @@ distinguish failure reasons in the response.
 | ---------- | ------------------------------------------------ |
 | Generation | During login (21-day validity)                   |
 | Storage    | Client-side (secure storage)                     |
-| Usage      | Posted to `/api/auth/refresh` endpoint           |
+| Usage      | Sent in the `X-Refresh-Token` header of `POST /api/auth/refresh` |
 | Validation | Validated by `ITokenService.RefreshTokenAsync()` |
 | Rotation   | New refresh token issued on successful refresh   |
 | Expiration | Token becomes invalid after 21 days              |
@@ -227,7 +233,10 @@ All of the following live in `Features.Users.Tests`.
 **Services/TokenServiceValidationTests.cs**
 
 - Happy path: Valid token extraction
-- Error cases: Invalid, expired, malformed tokens
+- Error cases: invalid, expired and malformed tokens, as reported by a mocked
+  `ITokenInfrastructure`. These cover how `TokenService` handles a validation
+  failure, not whether real expiry is enforced; nothing here signs or validates
+  a token with a real key.
 - Missing/invalid claims scenarios
 
 **Services/TokenServiceRefreshTests.cs**
@@ -276,11 +285,7 @@ All of the following live in `Features.Users.Tests`.
 
 ### Stretch goals
 
-1. **Middleware for Access Token Validation** - Automatically validate access
-   tokens on protected routes - Populate HttpContext.User from token claims -
-   Return 401 for invalid/missing tokens
-
-2. **Token Denylisting** - Implement token revocation (for example, on logout) -
+1. **Token Denylisting** - Implement token revocation (for example, on logout) -
    Store denylisted tokens in cache/database - Check the denylist during
    validation
 

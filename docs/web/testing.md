@@ -170,7 +170,6 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
 
 - User registration with validation
 - User login with JWT token generation
-- Password hashing and verification (Argon2id)
 - Email confirmation and confirmation-email resend
 - Refresh token exchange
 - JWT token generation, validation, and claims handling
@@ -326,10 +325,14 @@ Features.Users.Tests/
 │   ├── UpdatePasswordValidatorTests.cs
 │   ├── UpdateProfileHandlerTests.cs
 │   ├── UpdateProfileValidatorTests.cs
-│   └── DeleteAccountHandlerTests.cs
+│   ├── DeleteAccountHandlerTests.cs
+│   ├── FollowUserHandlerTests.cs
+│   └── UnfollowUserHandlerTests.cs
 ├── Queries/
 │   ├── LoginHandlerTests.cs            # tests LoginCommand, despite the folder name
 │   ├── GetAllUsersHandlerTests.cs
+│   ├── GetFollowingHandlerTests.cs
+│   ├── GetFollowStatusHandlerTests.cs
 │   ├── GetPublicUserProfileByIdHandlerTests.cs
 │   └── GetUserByIdHandlerTests.cs
 ├── Services/
@@ -360,10 +363,10 @@ public class LoginHandlerTests
     public async Task Handle_WithValidData_ReturnsPayloadWithMatchingUsername()
     {
         // Arrange
-        var authRepoMock = new Mock<IAuthRepository>();
+        var userManagerMock = UserManagerMockFactory.Create();
         var passwordInfraMock = new Mock<IPasswordInfrastructure>();
         var tokenServiceMock = new Mock<ITokenService>();
-        var handler = new LoginHandler(authRepoMock.Object, passwordInfraMock.Object, tokenServiceMock.Object);
+        var handler = new LoginHandler(userManagerMock.Object, tokenServiceMock.Object);
         // ...set up mocks for a known user/credential...
 
         // Act

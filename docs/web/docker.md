@@ -97,6 +97,7 @@ docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v
 sqlserver           # Test database
 database.schema     # Fresh schema
 database.seed      # Test data
+seaweedfs          # S3-compatible object storage
 api.specs          # Reqnroll BDD tests
 unit.tests         # All Features.*.Tests and Shared.*.Tests unit test projects
 frontend.tests     # Storybook Vitest + Playwright suites (own Playwright image)

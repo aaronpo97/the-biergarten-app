@@ -47,9 +47,9 @@ see the notes for what else each of those foundation projects pulls in.
     (`Commands/Account`), and profile/avatar (`Commands/Profile`)
   - `Features.Emails` and `Features.PhotoUpload` have no controller — invoked
     only via MediatR commands sent from other slices
-  - `Features.Locations` has no controller; one MediatR handler
-    (`GetOrCreateCityHandler`) registered by `Database.Seed` only — `API.Core`
-    never scans it
+  - `Features.Locations` exposes `CityController`, which `API.Core` references
+    and registers; `Database.Seed` additionally sends its `CreateCity`,
+    `CreateCountry` and `CreateStateProvince` commands and matching queries
   - `Features.Beers` is scaffolded (project + references only, no source files
     yet)
 

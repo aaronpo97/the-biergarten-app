@@ -53,7 +53,8 @@ Archived/reference areas:
 
 ## Tech stack
 
-- **Backend**: .NET 10, ASP.NET Core, SQL Server 2022, DbUp
+- **Backend**: .NET 10, ASP.NET Core, SQL Server 2022, SQL Database Project
+  (published with `sqlpackage`)
 - **Frontend**: React 19, React Router 8, Vite 7, Tailwind CSS 4, DaisyUI 5,
   Leaflet/React Leaflet (brewery maps)
 - **UI Documentation**: Storybook 10, Vitest browser mode, Playwright
@@ -143,10 +144,16 @@ frontend) with Docker:
 
 ```bash
 cd web && ./generate-env.sh .env.test && cd ..
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up --abort-on-container-exit
+docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d
+docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
 ```
 
-The same command runs in CI via
+`up --abort-on-container-exit` is deliberately not used: the one-shot
+`database.schema`/`database.seed` jobs and `frontend.tests` can exit before the
+other test containers, which would end the run early. See
+[Docker](docs/web/docker.md) for the reasoning.
+
+The same commands run in CI via
 [`.github/workflows/tests.yml`](.github/workflows/tests.yml) on every push
 and pull request to `main`. See [Testing](docs/web/testing.md) for the
 full command list.
