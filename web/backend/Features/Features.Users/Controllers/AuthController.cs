@@ -37,10 +37,11 @@ public class AuthController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPost("register")]
     public async Task<ActionResult<ResponseBody<RegistrationPayload>>> Register(
-        [FromBody] RegisterUserCommand command
+        [FromBody] RegisterUserCommand command,
+        CancellationToken cancellationToken
     )
     {
-        RegistrationPayload payload = await mediator.Send(command);
+        RegistrationPayload payload = await mediator.Send(command, cancellationToken);
         return Created(
             "/",
             new ResponseBody<RegistrationPayload>
@@ -58,10 +59,11 @@ public class AuthController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPost("login")]
     public async Task<ActionResult<ResponseBody<LoginPayload>>> Login(
-        [FromBody] LoginCommand command
+        [FromBody] LoginCommand command,
+        CancellationToken cancellationToken
     )
     {
-        LoginPayload payload = await mediator.Send(command);
+        LoginPayload payload = await mediator.Send(command, cancellationToken);
         return Ok(
             new ResponseBody<LoginPayload>
             {
@@ -78,10 +80,14 @@ public class AuthController(IMediator mediator) : ControllerBase
     /// </remarks>
     [HttpPost("confirm")]
     public async Task<ActionResult<ResponseBody<ConfirmationPayload>>> Confirm(
-        [FromQuery] string token
+        [FromQuery] string token,
+        CancellationToken cancellationToken
     )
     {
-        ConfirmationPayload payload = await mediator.Send(new ConfirmUserCommand(token));
+        ConfirmationPayload payload = await mediator.Send(
+            new ConfirmUserCommand(token),
+            cancellationToken
+        );
         return Ok(
             new ResponseBody<ConfirmationPayload>
             {
@@ -98,9 +104,12 @@ public class AuthController(IMediator mediator) : ControllerBase
     ///     enumeration.
     /// </remarks>
     [HttpPost("confirm/resend")]
-    public async Task<ActionResult<ResponseBody>> ResendConfirmation([FromQuery] Guid userId)
+    public async Task<ActionResult<ResponseBody>> ResendConfirmation(
+        [FromQuery] Guid userId,
+        CancellationToken cancellationToken
+    )
     {
-        await mediator.Send(new ResendConfirmationEmailCommand(userId));
+        await mediator.Send(new ResendConfirmationEmailCommand(userId), cancellationToken);
         return Ok(new ResponseBody { Message = "confirmation email has been resent" });
     }
 
@@ -113,11 +122,13 @@ public class AuthController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpPost("refresh")]
     public async Task<ActionResult<ResponseBody<LoginPayload>>> Refresh(
-        [FromHeader(Name = "X-Refresh-Token")] string? refreshToken
+        [FromHeader(Name = "X-Refresh-Token")] string? refreshToken,
+        CancellationToken cancellationToken
     )
     {
         LoginPayload payload = await mediator.Send(
-            new RefreshTokenCommand(refreshToken ?? string.Empty)
+            new RefreshTokenCommand(refreshToken ?? string.Empty),
+            cancellationToken
         );
         return Ok(
             new ResponseBody<LoginPayload>
@@ -132,11 +143,13 @@ public class AuthController(IMediator mediator) : ControllerBase
     /// <remarks>Returns 200 OK with the updated username, or 409 Conflict if it is already taken.</remarks>
     [HttpPatch("username")]
     public async Task<ActionResult<ResponseBody<UpdateUsernamePayload>>> UpdateUsername(
-        [FromBody] UpdateUsernameRequest request
+        [FromBody] UpdateUsernameRequest request,
+        CancellationToken cancellationToken
     )
     {
         UpdateUsernamePayload payload = await mediator.Send(
-            new UpdateUsernameCommand(User.GetAuthenticatedUserId(), request.NewUsername)
+            new UpdateUsernameCommand(User.GetAuthenticatedUserId(), request.NewUsername),
+            cancellationToken
         );
         return Ok(
             new ResponseBody<UpdateUsernamePayload>
@@ -154,11 +167,13 @@ public class AuthController(IMediator mediator) : ControllerBase
     /// </remarks>
     [HttpPatch("email")]
     public async Task<ActionResult<ResponseBody<UpdateEmailPayload>>> UpdateEmail(
-        [FromBody] UpdateEmailRequest request
+        [FromBody] UpdateEmailRequest request,
+        CancellationToken cancellationToken
     )
     {
         UpdateEmailPayload payload = await mediator.Send(
-            new UpdateEmailCommand(User.GetAuthenticatedUserId(), request.NewEmail)
+            new UpdateEmailCommand(User.GetAuthenticatedUserId(), request.NewEmail),
+            cancellationToken
         );
         return Ok(
             new ResponseBody<UpdateEmailPayload>
@@ -176,7 +191,8 @@ public class AuthController(IMediator mediator) : ControllerBase
     /// </remarks>
     [HttpPatch("password")]
     public async Task<ActionResult<ResponseBody<UpdatePasswordPayload>>> UpdatePassword(
-        [FromBody] UpdatePasswordRequest request
+        [FromBody] UpdatePasswordRequest request,
+        CancellationToken cancellationToken
     )
     {
         UpdatePasswordPayload payload = await mediator.Send(
@@ -184,7 +200,8 @@ public class AuthController(IMediator mediator) : ControllerBase
                 User.GetAuthenticatedUserId(),
                 request.CurrentPassword,
                 request.NewPassword
-            )
+            ),
+            cancellationToken
         );
         return Ok(
             new ResponseBody<UpdatePasswordPayload>
@@ -199,7 +216,8 @@ public class AuthController(IMediator mediator) : ControllerBase
     /// <remarks>Returns 200 OK with the updated profile.</remarks>
     [HttpPatch("profile")]
     public async Task<ActionResult<ResponseBody<UpdateProfilePayload>>> UpdateProfile(
-        [FromBody] UpdateProfileRequest request
+        [FromBody] UpdateProfileRequest request,
+        CancellationToken cancellationToken
     )
     {
         UpdateProfilePayload payload = await mediator.Send(
@@ -208,7 +226,8 @@ public class AuthController(IMediator mediator) : ControllerBase
                 request.FirstName,
                 request.LastName,
                 request.DateOfBirth
-            )
+            ),
+            cancellationToken
         );
         return Ok(
             new ResponseBody<UpdateProfilePayload>
@@ -225,9 +244,12 @@ public class AuthController(IMediator mediator) : ControllerBase
     ///     or photos.
     /// </remarks>
     [HttpDelete("account")]
-    public async Task<ActionResult<ResponseBody>> DeleteAccount()
+    public async Task<ActionResult<ResponseBody>> DeleteAccount(CancellationToken cancellationToken)
     {
-        await mediator.Send(new DeleteAccountCommand(User.GetAuthenticatedUserId()));
+        await mediator.Send(
+            new DeleteAccountCommand(User.GetAuthenticatedUserId()),
+            cancellationToken
+        );
         return Ok(new ResponseBody { Message = "Account deleted successfully." });
     }
 }

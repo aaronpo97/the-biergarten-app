@@ -20,7 +20,7 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
 
         return await connection.ExecuteScalarAsync<Guid>(
             new CommandDefinition(
@@ -41,7 +41,7 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
 
         Guid? userProfileId = await connection.ExecuteScalarAsync<Guid?>(
             new CommandDefinition(
@@ -68,7 +68,7 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
 
         int updatedRows = await connection.ExecuteAsync(
             new CommandDefinition(
@@ -91,7 +91,7 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     public async Task SaveAvatarAsync(UserAvatar avatar, CancellationToken cancellationToken)
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         await using DbTransaction transaction = await connection.BeginTransactionAsync(
             cancellationToken
         );

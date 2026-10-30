@@ -20,9 +20,12 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
     ///     <c>Media.Photo</c>, so <see cref="UserAccount.UserAvatar" /> is <c>null</c> for an account
     ///     with no avatar.
     /// </remarks>
-    public async Task<UserAccount?> GetByIdAsync(Guid id)
+    public async Task<UserAccount?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         IEnumerable<UserAccount> results = await connection.QueryAsync<
             UserAccount,
             UserProfile,
@@ -30,24 +33,27 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
             UserAvatar,
             UserAccount
         >(
-            $"""
-            SELECT 
-                ua.UserAccountID, ua.Username, ua.FirstName, ua.LastName,
-                ua.Email, ua.CreatedAt, ua.UpdatedAt, ua.DateOfBirth,
-                ua.RowVersion, {FollowCountColumns}, up.UserProfileID, up.UserAccountID,
-                up.Biography, up.RowVersion, p.PhotoID, p.UploadedByID, 
-                p.Hyperlink, p.UploadedAt, p.RowVersion, av.UserAvatarID, 
-                av.UserProfileID, av.PhotoID, av.ValidFrom, av.ValidTo,
-                av.RowVersion
-            FROM Auth.UserAccount ua
-            LEFT JOIN Social.UserProfile up 
-                ON ua.UserAccountID = up.UserAccountID
-            {ActiveAvatarJoins}
-            WHERE ua.UserAccountID = @UserAccountId
-            """,
+            new CommandDefinition(
+                $"""
+                SELECT 
+                    ua.UserAccountID, ua.Username, ua.FirstName, ua.LastName,
+                    ua.Email, ua.CreatedAt, ua.UpdatedAt, ua.DateOfBirth,
+                    ua.RowVersion, {FollowCountColumns}, up.UserProfileID, up.UserAccountID,
+                    up.Biography, up.RowVersion, p.PhotoID, p.UploadedByID, 
+                    p.Hyperlink, p.UploadedAt, p.RowVersion, av.UserAvatarID, 
+                    av.UserProfileID, av.PhotoID, av.ValidFrom, av.ValidTo,
+                    av.RowVersion
+                FROM Auth.UserAccount ua
+                LEFT JOIN Social.UserProfile up 
+                    ON ua.UserAccountID = up.UserAccountID
+                {ActiveAvatarJoins}
+                WHERE ua.UserAccountID = @UserAccountId
+                """,
+                new { UserAccountId = id },
+                cancellationToken: cancellationToken
+            ),
             MapUserRow,
-            new { UserAccountId = id },
-            splitOn: AvatarSplitOn
+            AvatarSplitOn
         );
 
         return results.SingleOrDefault();
@@ -62,9 +68,13 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
     ///     consumed only as public profiles, so those fields are left at their default rather than read
     ///     from the database.
     /// </remarks>
-    public async Task<IEnumerable<UserAccount>> GetAllAsync(int? limit, int? offset)
+    public async Task<IEnumerable<UserAccount>> GetAllAsync(
+        int? limit,
+        int? offset,
+        CancellationToken cancellationToken = default
+    )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         return await connection.QueryAsync<
             UserAccount,
             UserProfile,
@@ -72,52 +82,59 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
             UserAvatar,
             UserAccount
         >(
-            $"""
-            SELECT
-                ua.UserAccountID, ua.Username, ua.FirstName, ua.LastName,
-                ua.CreatedAt, ua.UpdatedAt, ua.RowVersion, {FollowCountColumns},
-                up.UserProfileID, up.UserAccountID, up.Biography, up.RowVersion,
-                p.PhotoID, p.UploadedByID, p.Hyperlink, p.UploadedAt, p.RowVersion,
-                av.UserAvatarID, av.UserProfileID, av.PhotoID, av.ValidFrom, av.ValidTo,
-                av.RowVersion
-            FROM Auth.UserAccount ua
-            LEFT JOIN Social.UserProfile up ON ua.UserAccountID = up.UserAccountID
-            {ActiveAvatarJoins}
-            ORDER BY ua.CreatedAt DESC
-            OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
-            """,
+            new CommandDefinition(
+                $"""
+                SELECT
+                    ua.UserAccountID, ua.Username, ua.FirstName, ua.LastName,
+                    ua.CreatedAt, ua.UpdatedAt, ua.RowVersion, {FollowCountColumns},
+                    up.UserProfileID, up.UserAccountID, up.Biography, up.RowVersion,
+                    p.PhotoID, p.UploadedByID, p.Hyperlink, p.UploadedAt, p.RowVersion,
+                    av.UserAvatarID, av.UserProfileID, av.PhotoID, av.ValidFrom, av.ValidTo,
+                    av.RowVersion
+                FROM Auth.UserAccount ua
+                LEFT JOIN Social.UserProfile up ON ua.UserAccountID = up.UserAccountID
+                {ActiveAvatarJoins}
+                ORDER BY ua.CreatedAt DESC
+                OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
+                """,
+                new { Offset = offset ?? 0, Limit = limit ?? int.MaxValue },
+                cancellationToken: cancellationToken
+            ),
             MapUserRow,
-            new { Offset = offset ?? 0, Limit = limit ?? int.MaxValue },
-            splitOn: AvatarSplitOn
+            AvatarSplitOn
         );
     }
 
     public async Task<IEnumerable<FollowedUser>> GetFollowingAsync(
         Guid userAccountId,
         int limit,
-        int offset
+        int offset,
+        CancellationToken cancellationToken = default
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         return await connection.QueryAsync<FollowedUser>(
-            $"""
-            SELECT
-                ua.UserAccountID, ua.Username, ua.FirstName, ua.LastName,
-                p.Hyperlink AS AvatarKey, f.CreatedAt AS FollowedAt
-            FROM Social.UserFollow f
-            JOIN Auth.UserAccount ua ON ua.UserAccountID = f.FollowingID
-            LEFT JOIN Social.UserProfile up ON ua.UserAccountID = up.UserAccountID
-            {ActiveAvatarJoins}
-            WHERE f.UserAccountID = @UserAccountId
-            ORDER BY f.CreatedAt DESC, ua.Username
-            OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
-            """,
-            new
-            {
-                UserAccountId = userAccountId,
-                Offset = offset,
-                Limit = limit,
-            }
+            new CommandDefinition(
+                $"""
+                SELECT
+                    ua.UserAccountID, ua.Username, ua.FirstName, ua.LastName,
+                    p.Hyperlink AS AvatarKey, f.CreatedAt AS FollowedAt
+                FROM Social.UserFollow f
+                JOIN Auth.UserAccount ua ON ua.UserAccountID = f.FollowingID
+                LEFT JOIN Social.UserProfile up ON ua.UserAccountID = up.UserAccountID
+                {ActiveAvatarJoins}
+                WHERE f.UserAccountID = @UserAccountId
+                ORDER BY f.CreatedAt DESC, ua.Username
+                OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
+                """,
+                new
+                {
+                    UserAccountId = userAccountId,
+                    Offset = offset,
+                    Limit = limit,
+                },
+                cancellationToken: cancellationToken
+            )
         );
     }
 

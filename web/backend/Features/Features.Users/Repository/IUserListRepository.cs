@@ -12,12 +12,24 @@ namespace Features.Users.Repository;
 public interface IUserListRepository
 {
     /// <summary>Returns <c>null</c> if no user account exists with the given ID.</summary>
-    Task<UserAccount?> GetByIdAsync(Guid id);
+    Task<UserAccount?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
 
     /// <summary>Returns user accounts ordered by creation date descending.</summary>
     /// <param name="limit"><c>null</c> for no limit.</param>
     /// <param name="offset"><c>null</c> for no offset.</param>
-    Task<IEnumerable<UserAccount>> GetAllAsync(int? limit, int? offset);
+    /// <param name="cancellationToken">
+    ///     Cancels the query. Optional, so existing callers need no change.
+    /// </param>
+    Task<IEnumerable<UserAccount>> GetAllAsync(
+        int? limit,
+        int? offset,
+        CancellationToken cancellationToken = default
+    );
 
-    Task<IEnumerable<FollowedUser>> GetFollowingAsync(Guid userAccountId, int limit, int offset);
+    Task<IEnumerable<FollowedUser>> GetFollowingAsync(
+        Guid userAccountId,
+        int limit,
+        int offset,
+        CancellationToken cancellationToken = default
+    );
 }

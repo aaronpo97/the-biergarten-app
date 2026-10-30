@@ -77,7 +77,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         await using DbTransaction transaction = await connection.BeginTransactionAsync(
             cancellationToken
         );
@@ -152,7 +152,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
 
         await connection.ExecuteAsync(
             new CommandDefinition(
@@ -199,7 +199,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         await using DbTransaction transaction = await connection.BeginTransactionAsync(
             cancellationToken
         );
@@ -252,7 +252,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         if (!Guid.TryParse(userId, out Guid id))
             return null;
 
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         ApplicationUser? user = await connection.QueryFirstOrDefaultAsync<ApplicationUser>(
             new CommandDefinition(
                 $"{SelectUserSql} WHERE UserAccountID = @Id",
@@ -273,7 +273,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         ApplicationUser? user = await connection.QueryFirstOrDefaultAsync<ApplicationUser>(
             new CommandDefinition(
                 $"{SelectUserSql} WHERE Username = @UserName",
@@ -309,7 +309,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         if (user.Id == Guid.Empty || passwordHash == null || passwordHash == previousHash)
             return;
 
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         await using DbTransaction transaction = await connection.BeginTransactionAsync(
             cancellationToken
         );
@@ -398,7 +398,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         ApplicationUser? user = await connection.QueryFirstOrDefaultAsync<ApplicationUser>(
             new CommandDefinition(
                 $"{SelectUserSql} WHERE Email = @Email",

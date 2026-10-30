@@ -16,7 +16,11 @@ public class GetAllUsersHandler(
         CancellationToken cancellationToken
     )
     {
-        IEnumerable<UserAccount> users = await repository.GetAllAsync(request.Limit, request.Offset);
+        IEnumerable<UserAccount> users = await repository.GetAllAsync(
+            request.Limit,
+            request.Offset,
+            cancellationToken
+        );
         return users.Select(user => user.ToPublicProfileDto(fileStorageProvider));
     }
 }

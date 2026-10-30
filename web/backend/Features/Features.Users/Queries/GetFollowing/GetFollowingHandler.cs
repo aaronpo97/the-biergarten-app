@@ -32,7 +32,8 @@ public class GetFollowingHandler(
         IEnumerable<FollowedUser> following = await userListRepository.GetFollowingAsync(
             request.UserAccountId,
             limit,
-            offset
+            offset,
+            cancellationToken
         );
         return following.Select(f => f.ToFollowedUserDto(fileStorageProvider)).ToList();
     }

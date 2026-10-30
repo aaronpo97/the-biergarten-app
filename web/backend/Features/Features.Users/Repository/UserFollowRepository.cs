@@ -14,7 +14,7 @@ public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
         await using DbTransaction transaction = await connection.BeginTransactionAsync(
             cancellationToken
         );
@@ -52,7 +52,7 @@ public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
 
         await connection.ExecuteAsync(
             new CommandDefinition(
@@ -72,7 +72,7 @@ public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken
     )
     {
-        await using DbConnection connection = await CreateConnection();
+        await using DbConnection connection = await CreateConnection(cancellationToken);
 
         return await connection.ExecuteScalarAsync<bool>(
             new CommandDefinition(

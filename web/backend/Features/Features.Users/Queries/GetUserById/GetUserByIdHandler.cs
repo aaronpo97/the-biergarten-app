@@ -14,7 +14,7 @@ public class GetUserByIdHandler(IUserListRepository repository)
         CancellationToken cancellationToken
     )
     {
-        UserAccount? user = await repository.GetByIdAsync(request.UserAccountId);
+        UserAccount? user = await repository.GetByIdAsync(request.UserAccountId, cancellationToken);
         if (user is null)
             throw new NotFoundException($"User with ID {request.UserAccountId} not found");
         return user;

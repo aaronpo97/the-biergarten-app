@@ -37,11 +37,13 @@ public class UserController(IMediator mediator) : ControllerBase
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PublicUserProfileDto>>> GetAll(
         [FromQuery] int? limit,
-        [FromQuery] int? offset
+        [FromQuery] int? offset,
+        CancellationToken cancellationToken
     )
     {
         IEnumerable<PublicUserProfileDto> users = await mediator.Send(
-            new GetAllUsersQuery(limit, offset)
+            new GetAllUsersQuery(limit, offset),
+            cancellationToken
         );
         return Ok(users);
     }
@@ -51,10 +53,13 @@ public class UserController(IMediator mediator) : ControllerBase
     /// Thrown when no user account exists for the caller's ID, resulting in a 404 response.
     /// </exception>
     [HttpGet("authenticated")]
-    public async Task<ActionResult<UserAccount>> GetAuthenticated()
+    public async Task<ActionResult<UserAccount>> GetAuthenticated(
+        CancellationToken cancellationToken
+    )
     {
         UserAccount user = await mediator.Send(
-            new GetUserByIdQuery(User.GetAuthenticatedUserId())
+            new GetUserByIdQuery(User.GetAuthenticatedUserId()),
+            cancellationToken
         );
         return Ok(user);
     }
@@ -70,31 +75,47 @@ public class UserController(IMediator mediator) : ControllerBase
     /// </exception>
     [HttpGet("{id:guid}/profile")]
     [AllowAnonymous]
-    public async Task<ActionResult<PublicUserProfileDto>> GetPublicProfile(Guid id)
+    public async Task<ActionResult<PublicUserProfileDto>> GetPublicProfile(
+        Guid id,
+        CancellationToken cancellationToken
+    )
     {
-        PublicUserProfileDto profile = await mediator.Send(new GetPublicUserProfileByIdQuery(id));
+        PublicUserProfileDto profile = await mediator.Send(
+            new GetPublicUserProfileByIdQuery(id),
+            cancellationToken
+        );
         return Ok(profile);
     }
 
     [HttpPut("{id:guid}/follow")]
-    public async Task<IActionResult> Follow(Guid id)
+    public async Task<IActionResult> Follow(Guid id, CancellationToken cancellationToken)
     {
-        await mediator.Send(new FollowUserCommand(User.GetAuthenticatedUserId(), id));
+        await mediator.Send(
+            new FollowUserCommand(User.GetAuthenticatedUserId(), id),
+            cancellationToken
+        );
         return NoContent();
     }
 
     [HttpDelete("{id:guid}/follow")]
-    public async Task<IActionResult> Unfollow(Guid id)
+    public async Task<IActionResult> Unfollow(Guid id, CancellationToken cancellationToken)
     {
-        await mediator.Send(new UnfollowUserCommand(User.GetAuthenticatedUserId(), id));
+        await mediator.Send(
+            new UnfollowUserCommand(User.GetAuthenticatedUserId(), id),
+            cancellationToken
+        );
         return NoContent();
     }
 
     [HttpGet("{id:guid}/follow-status")]
-    public async Task<ActionResult<FollowStatusDto>> GetFollowStatus(Guid id)
+    public async Task<ActionResult<FollowStatusDto>> GetFollowStatus(
+        Guid id,
+        CancellationToken cancellationToken
+    )
     {
         FollowStatusDto status = await mediator.Send(
-            new GetFollowStatusQuery(User.GetAuthenticatedUserId(), id)
+            new GetFollowStatusQuery(User.GetAuthenticatedUserId(), id),
+            cancellationToken
         );
         return Ok(status);
     }
@@ -104,11 +125,13 @@ public class UserController(IMediator mediator) : ControllerBase
     public async Task<ActionResult<IEnumerable<FollowedUserDto>>> GetFollowing(
         Guid id,
         [FromQuery] int? limit,
-        [FromQuery] int? offset
+        [FromQuery] int? offset,
+        CancellationToken cancellationToken
     )
     {
         IEnumerable<FollowedUserDto> following = await mediator.Send(
-            new GetFollowingQuery(id, limit, offset)
+            new GetFollowingQuery(id, limit, offset),
+            cancellationToken
         );
         return Ok(following);
     }
