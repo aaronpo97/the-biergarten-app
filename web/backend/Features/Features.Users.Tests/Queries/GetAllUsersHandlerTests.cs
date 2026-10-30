@@ -96,7 +96,7 @@ public class GetAllUsersHandlerTests
             .Should()
             .Equal($"https://storage.test/{avatarKey}?signed", string.Empty);
         _storageMock.Verify(
-            s => s.GetPresignedUrl(avatarKey, UserDtoMapper.AvatarUrlLifetime),
+            s => s.GetPresignedUrl(avatarKey, UserDtoMapper.PhotoUrlLifetime),
             Times.Once
         );
         _storageMock.Verify(

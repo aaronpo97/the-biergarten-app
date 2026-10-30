@@ -8,16 +8,16 @@ namespace Features.Users.Dtos;
 public static class UserDtoMapper
 {
     /// <summary>
-    ///     How long a presigned avatar URL stays valid. Long enough to outlive the page that embeds it,
-    ///     short enough that a leaked URL stops working.
+    ///     How long a presigned profile-photo URL stays valid. Long enough to outlive the page that
+    ///     embeds it, short enough that a leaked URL stops working.
     /// </summary>
-    public static readonly TimeSpan AvatarUrlLifetime = TimeSpan.FromHours(1);
+    public static readonly TimeSpan PhotoUrlLifetime = TimeSpan.FromHours(1);
 
     /// <summary>Converts a user account into its public-profile representation.</summary>
     /// <param name="user">The account to convert.</param>
     /// <param name="fileStorageProvider">
-    ///     Signs the download URL for the account's avatar. <c>Photo.Hyperlink</c> holds an object key
-    ///     rather than a URL, so it has to be signed before a client can fetch it.
+    ///     Signs the download URLs for the account's avatar and cover photo. <c>Photo.Hyperlink</c>
+    ///     holds an object key rather than a URL, so it has to be signed before a client can fetch it.
     /// </param>
     public static PublicUserProfileDto ToPublicProfileDto(
         this UserAccount user,
@@ -25,15 +25,17 @@ public static class UserDtoMapper
     )
     {
         return new PublicUserProfileDto(
-            UserAccountId : user.UserAccountId,
-            Username : user.Username,
-            FirstName : user.FirstName,
-            LastName : user.LastName,
-            Biography : user.UserProfile?.Biography ?? string.Empty,
-            AvatarUrl : SignAvatarKey(user.UserAvatar?.Photo?.Hyperlink, fileStorageProvider),
-            CreatedAt : user.CreatedAt,
-            FollowerCount : user.FollowerCount,
-            FollowingCount : user.FollowingCount
+            UserAccountId: user.UserAccountId,
+            Username: user.Username,
+            FirstName: user.FirstName,
+            LastName: user.LastName,
+            Biography: user.UserProfile?.Biography ?? string.Empty,
+            AvatarUrl: SignPhotoKey(user.UserAvatar?.Photo?.Hyperlink, fileStorageProvider),
+            CoverPhotoUrl: SignPhotoKey(user.UserCoverPhoto?.Photo?.Hyperlink, fileStorageProvider),
+            Location: ToProfileLocationDto(user.UserProfile?.City),
+            CreatedAt: user.CreatedAt,
+            FollowerCount: user.FollowerCount,
+            FollowingCount: user.FollowingCount
         );
     }
 
@@ -46,12 +48,31 @@ public static class UserDtoMapper
             followed.Username,
             followed.FirstName,
             followed.LastName,
-            SignAvatarKey(followed.AvatarKey, fileStorageProvider),
+            SignPhotoKey(followed.AvatarKey, fileStorageProvider),
             followed.FollowedAt
         );
 
-    private static string SignAvatarKey(string? avatarKey, IFileStorageProvider fileStorageProvider) =>
-        string.IsNullOrWhiteSpace(avatarKey)
+    /// <summary>
+    ///     Returns <c>null</c> for a profile with no city, which is what tells a client to fall back to
+    ///     its own default rather than render a location.
+    /// </summary>
+    private static ProfileLocationDto? ToProfileLocationDto(City? city) =>
+        city is null
+            ? null
+            : new ProfileLocationDto(
+                CityId: city.CityId,
+                CityName: city.CityName,
+                StateProvinceName: city.StateProvince?.StateProvinceName ?? string.Empty,
+                StateProvinceCode: city.StateProvince?.Iso31662 ?? string.Empty,
+                CountryName: city.StateProvince?.Country?.CountryName ?? string.Empty,
+                CountryCode: city.StateProvince?.Country?.Iso31661 ?? string.Empty
+            );
+
+    private static string SignPhotoKey(
+        string? photoKey,
+        IFileStorageProvider fileStorageProvider
+    ) =>
+        string.IsNullOrWhiteSpace(photoKey)
             ? string.Empty
-            : fileStorageProvider.GetPresignedUrl(avatarKey, AvatarUrlLifetime);
+            : fileStorageProvider.GetPresignedUrl(photoKey, PhotoUrlLifetime);
 }

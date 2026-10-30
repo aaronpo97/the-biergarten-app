@@ -34,4 +34,9 @@ public sealed class UserAccount
     // PublicUserProfileDto.AvatarUrl, which is a signed URL, so keep this one out of the response.
     [JsonIgnore]
     public UserAvatar? UserAvatar { get; set; }
+
+    // Carries the same storage key and uploader as the avatar graph; clients read the cover photo
+    // from PublicUserProfileDto.CoverPhotoUrl.
+    [JsonIgnore]
+    public UserCoverPhoto? UserCoverPhoto { get; set; }
 }

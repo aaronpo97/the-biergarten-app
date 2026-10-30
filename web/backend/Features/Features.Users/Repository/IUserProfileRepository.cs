@@ -3,7 +3,7 @@ using Domain.Entities;
 namespace Features.Users.Repository;
 
 /// <summary>
-///     Repository for user profile records and their avatars.
+///     Repository for user profile records, their avatars and their cover photos.
 /// </summary>
 public interface IUserProfileRepository
 {
@@ -35,7 +35,23 @@ public interface IUserProfileRepository
     );
 
     /// <summary>
+    ///     Sets the city the user profile belonging to <paramref name="userAccountId" /> shows as its
+    ///     location, or clears it when <paramref name="cityId" /> is <c>null</c>.
+    /// </summary>
+    /// <exception cref="Domain.Exceptions.NotFoundException">
+    ///     Thrown when no user profile exists for <paramref name="userAccountId" />, or when
+    ///     <paramref name="cityId" /> names a city that does not exist.
+    /// </exception>
+    Task UpdateLocationAsync(Guid userAccountId, Guid? cityId, CancellationToken cancellationToken);
+
+    /// <summary>
     ///     Persists <paramref name="avatar" />, replacing any existing avatar for the same user profile.
     /// </summary>
     Task SaveAvatarAsync(UserAvatar avatar, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Persists <paramref name="coverPhoto" />, replacing any existing cover photo for the same user
+    ///     profile.
+    /// </summary>
+    Task SaveCoverPhotoAsync(UserCoverPhoto coverPhoto, CancellationToken cancellationToken);
 }
