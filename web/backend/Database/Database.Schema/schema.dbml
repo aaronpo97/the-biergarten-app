@@ -45,13 +45,34 @@ Table UserAvatar {
   }
 }
 
+Table UserCoverPhoto {
+  UserCoverPhotoID uniqueidentifier [pk, default: `newid()`]
+  UserProfileID uniqueidentifier [not null]
+  PhotoID uniqueidentifier [not null]
+  ValidFrom "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  ValidTo "datetime2(3)" [note: 'NULL = currently active']
+  RowVersion rowversion
+
+  Note: 'Deleted when the user profile is deleted. At most one row per profile has ValidTo = NULL.'
+
+  Indexes {
+    UserProfileID [unique, name: 'UX_UserCoverPhoto_ActiveOne', note: 'filtered: WHERE ValidTo IS NULL']
+    PhotoID [name: 'IX_UserCoverPhoto_Photo']
+  }
+}
+
 Table UserProfile {
   UserProfileID uniqueidentifier [pk, default: `newid()`]
   Biography "nvarchar(max)" [not null]
   UserAccountID uniqueidentifier [not null, unique]
+  CityID uniqueidentifier [note: 'NULL = no location set']
   RowVersion rowversion
 
   Note: 'Deleted when the user account is deleted'
+
+  Indexes {
+    CityID [name: 'IX_UserProfile_City']
+  }
 }
 
 Table UserVerification {
@@ -234,7 +255,10 @@ Table BeerPostComment {
 Ref: Photo.UploadedByID > UserAccount.UserAccountID [delete: no action]
 Ref: UserAvatar.PhotoID > Photo.PhotoID [delete: no action]
 Ref: UserAvatar.UserProfileID > UserProfile.UserProfileID [delete: cascade]
+Ref: UserCoverPhoto.PhotoID > Photo.PhotoID [delete: no action]
+Ref: UserCoverPhoto.UserProfileID > UserProfile.UserProfileID [delete: cascade]
 Ref: UserProfile.UserAccountID - UserAccount.UserAccountID [delete: cascade]
+Ref: UserProfile.CityID > City.CityID [delete: no action]
 Ref: UserVerification.UserAccountID - UserAccount.UserAccountID [delete: cascade]
 Ref: UserCredential.UserAccountID > UserAccount.UserAccountID [delete: cascade]
 Ref: UserFollow.UserAccountID > UserAccount.UserAccountID [delete: no action]
