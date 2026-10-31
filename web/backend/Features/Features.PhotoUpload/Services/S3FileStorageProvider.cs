@@ -18,8 +18,8 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
     private readonly S3RetryPolicy _retryPolicy = new();
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="S3FileStorageProvider" /> class, reading storage
-    ///     configuration (<c>SEAWEEDFS_SERVICE_URL</c>, <c>SEAWEEDFS_ACCESS_KEY_ID</c>,
+    ///     Initializes a new instance of the <see cref="S3FileStorageProvider" /> class, reading
+    ///     storage configuration (<c>SEAWEEDFS_SERVICE_URL</c>, <c>SEAWEEDFS_ACCESS_KEY_ID</c>,
     ///     <c>SEAWEEDFS_SECRET_ACCESS_KEY</c>, <c>SEAWEEDFS_BUCKET</c>, and the optional
     ///     <c>SEAWEEDFS_PUBLIC_URL</c>) from <paramref name="configuration" />.
     /// </summary>

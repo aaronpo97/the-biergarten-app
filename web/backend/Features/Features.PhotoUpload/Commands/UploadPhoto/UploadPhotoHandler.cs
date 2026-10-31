@@ -5,7 +5,6 @@ using MediatR;
 
 namespace Features.PhotoUpload.Commands.UploadPhoto;
 
-/// <summary>Handles <see cref="UploadPhotoCommand" />.</summary>
 public class UploadPhotoHandler(
     IFileStorageProvider fileStorageProvider,
     IPhotoUploadRepository photoUploadRepository

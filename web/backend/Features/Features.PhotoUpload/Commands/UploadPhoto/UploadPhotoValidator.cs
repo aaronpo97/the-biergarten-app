@@ -3,7 +3,6 @@ using Microsoft.AspNetCore.Http;
 
 namespace Features.PhotoUpload.Commands.UploadPhoto;
 
-/// <summary>Validates <see cref="UploadPhotoCommand" />.</summary>
 public class UploadPhotoValidator : AbstractValidator<UploadPhotoCommand>
 {
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];

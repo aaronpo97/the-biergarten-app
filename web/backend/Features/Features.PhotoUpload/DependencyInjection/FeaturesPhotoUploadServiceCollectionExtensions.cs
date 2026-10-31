@@ -8,8 +8,8 @@ namespace Features.PhotoUpload.DependencyInjection;
 public static class FeaturesPhotoUploadServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers <see cref="IPhotoUploadRepository" /> and <see cref="IFileStorageProvider" /> and their
-    ///     implementations.
+    ///     Registers <see cref="IPhotoUploadRepository" /> and <see cref="IFileStorageProvider" />
+    ///     and their implementations.
     /// </summary>
     /// <returns><paramref name="services" />, for chaining.</returns>
     public static IServiceCollection AddFeaturesPhotoUpload(this IServiceCollection services)

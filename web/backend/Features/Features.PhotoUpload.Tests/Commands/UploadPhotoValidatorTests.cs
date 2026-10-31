@@ -8,34 +8,48 @@ namespace Features.PhotoUpload.Tests.Commands;
 
 public class UploadPhotoValidatorTests
 {
-    private static readonly byte[] PngSignature =
-    [
-        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A
-    ];
+    private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
-    private static readonly byte[] JpegSignature =
-    [
-        0xFF, 0xD8, 0xFF
-    ];
+    private static readonly byte[] JpegSignature = [0xFF, 0xD8, 0xFF];
 
     private static readonly byte[] WebPSignature =
     [
-        0x52, 0x49, 0x46, 0x46, 0x00, 0x00, 0x00, 0x00, 0x57, 0x45, 0x42, 0x50 // "RIFF____WEBP"
+        0x52,
+        0x49,
+        0x46,
+        0x46,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x57,
+        0x45,
+        0x42,
+        0x50, // "RIFF____WEBP"
     ];
 
     private static readonly byte[] GifSignature =
     [
-        0x47, 0x49, 0x46, 0x38, 0x39, 0x61 // "GIF89a"
+        0x47,
+        0x49,
+        0x46,
+        0x38,
+        0x39,
+        0x61, // "GIF89a"
     ];
 
     private static readonly byte[] BmpSignature =
     [
-        0x42, 0x4D // "BM"
+        0x42,
+        0x4D, // "BM"
     ];
 
     private static readonly byte[] PdfSignature =
     [
-        0x25, 0x50, 0x44, 0x46 // "%PDF"
+        0x25,
+        0x50,
+        0x44,
+        0x46, // "%PDF"
     ];
 
     private static readonly byte[] PlainTextBytes = "not an image"u8.ToArray();
@@ -72,20 +86,22 @@ public class UploadPhotoValidatorTests
     private static UploadPhotoCommand CommandWithFile(IFormFile file) =>
         new(Guid.NewGuid(), "breweries/some-brewery-id", file);
 
-    public static TheoryData<string, byte[]> ValidSignatures => new()
-    {
-        { "PNG", PngSignature },
-        { "JPEG", JpegSignature },
-        { "WebP", WebPSignature }
-    };
+    public static TheoryData<string, byte[]> ValidSignatures =>
+        new()
+        {
+            { "PNG", PngSignature },
+            { "JPEG", JpegSignature },
+            { "WebP", WebPSignature },
+        };
 
-    public static TheoryData<string, byte[]> InvalidSignatures => new()
-    {
-        { "GIF", GifSignature },
-        { "BMP", BmpSignature },
-        { "PDF", PdfSignature },
-        { "plain text", PlainTextBytes }
-    };
+    public static TheoryData<string, byte[]> InvalidSignatures =>
+        new()
+        {
+            { "GIF", GifSignature },
+            { "BMP", BmpSignature },
+            { "PDF", PdfSignature },
+            { "plain text", PlainTextBytes },
+        };
 
     [Fact]
     public async Task Validate_FileBelowMinSize_FailsWithSizeError()
@@ -131,7 +147,10 @@ public class UploadPhotoValidatorTests
 
     [Theory]
     [MemberData(nameof(ValidSignatures))]
-    public async Task Validate_ValidImageSignature_PassesSignatureCheck(string formatName, byte[] header)
+    public async Task Validate_ValidImageSignature_PassesSignatureCheck(
+        string formatName,
+        byte[] header
+    )
     {
         Mock<IFormFile> file = FileWithHeader(header);
 
@@ -142,7 +161,10 @@ public class UploadPhotoValidatorTests
 
     [Theory]
     [MemberData(nameof(InvalidSignatures))]
-    public async Task Validate_InvalidImageSignature_FailsWithSignatureError(string formatName, byte[] header)
+    public async Task Validate_InvalidImageSignature_FailsWithSignatureError(
+        string formatName,
+        byte[] header
+    )
     {
         Mock<IFormFile> file = FileWithHeader(header);
 

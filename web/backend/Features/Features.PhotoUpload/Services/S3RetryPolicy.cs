@@ -4,9 +4,9 @@ using Amazon.S3;
 namespace Features.PhotoUpload.Services;
 
 /// <summary>
-///     Retries an S3 operation with exponential backoff when it fails with a transient error (e.g. a
-///     momentary internal error from an ephemeral SeaweedFS instance), so a single blip doesn't fail
-///     the whole operation. Non-transient errors (access denied, not found, etc.) are not retried.
+///     Retries an S3 operation with exponential backoff on transient errors (e.g. a momentary
+///     internal error from an ephemeral SeaweedFS instance), so a single blip doesn't fail the
+///     whole operation. Permanent errors (access denied, not found, etc.) propagate immediately.
 /// </summary>
 public class S3RetryPolicy
 {
@@ -14,13 +14,16 @@ public class S3RetryPolicy
     private readonly Func<TimeSpan, CancellationToken, Task> _delay;
     private readonly int _maxAttempts;
 
-    /// <param name="maxAttempts">The total number of attempts, including the first, before giving up.</param>
+    /// <param name="maxAttempts">
+    ///     The total number of attempts, including the first, before giving up.
+    /// </param>
     /// <param name="initialDelay">
     ///     The delay before the second attempt. Each subsequent retry doubles the previous delay.
     /// </param>
     /// <param name="delay">
-    ///     The delegate used to wait between attempts. Defaults to <see cref="Task.Delay(TimeSpan, CancellationToken)" />;
-    ///     overridable so tests can exercise the retry/backoff behavior without waiting in real time.
+    ///     The delegate used to wait between attempts. Defaults to
+    ///     <see cref="Task.Delay(TimeSpan, CancellationToken)" />; overridable so tests can
+    ///     exercise the retry/backoff behavior without waiting in real time.
     /// </param>
     public S3RetryPolicy(
         int maxAttempts = 4,
@@ -49,7 +52,9 @@ public class S3RetryPolicy
     ///     A human-readable description of the operation, used in the error message raised once the
     ///     retry budget is exhausted.
     /// </param>
-    /// <param name="cancellationToken">A token to cancel the operation and any pending backoff delay.</param>
+    /// <param name="cancellationToken">
+    ///     A token to cancel the operation and any pending backoff delay.
+    /// </param>
     /// <exception cref="S3OperationFailedException">
     ///     Thrown when every attempt fails with a transient error.
     /// </exception>
@@ -86,8 +91,8 @@ public class S3RetryPolicy
     }
 
     /// <summary>
-    ///     Determines whether an <see cref="AmazonS3Exception" /> represents a transient failure worth
-    ///     retrying, rather than a persistent client or configuration error.
+    ///     Determines whether an <see cref="AmazonS3Exception" /> represents a transient failure
+    ///     worth retrying, rather than a persistent client or configuration error.
     /// </summary>
     internal static bool IsTransient(AmazonS3Exception ex) =>
         ex.StatusCode

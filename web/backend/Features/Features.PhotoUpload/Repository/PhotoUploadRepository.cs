@@ -18,7 +18,9 @@ public class PhotoUploadRepository(ISqlConnectionFactory connectionFactory)
     public async Task CreateAsync(Photo photo, CancellationToken cancellationToken)
     {
         await using DbConnection connection = await CreateConnection();
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(cancellationToken);
+        await using DbTransaction transaction = await connection.BeginTransactionAsync(
+            cancellationToken
+        );
 
         try
         {
@@ -47,7 +49,12 @@ public class PhotoUploadRepository(ISqlConnectionFactory connectionFactory)
                     INSERT INTO Media.Photo (PhotoID, Hyperlink, UploadedByID)
                     VALUES (@PhotoId, @Hyperlink, @UploadedById)
                     """,
-                    new { photo.PhotoId, photo.Hyperlink, photo.UploadedById },
+                    new
+                    {
+                        photo.PhotoId,
+                        photo.Hyperlink,
+                        photo.UploadedById,
+                    },
                     transaction
                 )
             );
