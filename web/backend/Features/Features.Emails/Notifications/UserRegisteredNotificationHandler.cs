@@ -15,10 +15,13 @@ public class UserRegisteredNotificationHandler(
 ) : INotificationHandler<UserRegisteredNotification>
 {
     /// <remarks>
-    ///     Delivery failures are logged and swallowed rather than rethrown, so that a broken mail server
-    ///     never fails the registration that already succeeded.
+    ///     Delivery failures are logged and swallowed rather than rethrown, so that a broken mail
+    ///     server never fails the registration that already succeeded.
     /// </remarks>
-    public async Task Handle(UserRegisteredNotification notification, CancellationToken cancellationToken)
+    public async Task Handle(
+        UserRegisteredNotification notification,
+        CancellationToken cancellationToken
+    )
     {
         try
         {

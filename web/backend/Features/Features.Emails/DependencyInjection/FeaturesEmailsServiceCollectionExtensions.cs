@@ -1,6 +1,5 @@
 using Features.Emails.Services;
 using Features.Emails.Templates.Rendering;
-
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Features.Emails.DependencyInjection;
@@ -11,7 +10,8 @@ namespace Features.Emails.DependencyInjection;
 public static class FeaturesEmailsServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers the SMTP email provider, template renderer, and <see cref="IEmailDispatcher" />.
+    ///     Registers the SMTP email provider, template renderer, and
+    ///     <see cref="IEmailDispatcher" />.
     /// </summary>
     /// <returns>The same <paramref name="services" /> instance, for chaining.</returns>
     public static IServiceCollection AddFeaturesEmails(this IServiceCollection services)

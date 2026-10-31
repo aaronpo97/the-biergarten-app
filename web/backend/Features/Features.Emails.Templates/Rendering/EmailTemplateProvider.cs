@@ -43,8 +43,8 @@ public class EmailTemplateProvider(IServiceProvider serviceProvider, ILoggerFact
     }
 
     /// <summary>
-    ///     Creates a scoped <see cref="HtmlRenderer" />, dispatches the render onto its renderer thread,
-    ///     and returns the resulting HTML string.
+    ///     Creates a scoped <see cref="HtmlRenderer" />, dispatches the render onto its renderer
+    ///     thread, and returns the resulting HTML string.
     /// </summary>
     private async Task<string> RenderComponentAsync<TComponent>(
         Dictionary<string, object?> parameters

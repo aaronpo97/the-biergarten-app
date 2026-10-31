@@ -6,9 +6,9 @@ using Microsoft.Extensions.Logging;
 namespace Features.Emails.Notifications;
 
 /// <summary>
-///     Handles <see cref="ConfirmationEmailResendRequestedNotification" />, the cross-slice notification
-///     published by Features.Users when a user requests a fresh confirmation link, by sending the resend
-///     confirmation email.
+///     Handles <see cref="ConfirmationEmailResendRequestedNotification" />, the cross-slice
+///     notification published by Features.Users when a user requests a fresh confirmation link,
+///     by sending the resend confirmation email.
 /// </summary>
 public class ConfirmationEmailResendRequestedNotificationHandler(
     IEmailDispatcher emailDispatcher,
@@ -16,8 +16,8 @@ public class ConfirmationEmailResendRequestedNotificationHandler(
 ) : INotificationHandler<ConfirmationEmailResendRequestedNotification>
 {
     /// <remarks>
-    ///     Delivery failures are logged and swallowed rather than rethrown, so that a broken mail server
-    ///     never fails the resend request that already succeeded.
+    ///     Delivery failures are logged and swallowed rather than rethrown, so that a broken mail
+    ///     server never fails the resend request that already succeeded.
     /// </remarks>
     public async Task Handle(
         ConfirmationEmailResendRequestedNotification notification,

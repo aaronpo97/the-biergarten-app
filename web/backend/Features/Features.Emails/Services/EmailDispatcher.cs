@@ -1,5 +1,5 @@
-using Features.Emails.Templates.Rendering;
 using Configuration;
+using Features.Emails.Templates.Rendering;
 using Microsoft.Extensions.Configuration;
 
 namespace Features.Emails.Services;
