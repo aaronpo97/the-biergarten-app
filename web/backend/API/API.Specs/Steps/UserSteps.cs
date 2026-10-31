@@ -2,7 +2,9 @@ using System.Text.Json;
 using API.Specs.Mocks;
 using Database.Connection;
 using Features.PhotoUpload.Services;
+using Features.Users.Commands.Profile.UpdateLocation;
 using Features.Users.Commands.Profile.UploadAvatar;
+using Features.Users.Commands.Profile.UploadCoverPhoto;
 using Features.Users.Repository;
 using FluentAssertions;
 using MediatR;
@@ -21,7 +23,10 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     private const string RegisteredUsernameKey = "registeredUsername";
     private const string CurrentAvatarKeyKey = "currentAvatarKey";
     private const string PreviousAvatarKeyKey = "previousAvatarKey";
+    private const string CurrentCoverKeyKey = "currentCoverKey";
+    private const string PreviousCoverKeyKey = "previousCoverKey";
     private const string BiographyKey = "biography";
+    private const string CityIdKey = "cityId";
 
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
@@ -54,13 +59,13 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     ///     Builds the smallest upload the photo validator accepts: a PNG signature padded out to the
     ///     1 KiB minimum.
     /// </summary>
-    private static IFormFile CreateAvatarFile()
+    private static IFormFile CreatePhotoFile(string fileName)
     {
         byte[] content = new byte[2048];
         PngSignature.CopyTo(content, 0);
         MemoryStream stream = new(content);
 
-        return new FormFile(stream, 0, content.Length, "file", "avatar.png")
+        return new FormFile(stream, 0, content.Length, "file", fileName)
         {
             Headers = new HeaderDictionary { ["Content-Type"] = "image/png" },
         };
@@ -76,12 +81,27 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         using IServiceScope scope = GetFactory().Services.CreateScope();
         IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-        await mediator.Send(new UploadAvatarCommand(userId, CreateAvatarFile()));
+        await mediator.Send(new UploadAvatarCommand(userId, CreatePhotoFile("avatar.png")));
 
         if (Scenario.TryGetValue<string>(CurrentAvatarKeyKey, out string? existing))
             Scenario[PreviousAvatarKeyKey] = existing;
 
         Scenario[CurrentAvatarKeyKey] = GetStorageProvider().LastUploadedKey;
+    }
+
+    /// <summary>Uploads a cover photo, recording its key the same way <see cref="UploadAvatarAsync" /> does.</summary>
+    private async Task UploadCoverPhotoAsync()
+    {
+        Guid userId = GetRegisteredUserId();
+
+        using IServiceScope scope = GetFactory().Services.CreateScope();
+        IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+        await mediator.Send(new UploadCoverPhotoCommand(userId, CreatePhotoFile("cover.png")));
+
+        if (Scenario.TryGetValue<string>(CurrentCoverKeyKey, out string? existing))
+            Scenario[PreviousCoverKeyKey] = existing;
+
+        Scenario[CurrentCoverKeyKey] = GetStorageProvider().LastUploadedKey;
     }
 
     private MockFileStorageProvider GetStorageProvider()
@@ -106,31 +126,70 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             );
     }
 
+    private string GetCurrentCoverKey()
+    {
+        return Scenario.TryGetValue(CurrentCoverKeyKey, out string? key) && key is not null
+            ? key
+            : throw new InvalidOperationException(
+                "no cover photo has been uploaded in this scenario"
+            );
+    }
+
+    private string GetPreviousCoverKey()
+    {
+        return Scenario.TryGetValue(PreviousCoverKeyKey, out string? key) && key is not null
+            ? key
+            : throw new InvalidOperationException(
+                "only one cover photo has been uploaded in this scenario"
+            );
+    }
+
+    private Guid GetCityId()
+    {
+        return Scenario.TryGetValue(CityIdKey, out Guid id)
+            ? id
+            : throw new InvalidOperationException("city ID not found in scenario");
+    }
+
     /// <summary>
-    ///     Asserts that <paramref name="avatarUrl" /> is something a browser can fetch -- an absolute
+    ///     Asserts that <paramref name="photoUrl" /> is something a browser can fetch -- an absolute
     ///     HTTP(S) URL -- pointing at the object stored under <paramref name="expectedKey" />. A bare
     ///     storage key would resolve against the page's own origin, so the shape is the contract here,
     ///     not just the value.
     /// </summary>
-    private static Uri AssertFetchableUrl(string? avatarUrl, string expectedKey)
+    private static Uri AssertFetchableUrl(string? photoUrl, string expectedKey)
     {
-        avatarUrl.Should().NotBeNullOrWhiteSpace();
+        photoUrl.Should().NotBeNullOrWhiteSpace();
 
-        Uri.TryCreate(avatarUrl, UriKind.Absolute, out Uri? uri)
+        Uri.TryCreate(photoUrl, UriKind.Absolute, out Uri? uri)
             .Should()
-            .BeTrue("avatarUrl must be an absolute URL, but was '{0}'", avatarUrl);
+            .BeTrue("the photo URL must be absolute, but was '{0}'", photoUrl);
         uri!.Scheme.Should().BeOneOf("http", "https");
         uri.AbsolutePath.Should().EndWith(expectedKey, "the URL must address the uploaded object");
 
         return uri;
     }
 
-    private string GetAvatarUrlFromResponse()
+    private string GetAvatarUrlFromResponse() => GetStringFromResponse("avatarUrl");
+
+    private string GetCoverPhotoUrlFromResponse() => GetStringFromResponse("coverPhotoUrl");
+
+    private string GetStringFromResponse(string field)
     {
         Scenario.TryGetValue<string>(ResponseBodyKey, out string? responseBody).Should().BeTrue();
 
         using JsonDocument doc = JsonDocument.Parse(responseBody!);
-        return doc.RootElement.GetProperty("avatarUrl").GetString()!;
+        return doc.RootElement.GetProperty(field).GetString()!;
+    }
+
+    /// <summary>Reads the public profile's <c>location</c> object, which is <c>null</c> when none is set.</summary>
+    private JsonElement GetLocationFromResponse()
+    {
+        Scenario.TryGetValue<string>(ResponseBodyKey, out string? responseBody).Should().BeTrue();
+
+        using JsonDocument doc = JsonDocument.Parse(responseBody!);
+        doc.RootElement.TryGetProperty("location", out JsonElement location).Should().BeTrue();
+        return location.Clone();
     }
 
     [Given("I have uploaded an avatar")]
@@ -145,6 +204,18 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await UploadAvatarAsync();
     }
 
+    [Given("I have uploaded a cover photo")]
+    public async Task GivenIHaveUploadedACoverPhoto()
+    {
+        await UploadCoverPhotoAsync();
+    }
+
+    [Given("I have uploaded a new cover photo, replacing the previous one")]
+    public async Task GivenIHaveUploadedANewCoverPhotoReplacingThePreviousOne()
+    {
+        await UploadCoverPhotoAsync();
+    }
+
     [Given("I have uploaded {int} avatars at the same time")]
     public async Task GivenIHaveUploadedAvatarsAtTheSameTime(int count)
     {
@@ -157,23 +228,56 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
                 {
                     using IServiceScope scope = GetFactory().Services.CreateScope();
                     IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
-                    await mediator.Send(new UploadAvatarCommand(userId, CreateAvatarFile()));
+                    await mediator.Send(
+                        new UploadAvatarCommand(userId, CreatePhotoFile("avatar.png"))
+                    );
+                })
+        );
+    }
+
+    [Given("I have uploaded {int} cover photos at the same time")]
+    public async Task GivenIHaveUploadedCoverPhotosAtTheSameTime(int count)
+    {
+        Guid userId = GetRegisteredUserId();
+
+        await Task.WhenAll(
+            Enumerable
+                .Range(0, count)
+                .Select(async _ =>
+                {
+                    using IServiceScope scope = GetFactory().Services.CreateScope();
+                    IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+                    await mediator.Send(
+                        new UploadCoverPhotoCommand(userId, CreatePhotoFile("cover.png"))
+                    );
                 })
         );
     }
 
     [Then("my avatar history should contain {int} avatars with exactly one active")]
-    public async Task ThenMyAvatarHistoryShouldContainAvatarsWithExactlyOneActive(int count)
+    public Task ThenMyAvatarHistoryShouldContainAvatarsWithExactlyOneActive(int count) =>
+        AssertPhotoHistoryAsync("Social.UserAvatar", count);
+
+    [Then("my cover-photo history should contain {int} cover photos with exactly one active")]
+    public Task ThenMyCoverPhotoHistoryShouldContainCoverPhotosWithExactlyOneActive(int count) =>
+        AssertPhotoHistoryAsync("Social.UserCoverPhoto", count);
+
+    /// <summary>
+    ///     Asserts that one of the validity-period photo tables holds <paramref name="count" /> rows for
+    ///     the registered account, exactly one of them active.
+    /// </summary>
+    private async Task AssertPhotoHistoryAsync(string table, int count)
     {
-        ISqlConnectionFactory factory = GetFactory().Services.GetRequiredService<ISqlConnectionFactory>();
+        ISqlConnectionFactory factory = GetFactory()
+            .Services.GetRequiredService<ISqlConnectionFactory>();
         await using SqlConnection connection = factory.CreateConnection();
         await connection.OpenAsync();
 
         await using SqlCommand command = connection.CreateCommand();
-        command.CommandText = """
-            SELECT COUNT(*), COUNT(CASE WHEN av.ValidTo IS NULL THEN 1 END)
-            FROM Social.UserAvatar av
-            JOIN Social.UserProfile up ON up.UserProfileID = av.UserProfileID
+        command.CommandText = $"""
+            SELECT COUNT(*), COUNT(CASE WHEN ph.ValidTo IS NULL THEN 1 END)
+            FROM {table} ph
+            JOIN Social.UserProfile up ON up.UserProfileID = ph.UserProfileID
             WHERE up.UserAccountID = @UserAccountId
             """;
         command.Parameters.AddWithValue("@UserAccountId", GetRegisteredUserId());
@@ -191,7 +295,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [Given("my current avatar became active in the future")]
     public async Task GivenMyCurrentAvatarBecameActiveInTheFuture()
     {
-        ISqlConnectionFactory factory = GetFactory().Services.GetRequiredService<ISqlConnectionFactory>();
+        ISqlConnectionFactory factory = GetFactory()
+            .Services.GetRequiredService<ISqlConnectionFactory>();
         await using SqlConnection connection = factory.CreateConnection();
         await connection.OpenAsync();
 
@@ -226,6 +331,104 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         );
 
         Scenario[BiographyKey] = biography;
+    }
+
+    /// <summary>
+    ///     Pushes the active cover photo's ValidFrom ahead of the clock, the cover-photo counterpart of
+    ///     the avatar step above.
+    /// </summary>
+    [Given("my current cover photo became active in the future")]
+    public async Task GivenMyCurrentCoverPhotoBecameActiveInTheFuture()
+    {
+        ISqlConnectionFactory factory = GetFactory()
+            .Services.GetRequiredService<ISqlConnectionFactory>();
+        await using SqlConnection connection = factory.CreateConnection();
+        await connection.OpenAsync();
+
+        await using SqlCommand command = connection.CreateCommand();
+        command.CommandText = """
+            UPDATE cp
+            SET ValidFrom = DATEADD(HOUR, 1, SYSUTCDATETIME())
+            FROM Social.UserCoverPhoto cp
+            JOIN Social.UserProfile up ON up.UserProfileID = cp.UserProfileID
+            WHERE up.UserAccountID = @UserAccountId AND cp.ValidTo IS NULL
+            """;
+        command.Parameters.AddWithValue("@UserAccountId", GetRegisteredUserId());
+
+        (await command.ExecuteNonQueryAsync()).Should().Be(1);
+    }
+
+    /// <summary>
+    ///     Sends the location command directly, the way the biography step does: the command exists but
+    ///     no endpoint binds it yet.
+    /// </summary>
+    [Given("I have set my location to that city")]
+    public async Task GivenIHaveSetMyLocationToThatCity()
+    {
+        using IServiceScope scope = GetFactory().Services.CreateScope();
+        IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        await mediator.Send(new UpdateLocationCommand(GetRegisteredUserId(), GetCityId()));
+    }
+
+    [Given("I have cleared my location")]
+    public async Task GivenIHaveClearedMyLocation()
+    {
+        using IServiceScope scope = GetFactory().Services.CreateScope();
+        IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        await mediator.Send(new UpdateLocationCommand(GetRegisteredUserId(), null));
+    }
+
+    [Then("the public profile response should carry that city as my location")]
+    public void ThenThePublicProfileResponseShouldCarryThatCityAsMyLocation()
+    {
+        JsonElement location = GetLocationFromResponse();
+
+        location.ValueKind.Should().Be(JsonValueKind.Object);
+        location.GetProperty("cityId").GetGuid().Should().Be(GetCityId());
+        location.GetProperty("cityName").GetString().Should().NotBeNullOrWhiteSpace();
+        location.GetProperty("stateProvinceCode").GetString().Should().NotBeNullOrWhiteSpace();
+        location.GetProperty("countryCode").GetString().Should().NotBeNullOrWhiteSpace();
+    }
+
+    [Then("the public profile response should carry no location")]
+    public void ThenThePublicProfileResponseShouldCarryNoLocation()
+    {
+        GetLocationFromResponse().ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Then("the public profile response should carry my current cover photo")]
+    public void ThenThePublicProfileResponseShouldCarryMyCurrentCoverPhoto()
+    {
+        AssertFetchableUrl(GetCoverPhotoUrlFromResponse(), GetCurrentCoverKey());
+    }
+
+    [Then("the public profile response should not carry my previous cover photo")]
+    public void ThenThePublicProfileResponseShouldNotCarryMyPreviousCoverPhoto()
+    {
+        Uri uri = AssertFetchableUrl(GetCoverPhotoUrlFromResponse(), GetCurrentCoverKey());
+        uri.AbsolutePath.Should().NotContain(GetPreviousCoverKey());
+    }
+
+    [Then("my listed account should carry my current cover photo")]
+    public void ThenMyListedAccountShouldCarryMyCurrentCoverPhoto()
+    {
+        AssertFetchableUrl(
+            GetMyListedAccount().GetProperty("coverPhotoUrl").GetString(),
+            GetCurrentCoverKey()
+        );
+    }
+
+    [Then("my listed account should carry that city as its location")]
+    public void ThenMyListedAccountShouldCarryThatCityAsItsLocation()
+    {
+        GetMyListedAccount()
+            .GetProperty("location")
+            .GetProperty("cityId")
+            .GetGuid()
+            .Should()
+            .Be(GetCityId());
     }
 
     [Then("the public profile response should carry my current avatar")]

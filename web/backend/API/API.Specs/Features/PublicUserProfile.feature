@@ -14,8 +14,130 @@ Scenario: Public profile exposes only allowlisted fields
     And the public profile response should match the registered account
     And the response JSON should have "biography" equal ""
     And the response JSON should have "avatarUrl" equal ""
+    And the response JSON should have "coverPhotoUrl" equal ""
     And the response JSON should not contain "email"
     And the response JSON should not contain "dateOfBirth"
+
+Scenario: Public profile exposes user-set location
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And a city exists
+    And I have set my location to that city
+    When I retrieve the public profile by ID
+    Then the response has HTTP status 200
+    And the public profile response should carry that city as my location
+
+Scenario: Public profile exposes the location to an anonymous caller
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And a city exists
+    And I have set my location to that city
+    When I retrieve the public profile by ID without authentication
+    Then the response has HTTP status 200
+    And the public profile response should carry that city as my location
+
+Scenario: Public profile drops the location once a user clears it
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And a city exists
+    And I have set my location to that city
+    And I have cleared my location
+    When I retrieve the public profile by ID
+    Then the response has HTTP status 200
+    And the public profile response should carry no location
+
+Scenario: Listing user accounts exposes each account's location
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And a city exists
+    And I have set my location to that city
+    When I list user accounts
+    Then the response has HTTP status 200
+    And my listed account should carry that city as its location
+
+Scenario: Public profile exposes the uploaded cover photo
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded a cover photo
+    When I retrieve the public profile by ID
+    Then the response has HTTP status 200
+    And the public profile response should carry my current cover photo
+
+Scenario: Public profile exposes the current cover photo after it is replaced
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded a cover photo
+    And I have uploaded a new cover photo, replacing the previous one
+    When I retrieve the public profile by ID
+    Then the response has HTTP status 200
+    And the public profile response should carry my current cover photo
+    And the public profile response should not carry my previous cover photo
+
+Scenario: Replacing a cover photo that became active at or after the current time succeeds
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded a cover photo
+    And my current cover photo became active in the future
+    And I have uploaded a new cover photo, replacing the previous one
+    When I retrieve the public profile by ID
+    Then the response has HTTP status 200
+    And the public profile response should carry my current cover photo
+
+Scenario: Concurrent cover-photo uploads leave exactly one active cover photo
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded 5 cover photos at the same time
+    Then my cover-photo history should contain 5 cover photos with exactly one active
+
+Scenario: Fetching the cover photo without authentication succeeds
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded a cover photo
+    When I retrieve the public profile by ID without authentication
+    Then the response has HTTP status 200
+    And the public profile response should carry my current cover photo
+
+Scenario: A different user can read someone else's cover photo
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded a cover photo
+    And I am logged in as a different user
+    When I retrieve the public profile by ID
+    Then the response has HTTP status 200
+    And the public profile response should carry my current cover photo
+
+Scenario: Listing user accounts exposes each account's cover photo
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded a cover photo
+    When I list user accounts
+    Then the response has HTTP status 200
+    And my listed account should carry my current cover photo
+
+Scenario: The avatar and the cover photo are served as separate photos
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded an avatar
+    And I have uploaded a cover photo
+    When I retrieve the public profile by ID
+    Then the response has HTTP status 200
+    And the public profile response should carry my current avatar
+    And the public profile response should carry my current cover photo
+
+Scenario: A profile with no location and no cover photo still returns
+    Given I have registered a new account
+    When I retrieve the public profile by ID without authentication
+    Then the response has HTTP status 200
+    And the response JSON should have "coverPhotoUrl" equal ""
+    And the public profile response should carry no location
+
+Scenario: The caller's own account omits the cover-photo graph
+    Given I have registered a new account
+    And I have a valid access token for my account
+    And I have uploaded a cover photo
+    When I retrieve my own account
+    Then the response has HTTP status 200
+    And the response JSON should not contain "userCoverPhoto"
 
 Scenario: Public profile exposes the uploaded avatar
     Given I have registered a new account
