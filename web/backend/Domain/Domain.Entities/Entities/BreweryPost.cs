@@ -6,7 +6,7 @@ public sealed class BreweryPost
     public Guid BreweryPostId { get; set; }
 
     // FK References
-    // Note: An empty GUID signifies that this object is incomplete
+    // An empty GUID means this object is incomplete.
     public Guid PostedById { get; set; }
 
     // Attributes

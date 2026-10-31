@@ -15,6 +15,7 @@ public sealed class UserAvatar
 
     // Navigation Field
     public Photo? Photo { get; set; }
+
     // Audit Fields
     public byte[]? RowVersion { get; set; }
 }

@@ -11,8 +11,7 @@ public sealed class StateProvince
     // Attributes
     public string StateProvinceName { get; set; } = string.Empty;
 
-    // this is the iso 3166-2 code for the state/province, e.g. "CA" for California, "ON" for Ontario, etc.
-    // and is rendered like US-CA for California, CA-ON for Ontario, etc.
+    // ISO 3166-2 code for the state/province, e.g. "CA", "ON"; rendered as US-CA, CA-ON.
     public string Iso31662 { get; set; } = string.Empty;
 
     // Audit Fields
