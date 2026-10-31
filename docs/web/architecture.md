@@ -557,7 +557,7 @@ are not seeded either.
 
 | Container             | Purpose                                                      |
 | --------------------- | ------------------------------------------------------------ |
-| `sqlserver`           | SQL Server 2022                                              |
+| `sqlserver`           | SQL Server 2025                                              |
 | `database.schema`     | Schema publisher (SQL Database Project via `sqlpackage`)     |
 | `database.seed`       | Data seeder                                                  |
 | `api.core`            | ASP.NET Core Web API                                         |

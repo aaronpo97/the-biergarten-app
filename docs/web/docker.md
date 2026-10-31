@@ -14,7 +14,7 @@ The Biergarten App.
 
 The project uses Docker Compose to orchestrate multiple services:
 
-- SQL Server 2022 database
+- SQL Server 2025 database
 - Database schema publisher (SQL Database Project via `sqlpackage`)
 - Database seeder
 - .NET API
@@ -42,7 +42,7 @@ See the [deployment diagram](diagrams/deployment.md) for visual representation.
 **Services**:
 
 ```yaml
-sqlserver           # SQL Server 2022 (port 1434)
+sqlserver           # SQL Server 2025 (port 1434)
 database.schema     # Schema publish (sqlpackage)
 database.seed      # Seed initial data
 api.core           # Web API (ports 8080, 8081)
@@ -309,7 +309,7 @@ ethics documentation.
 **Services**:
 
 ```yaml
-sqlserver           # SQL Server 2022 (port 1434)
+sqlserver           # SQL Server 2025 (port 1434)
 database.schema     # Schema publish (sqlpackage)
 database.seed      # Seed initial data
 ```
@@ -330,7 +330,7 @@ mail capture still run in containers
 **Services**:
 
 ```yaml
-sqlserver           # SQL Server 2022 (port 1433)
+sqlserver           # SQL Server 2025 (port 1433)
 database.schema     # Schema publish (sqlpackage)
 database.seed      # Seed initial data
 mailpit            # Local dev SMTP server + UI (port 8025)
@@ -457,6 +457,23 @@ Object storage can be archived directly, with the stack stopped:
 docker run --rm -v seaweedfsdata-prod:/data -v "$PWD:/backup" \
   alpine tar czf /backup/seaweedfs.tar.gz -C /data .
 ```
+
+### Upgrading SQL Server 2022 volumes to 2025
+
+The compose files pin `mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04`.
+SQL Server 2025 upgrades 2022 database files in place on first start, and the
+upgrade cannot be reversed, so take a backup first.
+
+1. Back up the database with the `BACKUP DATABASE` command shown above.
+2. Stop the stack: `docker compose -f docker-compose.<env>.yaml down` (omit `-v`).
+3. Pull the new image and start the stack. The existing volume
+   (`sqlserverdata-dev`, `biergartendata-prod`) is mounted unchanged and the
+   engine upgrades the files at startup.
+4. Check `docker logs <env>-env-sqlserver` for the upgrade messages and wait for
+   the `sqlcmd` healthcheck to report healthy.
+
+Dev and test volumes can also be recreated from scratch with `down -v`, which
+reruns the schema and seed steps against 2025.
 
 ## Networks
 

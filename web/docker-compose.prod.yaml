@@ -1,7 +1,7 @@
 services:
   sqlserver:
     env_file: ".env.prod"
-    image: mcr.microsoft.com/mssql/server:2022-latest
+    image: mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04
     platform: linux/amd64
     container_name: prod-env-sqlserver
     environment:

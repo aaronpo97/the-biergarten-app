@@ -53,7 +53,7 @@ Archived/reference areas:
 
 ## Tech stack
 
-- **Backend**: .NET 10, ASP.NET Core, SQL Server 2022, SQL Database Project
+- **Backend**: .NET 10, ASP.NET Core, SQL Server 2025, SQL Database Project
   (published with `sqlpackage`)
 - **Frontend**: React 19, React Router 8, Vite 7, Tailwind CSS 4, DaisyUI 5,
   Leaflet/React Leaflet (brewery maps)

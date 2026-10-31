@@ -9,7 +9,7 @@ tags:
   - schema
 ---
 
-SQL Server 2022 schema, migration approach, and the app's SQL error-handling
+SQL Server 2025 schema, migration approach, and the app's SQL error-handling
 convention. For the vertical-slice code that talks to this schema, see
 [Architecture](architecture.md).
 
