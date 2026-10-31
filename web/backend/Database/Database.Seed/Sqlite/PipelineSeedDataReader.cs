@@ -1,9 +1,6 @@
 using System.Text.Json;
-
 using Dapper;
-
 using Database.Seed.SourceDataModels;
-
 using Microsoft.Data.Sqlite;
 
 namespace Database.Seed.Sqlite;
@@ -17,23 +14,22 @@ public sealed record SeedData(
 public sealed class SeedRepository : IDisposable
 {
     private readonly SqliteConnection connection;
+
     public SeedRepository(string connectionString)
     {
         connection = new(connectionString);
     }
 
-   public void Dispose()
-   {
+    public void Dispose()
+    {
         connection.Dispose();
-   }
+    }
 
     /// <summary>
     /// Reads breweries and users in a single connection, loading the cities
     /// lookup only once and sharing it between both reads.
     /// </summary>
-    public async Task<SeedData> ReadSeedDataAsync(
-        CancellationToken cancellationToken = default
-    )
+    public async Task<SeedData> ReadSeedDataAsync(CancellationToken cancellationToken = default)
     {
         await connection.OpenAsync(cancellationToken);
 
@@ -99,7 +95,9 @@ public sealed class SeedRepository : IDisposable
         CommandDefinition command = new(sql, cancellationToken: cancellationToken);
         IEnumerable<BreweryRow> rows = await connection.QueryAsync<BreweryRow>(command);
 
-        return [.. rows.Select(row => new BreweryResult
+        return
+        [
+            .. rows.Select(row => new BreweryResult
             {
                 Id = (int)row.Id,
                 NameEn = row.NameEn,
@@ -117,7 +115,8 @@ public sealed class SeedRepository : IDisposable
                     PostalCode = row.PostalCode,
                     City = cities[(int)row.CityId],
                 },
-            })];
+            }),
+        ];
     }
 
     private sealed record UserRow(
@@ -166,7 +165,9 @@ public sealed class SeedRepository : IDisposable
         CommandDefinition command = new(sql, cancellationToken: cancellationToken);
         IEnumerable<UserRow> rows = await connection.QueryAsync<UserRow>(command);
 
-        return [.. rows.Select(row => new UserRecord
+        return
+        [
+            .. rows.Select(row => new UserRecord
             {
                 Email = row.Email,
                 DateOfBirth = row.DateOfBirth,
@@ -189,7 +190,8 @@ public sealed class SeedRepository : IDisposable
                     Bio = row.Bio,
                     ActivityWeight = (float)row.ActivityWeight,
                 },
-            })];
+            }),
+        ];
     }
 
     private sealed record CityRow(
@@ -255,5 +257,4 @@ public sealed class SeedRepository : IDisposable
     {
         return JsonSerializer.Deserialize<List<string>>(json) ?? [];
     }
-
 }

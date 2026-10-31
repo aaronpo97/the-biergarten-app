@@ -1,6 +1,6 @@
 using Database.Seed.DatabaseHelpers;
-using Database.Seed.Sqlite;
 using Database.Seed.SourceDataModels;
+using Database.Seed.Sqlite;
 using Domain.Entities;
 using Features.Breweries.Commands.CreateBrewery;
 using Features.Locations.Commands.CreateCity;

@@ -5,16 +5,19 @@ using Microsoft.Extensions.Configuration;
 namespace Database.Connection;
 
 /// <summary>
-///     Default <see cref="DefaultSqlConnectionFactory" /> implementation that creates SQL Server connections,
-///     resolving the connection string from environment variables or application configuration.
+///     Creates SQL Server connections, resolving the connection string from environment variables
+///     or application configuration.
 /// </summary>
 public class DefaultSqlConnectionFactory(IConfiguration configuration) : ISqlConnectionFactory
 {
     /// <summary>
-    ///     The resolved SQL Server connection string, preferring (in order): the <c>DB_CONNECTION_STRING</c>
-    ///     configuration value, and a connection string built from individual <c>DB_*</c> configuration values.
+    ///     The resolved SQL Server connection string, preferring (in order): the
+    ///     <c>DB_CONNECTION_STRING</c> configuration value, and a connection string built from
+    ///     individual <c>DB_*</c> configuration values.
     /// </summary>
-    /// <exception cref="InvalidOperationException">Thrown when no connection string can be resolved from any source.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown when no connection string can be resolved from any source.
+    /// </exception>
     public string ConnectionString
     {
         get

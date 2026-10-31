@@ -1,9 +1,6 @@
 namespace Database.Seed.SourceDataModels;
 
-public sealed record PostalCodeSpec(
-    string CountryFormatRegex,
-    IReadOnlyList<string> CityRegexes
-);
+public sealed record PostalCodeSpec(string CountryFormatRegex, IReadOnlyList<string> CityRegexes);
 
 public sealed class City
 {

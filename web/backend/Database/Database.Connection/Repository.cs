@@ -9,7 +9,8 @@ namespace Database.Connection;
 public abstract class DapperRepository(ISqlConnectionFactory connectionFactory)
 {
     /// <summary>
-    ///     Creates and opens a new database connection using the configured <see cref="ISqlConnectionFactory" />.
+    ///     Creates and opens a new database connection using the configured
+    ///     <see cref="ISqlConnectionFactory" />.
     /// </summary>
     /// <param name="cancellationToken">
     ///     Cancels the open. Optional, so existing callers need no change.
