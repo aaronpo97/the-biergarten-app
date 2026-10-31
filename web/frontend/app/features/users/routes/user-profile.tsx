@@ -8,9 +8,11 @@ import {
     getPublicUserProfile,
     setFollowing,
     type FollowedUser,
+    type ProfileLocation,
     type PublicUserProfile,
 } from '../users.server';
 import ProfileAvatar from '../components/profile/ProfileAvatar';
+import ProfileCoverPhoto from '../components/profile/ProfileCoverPhoto';
 import ProfileSidebarCard from '../components/profile/ProfileSidebarCard';
 import ProfileTabs, { type ProfileTab } from '../components/profile/ProfileTabs';
 import ActivityTab from '../components/profile/tabs/ActivityTab';
@@ -75,6 +77,10 @@ const toFollowingEntry = (f: FollowedUser): FollowingEntry => ({
 const joinedLabel = (isoDate: string) =>
     `Joined ${new Intl.DateTimeFormat('en-US', { month: 'long', year: 'numeric' }).format(new Date(isoDate))}`;
 
+/** Matches how the brewery cards label a city, so the same place reads the same way across the app. */
+const locationLabel = (location: ProfileLocation | null) =>
+    location ? `${location.cityName}, ${location.stateProvinceCode}` : undefined;
+
 interface ProfileContentProps {
     profile: PublicUserProfile;
     isOwnProfile: boolean;
@@ -123,7 +129,10 @@ const ProfileContent = ({
     return (
         <div className="min-h-dvh bg-base-200 pb-16">
             <div className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10">
-                <div className="rounded-box h-28 sm:h-[190px] bg-base-300" />
+                <ProfileCoverPhoto
+                    coverPhotoUrl={profile.coverPhotoUrl}
+                    displayName={displayName}
+                />
 
                 <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6 lg:gap-8 items-start -mt-12">
                     <div className="lg:sticky lg:top-8 flex flex-col gap-5 px-2">
@@ -133,7 +142,7 @@ const ProfileContent = ({
                             displayName={displayName}
                             username={profile.username}
                             bio={profile.biography}
-                            location={FILLER_PROFILE_META.location}
+                            location={locationLabel(profile.location)}
                             joinedLabel={joinedLabel(profile.createdAt)}
                             stats={stats}
                             isOwnProfile={isOwnProfile}

@@ -10,7 +10,8 @@ interface ProfileSidebarCardProps {
     displayName: string;
     username: string;
     bio: string;
-    location: string;
+    /** Omitted for a profile with no location, which drops the row rather than showing a blank one. */
+    location?: string;
     joinedLabel: string;
     stats: ProfileStat[];
     isOwnProfile: boolean;
@@ -53,10 +54,12 @@ const ProfileSidebarCard = ({
             <p className="text-sm leading-normal m-0">{bio}</p>
 
             <div className="flex flex-col gap-1.5 text-sm text-base-content/70">
-                <div className="flex items-center gap-1.5">
-                    <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                    {location}
-                </div>
+                {location && (
+                    <div className="flex items-center gap-1.5">
+                        <MapPin className="size-4 shrink-0" aria-hidden="true" />
+                        {location}
+                    </div>
+                )}
                 <div className="flex items-center gap-1.5">
                     <Calendar className="size-4 shrink-0" aria-hidden="true" />
                     {joinedLabel}

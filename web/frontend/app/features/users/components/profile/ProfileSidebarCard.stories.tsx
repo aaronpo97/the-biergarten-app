@@ -60,3 +60,12 @@ export const OwnProfile: Story = {
         await expect(canvas.getByRole('link', { name: /edit profile/i })).toBeInTheDocument();
     },
 };
+
+export const WithoutLocation: Story = {
+    args: { isOwnProfile: false, isFollowing: false, location: undefined },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.queryByText('Portland, OR')).not.toBeInTheDocument();
+        await expect(canvas.getByText('Joined March 2023')).toBeInTheDocument();
+    },
+};

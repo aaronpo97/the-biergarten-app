@@ -2,6 +2,16 @@ import { data } from 'react-router';
 
 const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080';
 
+/** The city a user shows as their location, as the public profile payload carries it. */
+export interface ProfileLocation {
+    cityId: string;
+    cityName: string;
+    stateProvinceName: string;
+    stateProvinceCode: string;
+    countryName: string;
+    countryCode: string;
+}
+
 export interface PublicUserProfile {
     userAccountId: string;
     username: string;
@@ -9,6 +19,9 @@ export interface PublicUserProfile {
     lastName: string;
     biography: string;
     avatarUrl: string;
+    coverPhotoUrl: string;
+    /** `null` when the user has set no location, which is the cue to render none. */
+    location: ProfileLocation | null;
     createdAt: string;
     followerCount: number;
     followingCount: number;
@@ -62,6 +75,8 @@ export const getPublicUserProfile = async (
         lastName: string;
         biography: string;
         avatarUrl: string;
+        coverPhotoUrl: string;
+        location: ProfileLocation | null;
         createdAt: string;
         followerCount: number;
         followingCount: number;
@@ -74,6 +89,8 @@ export const getPublicUserProfile = async (
         lastName: account.lastName,
         biography: account.biography,
         avatarUrl: account.avatarUrl,
+        coverPhotoUrl: account.coverPhotoUrl,
+        location: account.location,
         createdAt: account.createdAt,
         followerCount: account.followerCount,
         followingCount: account.followingCount,

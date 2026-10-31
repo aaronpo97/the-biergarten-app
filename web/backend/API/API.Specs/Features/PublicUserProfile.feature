@@ -18,7 +18,7 @@ Scenario: Public profile exposes only allowlisted fields
     And the response JSON should not contain "email"
     And the response JSON should not contain "dateOfBirth"
 
-Scenario: Public profile exposes user-set location
+Scenario: Public profile exposes the location a user set
     Given I have registered a new account
     And I have a valid access token for my account
     And a city exists
