@@ -6,7 +6,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Features.Users.DependencyInjection;
 
-/// <summary>Registers the services required by Features.Users with the dependency injection container.</summary>
+/// <summary>
+///    Registers the services required by Features.Users with the dependency injection container.
+/// </summary>
 public static class FeaturesUsersServiceCollectionExtensions
 {
     /// <summary>

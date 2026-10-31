@@ -3,7 +3,9 @@ using MediatR;
 
 namespace Features.Users.Commands.Account.UpdatePassword;
 
-/// <summary>Changes the password of the given user account, verifying the current password first.</summary>
+/// <summary>
+///     Changes the password of the given user account, verifying the current password first.
+/// </summary>
 /// <param name="UserAccountId">
 ///     The authenticated caller's own ID, extracted from the access token -- never bind this from
 ///     client-supplied input.

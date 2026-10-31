@@ -110,7 +110,7 @@ public class UpdatePasswordValidatorTests
         UpdatePasswordCommand command = ValidCommand() with
         {
             CurrentPassword = "SamePass1!",
-            NewPassword = "SamePass1!"
+            NewPassword = "SamePass1!",
         };
 
         TestValidationResult<UpdatePasswordCommand> result = _validator.TestValidate(command);

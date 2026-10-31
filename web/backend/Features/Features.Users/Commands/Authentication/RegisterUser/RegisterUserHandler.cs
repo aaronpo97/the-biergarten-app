@@ -11,9 +11,11 @@ using Microsoft.AspNetCore.Identity;
 namespace Features.Users.Commands.Authentication.RegisterUser;
 
 /// <summary>
-///     Handles <see cref="RegisterUserCommand" />: creates the user via <see cref="UserManager{TUser}" />
-///     (which validates uniqueness and hashes the password), issues access/refresh/confirmation tokens, and
-///     publishes <see cref="UserRegisteredNotification" /> for Features.Emails to send the confirmation email.
+///     Handles <see cref="RegisterUserCommand" />: creates the user via
+///     <see cref="UserManager{TUser}" /> (which validates uniqueness and hashes the password),
+///     issues access/refresh/confirmation tokens, and publishes
+///     <see cref="UserRegisteredNotification" /> for Features.Emails to send the confirmation
+///     email.
 /// </summary>
 public class RegisterUserHandler(
     UserManager<ApplicationUser> userManager,
@@ -22,8 +24,8 @@ public class RegisterUserHandler(
 ) : IRequestHandler<RegisterUserCommand, RegistrationPayload>
 {
     /// <exception cref="ConflictException">
-    ///     Thrown when an existing account already has the same username or email address, or when user
-    ///     creation otherwise fails.
+    ///     Thrown when an existing account already has the same username or email address, or when
+    ///     user creation otherwise fails.
     /// </exception>
     public async Task<RegistrationPayload> Handle(
         RegisterUserCommand request,
@@ -56,23 +58,18 @@ public class RegisterUserHandler(
         string confirmationToken = tokenService.GenerateConfirmationToken(user.Id, user.UserName);
 
         if (string.IsNullOrEmpty(accessToken) || string.IsNullOrEmpty(refreshToken))
-            return new RegistrationPayload(
-                user.Id,
-                user.UserName,
-                string.Empty,
-                string.Empty
-            );
+            return new RegistrationPayload(user.Id, user.UserName, string.Empty, string.Empty);
 
         await mediator.Publish(
-            new UserRegisteredNotification(user.Id, request.FirstName, user.Email, confirmationToken),
+            new UserRegisteredNotification(
+                user.Id,
+                request.FirstName,
+                user.Email,
+                confirmationToken
+            ),
             cancellationToken
         );
 
-        return new RegistrationPayload(
-            user.Id,
-            user.UserName,
-            refreshToken,
-            accessToken
-        );
+        return new RegistrationPayload(user.Id, user.UserName, refreshToken, accessToken);
     }
 }

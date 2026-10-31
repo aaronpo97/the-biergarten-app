@@ -13,9 +13,7 @@ public class UpdateProfileValidatorTests
     [Fact]
     public void Validate_ValidCommand_HasNoValidationErrors()
     {
-        TestValidationResult<UpdateProfileCommand> result = _validator.TestValidate(
-            ValidCommand()
-        );
+        TestValidationResult<UpdateProfileCommand> result = _validator.TestValidate(ValidCommand());
 
         result.ShouldNotHaveAnyValidationErrors();
     }
@@ -85,7 +83,7 @@ public class UpdateProfileValidatorTests
     {
         UpdateProfileCommand command = ValidCommand() with
         {
-            DateOfBirth = DateTime.Today.AddYears(-19)
+            DateOfBirth = DateTime.Today.AddYears(-19),
         };
 
         TestValidationResult<UpdateProfileCommand> result = _validator.TestValidate(command);

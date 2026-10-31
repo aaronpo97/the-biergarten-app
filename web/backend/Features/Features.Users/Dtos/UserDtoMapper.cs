@@ -17,7 +17,8 @@ public static class UserDtoMapper
     /// <param name="user">The account to convert.</param>
     /// <param name="fileStorageProvider">
     ///     Signs the download URLs for the account's avatar and cover photo. <c>Photo.Hyperlink</c>
-    ///     holds an object key rather than a URL, so it has to be signed before a client can fetch it.
+    ///     holds an object key rather than a URL, so it has to be signed before a client can fetch
+    ///     it.
     /// </param>
     public static PublicUserProfileDto ToPublicProfileDto(
         this UserAccount user,
@@ -53,8 +54,8 @@ public static class UserDtoMapper
         );
 
     /// <summary>
-    ///     Returns <c>null</c> for a profile with no city, which is what tells a client to fall back to
-    ///     its own default rather than render a location.
+    ///     Returns <c>null</c> for a profile with no city, which is what tells a client to fall
+    ///     back to its own default rather than render a location.
     /// </summary>
     private static ProfileLocationDto? ToProfileLocationDto(City? city) =>
         city is null

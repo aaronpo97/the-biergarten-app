@@ -2,7 +2,10 @@ using FluentValidation;
 
 namespace Features.Users.Commands.Account.UpdatePassword;
 
-/// <summary>Validates <see cref="UpdatePasswordCommand" />, mirroring the password rules in <c>RegisterUserValidator</c>.</summary>
+/// <summary>
+///    Validates <see cref="UpdatePasswordCommand" />, mirroring the password rules in
+///    <c>RegisterUserValidator</c>.
+/// </summary>
 public class UpdatePasswordValidator : AbstractValidator<UpdatePasswordCommand>
 {
     public UpdatePasswordValidator()

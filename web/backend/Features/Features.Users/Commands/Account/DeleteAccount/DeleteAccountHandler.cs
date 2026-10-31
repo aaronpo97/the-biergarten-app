@@ -5,13 +5,17 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Features.Users.Commands.Account.DeleteAccount;
 
-/// <summary>Handles <see cref="DeleteAccountCommand" /> by deleting the user via <see cref="UserManager{TUser}" />.</summary>
+/// <summary>
+///    Handles <see cref="DeleteAccountCommand" /> by deleting the user via
+///    <see cref="UserManager{TUser}" />.
+/// </summary>
 public class DeleteAccountHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<DeleteAccountCommand>
 {
     /// <exception cref="NotFoundException">Thrown when the account does not exist.</exception>
     /// <exception cref="ConflictException">
-    ///     Thrown when the account cannot be deleted because other records (posts, comments, photos) still reference it.
+    ///     Thrown when the account cannot be deleted because other records (posts, comments,
+    ///     photos) still reference it.
     /// </exception>
     public async Task Handle(DeleteAccountCommand request, CancellationToken cancellationToken)
     {

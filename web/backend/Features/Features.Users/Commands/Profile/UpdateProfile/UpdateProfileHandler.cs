@@ -7,9 +7,10 @@ using Microsoft.AspNetCore.Identity;
 namespace Features.Users.Commands.Profile.UpdateProfile;
 
 /// <summary>
-///     Handles <see cref="UpdateProfileCommand" /> via <see cref="UserManager{TUser}" />. First/last name
-///     and date of birth aren't tracked by any Identity-specific store interface, so the mutated
-///     <see cref="ApplicationUser" /> is saved directly through <see cref="UserManager{TUser}.UpdateAsync" />.
+///     Handles <see cref="UpdateProfileCommand" /> via <see cref="UserManager{TUser}" />.
+///     First/last name and date of birth aren't tracked by any Identity-specific store interface,
+///     so the mutated <see cref="ApplicationUser" /> is saved directly through
+///     <see cref="UserManager{TUser}.UpdateAsync" />.
 /// </summary>
 public class UpdateProfileHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<UpdateProfileCommand, UpdateProfilePayload>

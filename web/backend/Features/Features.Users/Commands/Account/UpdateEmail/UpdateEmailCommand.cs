@@ -4,8 +4,8 @@ using MediatR;
 namespace Features.Users.Commands.Account.UpdateEmail;
 
 /// <summary>
-///     Changes the email address of the given user account. The account's <c>EmailConfirmed</c> status
-///     is reset to unconfirmed as a result.
+///     Changes the email address of the given user account. The account's <c>EmailConfirmed</c>
+///     status is reset to unconfirmed as a result.
 /// </summary>
 /// <param name="UserAccountId">
 ///     The authenticated caller's own ID, extracted from the access token -- never bind this from

@@ -3,8 +3,8 @@ using FluentValidation;
 namespace Features.Users.Commands.Authentication.RegisterUser;
 
 /// <summary>
-///     Validates the field-level constraints on <see cref="RegisterUserCommand" />: username format and
-///     length, name lengths, email format, minimum age of 19, and password complexity.
+///     Validates the field-level constraints on <see cref="RegisterUserCommand" />: username format
+///     and length, name lengths, email format, minimum age of 19, and password complexity.
 /// </summary>
 public class RegisterUserValidator : AbstractValidator<RegisterUserCommand>
 {

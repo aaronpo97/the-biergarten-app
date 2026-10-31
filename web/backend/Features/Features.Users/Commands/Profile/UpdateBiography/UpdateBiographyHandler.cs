@@ -3,7 +3,9 @@ using MediatR;
 
 namespace Features.Users.Commands.Profile.UpdateBiography;
 
-/// <summary>Handles <see cref="UpdateBiographyCommand" /> by updating the stored biography.</summary>
+/// <summary>
+///    Handles <see cref="UpdateBiographyCommand" /> by updating the stored biography.
+/// </summary>
 public class UpdateBiographyHandler(IUserProfileRepository userProfileRepository)
     : IRequestHandler<UpdateBiographyCommand>
 {

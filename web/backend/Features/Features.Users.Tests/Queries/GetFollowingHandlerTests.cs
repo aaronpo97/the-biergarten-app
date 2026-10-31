@@ -121,7 +121,10 @@ public class GetFollowingHandlerTests
             CancellationToken.None
         );
 
-        _repoMock.Verify(r => r.GetFollowingAsync(_userId, expectedLimit, expectedOffset), Times.Once);
+        _repoMock.Verify(
+            r => r.GetFollowingAsync(_userId, expectedLimit, expectedOffset),
+            Times.Once
+        );
     }
 
     [Fact]

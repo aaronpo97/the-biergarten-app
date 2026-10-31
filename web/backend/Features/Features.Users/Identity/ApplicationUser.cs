@@ -2,8 +2,9 @@ namespace Features.Users.Identity;
 
 /// <summary>
 ///     The user type driving <see cref="Microsoft.AspNetCore.Identity.UserManager{TUser}" /> for
-///     Features.Users. A plain POCO (not <c>IdentityUser&lt;TKey&gt;</c>) backed by <see cref="DapperUserStore" />
-///     rather than EF Core, matching the rest of the solution's Dapper-only persistence.
+///     Features.Users. A plain POCO (not <c>IdentityUser&lt;TKey&gt;</c> ) backed by
+///     <see cref="DapperUserStore" /> rather than EF Core, matching the rest of the solution's
+///     Dapper-only persistence.
 /// </summary>
 public sealed class ApplicationUser
 {
@@ -14,7 +15,9 @@ public sealed class ApplicationUser
     public string? NormalizedEmail { get; set; }
     public bool EmailConfirmed { get; set; }
 
-    /// <summary>The current Argon2 hash, or <see langword="null" /> if the account has no password set.</summary>
+    /// <summary>
+    ///    The current Argon2 hash, or <see langword="null" /> if the account has no password set.
+    /// </summary>
     public string? PasswordHash { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;

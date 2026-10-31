@@ -14,10 +14,12 @@ public class JwtInfrastructure : ITokenInfrastructure
 {
     /// <inheritdoc />
     /// <remarks>
-    ///     Sets registered claims <c>sub</c> (userId), <c>unique_name</c> (username), <c>iat</c> (current UTC time),
-    ///     <c>exp</c> (expiry), and <c>jti</c> (a newly generated GUID).
+    ///     Sets registered claims <c>sub</c> (userId), <c>unique_name</c> (username), <c>iat</c>
+    ///     (current UTC time), <c>exp</c> (expiry), and <c>jti</c> (a newly generated GUID).
     /// </remarks>
-    /// <param name="secret">The symmetric secret used to sign the token, encoded as UTF-8 bytes.</param>
+    /// <param name="secret">
+    ///     The symmetric secret used to sign the token, encoded as UTF-8 bytes.
+    /// </param>
     public string GenerateJwt(Guid userId, string username, DateTime expiry, string secret)
     {
         JsonWebTokenHandler handler = new();
@@ -51,10 +53,16 @@ public class JwtInfrastructure : ITokenInfrastructure
     }
 
     /// <inheritdoc />
-    /// <remarks>Issuer and audience validation are disabled; only the signature and lifetime are validated.</remarks>
-    /// <param name="secret">The symmetric secret used to verify the token's signature, encoded as UTF-8 bytes.</param>
+    /// <remarks>
+    ///     Issuer and audience validation are disabled; only the signature and lifetime are
+    ///     validated.
+    /// </remarks>
+    /// <param name="secret">
+    ///     The symmetric secret used to verify the token's signature, encoded as UTF-8 bytes.
+    /// </param>
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when the token is invalid, has no claims identity, is expired, or otherwise fails validation.
+    ///     Thrown when the token is invalid, has no claims identity, is expired, or otherwise fails
+    ///     validation.
     /// </exception>
     public async Task<ClaimsPrincipal> ValidateJwtAsync(string token, string secret)
     {

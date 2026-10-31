@@ -65,12 +65,12 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Always applies pagination via <c>OFFSET</c>/<c>FETCH</c>, ordered by creation date descending.
-    ///     A <c>null</c> <paramref name="limit" />/<paramref name="offset" /> is treated as "no limit"/"no offset".
-    ///     Joins the same profile, active-photo and location rows as <see cref="GetByIdAsync" />, all of
-    ///     which are part of a public profile. Does not select <c>Email</c> or <c>DateOfBirth</c>: this
-    ///     listing is consumed only as public profiles, so those fields are left at their default rather
-    ///     than read from the database.
+    ///     Always applies pagination via <c>OFFSET</c> /<c>FETCH</c>, ordered by creation date
+    ///     descending. A <c>null</c> <paramref name="limit" /> /<paramref name="offset" /> is
+    ///     treated as "no limit"/"no offset". Joins the same profile, active-photo and location
+    ///     rows as <see cref="GetByIdAsync" />, all of which are part of a public profile. Does not
+    ///     select <c>Email</c> or <c>DateOfBirth</c>: this listing is consumed only as public
+    ///     profiles, so those fields are left at their default rather than read from the database.
     /// </remarks>
     public async Task<IEnumerable<UserAccount>> GetAllAsync(
         int? limit,

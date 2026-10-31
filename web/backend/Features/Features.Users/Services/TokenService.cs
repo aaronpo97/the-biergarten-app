@@ -1,8 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using Configuration;
 using Domain.Exceptions;
 using Features.Users.Identity;
-using Configuration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 
@@ -107,12 +107,17 @@ public class TokenService : ITokenService
 
     /// <summary>
     ///     Performs the shared validation logic for access, refresh, and confirmation tokens:
-    ///     validates the JWT signature/expiration, then extracts and parses the user ID and username claims.
+    ///     validates the JWT signature/expiration, then extracts and parses the user ID and
+    ///     username claims.
     /// </summary>
-    /// <param name="tokenType">A human-readable label (e.g. "access", "refresh", "confirmation") used in error messages.</param>
+    /// <param name="tokenType">
+    ///     A human-readable label (e.g. "access", "refresh", "confirmation") used in error
+    ///     messages.
+    /// </param>
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when required claims are missing, the user ID claim is not a valid <see cref="Guid" />,
-    ///     or the underlying token validation fails for any other reason (e.g. expired or invalid signature).
+    ///     Thrown when required claims are missing, the user ID claim is not a valid
+    ///     <see cref="Guid" />, or the underlying token validation fails for any other reason (e.g.
+    ///     expired or invalid signature).
     /// </exception>
     private async Task<ValidatedToken> ValidateTokenInternalAsync(
         string token,

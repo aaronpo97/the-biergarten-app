@@ -6,5 +6,9 @@ public interface IUserFollowRepository
 
     Task UnfollowAsync(Guid followerId, Guid followingId, CancellationToken cancellationToken);
 
-    Task<bool> IsFollowingAsync(Guid followerId, Guid followingId, CancellationToken cancellationToken);
+    Task<bool> IsFollowingAsync(
+        Guid followerId,
+        Guid followingId,
+        CancellationToken cancellationToken
+    );
 }

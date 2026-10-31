@@ -9,9 +9,10 @@ namespace Features.Users.Identity;
 /// <summary>
 ///     Dapper-based implementation of the ASP.NET Core Identity store interfaces consumed by
 ///     <see cref="UserManager{TUser}" />, persisting against the existing <c>Auth.UserAccount</c>,
-///     <c>Auth.UserCredential</c>, and <c>Auth.UserVerification</c> tables. No EF Core is used, and no schema
-///     changes were required: normalized name/email are computed on the fly rather than persisted (the
-///     existing unique indexes are already case-insensitive under SQL Server's default collation).
+///     <c>Auth.UserCredential</c>, and <c>Auth.UserVerification</c> tables. No EF Core is used, and
+///     no schema changes were required: normalized name/email are computed on the fly rather than
+///     persisted (the existing unique indexes are already case-insensitive under SQL Server's
+///     default collation).
 /// </summary>
 public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
@@ -24,7 +25,9 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         FROM Auth.UserAccount
         """;
 
-    /// <remarks>No unmanaged resources to release; each method opens and disposes its own connection.</remarks>
+    /// <remarks>
+    ///    No unmanaged resources to release; each method opens and disposes its own connection.
+    /// </remarks>
     public void Dispose() { }
 
     /// <inheritdoc />
@@ -67,10 +70,11 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Inserts the account and its initial credential within a single database transaction, mirroring the
-    ///     previous <c>AuthRepository.RegisterUserAsync</c> behavior. <see cref="UserManager{TUser}" /> already
-    ///     checks username/email uniqueness before calling this method, so the duplicate-key branch here only
-    ///     guards against a genuine race between two concurrent registrations.
+    ///     Inserts the account and its initial credential within a single database transaction,
+    ///     mirroring the previous <c>AuthRepository.RegisterUserAsync</c> behavior.
+    ///     <see cref="UserManager{TUser}" /> already checks username/email uniqueness before
+    ///     calling this method, so the duplicate-key branch here only guards against a genuine race
+    ///     between two concurrent registrations.
     /// </remarks>
     public async Task<IdentityResult> CreateAsync(
         ApplicationUser user,
@@ -142,8 +146,8 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     /// <remarks>
     ///     Persists profile field changes and keeps <c>Auth.UserVerification</c> in sync with
-    ///     <see cref="ApplicationUser.EmailConfirmed" />: a row is inserted (idempotently, matching the
-    ///     previous <c>AuthRepository.ConfirmUserAccountAsync</c> behavior) when
+    ///     <see cref="ApplicationUser.EmailConfirmed" />: a row is inserted (idempotently, matching
+    ///     the previous <c>AuthRepository.ConfirmUserAccountAsync</c> behavior) when
     ///     <see langword="true" />, and removed when <see langword="false" /> -- notably after
     ///     <see cref="UserManager{TUser}.SetEmailAsync" /> resets confirmation on an email change.
     /// </remarks>
@@ -187,12 +191,13 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     /// <remarks>
     ///     Removes the account's <c>Social.UserFollow</c> rows in both directions and then the
     ///     <c>Auth.UserAccount</c> row in one transaction. The foreign keys from
-    ///     <c>Auth.UserCredential</c>, <c>Auth.UserVerification</c>, and <c>Social.UserProfile</c> cascade
-    ///     (<c>Social.UserAvatar</c> cascades transitively through <c>Social.UserProfile</c>), so no other
-    ///     child cleanup is needed. Other tables (posts, comments, photos) reference the account with
-    ///     <c>ON DELETE NO ACTION</c> by design; deleting an account that still has any of those fails
-    ///     with a foreign key violation, which is surfaced as a failed <see cref="IdentityResult" />
-    ///     rather than an unhandled <see cref="SqlException" />.
+    ///     <c>Auth.UserCredential</c>, <c>Auth.UserVerification</c>, and <c>Social.UserProfile</c>
+    ///     cascade (<c>Social.UserAvatar</c> cascades transitively through
+    ///     <c>Social.UserProfile</c> ), so no other child cleanup is needed. Other tables (posts,
+    ///     comments, photos) reference the account with <c>ON DELETE NO ACTION</c> by design;
+    ///     deleting an account that still has any of those fails with a foreign key violation,
+    ///     which is surfaced as a failed <see cref="IdentityResult" /> rather than an unhandled
+    ///     <see cref="SqlException" />.
     /// </remarks>
     public async Task<IdentityResult> DeleteAsync(
         ApplicationUser user,
@@ -290,12 +295,14 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     For an existing account (<see cref="ApplicationUser.Id" /> already assigned), rotates the
-    ///     credential transactionally -- revoking the previous <c>Auth.UserCredential</c> row(s) and inserting
-    ///     the new hash -- mirroring the previous <c>AuthRepository.RotateCredentialAsync</c> behavior. During
-    ///     registration <see cref="UserManager{TUser}" /> calls this before the account has an ID (i.e. before
+    ///     For an existing account (<see cref="ApplicationUser.Id" /> already assigned), rotates
+    ///     the credential transactionally -- revoking the previous <c>Auth.UserCredential</c>
+    ///     row(s) and inserting the new hash -- mirroring the previous
+    ///     <c>AuthRepository.RotateCredentialAsync</c> behavior. During registration
+    ///     <see cref="UserManager{TUser}" /> calls this before the account has an ID (i.e. before
     ///     <see cref="CreateAsync" /> runs); in that case only the in-memory hash is set, and
-    ///     <see cref="CreateAsync" /> writes the initial credential itself as part of its own transaction.
+    ///     <see cref="CreateAsync" /> writes the initial credential itself as part of its own
+    ///     transaction.
     /// </remarks>
     public async Task SetPasswordHashAsync(
         ApplicationUser user,
@@ -430,7 +437,9 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         return Task.CompletedTask;
     }
 
-    /// <summary>Loads the active credential hash and verification status onto a freshly queried user.</summary>
+    /// <summary>
+    ///    Loads the active credential hash and verification status onto a freshly queried user.
+    /// </summary>
     private static async Task HydrateAsync(
         DbConnection connection,
         ApplicationUser user,
@@ -464,8 +473,8 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     }
 
     /// <remarks>
-    ///     If a concurrent request verifies the same user first, the resulting duplicate-key SQL exception
-    ///     (error 2601/2627) is swallowed to keep the operation idempotent.
+    ///     If a concurrent request verifies the same user first, the resulting duplicate-key SQL
+    ///     exception (error 2601/2627) is swallowed to keep the operation idempotent.
     /// </remarks>
     private static async Task EnsureVerificationRowAsync(
         DbConnection connection,
@@ -521,9 +530,15 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
             )
         );
 
-    /// <summary>Determines whether a <see cref="SqlException" /> is a duplicate key violation (SQL Server error 2601 or 2627).</summary>
+    /// <summary>
+    ///    Determines whether a <see cref="SqlException" /> is a duplicate key violation (SQL Server
+    ///    error 2601 or 2627).
+    /// </summary>
     private static bool IsDuplicateKeyViolation(SqlException ex) => ex.Number is 2601 or 2627;
 
-    /// <summary>Determines whether a <see cref="SqlException" /> is a foreign key constraint violation (SQL Server error 547).</summary>
+    /// <summary>
+    ///    Determines whether a <see cref="SqlException" /> is a foreign key constraint violation
+    ///    (SQL Server error 547).
+    /// </summary>
     private static bool IsForeignKeyViolation(SqlException ex) => ex.Number == 547;
 }

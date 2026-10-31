@@ -8,7 +8,9 @@ namespace Features.Users.Queries.GetUserById;
 public class GetUserByIdHandler(IUserListRepository repository)
     : IRequestHandler<GetUserByIdQuery, UserAccount>
 {
-    /// <exception cref="NotFoundException">Thrown when no user account exists with the given ID.</exception>
+    /// <exception cref="NotFoundException">
+    ///    Thrown when no user account exists with the given ID.
+    /// </exception>
     public async Task<UserAccount> Handle(
         GetUserByIdQuery request,
         CancellationToken cancellationToken

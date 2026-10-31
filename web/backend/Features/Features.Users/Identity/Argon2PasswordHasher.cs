@@ -2,7 +2,10 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Features.Users.Identity;
 
-/// <summary>Adapts <see cref="IPasswordInfrastructure" />'s Argon2 hashing to <see cref="IPasswordHasher{TUser}" />.</summary>
+/// <summary>
+///    Adapts <see cref="IPasswordInfrastructure" /> 's Argon2 hashing to
+///    <see cref="IPasswordHasher{TUser}" />.
+/// </summary>
 public sealed class Argon2PasswordHasher(IPasswordInfrastructure passwordInfrastructure)
     : IPasswordHasher<ApplicationUser>
 {
@@ -12,9 +15,9 @@ public sealed class Argon2PasswordHasher(IPasswordInfrastructure passwordInfrast
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Never returns <see cref="PasswordVerificationResult.SuccessRehashNeeded" />: Argon2 parameters are
-    ///     fixed by <see cref="IPasswordInfrastructure" />, so <see cref="UserManager{TUser}" />'s automatic
-    ///     rehash-on-verify path never triggers.
+    ///     Never returns <see cref="PasswordVerificationResult.SuccessRehashNeeded" />: Argon2
+    ///     parameters are fixed by <see cref="IPasswordInfrastructure" />, so
+    ///     <see cref="UserManager{TUser}" /> 's automatic rehash-on-verify path never triggers.
     /// </remarks>
     public PasswordVerificationResult VerifyHashedPassword(
         ApplicationUser user,

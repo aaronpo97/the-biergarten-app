@@ -163,12 +163,13 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
         );
 
     /// <summary>
-    ///     Closes the profile's active row in one of the validity-period photo tables and opens a new
-    ///     one in the same transaction, so the table's filtered unique index always sees exactly one
-    ///     active row.
+    ///     Closes the profile's active row in one of the validity-period photo tables and opens a
+    ///     new one in the same transaction, so the table's filtered unique index always sees
+    ///     exactly one active row.
     /// </summary>
     /// <param name="table">
-    ///     The schema-qualified table to write to. A literal supplied by this class, never caller input.
+    ///     The schema-qualified table to write to. A literal supplied by this class, never caller
+    ///     input.
     /// </param>
     /// <param name="idColumn">That table's primary-key column.</param>
     private async Task ReplaceActivePhotoAsync(

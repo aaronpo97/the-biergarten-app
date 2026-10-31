@@ -37,11 +37,7 @@ public class UnfollowUserHandlerTests
     {
         _followRepoMock
             .Setup(r =>
-                r.UnfollowAsync(
-                    It.IsAny<Guid>(),
-                    It.IsAny<Guid>(),
-                    It.IsAny<CancellationToken>()
-                )
+                r.UnfollowAsync(It.IsAny<Guid>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())
             )
             .Returns(Task.CompletedTask);
 

@@ -24,7 +24,9 @@ public class LoginValidatorTests
 
         TestValidationResult<LoginCommand> result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.Username).WithErrorMessage("Username is required");
+        result
+            .ShouldHaveValidationErrorFor(x => x.Username)
+            .WithErrorMessage("Username is required");
     }
 
     [Fact]
@@ -34,6 +36,8 @@ public class LoginValidatorTests
 
         TestValidationResult<LoginCommand> result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.Password).WithErrorMessage("Password is required");
+        result
+            .ShouldHaveValidationErrorFor(x => x.Password)
+            .WithErrorMessage("Password is required");
     }
 }

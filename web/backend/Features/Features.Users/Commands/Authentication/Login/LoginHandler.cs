@@ -15,8 +15,8 @@ public class LoginHandler(UserManager<ApplicationUser> userManager, ITokenServic
     : IRequestHandler<LoginCommand, LoginPayload>
 {
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when the username does not match any account or the supplied password does not match
-    ///     the stored hash.
+    ///     Thrown when the username does not match any account or the supplied password does not
+    ///     match the stored hash.
     /// </exception>
     public async Task<LoginPayload> Handle(
         LoginCommand request,

@@ -32,7 +32,9 @@ public class RegisterUserValidatorTests
 
         TestValidationResult<RegisterUserCommand> result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.Username).WithErrorMessage("Username is required");
+        result
+            .ShouldHaveValidationErrorFor(x => x.Username)
+            .WithErrorMessage("Username is required");
     }
 
     [Fact]
@@ -159,7 +161,7 @@ public class RegisterUserValidatorTests
     {
         RegisterUserCommand command = ValidCommand() with
         {
-            DateOfBirth = DateTime.Today.AddYears(-18)
+            DateOfBirth = DateTime.Today.AddYears(-18),
         };
 
         TestValidationResult<RegisterUserCommand> result = _validator.TestValidate(command);
@@ -176,7 +178,9 @@ public class RegisterUserValidatorTests
 
         TestValidationResult<RegisterUserCommand> result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.Password).WithErrorMessage("Password is required");
+        result
+            .ShouldHaveValidationErrorFor(x => x.Password)
+            .WithErrorMessage("Password is required");
     }
 
     [Fact]

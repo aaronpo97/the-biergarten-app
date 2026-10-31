@@ -8,8 +8,8 @@ public class UpdateLocationHandler(IUserProfileRepository userProfileRepository)
     : IRequestHandler<UpdateLocationCommand>
 {
     /// <exception cref="Domain.Exceptions.NotFoundException">
-    ///     Thrown when no user profile exists for the given user account, or when the command names a
-    ///     city that does not exist.
+    ///     Thrown when no user profile exists for the given user account, or when the command names
+    ///     a city that does not exist.
     /// </exception>
     public Task Handle(UpdateLocationCommand request, CancellationToken cancellationToken) =>
         userProfileRepository.UpdateLocationAsync(

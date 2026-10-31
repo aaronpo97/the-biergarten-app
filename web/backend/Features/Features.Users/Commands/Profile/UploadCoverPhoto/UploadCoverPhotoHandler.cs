@@ -6,9 +6,9 @@ using MediatR;
 namespace Features.Users.Commands.Profile.UploadCoverPhoto;
 
 /// <summary>
-///     Handles <see cref="UploadCoverPhotoCommand" />: uploads the photo via <see cref="UploadPhotoCommand" />,
-///     then saves the <see cref="UserCoverPhoto" /> record, replacing any existing cover photo for the
-///     user.
+///     Handles <see cref="UploadCoverPhotoCommand" />: uploads the photo via
+///     <see cref="UploadPhotoCommand" />, then saves the <see cref="UserCoverPhoto" /> record,
+///     replacing any existing cover photo for the user.
 /// </summary>
 public class UploadCoverPhotoHandler(
     IMediator mediator,

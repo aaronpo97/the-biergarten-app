@@ -2,7 +2,10 @@ using FluentValidation;
 
 namespace Features.Users.Commands.Authentication.Login;
 
-/// <summary>Validates that <see cref="LoginCommand.Username" /> and <see cref="LoginCommand.Password" /> are present.</summary>
+/// <summary>
+///    Validates that <see cref="LoginCommand.Username" /> and <see cref="LoginCommand.Password" />
+///    are present.
+/// </summary>
 public class LoginValidator : AbstractValidator<LoginCommand>
 {
     public LoginValidator()

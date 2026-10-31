@@ -12,7 +12,9 @@ public class GetPublicUserProfileByIdHandler(
     IFileStorageProvider fileStorageProvider
 ) : IRequestHandler<GetPublicUserProfileByIdQuery, PublicUserProfileDto>
 {
-    /// <exception cref="NotFoundException">Thrown when no user account exists with the given ID.</exception>
+    /// <exception cref="NotFoundException">
+    ///    Thrown when no user account exists with the given ID.
+    /// </exception>
     public async Task<PublicUserProfileDto> Handle(
         GetPublicUserProfileByIdQuery request,
         CancellationToken cancellationToken

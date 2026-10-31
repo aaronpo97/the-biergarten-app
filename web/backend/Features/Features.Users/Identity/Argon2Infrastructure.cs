@@ -6,7 +6,8 @@ using Konscious.Security.Cryptography;
 namespace Features.Users.Identity;
 
 /// <summary>
-///     Hashes and verifies passwords using the Argon2id algorithm via Konscious.Security.Cryptography.
+///     Hashes and verifies passwords using the Argon2id algorithm via
+///     Konscious.Security.Cryptography.
 /// </summary>
 public class Argon2Infrastructure : IPasswordInfrastructure
 {
@@ -39,10 +40,13 @@ public class Argon2Infrastructure : IPasswordInfrastructure
     }
 
     /// <inheritdoc />
-    /// <remarks>Uses a fixed-time comparison to mitigate timing attacks. Supports standard PHC string format.</remarks>
+    /// <remarks>
+    ///     Uses a fixed-time comparison to mitigate timing attacks. Supports standard PHC string
+    ///     format.
+    /// </remarks>
     /// <returns>
-    ///     <c>false</c> if the password doesn't match, if <paramref name="stored" /> is malformed, or if any
-    ///     other error occurs during verification.
+    ///     <c>false</c> if the password doesn't match, if <paramref name="stored" /> is malformed,
+    ///     or if any other error occurs during verification.
     /// </returns>
     public bool Verify(string password, string stored)
     {
@@ -94,8 +98,7 @@ public class Argon2Infrastructure : IPasswordInfrastructure
     }
 
     /// <summary>
-    /// .NET's Convert.FromBase64String requires padding. The PHC format drops padding.
-    /// This helper restores the padding before converting.
+    /// Restores the padding Convert.FromBase64String needs but the PHC format omits.
     /// </summary>
     private static byte[] DecodeBase64NoPadding(string base64)
     {

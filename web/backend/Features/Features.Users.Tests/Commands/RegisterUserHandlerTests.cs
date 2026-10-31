@@ -184,5 +184,4 @@ public class RegisterUserHandlerTests
             Times.Once
         );
     }
-
 }

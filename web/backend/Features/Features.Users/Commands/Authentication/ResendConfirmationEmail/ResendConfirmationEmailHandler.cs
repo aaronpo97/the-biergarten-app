@@ -7,12 +7,13 @@ using Microsoft.AspNetCore.Identity;
 namespace Features.Users.Commands.Authentication.ResendConfirmationEmail;
 
 /// <summary>
-///     Handles <see cref="ResendConfirmationEmailCommand" /> by generating a fresh confirmation token and
-///     publishing <see cref="ConfirmationEmailResendRequestedNotification" /> for Features.Emails to send it.
+///     Handles <see cref="ResendConfirmationEmailCommand" /> by generating a fresh confirmation
+///     token and publishing <see cref="ConfirmationEmailResendRequestedNotification" /> for
+///     Features.Emails to send it.
 /// </summary>
 /// <remarks>
-///     Returns silently without sending an email if the user does not exist (to prevent user enumeration)
-///     or if the user's account is already verified.
+///     Returns silently without sending an email if the user does not exist (to prevent user
+///     enumeration) or if the user's account is already verified.
 /// </remarks>
 public class ResendConfirmationEmailHandler(
     UserManager<ApplicationUser> userManager,

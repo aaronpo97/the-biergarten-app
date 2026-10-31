@@ -16,7 +16,9 @@ public class UpdateEmailHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<UpdateEmailCommand, UpdateEmailPayload>
 {
     /// <exception cref="NotFoundException">Thrown when the account does not exist.</exception>
-    /// <exception cref="ConflictException">Thrown when the requested email address is already in use.</exception>
+    /// <exception cref="ConflictException">
+    ///    Thrown when the requested email address is already in use.
+    /// </exception>
     public async Task<UpdateEmailPayload> Handle(
         UpdateEmailCommand request,
         CancellationToken cancellationToken

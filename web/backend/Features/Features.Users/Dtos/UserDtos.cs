@@ -1,6 +1,8 @@
 namespace Features.Users.Dtos;
 
-/// <summary>Represents the subset of a user account that is safe to expose on a public profile.</summary>
+/// <summary>
+///     Represents the subset of a user account that is safe to expose on a public profile.
+/// </summary>
 /// <param name="CoverPhotoUrl">
 ///     A signed URL for the account's current cover photo, or an empty string when it has none.
 /// </param>
@@ -22,11 +24,15 @@ public record PublicUserProfileDto(
 );
 
 /// <summary>
-///     A public profile's location: the city it points at, named well enough for a client to label it
-///     and identified well enough for a client to offer it back when editing.
+///     A public profile's location: the city it points at, named well enough for a client to label
+///     it and identified well enough for a client to offer it back when editing.
 /// </summary>
-/// <param name="StateProvinceCode">The ISO 3166-2 code of the city's state or province, for example <c>US-OR</c>.</param>
-/// <param name="CountryCode">The ISO 3166-1 alpha-2 code of the city's country, for example <c>US</c>.</param>
+/// <param name="StateProvinceCode">
+///     The ISO 3166-2 code of the city's state or province, for example <c>US-OR</c>.
+/// </param>
+/// <param name="CountryCode">
+///     The ISO 3166-1 alpha-2 code of the city's country, for example <c>US</c>.
+/// </param>
 public record ProfileLocationDto(
     Guid CityId,
     string CityName,

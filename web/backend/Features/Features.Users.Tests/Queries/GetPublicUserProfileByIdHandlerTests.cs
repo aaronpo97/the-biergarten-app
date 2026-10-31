@@ -24,7 +24,9 @@ public class GetPublicUserProfileByIdHandlerTests
         _handler = new GetPublicUserProfileByIdHandler(_repoMock.Object, _storageMock.Object);
     }
 
-    /// <summary>Builds the city graph <c>UserListRepository</c> hangs off a located profile.</summary>
+    /// <summary>
+    ///    Builds the city graph <c>UserListRepository</c> hangs off a located profile.
+    /// </summary>
     private static City Portland(Guid cityId) =>
         new()
         {
@@ -98,8 +100,8 @@ public class GetPublicUserProfileByIdHandlerTests
     }
 
     /// <summary>
-    ///     <c>Photo.Hyperlink</c> holds an object key, so the DTO has to carry a signed URL rather than
-    ///     the stored value: a bare key resolves against the calling page's own origin.
+    ///     <c>Photo.Hyperlink</c> holds an object key, so the DTO has to carry a signed URL rather
+    ///     than the stored value: a bare key resolves against the calling page's own origin.
     /// </summary>
     [Fact]
     public async Task Handle_SignsTheAvatarKey_RatherThanReturningIt()
@@ -131,7 +133,9 @@ public class GetPublicUserProfileByIdHandlerTests
         );
     }
 
-    /// <summary>The cover photo is signed on the same terms as the avatar, and separately from it.</summary>
+    /// <summary>
+    ///    The cover photo is signed on the same terms as the avatar, and separately from it.
+    /// </summary>
     [Fact]
     public async Task Handle_SignsTheCoverPhotoKey_RatherThanReturningIt()
     {
@@ -213,8 +217,9 @@ public class GetPublicUserProfileByIdHandlerTests
     }
 
     /// <summary>
-    ///     Scenario 3 of issue #294: a profile with neither field set still returns, with the location
-    ///     omitted and the cover-photo URL empty, so the client falls back to its own defaults.
+    ///     Scenario 3 of issue #294: a profile with neither field set still returns, with the
+    ///     location omitted and the cover-photo URL empty, so the client falls back to its own
+    ///     defaults.
     /// </summary>
     [Fact]
     public async Task Handle_OmitsLocationAndCoverPhotoUrl_WhenNeitherIsSet()
@@ -343,8 +348,9 @@ public class GetPublicUserProfileByIdHandlerTests
     }
 
     /// <summary>
-    ///     <c>UserListRepository</c> reads the city's state/province and country through the same joins,
-    ///     so a city with neither reads as a city name alone rather than failing the mapping.
+    ///     <c>UserListRepository</c> reads the city's state/province and country through the same
+    ///     joins, so a city with neither reads as a city name alone rather than failing the
+    ///     mapping.
     /// </summary>
     [Fact]
     public async Task Handle_ReturnsTheCityName_WhenItsStateProvinceIsAbsent()

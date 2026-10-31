@@ -8,8 +8,8 @@ using Microsoft.AspNetCore.Identity;
 namespace Features.Users.Commands.Authentication.ConfirmUser;
 
 /// <summary>
-///     Handles <see cref="ConfirmUserCommand" /> by validating the confirmation token and marking the
-///     corresponding user account as confirmed.
+///     Handles <see cref="ConfirmUserCommand" /> by validating the confirmation token and marking
+///     the corresponding user account as confirmed.
 /// </summary>
 public class ConfirmUserHandler(
     UserManager<ApplicationUser> userManager,
@@ -18,7 +18,8 @@ public class ConfirmUserHandler(
 ) : IRequestHandler<ConfirmUserCommand, ConfirmationPayload>
 {
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when the confirmation token is invalid or expired, or when the associated user account cannot be found.
+    ///     Thrown when the confirmation token is invalid or expired, or when the associated user
+    ///     account cannot be found.
     /// </exception>
     public async Task<ConfirmationPayload> Handle(
         ConfirmUserCommand request,

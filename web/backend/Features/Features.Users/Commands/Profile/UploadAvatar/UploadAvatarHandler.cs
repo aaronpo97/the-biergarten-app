@@ -6,8 +6,9 @@ using MediatR;
 namespace Features.Users.Commands.Profile.UploadAvatar;
 
 /// <summary>
-///     Handles <see cref="UploadAvatarCommand" />: uploads the photo via <see cref="UploadPhotoCommand" />,
-///     then saves the <see cref="UserAvatar" /> record, replacing any existing avatar for the user.
+///     Handles <see cref="UploadAvatarCommand" />: uploads the photo via
+///     <see cref="UploadPhotoCommand" />, then saves the <see cref="UserAvatar" /> record,
+///     replacing any existing avatar for the user.
 /// </summary>
 public class UploadAvatarHandler(IMediator mediator, IUserProfileRepository userProfileRepository)
     : IRequestHandler<UploadAvatarCommand, Guid>

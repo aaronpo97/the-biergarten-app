@@ -7,14 +7,17 @@ using Microsoft.AspNetCore.Identity;
 namespace Features.Users.Commands.Account.UpdatePassword;
 
 /// <summary>
-///     Handles <see cref="UpdatePasswordCommand" /> via <see cref="UserManager{TUser}.ChangePasswordAsync" />,
-///     which verifies the current password before hashing and persisting the new one.
+///     Handles <see cref="UpdatePasswordCommand" /> via
+///     <see cref="UserManager{TUser}.ChangePasswordAsync" />, which verifies the current password
+///     before hashing and persisting the new one.
 /// </summary>
 public class UpdatePasswordHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<UpdatePasswordCommand, UpdatePasswordPayload>
 {
     /// <exception cref="NotFoundException">Thrown when the account does not exist.</exception>
-    /// <exception cref="UnauthorizedException">Thrown when the current password does not match.</exception>
+    /// <exception cref="UnauthorizedException">
+    ///    Thrown when the current password does not match.
+    /// </exception>
     /// <exception cref="ConflictException">Thrown when the update otherwise fails.</exception>
     public async Task<UpdatePasswordPayload> Handle(
         UpdatePasswordCommand request,

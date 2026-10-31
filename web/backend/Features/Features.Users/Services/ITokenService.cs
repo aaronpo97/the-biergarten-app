@@ -29,7 +29,8 @@ public record RefreshTokenResult(
 );
 
 /// <summary>
-///     Defines the expiration windows, in hours, for each type of token issued by <see cref="ITokenService" />.
+///     Defines the expiration windows, in hours, for each type of token issued by
+///     <see cref="ITokenService" />.
 /// </summary>
 public static class TokenServiceExpirationHours
 {
@@ -44,7 +45,8 @@ public static class TokenServiceExpirationHours
 }
 
 /// <summary>
-///     Defines operations for generating and validating JWTs used for access, refresh, and account confirmation.
+///     Defines operations for generating and validating JWTs used for access, refresh, and account
+///     confirmation.
 /// </summary>
 public interface ITokenService
 {
@@ -66,22 +68,32 @@ public interface ITokenService
     /// </summary>
     string GenerateConfirmationToken(Guid userId, string username);
 
-    /// <summary>Validates a refresh token's signature and expiration and extracts the caller's identity.</summary>
+    /// <summary>
+    ///     Validates a refresh token's signature and expiration and extracts the caller's identity.
+    /// </summary>
     /// <exception cref="Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when the token is missing required claims, has a malformed user ID, or otherwise fails validation.
+    ///     Thrown when the token is missing required claims, has a malformed user ID, or otherwise
+    ///     fails validation.
     /// </exception>
     Task<ValidatedToken> ValidateRefreshTokenAsync(string token);
 
-    /// <summary>Validates a confirmation token's signature and expiration and extracts the caller's identity.</summary>
+    /// <summary>
+    ///     Validates a confirmation token's signature and expiration and extracts the caller's
+    ///     identity.
+    /// </summary>
     /// <exception cref="Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when the token is missing required claims, has a malformed user ID, or otherwise fails validation.
+    ///     Thrown when the token is missing required claims, has a malformed user ID, or otherwise
+    ///     fails validation.
     /// </exception>
     Task<ValidatedToken> ValidateConfirmationTokenAsync(string token);
 
-    /// <summary>Validates a refresh token and issues a new access/refresh token pair for the associated user.</summary>
+    /// <summary>
+    ///     Validates a refresh token and issues a new access/refresh token pair for the associated
+    ///     user.
+    /// </summary>
     /// <exception cref="Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when the refresh token is invalid or expired, or when the user account it refers to no
-    ///     longer exists.
+    ///     Thrown when the refresh token is invalid or expired, or when the user account it refers
+    ///     to no longer exists.
     /// </exception>
     Task<RefreshTokenResult> RefreshTokenAsync(string refreshTokenString);
 }

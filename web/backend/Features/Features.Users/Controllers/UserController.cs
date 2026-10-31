@@ -31,7 +31,9 @@ namespace Features.Users.Controllers;
 [Authorize(AuthenticationSchemes = "JWT")]
 public class UserController(IMediator mediator) : ControllerBase
 {
-    /// <summary>Gets a page of user accounts' public profiles, ordered by creation date descending.</summary>
+    /// <summary>
+    ///    Gets a page of user accounts' public profiles, ordered by creation date descending.
+    /// </summary>
     /// <param name="limit"><c>null</c> for no limit.</param>
     /// <param name="offset"><c>null</c> for no offset.</param>
     [HttpGet]

@@ -23,7 +23,8 @@ public interface IUserProfileRepository
     Task<Guid> GetProfileIdAsync(Guid userAccountId, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Updates the biography of the user profile belonging to <paramref name="userAccountId" />.
+    ///     Updates the biography of the user profile belonging to
+    ///     <paramref name="userAccountId" />.
     /// </summary>
     /// <exception cref="Domain.Exceptions.NotFoundException">
     ///     Thrown when no user profile exists for <paramref name="userAccountId" />.
@@ -35,8 +36,8 @@ public interface IUserProfileRepository
     );
 
     /// <summary>
-    ///     Sets the city the user profile belonging to <paramref name="userAccountId" /> shows as its
-    ///     location, or clears it when <paramref name="cityId" /> is <c>null</c>.
+    ///     Sets the city the user profile belonging to <paramref name="userAccountId" /> shows as
+    ///     its location, or clears it when <paramref name="cityId" /> is <c>null</c>.
     /// </summary>
     /// <exception cref="Domain.Exceptions.NotFoundException">
     ///     Thrown when no user profile exists for <paramref name="userAccountId" />, or when
@@ -45,13 +46,14 @@ public interface IUserProfileRepository
     Task UpdateLocationAsync(Guid userAccountId, Guid? cityId, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Persists <paramref name="avatar" />, replacing any existing avatar for the same user profile.
+    ///     Persists <paramref name="avatar" />, replacing any existing avatar for the same user
+    ///     profile.
     /// </summary>
     Task SaveAvatarAsync(UserAvatar avatar, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Persists <paramref name="coverPhoto" />, replacing any existing cover photo for the same user
-    ///     profile.
+    ///     Persists <paramref name="coverPhoto" />, replacing any existing cover photo for the same
+    ///     user profile.
     /// </summary>
     Task SaveCoverPhotoAsync(UserCoverPhoto coverPhoto, CancellationToken cancellationToken);
 }

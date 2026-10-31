@@ -11,7 +11,8 @@ public interface IPasswordInfrastructure
     public string Hash(string password);
 
     /// <summary>
-    ///     Verifies a plaintext password against a previously stored hash produced by <see cref="Hash" />.
+    ///     Verifies a plaintext password against a previously stored hash produced by
+    ///     <see cref="Hash" />.
     /// </summary>
     public bool Verify(string password, string stored);
 }
