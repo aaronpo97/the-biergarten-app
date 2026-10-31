@@ -19,9 +19,10 @@ public static class ConfigurationKeys
     public const string SeaweedFsServiceUrl = "SEAWEEDFS_SERVICE_URL";
 
     /// <summary>
-    ///     The browser-reachable base URL of the object store, used to sign download URLs. Falls back to
-    ///     <see cref="SeaweedFsServiceUrl" /> when unset: SigV4 covers the host, so a URL signed against
-    ///     the container-internal endpoint is only usable by callers that can resolve that host.
+    ///     The browser-reachable base URL of the object store, used to sign download URLs. Falls
+    ///     back to <see cref="SeaweedFsServiceUrl" /> when unset: SigV4 covers the host, so a URL
+    ///     signed against the container-internal endpoint is only usable by callers that can
+    ///     resolve that host.
     /// </summary>
     public const string SeaweedFsPublicUrl = "SEAWEEDFS_PUBLIC_URL";
 
