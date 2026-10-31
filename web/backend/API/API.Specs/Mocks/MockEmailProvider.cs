@@ -3,7 +3,8 @@ using Features.Emails.Services;
 namespace API.Specs.Mocks;
 
 /// <summary>
-///     Test double for <see cref="IEmailProvider" /> that records sent emails instead of delivering them.
+///     Test double for <see cref="IEmailProvider" /> that records sent emails instead of
+///     delivering them.
 /// </summary>
 public class MockEmailProvider : IEmailProvider
 {

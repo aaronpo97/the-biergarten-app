@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json;
+using Configuration;
 using Features.Users.Services;
 using FluentAssertions;
-using Configuration;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
@@ -19,9 +19,10 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     private const string PreviousRefreshTokenKey = "previousRefreshToken";
 
     /// <summary>
-    ///     Reads a required configuration value from the running <see cref="TestApiFactory" />'s own
-    ///     <see cref="IConfiguration" />, so forged tokens are always signed with the exact secret the
-    ///     app under test resolved -- rather than assuming this process's environment variables match it.
+    ///     Reads a required configuration value from the running
+    ///     <see cref="TestApiFactory" />'s own <see cref="IConfiguration" />, so forged tokens are
+    ///     always signed with the exact secret the app under test resolved -- rather than
+    ///     assuming this process's environment variables match it.
     /// </summary>
     private string GetRequiredConfigValue(string key)
     {
@@ -133,7 +134,10 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [When("I submit a login request with a username and password")]
     public async Task WhenISubmitALoginRequestWithAUsernameAndPassword()
     {
-        (string username, string password) = Scenario.TryGetValue(TestUserKey, out (string username, string password) user)
+        (string username, string password) = Scenario.TryGetValue(
+            TestUserKey,
+            out (string username, string password) user
+        )
             ? user
             : ("test.user", "password");
 
@@ -343,7 +347,8 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
                 payload.TryGetProperty("accessToken", out JsonElement tokenElem)
                     ? tokenElem.GetString()
                     : null
-            ) ?? throw new InvalidOperationException("accessToken missing from registration payload");
+            )
+            ?? throw new InvalidOperationException("accessToken missing from registration payload");
 
         Scenario["accessToken"] = accessToken;
     }

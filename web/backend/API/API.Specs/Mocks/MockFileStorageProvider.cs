@@ -3,8 +3,8 @@ using Features.PhotoUpload.Services;
 namespace API.Specs.Mocks;
 
 /// <summary>
-///     Test double for <see cref="IFileStorageProvider" /> that records uploads in memory, so specs can
-///     exercise photo-backed features without object storage.
+///     Test double for <see cref="IFileStorageProvider" /> that records uploads in memory, so
+///     specs can exercise photo-backed features without object storage.
 /// </summary>
 public class MockFileStorageProvider : IFileStorageProvider
 {
@@ -22,7 +22,9 @@ public class MockFileStorageProvider : IFileStorageProvider
     }
 
     /// <summary>The key of the most recent upload.</summary>
-    /// <exception cref="InvalidOperationException">Thrown when nothing has been uploaded yet.</exception>
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown when nothing has been uploaded yet.
+    /// </exception>
     public string LastUploadedKey
     {
         get
@@ -67,8 +69,9 @@ public class MockFileStorageProvider : IFileStorageProvider
     }
 
     /// <summary>
-    ///     Stands in for a signed download URL: an absolute URL on a host the object store would serve,
-    ///     carrying the key in its path, so specs can assert the shape callers actually receive.
+    ///     Stands in for a signed download URL: an absolute URL on a host the object store would
+    ///     serve, carrying the key in its path, so specs can assert the shape callers actually
+    ///     receive.
     /// </summary>
     public string GetPresignedUrl(string key, TimeSpan expiresIn)
     {

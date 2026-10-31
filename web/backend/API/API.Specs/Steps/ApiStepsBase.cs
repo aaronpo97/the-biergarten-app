@@ -3,8 +3,9 @@ using Reqnroll;
 namespace API.Specs.Steps;
 
 /// <summary>
-///     Shared <see cref="TestApiFactory" />/<see cref="HttpClient" /> plumbing and the <see cref="ScenarioContext" />
-///     keys used to coordinate it, common to every step definition class that drives the test API.
+///     Shared <see cref="TestApiFactory" />/<see cref="HttpClient" /> plumbing and the
+///     <see cref="ScenarioContext" /> keys used to coordinate it, common to every step definition
+///     class that drives the test API.
 /// </summary>
 public abstract class ApiStepsBase(ScenarioContext scenario)
 {
@@ -16,7 +17,8 @@ public abstract class ApiStepsBase(ScenarioContext scenario)
     protected const string ResponseBodyKey = "responseBody";
 
     /// <summary>
-    ///     The placeholder a feature file uses where a date of birth must fail the minimum-age rule.
+    ///     The placeholder a feature file uses where a date of birth must fail the minimum-age
+    ///     rule.
     /// </summary>
     protected const string UnderageDatePlaceholder = "{underage_date}";
 
@@ -35,8 +37,8 @@ public abstract class ApiStepsBase(ScenarioContext scenario)
     /// </summary>
     /// <remarks>
     ///     Deliberately not the boundary. The validators compare against local
-    ///     <c>DateTime.Today</c> while this is derived from <c>DateTime.UtcNow</c>, so a date one day
-    ///     inside the limit could land either side of it depending on the runner's time zone.
+    ///     <c>DateTime.Today</c> while this is derived from <c>DateTime.UtcNow</c>, so a date one
+    ///     day inside the limit could land either side of it depending on the runner's time zone.
     ///     Testing the boundary needs an injected clock and belongs with that change.
     /// </remarks>
     protected static string UnderageDateOfBirth() =>

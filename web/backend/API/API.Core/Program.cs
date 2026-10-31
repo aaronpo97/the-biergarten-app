@@ -34,26 +34,31 @@ internal class Program
         app.MapOpenApi();
         app.MapHealthChecks("/health");
         app.MapControllers();
-        
+
         if (app.Environment.IsEnvironment("Testing"))
             app.MapGet(
-                "/api/protected",
-                (ClaimsPrincipal user) =>
-                {
-                    string? userId = user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-                    string? username = user.FindFirst(JwtRegisteredClaimNames.UniqueName)?.Value;
+                    "/api/protected",
+                    (ClaimsPrincipal user) =>
+                    {
+                        string? userId = user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
+                        string? username = user.FindFirst(
+                            JwtRegisteredClaimNames.UniqueName
+                        )?.Value;
 
-                    return Results.Ok(
-                        new ResponseBody<object>
-                        {
-                            Message = "Protected endpoint accessed successfully",
-                            Payload = new { userId, username },
-                        }
-                    );
-                }
-            ).RequireAuthorization(policy => policy.AddAuthenticationSchemes("JWT").RequireAuthenticatedUser());
+                        return Results.Ok(
+                            new ResponseBody<object>
+                            {
+                                Message = "Protected endpoint accessed successfully",
+                                Payload = new { userId, username },
+                            }
+                        );
+                    }
+                )
+                .RequireAuthorization(policy =>
+                    policy.AddAuthenticationSchemes("JWT").RequireAuthenticatedUser()
+                );
 
-        // Easter egg, as per tradition with the previous versions of the Biergarten App.
+        // Easter egg, carried over from earlier versions of the Biergarten App.
         app.Map(
                 "/teapot",
                 () =>

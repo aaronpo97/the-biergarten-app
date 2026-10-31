@@ -135,13 +135,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             ? id
             : throw new InvalidOperationException("city ID not found in scenario");
 
-        await CreateBreweryAsync(
-            "Test Brewery",
-            "A test brewery",
-            "123 Test St",
-            "00000",
-            cityId
-        );
+        await CreateBreweryAsync("Test Brewery", "A test brewery", "123 Test St", "00000", cityId);
 
         Scenario
             .TryGetValue<HttpResponseMessage>(ResponseKey, out HttpResponseMessage? response)
@@ -154,7 +148,8 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         JsonElement payload = doc.RootElement.GetProperty("payload");
 
         Scenario[BreweryPostIdKey] = payload.GetProperty("breweryPostId").GetGuid();
-        Scenario[BreweryRowVersionKey] = payload.GetProperty("rowVersion").GetString()
+        Scenario[BreweryRowVersionKey] =
+            payload.GetProperty("rowVersion").GetString()
             ?? throw new InvalidOperationException("rowVersion missing from created brewery");
     }
 

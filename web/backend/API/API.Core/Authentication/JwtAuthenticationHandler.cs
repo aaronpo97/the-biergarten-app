@@ -1,7 +1,7 @@
 using System.Security.Claims;
 using System.Text.Encodings.Web;
-using Features.Users.Services;
 using Configuration;
+using Features.Users.Services;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Primitives;
@@ -22,7 +22,8 @@ public class JwtAuthenticationHandler(
 ) : AuthenticationHandler<JwtAuthenticationOptions>(options, logger, encoder)
 {
     /// <summary>
-    ///     Validates the incoming request's bearer JWT access token and produces an authentication result.
+    ///     Validates the incoming request's bearer JWT access token and produces an
+    ///     authentication result.
     /// </summary>
     /// <remarks>
     ///     The signing secret is read from <c>ACCESS_TOKEN_SECRET</c>.
@@ -61,7 +62,8 @@ public class JwtAuthenticationHandler(
     }
 
     /// <summary>
-    ///     Writes a JSON 401 Unauthorized response when authentication fails or is required but not supplied.
+    ///     Writes a JSON 401 Unauthorized response when authentication fails or is required but
+    ///     not supplied.
     /// </summary>
     protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
     {
@@ -77,6 +79,7 @@ public class JwtAuthenticationHandler(
 }
 
 /// <summary>
-///     Options for the <c>JWT</c> authentication scheme handled by <see cref="JwtAuthenticationHandler" />.
+///     Options for the <c>JWT</c> authentication scheme handled by
+///     <see cref="JwtAuthenticationHandler" />.
 /// </summary>
 public class JwtAuthenticationOptions : AuthenticationSchemeOptions;

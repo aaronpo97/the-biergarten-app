@@ -56,8 +56,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Builds the smallest upload the photo validator accepts: a PNG signature padded out to the
-    ///     1 KiB minimum.
+    ///     Builds the smallest upload the photo validator accepts: a PNG signature padded out to
+    ///     the 1 KiB minimum.
     /// </summary>
     private static IFormFile CreatePhotoFile(string fileName)
     {
@@ -72,8 +72,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Uploads an avatar and records the object key the storage provider actually received, rather
-    ///     than re-deriving the key template the handler uses.
+    ///     Uploads an avatar and records the object key the storage provider actually received,
+    ///     rather than re-deriving the key template the handler uses.
     /// </summary>
     private async Task UploadAvatarAsync()
     {
@@ -89,7 +89,10 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         Scenario[CurrentAvatarKeyKey] = GetStorageProvider().LastUploadedKey;
     }
 
-    /// <summary>Uploads a cover photo, recording its key the same way <see cref="UploadAvatarAsync" /> does.</summary>
+    /// <summary>
+    ///     Uploads a cover photo, recording its key the same way
+    ///     <see cref="UploadAvatarAsync" /> does.
+    /// </summary>
     private async Task UploadCoverPhotoAsync()
     {
         Guid userId = GetRegisteredUserId();
@@ -152,10 +155,10 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Asserts that <paramref name="photoUrl" /> is something a browser can fetch -- an absolute
-    ///     HTTP(S) URL -- pointing at the object stored under <paramref name="expectedKey" />. A bare
-    ///     storage key would resolve against the page's own origin, so the shape is the contract here,
-    ///     not just the value.
+    ///     Asserts that <paramref name="photoUrl" /> is something a browser can fetch -- an
+    ///     absolute HTTP(S) URL -- pointing at the object stored under
+    ///     <paramref name="expectedKey" />. A bare storage key would resolve against the page's
+    ///     own origin, so the shape is the contract here, not just the value.
     /// </summary>
     private static Uri AssertFetchableUrl(string? photoUrl, string expectedKey)
     {
@@ -182,7 +185,10 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         return doc.RootElement.GetProperty(field).GetString()!;
     }
 
-    /// <summary>Reads the public profile's <c>location</c> object, which is <c>null</c> when none is set.</summary>
+    /// <summary>
+    ///     Reads the public profile's <c>location</c> object, which is <c>null</c> when none is
+    ///     set.
+    /// </summary>
     private JsonElement GetLocationFromResponse()
     {
         Scenario.TryGetValue<string>(ResponseBodyKey, out string? responseBody).Should().BeTrue();
@@ -263,8 +269,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         AssertPhotoHistoryAsync("Social.UserCoverPhoto", count);
 
     /// <summary>
-    ///     Asserts that one of the validity-period photo tables holds <paramref name="count" /> rows for
-    ///     the registered account, exactly one of them active.
+    ///     Asserts that one of the validity-period photo tables holds <paramref name="count" />
+    ///     rows for the registered account, exactly one of them active.
     /// </summary>
     private async Task AssertPhotoHistoryAsync(string table, int count)
     {
@@ -289,8 +295,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Pushes the active avatar's ValidFrom ahead of the clock so that closing it at the current
-    ///     time would land before ValidFrom, which the avatar range check rejects.
+    ///     Pushes the active avatar's ValidFrom ahead of the clock so that closing it at the
+    ///     current time would land before ValidFrom, which the avatar range check rejects.
     /// </summary>
     [Given("my current avatar became active in the future")]
     public async Task GivenMyCurrentAvatarBecameActiveInTheFuture()
@@ -314,8 +320,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Writes the biography straight through the repository: registration creates the profile row
-    ///     with an empty biography, and no endpoint edits it yet.
+    ///     Writes the biography straight through the repository: registration creates the
+    ///     profile row with an empty biography, and no endpoint edits it yet.
     /// </summary>
     [Given("I have set my biography to {string}")]
     public async Task GivenIHaveSetMyBiographyTo(string biography)
@@ -334,8 +340,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Pushes the active cover photo's ValidFrom ahead of the clock, the cover-photo counterpart of
-    ///     the avatar step above.
+    ///     Pushes the active cover photo's ValidFrom ahead of the clock, the cover-photo
+    ///     counterpart of the avatar step above.
     /// </summary>
     [Given("my current cover photo became active in the future")]
     public async Task GivenMyCurrentCoverPhotoBecameActiveInTheFuture()
@@ -359,8 +365,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Sends the location command directly, the way the biography step does: the command exists but
-    ///     no endpoint binds it yet.
+    ///     Sends the location command directly, the way the biography step does: the command
+    ///     exists but no endpoint binds it yet.
     /// </summary>
     [Given("I have set my location to that city")]
     public async Task GivenIHaveSetMyLocationToThatCity()

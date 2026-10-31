@@ -14,7 +14,8 @@ namespace API.Core;
 public class GlobalExceptionFilter(ILogger<GlobalExceptionFilter> logger) : IExceptionFilter
 {
     /// <summary>
-    ///     Logs the exception and sets <see cref="ExceptionContext.Result" /> to an appropriate error response.
+    ///     Logs the exception and sets <see cref="ExceptionContext.Result" /> to an appropriate
+    ///     error response.
     /// </summary>
     /// <remarks>
     ///     Maps <see cref="ValidationException" /> to 400, <see cref="ConflictException" /> to 409,

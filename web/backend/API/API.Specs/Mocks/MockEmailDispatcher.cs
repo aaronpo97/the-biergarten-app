@@ -3,8 +3,9 @@ using Features.Emails.Services;
 namespace API.Specs.Mocks;
 
 /// <summary>
-///     Test double for <see cref="IEmailDispatcher" /> that records dispatches instead of sending them.
-///     Registered as a singleton so a scenario can inspect what the app dispatched across requests.
+///     Test double for <see cref="IEmailDispatcher" /> that records dispatches instead of sending
+///     them. Registered as a singleton so a scenario can inspect what the app dispatched across
+///     requests.
 /// </summary>
 public class MockEmailDispatcher : IEmailDispatcher
 {
@@ -17,13 +18,17 @@ public class MockEmailDispatcher : IEmailDispatcher
     /// <summary>Registration emails that were dispatched successfully.</summary>
     public List<RegistrationEmail> SentRegistrationEmails { get; } = new();
 
-    /// <summary>Every registration dispatch that was attempted, including ones that failed.</summary>
+    /// <summary>
+    ///     Every registration dispatch that was attempted, including ones that failed.
+    /// </summary>
     public List<RegistrationEmail> RegistrationEmailAttempts { get; } = new();
 
     /// <summary>Resend-confirmation emails that were dispatched successfully.</summary>
     public List<ResendConfirmationEmail> SentResendConfirmationEmails { get; } = new();
 
-    /// <summary>Every resend-confirmation dispatch that was attempted, including ones that failed.</summary>
+    /// <summary>
+    ///     Every resend-confirmation dispatch that was attempted, including ones that failed.
+    /// </summary>
     public List<ResendConfirmationEmail> ResendConfirmationEmailAttempts { get; } = new();
 
     public Task SendRegistrationEmailAsync(string firstName, string email, string confirmationToken)

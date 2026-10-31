@@ -34,8 +34,8 @@ public class FollowSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
     private async Task<int> CountFollowsAsync(Guid followerId, Guid followingId)
     {
-        ISqlConnectionFactory factory =
-            GetFactory().Services.GetRequiredService<ISqlConnectionFactory>();
+        ISqlConnectionFactory factory = GetFactory()
+            .Services.GetRequiredService<ISqlConnectionFactory>();
         await using SqlConnection connection = factory.CreateConnection();
         await connection.OpenAsync();
 
@@ -199,7 +199,11 @@ public class FollowSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [When("an anonymous visitor lists who {string} is following")]
     public async Task WhenAnAnonymousVisitorListsWhoIsFollowing(string name)
     {
-        await SendAsync(HttpMethod.Get, $"/api/user/{GetActor(name).UserAccountId}/following", null);
+        await SendAsync(
+            HttpMethod.Get,
+            $"/api/user/{GetActor(name).UserAccountId}/following",
+            null
+        );
     }
 
     [When("an anonymous visitor lists who a user that does not exist is following")]

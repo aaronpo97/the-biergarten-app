@@ -168,8 +168,10 @@ public class ApiGeneralSteps(ScenarioContext scenario)
 
         AssertFieldAbsent(root, field);
 
-        if (root.ValueKind == JsonValueKind.Object &&
-            root.TryGetProperty("payload", out JsonElement payloadElem))
+        if (
+            root.ValueKind == JsonValueKind.Object
+            && root.TryGetProperty("payload", out JsonElement payloadElem)
+        )
             AssertFieldAbsent(payloadElem, field);
     }
 
@@ -181,9 +183,11 @@ public class ApiGeneralSteps(ScenarioContext scenario)
         using JsonDocument doc = JsonDocument.Parse(responseBody!);
         JsonElement root = doc.RootElement;
 
-        if (root.ValueKind == JsonValueKind.Object &&
-            !root.TryGetProperty(field, out _) &&
-            root.TryGetProperty("payload", out JsonElement payloadElem))
+        if (
+            root.ValueKind == JsonValueKind.Object
+            && !root.TryGetProperty(field, out _)
+            && root.TryGetProperty("payload", out JsonElement payloadElem)
+        )
         {
             AssertFieldPresent(payloadElem, field);
             return;
@@ -214,7 +218,8 @@ public class ApiGeneralSteps(ScenarioContext scenario)
     }
 
     /// <summary>
-    ///     Recurses into arrays so every item of a listing endpoint's response must carry the field.
+    ///     Recurses into arrays so every item of a listing endpoint's response must carry the
+    ///     field.
     /// </summary>
     private static void AssertFieldPresent(JsonElement element, string field)
     {
@@ -230,10 +235,7 @@ public class ApiGeneralSteps(ScenarioContext scenario)
                 element
                     .EnumerateArray()
                     .Should()
-                    .NotBeEmpty(
-                        "Expected at least one item to assert field '{0}' against",
-                        field
-                    );
+                    .NotBeEmpty("Expected at least one item to assert field '{0}' against", field);
                 foreach (JsonElement item in element.EnumerateArray())
                     AssertFieldPresent(item, field);
                 break;
