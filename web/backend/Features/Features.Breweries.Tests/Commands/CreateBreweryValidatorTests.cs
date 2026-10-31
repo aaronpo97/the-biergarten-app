@@ -88,7 +88,9 @@ public class CreateBreweryValidatorTests
 
         TestValidationResult<CreateBreweryCommand> result = _validator.TestValidate(command);
 
-        result.ShouldHaveValidationErrorFor(x => x.Location).WithErrorMessage("Location is required.");
+        result
+            .ShouldHaveValidationErrorFor(x => x.Location)
+            .WithErrorMessage("Location is required.");
         result.ShouldNotHaveValidationErrorFor("Location.CityId");
         result.ShouldNotHaveValidationErrorFor("Location.AddressLine1");
         result.ShouldNotHaveValidationErrorFor("Location.PostalCode");
@@ -99,7 +101,7 @@ public class CreateBreweryValidatorTests
     {
         CreateBreweryCommand command = ValidCommand() with
         {
-            Location = ValidLocation() with { CityId = Guid.Empty }
+            Location = ValidLocation() with { CityId = Guid.Empty },
         };
 
         TestValidationResult<CreateBreweryCommand> result = _validator.TestValidate(command);
@@ -114,7 +116,7 @@ public class CreateBreweryValidatorTests
     {
         CreateBreweryCommand command = ValidCommand() with
         {
-            Location = ValidLocation() with { AddressLine1 = "" }
+            Location = ValidLocation() with { AddressLine1 = "" },
         };
 
         TestValidationResult<CreateBreweryCommand> result = _validator.TestValidate(command);
@@ -129,7 +131,7 @@ public class CreateBreweryValidatorTests
     {
         CreateBreweryCommand command = ValidCommand() with
         {
-            Location = ValidLocation() with { AddressLine1 = new string('a', 257) }
+            Location = ValidLocation() with { AddressLine1 = new string('a', 257) },
         };
 
         TestValidationResult<CreateBreweryCommand> result = _validator.TestValidate(command);
@@ -144,7 +146,7 @@ public class CreateBreweryValidatorTests
     {
         CreateBreweryCommand command = ValidCommand() with
         {
-            Location = ValidLocation() with { PostalCode = "" }
+            Location = ValidLocation() with { PostalCode = "" },
         };
 
         TestValidationResult<CreateBreweryCommand> result = _validator.TestValidate(command);
@@ -159,7 +161,7 @@ public class CreateBreweryValidatorTests
     {
         CreateBreweryCommand command = ValidCommand() with
         {
-            Location = ValidLocation() with { PostalCode = new string('1', 21) }
+            Location = ValidLocation() with { PostalCode = new string('1', 21) },
         };
 
         TestValidationResult<CreateBreweryCommand> result = _validator.TestValidate(command);

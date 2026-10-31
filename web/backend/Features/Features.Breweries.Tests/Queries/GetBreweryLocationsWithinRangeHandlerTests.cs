@@ -50,13 +50,13 @@ public class GetBreweryLocationsWithinRangeHandlerTests
     {
         BreweryPost[] breweries =
         [
-            new()
-                { BreweryPostId = Guid.NewGuid(), BreweryName = "Nearby A" },
-            new()
-                { BreweryPostId = Guid.NewGuid(), BreweryName = "Nearby B" },
+            new() { BreweryPostId = Guid.NewGuid(), BreweryName = "Nearby A" },
+            new() { BreweryPostId = Guid.NewGuid(), BreweryName = "Nearby B" },
         ];
         _repoMock
-            .Setup(r => r.GetAllLocationsWithinRange(It.IsAny<CoordinateData>(), It.IsAny<double>()))
+            .Setup(r =>
+                r.GetAllLocationsWithinRange(It.IsAny<CoordinateData>(), It.IsAny<double>())
+            )
             .ReturnsAsync(breweries);
 
         IEnumerable<BreweryWithLocationDto> result = await _handler.Handle(
