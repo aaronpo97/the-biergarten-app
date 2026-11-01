@@ -1,6 +1,6 @@
 ---
 title: Docker deployment, configuration, and troubleshooting
-last-updated: 2026-10-27
+last-updated: 2026-11-01
 tags:
   - docker
   - docker-compose
@@ -121,8 +121,8 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
 
 `wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
 stopped, regardless of which one finishes first; `up --abort-on-container-exit`
-isn't used here because the one-shot `database.schema`/`database.seed` jobs
-and `frontend.tests` (no database dependency) can exit before the other test
+isn't used here because the one-shot `database.schema`/`database.seed` jobs and
+`frontend.tests` (no database dependency) can exit before the other test
 containers, which would end the run prematurely. See
 [Testing](testing.md#running-tests-with-docker-recommended) for details.
 
@@ -139,10 +139,10 @@ containers, which would end the run prematurely. See
 - Restart policies that survive a reboot (see
   [Restart tolerance](#restart-tolerance))
 - Security hardening
-- Only `frontend` publishes a port to the host, bound to `127.0.0.1` so a reverse
-  proxy can sit in front of it; `sqlserver`, `api.core` and `seaweedfs` are
-  reachable only from other containers on `prodnet` (named `biergarten-prodnet`
-  so the seed job can join it from its own Compose project)
+- Only `frontend` publishes a port to the host, bound to `127.0.0.1` so a
+  reverse proxy can sit in front of it; `sqlserver`, `api.core` and `seaweedfs`
+  are reachable only from other containers on `prodnet` (named
+  `biergarten-prodnet` so the seed job can join it from its own Compose project)
 - Seeding is a separate, explicitly run compose file
   (`docker-compose.prod.seed.yaml`), so an `up` or a restart leaves the existing
   catalogue as it is. See [Production data](#production-data) below.
@@ -158,7 +158,8 @@ frontend          # Production website (127.0.0.1:5656, the only host binding)
 
 Migrating and seeding are run-once jobs kept outside this file, so an `up` or a
 restart touches neither the schema nor the catalogue. Run them explicitly at
-deploy time: see [Migrating production](#migrating-production-docker-composeprodmigrateyaml) and
+deploy time: see
+[Migrating production](#migrating-production-docker-composeprodmigrateyaml) and
 [Seeding production](#seeding-production-docker-composeprodseedyaml).
 
 **Deploy Production**:
@@ -169,6 +170,7 @@ deploy time: see [Migrating production](#migrating-production-docker-composeprod
 docker volume create biergartendata-prod
 docker volume create seaweedfsdata-prod
 
+docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d
 ```
 
@@ -176,45 +178,70 @@ Docker seeds each volume with the ownership the image expects and labels it for
 SELinux, so the host needs no `chown` and no `:z`/`:Z` mount options on
 enforcing distributions such as RHEL, AlmaLinux and Fedora.
 
+#### Publishing images (`.github/workflows/publish.yml`)
+
+`api.core`, `database.schema`, `database.seed` and `frontend` each carry an
+`image:` reference alongside their `build:` section, so the same compose files
+either build locally or pull a published image without edits. The `publish`
+workflow builds and pushes all four to GHCR:
+
+| Trigger            | Tags applied                                                          |
+| ------------------ | --------------------------------------------------------------------- |
+| Push to `main`     | the commit SHA (`ghcr.io/aaronpo97/the-biergarten-app/<image>:<sha>`) |
+| Push of a `v*` tag | the SHA, the version from the tag, and `latest`                       |
+
+`IMAGE_TAG` selects which tag the prod compose files pull; it defaults to
+`latest` when unset:
+
+```bash
+IMAGE_TAG=v1.4.0 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
+```
+
+Building locally still works with `docker compose build` or `up --build`; it
+just tags the result with the same `ghcr.io/...` name as the published image.
+
 #### Migrating production (`docker-compose.prod.migrate.yaml`)
 
 `database.schema` is a run-once job in its own compose file rather than a
-service in the prod stack, so the schema is published when an operator asks
-for it instead of on every boot. It attaches to the external
-`biergarten-prodnet` network, which the main prod stack creates, and sets
-`CLEAR_DATABASE=false` so a run never drops the database:
+service in the prod stack, so the schema is published when an operator asks for
+it instead of on every boot. It attaches to the external `biergarten-prodnet`
+network, which the main prod stack creates, and sets `CLEAR_DATABASE=false` so a
+run never drops the database:
 
 ```bash
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
-  run --rm --build database.schema
+  run --rm database.schema
 ```
 
-`sqlpackage` diffs the project's declared schema against the target database,
-so a re-run applies only what differs. Run this with `sqlserver` already up
-and healthy, and before the seed job.
+`run` builds the image only when `--build` is passed; omit it to run the
+already-pulled `image:` instead.
+
+`sqlpackage` diffs the project's declared schema against the target database, so
+a re-run applies only what differs. Run this with `sqlserver` already up and
+healthy, and before the seed job.
 
 #### Restart tolerance
 
 `sqlserver`, `api.core`, `seaweedfs` and `frontend` run under
 `restart: unless-stopped`, so the stack returns on its own after a container
-crash, a Docker daemon restart or a host reboot, provided Docker itself starts at
-boot (`systemctl enable docker`). The schema and seed jobs stay out of the
+crash, a Docker daemon restart or a host reboot, provided Docker itself starts
+at boot (`systemctl enable docker`). The schema and seed jobs stay out of the
 stack, so a reboot replays neither.
 
 The daemon replays restart policies without replaying the `depends_on` graph, so
-after a reboot the containers come back in arbitrary order and each one tolerates
-a dependency that arrives late. `api.core` opens its database and S3 connections
-per request rather than at startup, and `frontend` answers with its own error
-states while `api.core` is still coming up.
+after a reboot the containers come back in arbitrary order and each one
+tolerates a dependency that arrives late. `api.core` opens its database and S3
+connections per request rather than at startup, and `frontend` answers with its
+own error states while `api.core` is still coming up.
 
 Health checks report when the stack has converged:
 
-| Service | Probe |
-| --- | --- |
-| `sqlserver` | `sqlcmd -Q 'SELECT 1'`, with a 30s start period and 12 retries |
-| `api.core` | `GET /health` spoken over bash's `/dev/tcp` — the .NET runtime image carries bash and no HTTP client |
+| Service     | Probe                                                                                                              |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ |
+| `sqlserver` | `sqlcmd -Q 'SELECT 1'`, with a 30s start period and 12 retries                                                     |
+| `api.core`  | `GET /health` spoken over bash's `/dev/tcp` — the .NET runtime image carries bash and no HTTP client               |
 | `seaweedfs` | `curl http://localhost:8333/status`, the S3 gateway, which serves once the master, volume and filer servers are up |
-| `frontend` | `wget --spider http://127.0.0.1:5656/healthz`, answered by Express alone and so independent of the API |
+| `frontend`  | `wget --spider http://127.0.0.1:5656/healthz`, answered by Express alone and so independent of the API             |
 
 `sqlserver` also carries `stop_grace_period: 60s`, giving a checkpoint time to
 finish on shutdown instead of being recovered on the next start.
@@ -234,7 +261,7 @@ is up, `sqlserver` is healthy, and the schema is migrated:
 
 ```bash
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
-  run --rm --build database.seed
+  run --rm database.seed
 ```
 
 The job runs as the `biergarten-prod-seed` Compose project and attaches to the
@@ -242,7 +269,8 @@ external `biergarten-prodnet` network, which the main prod stack creates, so it
 reaches `sqlserver` and `seaweedfs` under the same hostnames the API uses. It
 exits when seeding finishes; `--rm` removes the container. Bring the prod stack
 up first, because the seed project has no visibility into the other project's
-health checks, so a run started before SQL Server is accepting connections fails.
+health checks, so a run started before SQL Server is accepting connections
+fails.
 
 #### First deploy and reset order
 
@@ -252,12 +280,15 @@ On a fresh host, run the steps in this order:
 docker volume create biergartendata-prod
 docker volume create seaweedfsdata-prod
 
+docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d --wait
 
+docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml pull
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
-  run --rm --build database.schema
+  run --rm database.schema
+docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml pull
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
-  run --rm --build database.seed
+  run --rm database.seed
 
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml restart api.core
 ```
@@ -287,15 +318,16 @@ A `DB_PASSWORD` containing `$` is interpolated by Compose; double the character
 A production deployment seeded this way serves the AI-generated fixture data
 produced by the pipeline. Per
 [Pipeline ethics, bias, and known issues](../pipeline/ETHICS-AND-KNOWN-ISSUES.md),
-anyone interacting with an application seeded from it has to be told upfront that
-the content is AI-generated.
+anyone interacting with an application seeded from it has to be told upfront
+that the content is AI-generated.
 
 The website meets that obligation with `AiDisclosureDialog`
-(`web/frontend/app/features/home/components/interactive/AiDisclosureDialog/AiDisclosureDialog.tsx`), which
-the root route renders on every full page load, whichever route the visitor lands
-on. It is part of the server-rendered HTML rather than mounted after hydration, so
-the disclosure is on screen with the first paint. Acknowledging it hides the
-dialog for the remainder of that page load; a new load shows it again.
+(`web/frontend/app/features/home/components/interactive/AiDisclosureDialog/AiDisclosureDialog.tsx`),
+which the root route renders on every full page load, whichever route the
+visitor lands on. It is part of the server-rendered HTML rather than mounted
+after hydration, so the disclosure is on screen with the first paint.
+Acknowledging it hides the dialog for the remainder of that page load; a new
+load shows it again.
 
 Keep the seed job and the dialog together: any deployment that runs
 `docker-compose.prod.seed.yaml` needs the disclosure in place to satisfy the
@@ -361,11 +393,11 @@ graph TD
 In development, `api.core` also depends on `seaweedfs`
 (`condition: service_started`, not a health check) alongside `database.seed`.
 
-Production has a shorter chain, because the schema and seed jobs run outside
-the stack: `api.core` waits for `seaweedfs` to pass its health check, and
-`frontend` waits for `api.core` to report healthy. This ordering applies to
-`docker compose up`; see [Restart tolerance](#restart-tolerance) for what happens
-on a host reboot.
+Production has a shorter chain, because the schema and seed jobs run outside the
+stack: `api.core` waits for `seaweedfs` to pass its health check, and `frontend`
+waits for `api.core` to report healthy. This ordering applies to
+`docker compose up`; see [Restart tolerance](#restart-tolerance) for what
+happens on a host reboot.
 
 **Health Check Example** (SQL Server):
 
@@ -433,16 +465,16 @@ them takes an explicit `docker volume rm`.
 The trade-off is that Compose creates neither one, and `up` fails with a clear
 error until both exist, hence the `docker volume create` step in
 [Deploy Production](#3-production-docker-composeprodyaml). External volumes also
-carry their literal name rather than a `<project>_` prefix, so `docker volume ls`
-shows `biergartendata-prod` and `seaweedfsdata-prod` unprefixed, unlike the
-`web_`-prefixed volumes of the dev and test stacks.
+carry their literal name rather than a `<project>_` prefix, so
+`docker volume ls` shows `biergartendata-prod` and `seaweedfsdata-prod`
+unprefixed, unlike the `web_`-prefixed volumes of the dev and test stacks.
 
 Both live under `/var/lib/docker/volumes`. To put them on a specific disk, point
-the daemon's `data-root` at it in `/etc/docker/daemon.json`, or mount the disk at
-`/var/lib/docker`.
+the daemon's `data-root` at it in `/etc/docker/daemon.json`, or mount the disk
+at `/var/lib/docker`.
 
-Back up the database through SQL Server rather than by copying its files, since a
-file copy taken while the engine is running can be torn:
+Back up the database through SQL Server rather than by copying its files, since
+a file copy taken while the engine is running can be torn:
 
 ```bash
 docker exec prod-env-sqlserver /opt/mssql-tools18/bin/sqlcmd \
@@ -465,7 +497,8 @@ SQL Server 2025 upgrades 2022 database files in place on first start, and the
 upgrade cannot be reversed, so take a backup first.
 
 1. Back up the database with the `BACKUP DATABASE` command shown above.
-2. Stop the stack: `docker compose -f docker-compose.<env>.yaml down` (omit `-v`).
+2. Stop the stack: `docker compose -f docker-compose.<env>.yaml down` (omit
+   `-v`).
 3. Pull the new image and start the stack. The existing volume
    (`sqlserverdata-dev`, `biergartendata-prod`) is mounted unchanged and the
    engine upgrades the files at startup.

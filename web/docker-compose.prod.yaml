@@ -27,7 +27,7 @@ services:
 
   api.core:
     env_file: ".env.prod"
-    image: api.core
+    image: ghcr.io/aaronpo97/the-biergarten-app/api-core:${IMAGE_TAG:-latest}
     container_name: prod-env-api-core
     depends_on:
       seaweedfs:
@@ -93,7 +93,7 @@ services:
 
   frontend:
     env_file: ".env.prod"
-    image: frontend
+    image: ghcr.io/aaronpo97/the-biergarten-app/frontend:${IMAGE_TAG:-latest}
     container_name: prod-env-frontend
     depends_on:
       api.core:

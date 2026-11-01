@@ -4,7 +4,7 @@ name: biergarten-prod-seed
 services:
   database.seed:
     env_file: ".env.prod"
-    image: database.seed
+    image: ghcr.io/aaronpo97/the-biergarten-app/database-seed:${IMAGE_TAG:-latest}
     container_name: prod-env-database-seed
     build:
       context: ./backend
