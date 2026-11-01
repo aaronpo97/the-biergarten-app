@@ -11,7 +11,6 @@ using Features.PhotoUpload.DependencyInjection;
 using Features.Users.Controllers;
 using Features.Users.DependencyInjection;
 using FluentValidation;
-using FluentValidation.AspNetCore;
 using Microsoft.OpenApi.Models;
 using Shared.Application.Behaviors;
 
@@ -41,7 +40,6 @@ internal static class ServiceCollectionExtensions
                 .AddValidatorsFromAssembly(typeof(BreweryController).Assembly)
                 .AddValidatorsFromAssembly(typeof(AuthController).Assembly)
                 .AddValidatorsFromAssembly(typeof(UploadPhotoCommand).Assembly)
-                .AddFluentValidationAutoValidation()
                 .AddMediatR(cfg =>
                 {
                     cfg.RegisterServicesFromAssemblyContaining<Program>();
