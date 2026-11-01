@@ -1,7 +1,7 @@
+using AwesomeAssertions;
 using Features.Emails.Notifications;
 using Features.Emails.Services;
 using Features.Users.Notifications;
-using FluentAssertions;
 using Microsoft.Extensions.Logging;
 using Moq;
 

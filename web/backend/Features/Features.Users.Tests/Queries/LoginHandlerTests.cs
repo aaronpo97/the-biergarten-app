@@ -1,10 +1,10 @@
+using AwesomeAssertions;
 using Domain.Exceptions;
 using Features.Users.Commands.Authentication.Login;
 using Features.Users.Dtos;
 using Features.Users.Identity;
 using Features.Users.Services;
 using Features.Users.Tests.TestSupport;
-using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Moq;
 

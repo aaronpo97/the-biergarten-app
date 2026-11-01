@@ -1,5 +1,5 @@
+using AwesomeAssertions;
 using Features.Emails.Templates.Rendering;
-using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 

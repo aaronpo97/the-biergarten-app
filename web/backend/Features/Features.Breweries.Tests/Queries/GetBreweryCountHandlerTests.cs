@@ -1,6 +1,6 @@
+using AwesomeAssertions;
 using Features.Breweries.Queries.GetBreweryCount;
 using Features.Breweries.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Breweries.Tests.Queries;

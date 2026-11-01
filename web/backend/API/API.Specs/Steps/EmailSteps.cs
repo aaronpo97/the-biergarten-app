@@ -1,7 +1,7 @@
 using System.Text.Json;
 using API.Specs.Mocks;
+using AwesomeAssertions;
 using Features.Emails.Services;
-using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 

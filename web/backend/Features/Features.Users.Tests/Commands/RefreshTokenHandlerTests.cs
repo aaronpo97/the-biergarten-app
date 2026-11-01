@@ -1,7 +1,7 @@
+using AwesomeAssertions;
 using Features.Users.Commands.Authentication.RefreshToken;
 using Features.Users.Dtos;
 using Features.Users.Services;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Users.Tests.Commands;

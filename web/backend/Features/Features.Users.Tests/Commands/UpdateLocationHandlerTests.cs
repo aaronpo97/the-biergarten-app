@@ -1,7 +1,7 @@
+using AwesomeAssertions;
 using Domain.Exceptions;
 using Features.Users.Commands.Profile.UpdateLocation;
 using Features.Users.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Users.Tests.Commands;

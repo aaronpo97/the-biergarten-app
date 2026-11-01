@@ -1,5 +1,5 @@
+using AwesomeAssertions;
 using Features.PhotoUpload.Commands.UploadPhoto;
-using FluentAssertions;
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Http;
 using Moq;

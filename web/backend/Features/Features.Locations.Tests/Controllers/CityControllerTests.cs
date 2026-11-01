@@ -1,8 +1,8 @@
+using AwesomeAssertions;
 using Features.Locations.Controllers;
 using Features.Locations.Dtos;
 using Features.Locations.Queries.GetAllCities;
 using Features.Locations.Queries.GetCityById;
-using FluentAssertions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Moq;

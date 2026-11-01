@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Sockets;
+using AwesomeAssertions;
 using Configuration;
 using Features.Emails.Services;
-using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Moq;
 

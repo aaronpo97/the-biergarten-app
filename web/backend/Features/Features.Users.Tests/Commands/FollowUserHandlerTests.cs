@@ -1,9 +1,9 @@
+using AwesomeAssertions;
 using Domain.Exceptions;
 using Features.Users.Commands.Follows.FollowUser;
 using Features.Users.Identity;
 using Features.Users.Repository;
 using Features.Users.Tests.TestSupport;
-using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Moq;
 

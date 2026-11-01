@@ -1,8 +1,8 @@
+using AwesomeAssertions;
 using Domain.Entities;
 using Domain.Exceptions;
 using Features.Breweries.Commands.UpdateBrewery;
 using Features.Breweries.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Breweries.Tests.Commands;

@@ -1,6 +1,6 @@
+using AwesomeAssertions;
 using Features.Users.Commands.Follows.UnfollowUser;
 using Features.Users.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Users.Tests.Commands;

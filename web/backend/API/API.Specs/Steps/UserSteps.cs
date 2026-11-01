@@ -1,12 +1,12 @@
 using System.Text.Json;
 using API.Specs.Mocks;
+using AwesomeAssertions;
 using Database.Connection;
 using Features.PhotoUpload.Services;
 using Features.Users.Commands.Profile.UpdateLocation;
 using Features.Users.Commands.Profile.UploadAvatar;
 using Features.Users.Commands.Profile.UploadCoverPhoto;
 using Features.Users.Repository;
-using FluentAssertions;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;

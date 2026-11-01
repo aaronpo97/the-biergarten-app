@@ -1,3 +1,4 @@
+using AwesomeAssertions;
 using Domain.Exceptions;
 using Features.Users.Commands.Authentication.RegisterUser;
 using Features.Users.Dtos;
@@ -5,7 +6,6 @@ using Features.Users.Identity;
 using Features.Users.Notifications;
 using Features.Users.Services;
 using Features.Users.Tests.TestSupport;
-using FluentAssertions;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
 using Moq;

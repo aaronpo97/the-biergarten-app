@@ -1,8 +1,8 @@
+using AwesomeAssertions;
 using Domain.Entities;
 using Features.Breweries.Dtos;
 using Features.Breweries.Queries.GetBreweryById;
 using Features.Breweries.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Breweries.Tests.Queries;

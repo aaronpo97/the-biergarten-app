@@ -1,11 +1,11 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using AwesomeAssertions;
 using Configuration;
 using Domain.Exceptions;
 using Features.Users.Identity;
 using Features.Users.Services;
 using Features.Users.Tests.TestSupport;
-using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Moq;

@@ -1,6 +1,6 @@
+using AwesomeAssertions;
 using Features.Locations.Commands.CreateStateProvince;
 using Features.Locations.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Locations.Tests.Commands;

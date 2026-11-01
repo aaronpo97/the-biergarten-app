@@ -1,7 +1,7 @@
+using AwesomeAssertions;
 using Configuration;
 using Features.Emails.Services;
 using Features.Emails.Templates.Rendering;
-using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Moq;
 

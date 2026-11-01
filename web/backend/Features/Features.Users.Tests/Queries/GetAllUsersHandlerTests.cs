@@ -1,9 +1,9 @@
+using AwesomeAssertions;
 using Domain.Entities;
 using Features.PhotoUpload.Services;
 using Features.Users.Dtos;
 using Features.Users.Queries.GetAllUsers;
 using Features.Users.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Users.Tests.Queries;

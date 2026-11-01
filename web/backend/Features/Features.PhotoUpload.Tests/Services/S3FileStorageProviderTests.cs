@@ -1,8 +1,8 @@
 using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
+using AwesomeAssertions;
 using Features.PhotoUpload.Services;
-using FluentAssertions;
 using Moq;
 
 namespace Features.PhotoUpload.Tests.Services;

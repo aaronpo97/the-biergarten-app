@@ -1,8 +1,8 @@
+using AwesomeAssertions;
 using Domain.Entities;
 using Domain.Exceptions;
 using Features.Users.Queries.GetUserById;
 using Features.Users.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Users.Tests.Queries;

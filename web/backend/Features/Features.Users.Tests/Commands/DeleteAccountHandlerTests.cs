@@ -1,8 +1,8 @@
+using AwesomeAssertions;
 using Domain.Exceptions;
 using Features.Users.Commands.Account.DeleteAccount;
 using Features.Users.Identity;
 using Features.Users.Tests.TestSupport;
-using FluentAssertions;
 using Microsoft.AspNetCore.Identity;
 using Moq;
 

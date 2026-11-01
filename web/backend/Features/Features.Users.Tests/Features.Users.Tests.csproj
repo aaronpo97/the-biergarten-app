@@ -14,7 +14,7 @@
         <PackageReference Include="xunit.runner.visualstudio" />
         <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
         <PackageReference Include="Moq" />
-        <PackageReference Include="FluentAssertions" />
+        <PackageReference Include="AwesomeAssertions" />
         <PackageReference Include="FluentValidation" />
     </ItemGroup>
 

@@ -1,7 +1,7 @@
+using AwesomeAssertions;
 using Features.Users.Dtos;
 using Features.Users.Queries.GetFollowStatus;
 using Features.Users.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Users.Tests.Queries;

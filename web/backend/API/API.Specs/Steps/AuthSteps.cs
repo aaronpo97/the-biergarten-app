@@ -1,8 +1,8 @@
 using System.Text;
 using System.Text.Json;
+using AwesomeAssertions;
 using Configuration;
 using Features.Users.Services;
-using FluentAssertions;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;

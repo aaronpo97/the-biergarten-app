@@ -1,7 +1,7 @@
+using AwesomeAssertions;
 using Features.Locations.Dtos;
 using Features.Locations.Queries.GetCityById;
 using Features.Locations.Repository;
-using FluentAssertions;
 using Moq;
 
 namespace Features.Locations.Tests.Queries;

@@ -13,7 +13,7 @@
         <PackageReference Include="xunit.v3" />
         <PackageReference Include="xunit.runner.visualstudio" />
         <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
-        <PackageReference Include="FluentAssertions" />
+        <PackageReference Include="AwesomeAssertions" />
 
         <!-- Reqnroll core, xUnit v3 adapter and code-behind generator -->
         <PackageReference Include="Reqnroll" />

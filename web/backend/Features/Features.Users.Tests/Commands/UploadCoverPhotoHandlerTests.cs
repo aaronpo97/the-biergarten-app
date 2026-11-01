@@ -1,9 +1,9 @@
+using AwesomeAssertions;
 using Domain.Entities;
 using Domain.Exceptions;
 using Features.PhotoUpload.Commands.UploadPhoto;
 using Features.Users.Commands.Profile.UploadCoverPhoto;
 using Features.Users.Repository;
-using FluentAssertions;
 using MediatR;
 using Microsoft.AspNetCore.Http;
 using Moq;
