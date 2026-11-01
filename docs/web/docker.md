@@ -200,6 +200,25 @@ IMAGE_TAG=v1.4.0 docker compose --env-file web/.env.prod -f web/docker-compose.p
 Building locally still works with `docker compose build` or `up --build`; it
 just tags the result with the same `ghcr.io/...` name as the published image.
 
+`latest` only exists once a `v*` tag has been pushed, so pulling the newest
+`main` build before the first release means naming its commit SHA tag
+explicitly. `web/pull-images.sh` looks that tag up through the GitHub API (via
+the `gh` CLI, which needs the `read:packages` scope:
+`gh auth refresh -s read:packages`) and pulls all four images:
+
+```bash
+web/pull-images.sh            # newest sha-* tag per image
+web/pull-images.sh v1.4.0     # explicit tag for every image, no API lookup
+```
+
+The packages are private, so Docker itself also needs a GHCR login (separate
+from the `gh` CLI's own auth) before either this script or a plain
+`docker compose pull` can succeed:
+
+```bash
+echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-username> --password-stdin
+```
+
 #### Migrating production (`docker-compose.prod.migrate.yaml`)
 
 `database.schema` is a run-once job in its own compose file rather than a
