@@ -224,6 +224,45 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
 - [ ] Beer post operations
 - [ ] Frontend route integration coverage beyond Storybook stories
 
+## Coverage reports
+
+Backend test projects collect line and branch coverage via
+`Microsoft.Testing.Extensions.CodeCoverage`, the MTP-native coverage
+extension. `coverlet.collector` isn't an option here: it's VSTest-only and
+doesn't work with Microsoft.Testing.Platform standalone executables, which is
+how these xUnit v3 projects run (see `global.json`).
+
+Each `dotnet test` invocation passes `--coverage --coverage-output-format
+cobertura`, so every run now writes a Cobertura XML report alongside its
+`.trx` file:
+
+- `test-results/<Project>.cobertura.xml` for each `Features.*.Tests` /
+  `Shared.Application.Tests` project
+- `test-results/api-specs/coverage.cobertura.xml` for `API.Specs`
+
+These are uploaded as part of the existing `test-results` CI artifact — no
+separate workflow step was needed. Cobertura reports carry per-package and
+per-class breakdown natively, so handlers, validators, repositories, and
+pipeline behaviours can be assessed separately without extra tooling.
+
+### Baseline
+
+First local run (DB-independent projects only — `API.Specs` needs the live
+seeded database, so its baseline will come from the first CI run on `main`
+after this merges):
+
+| Project                       | Line coverage   | Branch coverage |
+| ------------------------------ | --------------- | ---------------- |
+| Features.Users.Tests            | 33.0% (590/1787) | 34.6% (94/272)   |
+| Features.Breweries.Tests        | 28.5% (266/934)  | 27.2% (37/136)   |
+| Features.Emails.Tests           | 8.9% (146/1647)  | 6.0% (14/232)    |
+| Features.Locations.Tests        | 34.4% (62/180)   | 33.3% (2/6)      |
+| Features.PhotoUpload.Tests      | 49.8% (136/273)  | 62.5% (35/56)    |
+| Shared.Application.Tests        | 97.4% (74/76)    | 100% (22/22)     |
+
+No threshold is enforced against this baseline yet — whether to add one (and
+whether as an absolute floor or per-PR diff coverage) is a separate decision.
+
 ## Testing frameworks and tools
 
 ### xUnit v3
