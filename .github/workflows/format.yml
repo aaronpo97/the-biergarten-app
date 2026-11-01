@@ -1,0 +1,90 @@
+name: Format
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  format:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Determine changed files
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          changed="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA")"
+
+          frontend="$(echo "$changed" | grep -E '^web/frontend/.*\.(ts|tsx|js|jsx|mjs|cjs|json|css|scss|html|md|ya?ml)$' || true)"
+          backend="$(echo "$changed" | grep -E '^web/backend/.*\.cs$' || true)"
+          pipeline="$(echo "$changed" | grep -E '^tooling/pipeline/.*\.(c|cc|cpp|cxx|h|hpp)$' || true)"
+
+          {
+            echo "frontend<<FRONTEND_EOF"
+            echo "$frontend"
+            echo "FRONTEND_EOF"
+            echo "backend<<BACKEND_EOF"
+            echo "$backend"
+            echo "BACKEND_EOF"
+            echo "pipeline<<PIPELINE_EOF"
+            echo "$pipeline"
+            echo "PIPELINE_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Node
+        if: steps.changed.outputs.frontend != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install frontend dependencies
+        if: steps.changed.outputs.frontend != ''
+        working-directory: web/frontend
+        # npm <11.11.1 has a bug that rejects a valid lockfile's optional/devOptional entries
+        # during `npm ci` (npm/cli#8726, fixed by npm/cli#9083).
+        run: |
+          npm install -g npm@^11.11.1
+          npm ci
+
+      - name: Check frontend formatting
+        if: steps.changed.outputs.frontend != ''
+        working-directory: web/frontend
+        env:
+          FRONTEND_FILES: ${{ steps.changed.outputs.frontend }}
+        run: |
+          echo "$FRONTEND_FILES" | sed 's|^web/frontend/||' | xargs npx prettier --config .prettierrc.json --check
+
+      - name: Set up .NET
+        if: steps.changed.outputs.backend != ''
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Restore .NET tools
+        if: steps.changed.outputs.backend != ''
+        working-directory: web/backend
+        run: dotnet tool restore
+
+      - name: Check backend formatting
+        if: steps.changed.outputs.backend != ''
+        working-directory: web/backend
+        env:
+          BACKEND_FILES: ${{ steps.changed.outputs.backend }}
+        run: |
+          echo "$BACKEND_FILES" | sed 's|^web/backend/||' | xargs dotnet csharpier check --config-path .csharpierrc.json
+
+      - name: Check pipeline formatting
+        if: steps.changed.outputs.pipeline != ''
+        env:
+          PIPELINE_FILES: ${{ steps.changed.outputs.pipeline }}
+        run: |
+          echo "$PIPELINE_FILES" | xargs clang-format --dry-run --Werror -style=file:tooling/pipeline/.clang-format
