@@ -14,8 +14,11 @@
 #
 # Requires: gh (authenticated, with the read:packages scope), docker.
 #
-# Authenticate first (one-time, or whenever gh reports a 403 on packages):
+# Authenticate gh first (one-time, or whenever gh reports a 403 on packages):
 #   gh auth refresh -s read:packages --hostname github.com
+#
+# This script then logs Docker into ghcr.io using the gh token on every run,
+# since Docker keeps its own credential store separate from gh's.
 
 set -euo pipefail
 
@@ -40,6 +43,8 @@ if [[ -z "$EXPLICIT_TAG" ]] && ! gh auth status 2>&1 | grep -q "read:packages"; 
     echo "Run: gh auth refresh -s read:packages --hostname github.com" >&2
     exit 1
 fi
+
+gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin >/dev/null
 
 latest_sha_tag() {
     local image="$1"
