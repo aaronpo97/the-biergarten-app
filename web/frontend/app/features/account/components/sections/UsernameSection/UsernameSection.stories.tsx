@@ -102,6 +102,6 @@ export const AcceptsValidUsername: Story = {
         await userEvent.clear(canvas.getByLabelText(/new username/i));
         await userEvent.type(canvas.getByLabelText(/new username/i), 'valid.user-99');
         await userEvent.click(canvas.getByRole('button', { name: /update username/i }));
-        await expect(canvas.getByTestId('redirect-success')).toBeInTheDocument();
+        await expect(await canvas.findByTestId('redirect-success')).toBeInTheDocument();
     },
 };
