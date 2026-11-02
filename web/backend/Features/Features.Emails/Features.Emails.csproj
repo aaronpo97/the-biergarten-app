@@ -9,6 +9,7 @@
     <ItemGroup>
         <PackageReference Include="MailKit" />
         <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+        <PackageReference Include="System.Security.Cryptography.Pkcs" />
     </ItemGroup>
 
     <ItemGroup>
