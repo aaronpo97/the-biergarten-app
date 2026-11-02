@@ -20,6 +20,11 @@ if [[ ! -f "$ENV_FILE" ]]; then
     exit 1
 fi
 
+if [[ -z "${IMAGE_TAG:-}" ]]; then
+    export IMAGE_TAG="sha-$(git rev-parse HEAD)"
+fi
+echo "Using IMAGE_TAG=${IMAGE_TAG}"
+
 create_volume_if_missing() {
     local volume="$1"
     if ! docker volume inspect "$volume" >/dev/null 2>&1; then
