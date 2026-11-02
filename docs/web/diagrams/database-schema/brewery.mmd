@@ -8,11 +8,17 @@ erDiagram
     Brewery ||--o| BreweryLocation : "has location"
     Brewery ||--o{ BreweryPhoto : "has photos"
     Brewery ||--o{ Beer : "brews"
+    Brewery ||--o{ BreweryComment : "has comments"
+    Brewery ||--o{ BreweryRating : "has ratings"
+    Brewery ||--o{ BreweryLike : "has likes"
 
     %% Cross-schema: defined in full in auth.mmd / geolocation.mmd / media.mmd / beer.mmd
     User ||--o{ Brewery : "posts"
     BreweryLocation }o--|| City : "located in"
     BreweryPhoto }o--|| Photo : "uses photo"
+    User ||--o{ BreweryComment : "comments"
+    User ||--o{ BreweryRating : "rates"
+    User ||--o{ BreweryLike : "likes"
 
     Brewery {
         uniqueidentifier BreweryPostID PK
@@ -38,4 +44,30 @@ erDiagram
         uniqueidentifier BreweryPostID FK
         uniqueidentifier PhotoID FK
         datetime LinkedAt
+    }
+
+    BreweryComment {
+        uniqueidentifier BreweryPostCommentID PK
+        nvarchar Comment
+        uniqueidentifier BreweryPostID FK
+        uniqueidentifier CommentedByID FK
+        datetime CreatedAt
+        datetime UpdatedAt "nullable"
+    }
+
+    BreweryRating {
+        uniqueidentifier BreweryPostRatingID PK
+        uniqueidentifier BreweryPostID FK
+        uniqueidentifier RatedByID FK
+        int Rating
+        datetime ValidFrom
+        datetime ValidTo "nullable; filtered unique index enforces at most one row per (BreweryPostID, RatedByID) with ValidTo IS NULL (active rating)"
+    }
+
+    BreweryLike {
+        uniqueidentifier BreweryPostLikeID PK
+        uniqueidentifier BreweryPostID FK
+        uniqueidentifier LikedByID FK
+        datetime ValidFrom
+        datetime ValidTo "nullable; filtered unique index enforces at most one row per (BreweryPostID, LikedByID) with ValidTo IS NULL (active like)"
     }

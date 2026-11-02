@@ -30,5 +30,5 @@ erDiagram
         uniqueidentifier UserProfileID FK
         uniqueidentifier PhotoID FK
         datetime2 ValidFrom
-        datetime2 ValidTo "nullable; at most one row per UserProfileID has ValidTo IS NULL (active avatar)"
+        datetime2 ValidTo "nullable; filtered unique index enforces at most one row per UserProfileID with ValidTo IS NULL (active avatar)"
     }

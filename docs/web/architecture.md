@@ -546,7 +546,7 @@ pipeline under `tooling/pipeline/` (see
 - User accounts (via `Features.Users`' repository)
 - Brewery posts with locations (via `Features.Breweries`' repository)
 
-Tables that exist in the schema but have no repository yet (`BeerStyle`, `BeerPost`, `BeerPostPhoto`, `BeerPostComment`, `BreweryPostPhoto`)
+Tables that exist in the schema but have no repository yet (`BeerStyle`, `BeerPost`, `BeerPostPhoto`, `BeerPostComment`, `BreweryPostPhoto`, `BreweryPostComment`, `BreweryPostRating`, `BreweryPostLike`)
 are not seeded either.
 
 ## Deployment architecture
