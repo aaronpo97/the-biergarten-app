@@ -433,26 +433,49 @@ Scenario: User login with valid credentials
 The `.github/workflows/tests.yml` GitHub Actions workflow runs on every push and
 pull request to `main`. It runs the same test Docker Compose configuration used
 locally, so backend and frontend tests execute in the same containerized
-environment in CI as they do on a developer machine:
+environment in CI as they do on a developer machine.
+
+A `changes` job diffs the pull request against its base branch (pushes to
+`main` always take the full-suite path) and sets `backend`/`frontend` outputs
+based on which paths changed. Two downstream jobs each run only when their
+output is `true`:
+
+- `backend-tests` builds and runs `api.specs` and `unit.tests` (and, as their
+  compose dependencies, `database.schema`/`database.seed`), triggered by
+  changes under `web/backend/**`.
+- `frontend-tests` builds and runs `frontend.tests`, triggered by changes under
+  `web/frontend/**`.
+
+Changes to shared inputs - the compose files, `generate-env.sh`, the root
+`web/package-lock.json`, or the workflow file itself - set both outputs to
+`true` regardless of what else changed. A final `tests-passed` job always runs
+(even when one or both test jobs were skipped) and fails only if a job that did
+run actually failed; this is the job to mark as a required status check in
+branch protection, since the individual test jobs may legitimately not run at
+all for a given diff.
+
+Each test job builds only the services it needs and waits on just the
+containers it started, for example:
 
 ```bash
-# CI/CD command
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml build
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
+# backend-tests
+docker compose --env-file web/.env.test -f web/docker-compose.test.yaml build --with-dependencies api.specs unit.tests
+docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d api.specs unit.tests
+docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests
 docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
 ```
 
-The workflow inspects the exit code of each test container
-(`test-env-api-specs`, `test-env-unit-tests`, `test-env-frontend-tests`) after
-`wait` returns and fails the job if any of them is non-zero. `./test-results/`
-is uploaded as a build artifact regardless of outcome.
+Each job inspects the exit code of the test containers it started (for
+example `test-env-api-specs` and `test-env-unit-tests` for `backend-tests`)
+after `wait` returns and fails if any of them is non-zero. `./test-results/` is
+uploaded as a build artifact (`test-results-backend` or
+`test-results-frontend`) regardless of outcome.
 
-`up -d` + `wait` keeps container teardown independent of any single container's
-exit. The one-shot `database.schema`/`database.seed` jobs exit 0 partway
-through the run, and `frontend.tests` (which has no database dependency)
-reliably finishes before `api.specs`/`unit.tests` start; because `wait` blocks
-on all three test containers, neither early exit ends the run prematurely.
+`up -d` + `wait` keeps container teardown independent of any single
+container's exit. In `backend-tests`, the one-shot `database.schema`/
+`database.seed` containers exit 0 partway through the run; because `wait`
+blocks on both test containers, their early exit doesn't end the run
+prematurely.
 
 Exit codes:
 
@@ -460,9 +483,9 @@ Exit codes:
 - Non-zero - Test failures occurred
 
 The frontend's Storybook Vitest and Playwright suites run inside the
-`frontend.tests` container (see [Docker Guide](docker.md)) as part of that same
-compose run, so no separate frontend CI step is needed. To run them locally
-without Docker:
+`frontend.tests` container (see [Docker Guide](docker.md)), built and run by
+the `frontend-tests` CI job rather than a separate test runner step. To run
+them locally without Docker:
 
 ```bash
 cd web/frontend
@@ -487,13 +510,16 @@ brew install act
 
 ```bash
 act push \
-  -j containerized-tests \
+  -j backend-tests \
   -W .github/workflows/tests.yml \
   -P ubuntu-latest=catthehacker/ubuntu:act-latest \
   --container-architecture linux/amd64
 ```
 
-- `-j containerized-tests` runs only that job (there's currently just the one).
+- `-j backend-tests` runs that job plus the `changes` job it depends on (act
+  resolves the `needs` chain automatically); swap in `frontend-tests` to run
+  the other one. Omitting `-j` runs every job, with `changes` deciding via its
+  outputs whether `backend-tests`/`frontend-tests` actually execute.
 - `-P ubuntu-latest=catthehacker/ubuntu:act-latest` pins the runner image act
   uses to impersonate `ubuntu-latest`. Without it, act's first run prompts
   interactively to choose a default image size, which hangs/fails under a

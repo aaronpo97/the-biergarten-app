@@ -10,7 +10,50 @@ permissions:
   contents: read
 
 jobs:
-  containerized-tests:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      backend: ${{ steps.filter.outputs.backend }}
+      frontend: ${{ steps.filter.outputs.frontend }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: Determine affected test suites
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          # Pushes to main (including merges) always run the full suite.
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          changed="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA")"
+
+          # Inputs shared by every suite force a full run instead of trying to
+          # reason about their downstream effects.
+          shared="$(echo "$changed" | grep -E '^web/docker-compose.*\.yaml$|^web/generate-env\.sh$|^web/package-lock\.json$|^\.github/workflows/tests\.yml$' || true)"
+          backend="$(echo "$changed" | grep -E '^web/backend/' || true)"
+          frontend="$(echo "$changed" | grep -E '^web/frontend/' || true)"
+
+          if [ -n "$shared" ]; then
+            echo "backend=true" >> "$GITHUB_OUTPUT"
+            echo "frontend=true" >> "$GITHUB_OUTPUT"
+          else
+            [ -n "$backend" ] && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
+            [ -n "$frontend" ] && echo "frontend=true" >> "$GITHUB_OUTPUT" || echo "frontend=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  backend-tests:
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -36,17 +79,18 @@ jobs:
       - name: Build test images
         run:
           docker compose --env-file .env.test -f docker-compose.test.yaml build
+          --with-dependencies api.specs unit.tests
 
       - name: Run tests
         run: |
-          docker compose --env-file .env.test -f docker-compose.test.yaml up -d
-          docker compose --env-file .env.test -f docker-compose.test.yaml wait api.specs unit.tests frontend.tests || true
+          docker compose --env-file .env.test -f docker-compose.test.yaml up -d api.specs unit.tests
+          docker compose --env-file .env.test -f docker-compose.test.yaml wait api.specs unit.tests || true
 
       - name: Check test container exit codes
         if: always()
         run: |
           status=0
-          for name in test-env-database-schema test-env-database-seed test-env-api-specs test-env-unit-tests test-env-frontend-tests; do
+          for name in test-env-database-schema test-env-database-seed test-env-api-specs test-env-unit-tests; do
             code="$(docker inspect -f '{{.State.ExitCode}}' "$name" 2>/dev/null || echo 1)"
             echo "$name exited with $code"
             if [ "$code" != "0" ]; then
@@ -64,7 +108,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-results
+          name: test-results-backend
           path: web/test-results
 
       - name: Tear down
@@ -72,3 +116,84 @@ jobs:
         run:
           docker compose --env-file .env.test -f docker-compose.test.yaml down
           -v
+
+  frontend-tests:
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Free disk space
+        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
+        with:
+          android: true
+          dotnet: false
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: false
+
+      - name: Generate test environment file
+        run: ./generate-env.sh .env.test
+
+      - name: Build test images
+        run:
+          docker compose --env-file .env.test -f docker-compose.test.yaml build
+          frontend.tests
+
+      - name: Run tests
+        run: |
+          docker compose --env-file .env.test -f docker-compose.test.yaml up -d frontend.tests
+          docker compose --env-file .env.test -f docker-compose.test.yaml wait frontend.tests || true
+
+      - name: Check test container exit codes
+        if: always()
+        run: |
+          status=0
+          for name in test-env-frontend-tests; do
+            code="$(docker inspect -f '{{.State.ExitCode}}' "$name" 2>/dev/null || echo 1)"
+            echo "$name exited with $code"
+            if [ "$code" != "0" ]; then
+              status=1
+            fi
+          done
+          exit $status
+
+      - name: Show service logs on failure
+        if: failure()
+        run:
+          docker compose --env-file .env.test -f docker-compose.test.yaml logs
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-frontend
+          path: web/test-results
+
+      - name: Tear down
+        if: always()
+        run:
+          docker compose --env-file .env.test -f docker-compose.test.yaml down
+          -v
+
+  tests-passed:
+    name: Tests passed
+    needs: [changes, backend-tests, frontend-tests]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify required jobs succeeded
+        if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
+        run: |
+          echo "One or more required jobs did not succeed:"
+          echo "  changes:        ${{ needs.changes.result }}"
+          echo "  backend-tests:  ${{ needs.backend-tests.result }}"
+          echo "  frontend-tests: ${{ needs.frontend-tests.result }}"
+          exit 1
