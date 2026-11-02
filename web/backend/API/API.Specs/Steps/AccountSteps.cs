@@ -29,7 +29,9 @@ public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (Scenario.TryGetValue(CurrentUsernameKey, out string? current) && current is not null)
             return current;
 
-        return Scenario.TryGetValue(RegisteredUsernameKey, out string? registered)
+        return
+            Scenario.TryGetValue(RegisteredUsernameKey, out string? registered)
+            && registered is not null
             ? registered
             : throw new InvalidOperationException("registered username not found in scenario");
     }
