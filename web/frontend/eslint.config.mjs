@@ -3,12 +3,12 @@ import storybook from 'eslint-plugin-storybook';
 
 import js from '@eslint/js';
 import prettierConfig from 'eslint-config-prettier';
-import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
+import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-export default tseslint.config(
+export default defineConfig(
     {
         ignores: ['build/**', 'node_modules/**', '.react-router/**', 'coverage/**'],
     },
@@ -34,12 +34,6 @@ export default tseslint.config(
         },
         plugins: {
             'react-hooks': reactHooks,
-            react,
-        },
-        settings: {
-            react: {
-                version: '19.2',
-            },
         },
         rules: {
             ...reactHooks.configs.recommended.rules,
@@ -53,11 +47,12 @@ export default tseslint.config(
                 },
             ],
             'func-style': ['error', 'expression'],
-            'react/function-component-definition': [
+            'no-restricted-syntax': [
                 'error',
                 {
-                    namedComponents: 'arrow-function',
-                    unnamedComponents: 'arrow-function',
+                    selector:
+                        'VariableDeclarator > FunctionExpression[generator=false], ReturnStatement > FunctionExpression[generator=false]',
+                    message: 'Use an arrow function instead of a function expression.',
                 },
             ],
         },
