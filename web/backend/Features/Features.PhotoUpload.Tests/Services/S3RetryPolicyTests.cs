@@ -36,7 +36,8 @@ public class S3RetryPolicyTests
                 attempts++;
                 return Task.FromResult("ok");
             },
-            "test operation"
+            "test operation",
+            TestContext.Current.CancellationToken
         );
 
         result.Should().Be("ok");
@@ -67,7 +68,8 @@ public class S3RetryPolicyTests
                     throw TransientException();
                 return Task.FromResult("ok");
             },
-            "test operation"
+            "test operation",
+            TestContext.Current.CancellationToken
         );
 
         result.Should().Be("ok");

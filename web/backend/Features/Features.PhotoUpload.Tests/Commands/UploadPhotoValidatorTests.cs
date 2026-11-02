@@ -108,7 +108,10 @@ public class UploadPhotoValidatorTests
     {
         Mock<IFormFile> file = FileOfSize(MinSizeBytes - 1);
 
-        ValidationResult result = await _validator.ValidateAsync(CommandWithFile(file.Object));
+        ValidationResult result = await _validator.ValidateAsync(
+            CommandWithFile(file.Object),
+            TestContext.Current.CancellationToken
+        );
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == "File.Length");
@@ -119,7 +122,10 @@ public class UploadPhotoValidatorTests
     {
         Mock<IFormFile> file = FileOfSize(MinSizeBytes);
 
-        ValidationResult result = await _validator.ValidateAsync(CommandWithFile(file.Object));
+        ValidationResult result = await _validator.ValidateAsync(
+            CommandWithFile(file.Object),
+            TestContext.Current.CancellationToken
+        );
 
         result.Errors.Should().NotContain(e => e.PropertyName == "File.Length");
     }
@@ -129,7 +135,10 @@ public class UploadPhotoValidatorTests
     {
         Mock<IFormFile> file = FileOfSize(MaxSizeBytes);
 
-        ValidationResult result = await _validator.ValidateAsync(CommandWithFile(file.Object));
+        ValidationResult result = await _validator.ValidateAsync(
+            CommandWithFile(file.Object),
+            TestContext.Current.CancellationToken
+        );
 
         result.Errors.Should().NotContain(e => e.PropertyName == "File.Length");
     }
@@ -139,7 +148,10 @@ public class UploadPhotoValidatorTests
     {
         Mock<IFormFile> file = FileOfSize(MaxSizeBytes + 1);
 
-        ValidationResult result = await _validator.ValidateAsync(CommandWithFile(file.Object));
+        ValidationResult result = await _validator.ValidateAsync(
+            CommandWithFile(file.Object),
+            TestContext.Current.CancellationToken
+        );
 
         result.IsValid.Should().BeFalse();
         result.Errors.Should().Contain(e => e.PropertyName == "File.Length");
@@ -154,7 +166,10 @@ public class UploadPhotoValidatorTests
     {
         Mock<IFormFile> file = FileWithHeader(header);
 
-        ValidationResult result = await _validator.ValidateAsync(CommandWithFile(file.Object));
+        ValidationResult result = await _validator.ValidateAsync(
+            CommandWithFile(file.Object),
+            TestContext.Current.CancellationToken
+        );
 
         result.Errors.Should().NotContain(e => e.PropertyName == "File", formatName);
     }
@@ -168,7 +183,10 @@ public class UploadPhotoValidatorTests
     {
         Mock<IFormFile> file = FileWithHeader(header);
 
-        ValidationResult result = await _validator.ValidateAsync(CommandWithFile(file.Object));
+        ValidationResult result = await _validator.ValidateAsync(
+            CommandWithFile(file.Object),
+            TestContext.Current.CancellationToken
+        );
 
         result.IsValid.Should().BeFalse(formatName);
         result.Errors.Should().Contain(e => e.PropertyName == "File", formatName);
