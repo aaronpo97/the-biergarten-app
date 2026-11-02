@@ -104,6 +104,34 @@ jobs:
         run:
           docker compose --env-file .env.test -f docker-compose.test.yaml logs
 
+      - name: Cache Saxon
+        if: always()
+        uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/saxon
+          key: saxon-${{ hashFiles('tooling/coverage/run.sh') }}
+
+      - name: Render coverage report (XSLT 3.0)
+        if: always()
+        # Informational step: failures are tolerated so the build result reflects the tests.
+        continue-on-error: true
+        run: |
+          if find test-results -name '*.cobertura.xml' -print -quit 2>/dev/null | grep -q .; then
+            # test-results is written by the test containers; the report goes to the runner temp dir.
+            ../tooling/coverage/run.sh test-results "$RUNNER_TEMP/coverage.md"
+            cat "$RUNNER_TEMP/coverage.md" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No Cobertura reports found; skipping coverage report."
+          fi
+
+      - name: Upload coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage-report-backend
+          path: ${{ runner.temp }}/coverage.md
+          if-no-files-found: ignore
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v4
