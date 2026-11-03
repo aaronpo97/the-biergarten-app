@@ -1,8 +1,7 @@
 import type { SimplifiedBrewery } from '../../../../breweries.server';
 import { formatDistance, type DistanceUnit } from '../../../../utils/distance';
-
-// Notes aren't tracked on brewery locations yet - see BREWERY_HANDOFF.md.
-const FILLER_NOTE = 'A stop worth the detour.';
+import { formatCityState } from '../../../../utils/format-address';
+import { FILLER_NEARBY_NOTE } from '../../../../utils/filler-brewery-detail';
 
 const cardClassName = (selected: boolean) =>
     `card card-sm card-border bg-base-100 text-left shadow transition-shadow hover:shadow-lg ${
@@ -38,10 +37,10 @@ const NearbyBreweryListItem = ({
             </div>
             {brewery.location && (
                 <div className="text-sm text-base-content/70">
-                    {brewery.location.cityName}, {brewery.location.stateProvinceCode}
+                    {formatCityState(brewery.location)}
                 </div>
             )}
-            <div className="text-sm mt-2">{FILLER_NOTE}</div>
+            <div className="text-sm mt-2">{FILLER_NEARBY_NOTE}</div>
         </div>
     </button>
 );

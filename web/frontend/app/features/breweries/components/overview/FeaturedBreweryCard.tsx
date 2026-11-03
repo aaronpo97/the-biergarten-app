@@ -1,18 +1,12 @@
 import { Link } from 'react-router';
 import type { Brewery } from '../../breweries.server';
-import { formatBreweryAddress } from '../../utils/format-address';
+import { formatBreweryAddress, formatCityState } from '../../utils/format-address';
+import { FILLER_BREWERY_STATS } from '../../utils/filler-brewery-detail';
 
 interface FeaturedBreweryCardProps {
     brewery: Brewery;
     onShowOnMap: () => void;
 }
-
-// see BREWERY_HANDOFF.md
-const FILLER_STATS = [
-    { label: 'Founded', value: '2014' },
-    { label: 'Beers listed', value: '18' },
-    { label: 'House style', value: 'Seasonal ale' },
-];
 
 const FeaturedBreweryCard = ({ brewery, onShowOnMap }: FeaturedBreweryCardProps) => (
     <div className="card bg-base-100 shadow-md rounded-box">
@@ -20,7 +14,7 @@ const FeaturedBreweryCard = ({ brewery, onShowOnMap }: FeaturedBreweryCardProps)
             <div className="flex flex-col gap-3.5">
                 {brewery.location && (
                     <div className="text-sm font-semibold text-base-content/70">
-                        {brewery.location.cityName}, {brewery.location.stateProvinceCode}
+                        {formatCityState(brewery.location)}
                     </div>
                 )}
                 <h3 className="font-serif text-2xl sm:text-4xl leading-tight m-0 text-balance">
@@ -47,7 +41,7 @@ const FeaturedBreweryCard = ({ brewery, onShowOnMap }: FeaturedBreweryCardProps)
             </div>
 
             <div className="stats stats-vertical shadow w-full mt-4 md:mt-0">
-                {FILLER_STATS.map((stat) => (
+                {FILLER_BREWERY_STATS.map((stat) => (
                     <div key={stat.label} className="stat">
                         <div className="stat-title text-xs font-bold">{stat.label}</div>
                         <div className="stat-value font-serif text-2xl">{stat.value}</div>

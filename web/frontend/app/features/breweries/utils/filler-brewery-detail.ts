@@ -149,3 +149,16 @@ export const FILLER_BREWERY_META: FillerBreweryMeta = {
     avgRating: 4,
     ratingsCount: 76,
 };
+
+export interface FillerBreweryStat {
+    label: string;
+    value: string;
+}
+
+export const FILLER_BREWERY_STATS: FillerBreweryStat[] = [
+    { label: 'Founded', value: '2014' },
+    { label: 'Beers listed', value: '18' },
+    { label: 'House style', value: 'Seasonal ale' },
+];
+
+export const FILLER_NEARBY_NOTE = 'A stop worth the detour.';

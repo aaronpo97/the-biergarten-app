@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import type { Brewery } from '../../breweries.server';
+import { formatCityState } from '../../utils/format-address';
 
 interface RecentBreweriesProps {
     breweries: Brewery[];
@@ -18,8 +19,7 @@ const RecentBreweries = ({ breweries }: RecentBreweriesProps) => {
                             <h3 className="card-title font-serif text-xl">{brewery.breweryName}</h3>
                             {brewery.location && (
                                 <div className="text-sm text-base-content/70">
-                                    {brewery.location.cityName},{' '}
-                                    {brewery.location.stateProvinceCode}
+                                    {formatCityState(brewery.location)}
                                 </div>
                             )}
                             <p className="text-sm leading-snug mt-1 line-clamp-2">
