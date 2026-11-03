@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import SidebarCard from '../shared/SidebarCard';
 import type { FillerBeer } from '../../utils/filler-brewery-detail';
 
@@ -6,10 +7,12 @@ interface BeerStyleBreakdownCardProps {
 }
 
 const BeerStyleBreakdownCard = ({ beers }: BeerStyleBreakdownCardProps) => {
-    const counts = new Map<string, number>();
-    beers.forEach((beer) => counts.set(beer.style, (counts.get(beer.style) ?? 0) + 1));
-    const maxCount = Math.max(...counts.values());
-    const styles = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    const styles = useMemo(() => {
+        const counts = new Map<string, number>();
+        beers.forEach((beer) => counts.set(beer.style, (counts.get(beer.style) ?? 0) + 1));
+        return [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    }, [beers]);
+    const maxCount = Math.max(...styles.map(([, count]) => count));
 
     return (
         <SidebarCard title="Beer styles">
