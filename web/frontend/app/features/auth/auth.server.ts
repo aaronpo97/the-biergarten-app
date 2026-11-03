@@ -78,23 +78,6 @@ export const destroySession = async (session: Awaited<ReturnType<typeof getSessi
     return sessionStorage.destroySession(session);
 };
 
-export const requireAuth = async (request: Request): Promise<AuthTokens> => {
-    const session = await getSession(request);
-    const accessToken = session.get('accessToken');
-    const refreshToken = session.get('refreshToken');
-
-    if (!accessToken || !refreshToken) {
-        throw redirect('/login');
-    }
-
-    return {
-        accessToken,
-        refreshToken,
-        userAccountId: session.get('userAccountId'),
-        username: session.get('username'),
-    };
-};
-
 export const getOptionalAuth = async (request: Request): Promise<AuthTokens | null> => {
     const session = await getSession(request);
     const accessToken = session.get('accessToken');
@@ -109,21 +92,45 @@ export const getOptionalAuth = async (request: Request): Promise<AuthTokens | nu
     };
 };
 
-export const login = async (username: string, password: string) => {
-    const res = await fetch(`${API_BASE_URL}/api/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username, password }),
-    });
+export const requireAuth = async (request: Request): Promise<AuthTokens> => {
+    const auth = await getOptionalAuth(request);
+    if (!auth?.refreshToken) throw redirect('/login');
+    return auth;
+};
+
+/** Redirects already-authenticated visitors away from guest-only routes like login/register. */
+export const redirectIfAuthenticated = async (request: Request, to: string) => {
+    const auth = await getOptionalAuth(request);
+    if (auth) throw redirect(to);
+};
+
+/** Sends `init`, throwing `fallbackErrorMessage` (suffixed with the status) if the backend omits its own error text. */
+const apiRequest = async <T>(
+    path: string,
+    init: RequestInit,
+    fallbackErrorMessage: string,
+): Promise<T> => {
+    const res = await fetch(`${API_BASE_URL}${path}`, init);
 
     if (!res.ok) {
         const text = await res.text();
-        throw new Error(text || `Sign-in failed (${res.status})`);
+        throw new Error(text || `${fallbackErrorMessage} (${res.status})`);
     }
 
-    const data: ApiResponse<LoginPayload> = await res.json();
+    const data: ApiResponse<T> = await res.json();
     return data.payload;
 };
+
+export const login = async (username: string, password: string) =>
+    apiRequest<LoginPayload>(
+        '/api/auth/login',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ username, password }),
+        },
+        'Sign-in failed',
+    );
 
 export const register = async (body: {
     username: string;
@@ -132,21 +139,16 @@ export const register = async (body: {
     email: string;
     dateOfBirth: string;
     password: string;
-}) => {
-    const res = await fetch(`${API_BASE_URL}/api/auth/register`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-    });
-
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || `Registration failed (${res.status})`);
-    }
-
-    const data: ApiResponse<RegistrationPayload> = await res.json();
-    return data.payload;
-};
+}) =>
+    apiRequest<RegistrationPayload>(
+        '/api/auth/register',
+        {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+        },
+        'Registration failed',
+    );
 
 export const refreshTokens = async (refreshToken: string) => {
     const res = await fetch(`${API_BASE_URL}/api/auth/refresh`, {
@@ -179,43 +181,33 @@ export const getUserAccount = async (accessToken: string): Promise<UserAccountDe
     return res.json();
 };
 
-export const confirmEmail = async (token: string, accessToken: string) => {
-    const res = await fetch(`${API_BASE_URL}/api/auth/confirm?token=${encodeURIComponent(token)}`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${accessToken}` },
-    });
-
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || `Confirmation failed (${res.status})`);
-    }
-
-    const data: ApiResponse<{ userAccountId: string; confirmedDate: string }> = await res.json();
-    return data.payload;
-};
+export const confirmEmail = async (token: string, accessToken: string) =>
+    apiRequest<{ userAccountId: string; confirmedDate: string }>(
+        `/api/auth/confirm?token=${encodeURIComponent(token)}`,
+        {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${accessToken}` },
+        },
+        'Confirmation failed',
+    );
 
 const authorizedRequest = async <T>(
     path: string,
     accessToken: string,
     init: { method: string; body?: unknown },
-): Promise<T> => {
-    const res = await fetch(`${API_BASE_URL}${path}`, {
-        method: init.method,
-        headers: {
-            Authorization: `Bearer ${accessToken}`,
-            ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+): Promise<T> =>
+    apiRequest<T>(
+        path,
+        {
+            method: init.method,
+            headers: {
+                Authorization: `Bearer ${accessToken}`,
+                ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+            },
+            body: init.body ? JSON.stringify(init.body) : undefined,
         },
-        body: init.body ? JSON.stringify(init.body) : undefined,
-    });
-
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || `Request failed (${res.status})`);
-    }
-
-    const data: ApiResponse<T> = await res.json();
-    return data.payload;
-};
+        'Request failed',
+    );
 
 export const updateUsername = async (accessToken: string, newUsername: string) => {
     return authorizedRequest<UpdateUsernamePayload>('/api/auth/username', accessToken, {

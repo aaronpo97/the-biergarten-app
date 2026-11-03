@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
-import { redirect, useNavigation, useSubmit } from 'react-router';
-import { createAuthSession, getOptionalAuth, login } from '../auth.server';
+import { useNavigation, useSubmit } from 'react-router';
+import { createAuthSession, login, redirectIfAuthenticated } from '../auth.server';
 import AuthCardHeading from '../components/layout/AuthCardHeading/AuthCardHeading';
 import AuthErrorAlert from '../components/feedback/AuthErrorAlert/AuthErrorAlert';
 import AuthSplitLayout from '../components/layout/AuthSplitLayout/AuthSplitLayout';
@@ -23,8 +23,7 @@ export const meta = ({}: Route.MetaArgs) => {
 };
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
-    const auth = await getOptionalAuth(request);
-    if (auth) throw redirect('/dashboard');
+    await redirectIfAuthenticated(request, '/dashboard');
     return null;
 };
 
