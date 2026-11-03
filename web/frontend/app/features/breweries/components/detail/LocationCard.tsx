@@ -1,6 +1,6 @@
 import { lazy, Suspense } from 'react';
-import ClientOnly from '../../../../components/ClientOnly';
 import SidebarCard from '../shared/SidebarCard';
+import ClientOnlyMap from '../shared/ClientOnlyMap';
 import { formatBreweryAddress } from '../../utils/format-address';
 import type { BreweryLocation } from '../../breweries.server';
 
@@ -17,8 +17,9 @@ const MAP_PLACEHOLDER_CLASS = 'skeleton h-45 w-full rounded-field';
 const LocationCard = ({ breweryName, location, website }: LocationCardProps) => (
     <SidebarCard title="Location">
         {location.coordinates && (
-            <ClientOnly fallback={<div className={MAP_PLACEHOLDER_CLASS} />}>
-                {() => (
+            <ClientOnlyMap
+                placeholderClassName={MAP_PLACEHOLDER_CLASS}
+                render={() => (
                     <Suspense fallback={<div className={MAP_PLACEHOLDER_CLASS} />}>
                         <BreweryLocationMap
                             latitude={location.coordinates!.latitude}
@@ -27,7 +28,7 @@ const LocationCard = ({ breweryName, location, website }: LocationCardProps) => 
                         />
                     </Suspense>
                 )}
-            </ClientOnly>
+            />
         )}
         <p className="text-sm leading-relaxed m-0">{formatBreweryAddress(location)}</p>
         <p className="text-sm m-0">
