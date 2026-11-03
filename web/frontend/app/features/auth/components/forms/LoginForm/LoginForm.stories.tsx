@@ -65,3 +65,14 @@ export const AcceptsValidLogin: Story = {
         await expect(canvas.getByTestId('submit-result')).toHaveTextContent('hans');
     },
 };
+
+export const RevealsPassword: Story = {
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByLabelText(/password/i)).toHaveAttribute('type', 'password');
+        await userEvent.click(canvas.getByRole('button', { name: /show password/i }));
+        await expect(canvas.getByLabelText(/password/i)).toHaveAttribute('type', 'text');
+        await userEvent.click(canvas.getByRole('button', { name: /hide password/i }));
+        await expect(canvas.getByLabelText(/password/i)).toHaveAttribute('type', 'password');
+    },
+};

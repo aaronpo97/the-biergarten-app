@@ -1,19 +1,20 @@
-import { BaseSyntheticEvent, useState } from 'react';
+import { BaseSyntheticEvent } from 'react';
 import { FormState, UseFormRegister } from 'react-hook-form';
 import FormField from '../../../../../components/ui/forms/FormField';
 import SubmitButton from '../../../../../components/ui/forms/SubmitButton';
+import { useShowPassword } from '../../../hooks/useShowPassword';
 import type { LoginSchema } from '../../../schemas';
 import ShowPasswordToggle from '../ShowPasswordToggle/ShowPasswordToggle';
 
 interface LoginFormProps {
     onSubmit: (e?: BaseSyntheticEvent) => Promise<Awaited<void> | undefined>;
     formState: FormState<LoginSchema>;
-    register: UseFormRegister<{ username: string; password: string }>;
+    register: UseFormRegister<LoginSchema>;
     submitting: boolean;
 }
 
 const LoginForm = (props: LoginFormProps) => {
-    const [showPassword, setShowPassword] = useState(false);
+    const { shown: showPassword, toggle: toggleShowPassword } = useShowPassword();
 
     return (
         <form onSubmit={props.onSubmit} className="flex flex-col gap-4">
@@ -35,10 +36,7 @@ const LoginForm = (props: LoginFormProps) => {
                 {...props.register('password')}
             />
 
-            <ShowPasswordToggle
-                shown={showPassword}
-                onToggle={() => setShowPassword((shown) => !shown)}
-            />
+            <ShowPasswordToggle shown={showPassword} onToggle={toggleShowPassword} />
 
             <SubmitButton
                 isSubmitting={props.submitting}

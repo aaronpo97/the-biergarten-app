@@ -1,8 +1,8 @@
 import { Button } from '@headlessui/react';
-import { useState } from 'react';
 import FormField from '../../../../../components/ui/forms/FormField';
 import SubmitButton from '../../../../../components/ui/forms/SubmitButton';
 import type { RegisterWizard } from '../../../hooks/useRegisterWizard';
+import { useShowPassword } from '../../../hooks/useShowPassword';
 import { minimumAgeYears } from '../../../schemas';
 import ShowPasswordToggle from '../ShowPasswordToggle/ShowPasswordToggle';
 
@@ -12,7 +12,7 @@ interface RegisterFormProps {
 }
 
 const RegisterForm = ({ wizard, submitting }: RegisterFormProps) => {
-    const [showPassword, setShowPassword] = useState(false);
+    const { shown: showPassword, toggle: toggleShowPassword } = useShowPassword();
     const { step, isLastStep, canGoBack, register, formState } = wizard;
     const { errors } = formState;
 
@@ -95,10 +95,7 @@ const RegisterForm = ({ wizard, submitting }: RegisterFormProps) => {
                         {...register('confirmPassword')}
                     />
 
-                    <ShowPasswordToggle
-                        shown={showPassword}
-                        onToggle={() => setShowPassword((shown) => !shown)}
-                    />
+                    <ShowPasswordToggle shown={showPassword} onToggle={toggleShowPassword} />
                 </div>
             )}
 
