@@ -1,6 +1,20 @@
 import ThemeSwitcher from '../components/ThemeSwitcher';
 import type { Route } from './+types/theme';
 
+const BRAND_SWATCHES = [
+    { label: 'Primary', className: 'bg-primary text-primary-content' },
+    { label: 'Secondary', className: 'bg-secondary text-secondary-content' },
+    { label: 'Accent', className: 'bg-accent text-accent-content' },
+    { label: 'Neutral', className: 'bg-neutral text-neutral-content' },
+];
+
+const STATUS_SWATCHES = [
+    { label: 'Info', className: 'bg-info text-info-content' },
+    { label: 'Success', className: 'bg-success text-success-content' },
+    { label: 'Warning', className: 'bg-warning text-warning-content' },
+    { label: 'Error', className: 'bg-error text-error-content' },
+];
+
 export const meta = ({}: Route.MetaArgs) => {
     return [
         { title: 'Theme | The Biergarten App' },
@@ -22,18 +36,11 @@ const ThemePage = () => {
                         <div className="card-body">
                             <h3 className="card-title">Brand colors</h3>
                             <div className="grid grid-cols-2 gap-2 text-sm font-medium">
-                                <div className="rounded-box bg-primary p-3 text-primary-content">
-                                    Primary
-                                </div>
-                                <div className="rounded-box bg-secondary p-3 text-secondary-content">
-                                    Secondary
-                                </div>
-                                <div className="rounded-box bg-accent p-3 text-accent-content">
-                                    Accent
-                                </div>
-                                <div className="rounded-box bg-neutral p-3 text-neutral-content">
-                                    Neutral
-                                </div>
+                                {BRAND_SWATCHES.map(({ label, className }) => (
+                                    <div key={label} className={`rounded-box p-3 ${className}`}>
+                                        {label}
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
@@ -42,18 +49,11 @@ const ThemePage = () => {
                         <div className="card-body">
                             <h3 className="card-title">Status colors</h3>
                             <div className="space-y-2 text-sm font-medium">
-                                <div className="rounded-box bg-info p-3 text-info-content">
-                                    Info
-                                </div>
-                                <div className="rounded-box bg-success p-3 text-success-content">
-                                    Success
-                                </div>
-                                <div className="rounded-box bg-warning p-3 text-warning-content">
-                                    Warning
-                                </div>
-                                <div className="rounded-box bg-error p-3 text-error-content">
-                                    Error
-                                </div>
+                                {STATUS_SWATCHES.map(({ label, className }) => (
+                                    <div key={label} className={`rounded-box p-3 ${className}`}>
+                                        {label}
+                                    </div>
+                                ))}
                             </div>
                         </div>
                     </div>
