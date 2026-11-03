@@ -164,14 +164,17 @@ export const refreshTokens = async (refreshToken: string) => {
     return data.payload;
 };
 
+const fetchAuthenticatedUser = (accessToken: string) =>
+    fetch(`${API_BASE_URL}/api/user/authenticated`, {
+        headers: { Authorization: `Bearer ${accessToken}` },
+    });
+
 /**
  * Fetches the signed-in caller's own account. The backend derives the account from the access
  * token, so the caller passes no ID.
  */
 export const getUserAccount = async (accessToken: string): Promise<UserAccountDetails> => {
-    const res = await fetch(`${API_BASE_URL}/api/user/authenticated`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
-    });
+    const res = await fetchAuthenticatedUser(accessToken);
 
     if (!res.ok) {
         const text = await res.text();
@@ -179,6 +182,15 @@ export const getUserAccount = async (accessToken: string): Promise<UserAccountDe
     }
 
     return res.json();
+};
+
+/**
+ * Checks whether the account behind an access token is still valid, to clear sessions left
+ * over from accounts that were deleted after the browser already had a valid cookie.
+ */
+export const isAccountStillValid = async (accessToken: string): Promise<boolean> => {
+    const res = await fetchAuthenticatedUser(accessToken);
+    return res.status !== 404;
 };
 
 export const confirmEmail = async (token: string, accessToken: string) =>

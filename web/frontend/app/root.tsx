@@ -1,4 +1,5 @@
 import {
+    data,
     isRouteErrorResponse,
     Links,
     Meta,
@@ -12,7 +13,12 @@ import type { Route } from './+types/root';
 import './app.css';
 import Navbar from './components/ui/navbar/Navbar';
 import ToastProvider from './components/ui/toast/ToastProvider';
-import { getOptionalAuth } from './features/auth/auth.server';
+import {
+    destroySession,
+    getOptionalAuth,
+    getSession,
+    isAccountStillValid,
+} from './features/auth/auth.server';
 import AiDisclosureDialog from './features/home/components/interactive/AiDisclosureDialog/AiDisclosureDialog';
 import { defaultThemeName, parseThemeCookie } from './features/theme/themes';
 
@@ -35,8 +41,17 @@ export const links: Route.LinksFunction = () => [
 ];
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
-    const auth = await getOptionalAuth(request);
     const theme = parseThemeCookie(request.headers.get('Cookie'));
+    const auth = await getOptionalAuth(request);
+
+    if (auth && !(await isAccountStillValid(auth.accessToken))) {
+        const session = await getSession(request);
+        return data(
+            { auth: null, theme },
+            { headers: { 'Set-Cookie': await destroySession(session) } },
+        );
+    }
+
     return { auth, theme };
 };
 
