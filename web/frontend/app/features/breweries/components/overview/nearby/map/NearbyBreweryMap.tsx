@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from 'react-leaflet';
 import L, { type LatLngTuple } from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { OSM_ATTRIBUTION, OSM_TILE_URL } from '../../../../utils/leaflet-map';
 
 const DEFAULT_ZOOM = 11;
 const MIN_ZOOM = 8;
@@ -30,7 +31,7 @@ const resolveThemeColor = (variable: string, fallback: string) => {
     return value || fallback;
 };
 
-const pinIcon = (active: boolean) =>
+const makePinIcon = (active: boolean) =>
     L.divIcon({
         className: '',
         html: `<span class="block h-[18px] w-[18px] rounded-full border-[3px] border-base-100 shadow-[0_1px_4px_rgba(0,0,0,.35)] ${
@@ -39,6 +40,9 @@ const pinIcon = (active: boolean) =>
         iconSize: [18, 18],
         iconAnchor: [9, 9],
     });
+
+const ACTIVE_PIN_ICON = makePinIcon(true);
+const INACTIVE_PIN_ICON = makePinIcon(false);
 
 const FitAndFocus = ({
     pins,
@@ -115,10 +119,7 @@ const NearbyBreweryMap = ({
         scrollWheelZoom={false}
         className="min-h-[30rem] h-full w-full rounded-box relative z-0"
     >
-        <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILE_URL} />
         <FitAndFocus pins={pins} userLocation={userLocation} selectedId={selectedId} />
         <RecenterButton userLocation={userLocation} />
         {userLocation && (
@@ -139,7 +140,7 @@ const NearbyBreweryMap = ({
             <Marker
                 key={pin.id}
                 position={[pin.latitude, pin.longitude]}
-                icon={pinIcon(pin.id === selectedId)}
+                icon={pin.id === selectedId ? ACTIVE_PIN_ICON : INACTIVE_PIN_ICON}
                 eventHandlers={{ click: () => onSelect(pin.id) }}
             >
                 <Popup>

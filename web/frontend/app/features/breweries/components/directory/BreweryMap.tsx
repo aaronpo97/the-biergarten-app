@@ -1,15 +1,10 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, useMap } from 'react-leaflet';
 import L, { type LatLngExpression, type LatLngTuple } from 'leaflet';
-import iconRetinaUrl from 'leaflet/dist/images/marker-icon-2x.png';
-import iconUrl from 'leaflet/dist/images/marker-icon.png';
-import shadowUrl from 'leaflet/dist/images/marker-shadow.png';
 import 'leaflet/dist/leaflet.css';
 import type { BreweryLocation } from '../../breweries.server';
 import { formatBreweryAddress } from '../../utils/format-address';
-
-delete (L.Icon.Default.prototype as unknown as { _getIconUrl?: unknown })._getIconUrl;
-L.Icon.Default.mergeOptions({ iconRetinaUrl, iconUrl, shadowUrl });
+import { OSM_ATTRIBUTION, OSM_TILE_URL } from '../../utils/leaflet-map';
 
 export interface BreweryMapPin {
     id: string;
@@ -82,7 +77,10 @@ const RecenterMap = ({
 
 const BreweryMap = ({ breweries }: BreweryMapProps) => {
     const currentLocation = useCurrentLocation();
-    const bounds: LatLngTuple[] = breweries.map((brewery) => [brewery.latitude, brewery.longitude]);
+    const bounds: LatLngTuple[] = useMemo(
+        () => breweries.map((brewery): LatLngTuple => [brewery.latitude, brewery.longitude]),
+        [breweries],
+    );
 
     return (
         <MapContainer
@@ -94,11 +92,7 @@ const BreweryMap = ({ breweries }: BreweryMapProps) => {
             worldCopyJump={false}
             className="h-88 md:h-136 w-full rounded-box relative z-0"
         >
-            <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                noWrap
-            />
+            <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILE_URL} noWrap />
             <RecenterMap bounds={bounds} currentLocation={currentLocation} />
             {currentLocation && <CurrentLocationMarker position={currentLocation} />}
             {breweries.map((brewery) => (
