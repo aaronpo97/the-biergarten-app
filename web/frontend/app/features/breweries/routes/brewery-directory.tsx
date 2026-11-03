@@ -1,10 +1,10 @@
 import { Link } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
-import ClientOnly from '../../../components/ClientOnly';
 import BreweryCard from '../components/directory/BreweryCard';
+import ClientOnlyMap from '../components/shared/ClientOnlyMap';
 import { getBreweries, getBreweryLocations, type SimplifiedBrewery } from '../breweries.server';
 import type { Route } from './+types/brewery-directory';
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { useFetcher } from 'react-router';
 import type { BreweryMapPin } from '../components/directory/BreweryMap';
 
@@ -48,7 +48,6 @@ const toPins = (breweries: SimplifiedBrewery[]): BreweryMapPin[] =>
 
 const Breweries = ({ loaderData }: Route.ComponentProps) => {
     const [allBreweries, setAllBreweries] = useState(loaderData.breweries);
-    const [offset, setOffset] = useState(loaderData.breweries.length);
     const [hasMore, setHasMore] = useState(loaderData.breweries.length === loaderData.limit);
     const [loadedPage, setLoadedPage] = useState<typeof loaderData | undefined>(undefined);
     const fetcher = useFetcher<typeof loader>();
@@ -57,7 +56,6 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
     if (fetcher.data && fetcher.data !== loadedPage) {
         setLoadedPage(fetcher.data);
         setAllBreweries((prev) => [...prev, ...fetcher.data!.breweries]);
-        setOffset((prev) => prev + fetcher.data!.breweries.length);
         setHasMore(fetcher.data.breweries.length === PAGE_SIZE);
     }
 
@@ -67,15 +65,15 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
 
         const observer = new IntersectionObserver((entries) => {
             if (entries[0]?.isIntersecting && fetcher.state === 'idle') {
-                fetcher.load(`/breweries/directory?limit=${PAGE_SIZE}&offset=${offset}`);
+                fetcher.load(`/breweries/directory?limit=${PAGE_SIZE}&offset=${allBreweries.length}`);
             }
         });
 
         observer.observe(sentinel);
         return () => observer.disconnect();
-    }, [hasMore, offset, fetcher]);
+    }, [hasMore, allBreweries.length, fetcher]);
 
-    const pins = toPins(loaderData.locations);
+    const pins = useMemo(() => toPins(loaderData.locations), [loaderData.locations]);
 
     return (
         <div className="min-h-dvh bg-base-200">
@@ -93,13 +91,14 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
                     All of our partner breweries, newest first.
                 </p>
 
-                <ClientOnly fallback={<div className={MAP_PLACEHOLDER_CLASS} />}>
-                    {() => (
+                <ClientOnlyMap
+                    placeholderClassName={MAP_PLACEHOLDER_CLASS}
+                    render={() => (
                         <Suspense fallback={<div className={MAP_PLACEHOLDER_CLASS} />}>
                             <BreweryMap breweries={pins} />
                         </Suspense>
                     )}
-                </ClientOnly>
+                />
 
                 {allBreweries.length === 0 ? (
                     <p className="text-center text-base-content/70 mt-12">
