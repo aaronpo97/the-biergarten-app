@@ -17,21 +17,17 @@ export const useRegisterWizard = (onValid: (values: RegisterSchema) => void) => 
     const currentStep = registerSteps[stepIndex];
     const isLastStep = stepIndex === lastRegisterStepIndex;
 
-    // Every step submits through `handleSubmit`, so each one has to report only its
-    // own fields: resolve the whole schema, then keep the errors this step owns. The
-    // last step keeps all of them, which is also what runs the password-match
-    // refinement across steps.
+    // Every step submits through `handleSubmit`, so each one only needs to validate
+    // its own fields. The last step validates the full schema instead, which is also
+    // what runs the password-match refinement across steps.
     const resolver: Resolver<RegisterSchema> = async (values, context, options) => {
-        const result = await resolveRegisterSchema(values, context, options);
-        if (isLastStep) return result;
+        if (isLastStep) return resolveRegisterSchema(values, context, options);
 
-        const errors = Object.fromEntries(
-            Object.entries(result.errors).filter(([name]) =>
-                currentStep.fields.includes(name as keyof RegisterSchema),
-            ),
-        ) as FieldErrors<RegisterSchema>;
-
-        return Object.keys(errors).length ? { values: {}, errors } : { values, errors: {} };
+        const stepResolver = zodResolver(currentStep.schema) as unknown as Resolver<RegisterSchema>;
+        const { errors } = await stepResolver(values, context, options);
+        return Object.keys(errors).length
+            ? { values: {}, errors: errors as FieldErrors<RegisterSchema> }
+            : { values, errors: {} };
     };
 
     const { register, handleSubmit, formState, setFocus } = useForm<RegisterSchema>({
