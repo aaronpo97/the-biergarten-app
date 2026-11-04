@@ -35,16 +35,11 @@ CREATE TABLE [Brewery].[BreweryPostLocation]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'Geographic point for the brewery location; NULL if not yet geocoded.',
-    @level0type = N'SCHEMA', @level0name = N'Brewery',
-    @level1type = N'TABLE', @level1name = N'BreweryPostLocation',
-    @level2type = N'COLUMN', @level2name = N'Coordinates';
-GO
-
-CREATE
-    NONCLUSTERED INDEX IX_BreweryPostLocation_BreweryPost
-    ON [Brewery].[BreweryPostLocation] ([BreweryPostID]);
+     @name = N'MS_Description',
+     @value = N'Geographic point for the brewery location; NULL if not yet geocoded.',
+     @level0type = N'SCHEMA', @level0name = N'Brewery',
+     @level1type = N'TABLE', @level1name = N'BreweryPostLocation',
+     @level2type = N'COLUMN', @level2name = N'Coordinates';
 GO
 
 CREATE

@@ -5,18 +5,18 @@ CREATE TABLE [Auth].[UserCredential]
 
     [UserAccountID]    UNIQUEIDENTIFIER NOT NULL,
 
-    [CreatedAt]        DATETIME         NOT NULL
-        CONSTRAINT DF_UserCredential_CreatedAt DEFAULT GETDATE(),
+    [CreatedAt]        DATETIME2(3)     NOT NULL
+        CONSTRAINT DF_UserCredential_CreatedAt DEFAULT SYSUTCDATETIME(),
 
-    [Expiry]           DATETIME         NOT NULL
-        CONSTRAINT DF_UserCredential_Expiry DEFAULT DATEADD(DAY, 90, GETDATE()),
+    [Expiry]           DATETIME2(3)     NOT NULL
+        CONSTRAINT DF_UserCredential_Expiry DEFAULT DATEADD(DAY, 90, SYSUTCDATETIME()),
 
     [Hash]             NVARCHAR(256)    NOT NULL,
 
     [IsRevoked]        BIT              NOT NULL
         CONSTRAINT DF_UserCredential_IsRevoked DEFAULT 0,
 
-    [RevokedAt]        DATETIME         NULL,
+    [RevokedAt]        DATETIME2(3)     NULL,
 
     [RowVersion]       ROWVERSION,
 
@@ -31,24 +31,20 @@ CREATE TABLE [Auth].[UserCredential]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'Credentials are deleted when the owning user account is deleted.',
-    @level0type = N'SCHEMA', @level0name = N'Auth',
-    @level1type = N'TABLE', @level1name = N'UserCredential';
+     @name = N'MS_Description',
+     @value = N'Credentials are deleted when the owning user account is deleted.',
+     @level0type = N'SCHEMA', @level0name = N'Auth',
+     @level1type = N'TABLE', @level1name = N'UserCredential';
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'Password hash produced using Argon2.',
-    @level0type = N'SCHEMA', @level0name = N'Auth',
-    @level1type = N'TABLE', @level1name = N'UserCredential',
-    @level2type = N'COLUMN', @level2name = N'Hash';
+     @name = N'MS_Description',
+     @value = N'Password hash produced using Argon2.',
+     @level0type = N'SCHEMA', @level0name = N'Auth',
+     @level1type = N'TABLE', @level1name = N'UserCredential',
+     @level2type = N'COLUMN', @level2name = N'Hash';
 GO
 
-CREATE
-    NONCLUSTERED INDEX IX_UserCredential_UserAccount
-    ON [Auth].[UserCredential] ([UserAccountID]);
-GO
 
 CREATE
     NONCLUSTERED INDEX IX_UserCredential_Account_Active

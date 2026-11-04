@@ -7,8 +7,8 @@ CREATE TABLE [Beer].[BeerPostPhoto]
 
     [PhotoID]         UNIQUEIDENTIFIER NOT NULL,
 
-    [LinkedAt]        DATETIME         NOT NULL
-        CONSTRAINT DF_BeerPostPhoto_LinkedAt DEFAULT GETDATE(),
+    [LinkedAt]        DATETIME2(3)     NOT NULL
+        CONSTRAINT DF_BeerPostPhoto_LinkedAt DEFAULT SYSUTCDATETIME(),
 
     [RowVersion]      ROWVERSION,
 
@@ -23,22 +23,20 @@ CREATE TABLE [Beer].[BeerPostPhoto]
     CONSTRAINT FK_BeerPostPhoto_Photo
         FOREIGN KEY ([PhotoID])
             REFERENCES [Media].[Photo] ([PhotoID])
-            ON DELETE CASCADE
+            ON DELETE CASCADE,
+
+    CONSTRAINT AK_BeerPostPhoto_BeerPost_Photo
+        UNIQUE ([BeerPostID], [PhotoID])
 );
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'All photos linked to a beer post are deleted if the post is deleted.',
-    @level0type = N'SCHEMA', @level0name = N'Beer',
-    @level1type = N'TABLE', @level1name = N'BeerPostPhoto';
+     @name = N'MS_Description',
+     @value = N'All photos linked to a beer post are deleted if the post is deleted.',
+     @level0type = N'SCHEMA', @level0name = N'Beer',
+     @level1type = N'TABLE', @level1name = N'BeerPostPhoto';
 GO
 
 CREATE
-    NONCLUSTERED INDEX IX_BeerPostPhoto_Photo_BeerPost
-    ON [Beer].[BeerPostPhoto] ([PhotoID], [BeerPostID]);
-GO
-
-CREATE
-    NONCLUSTERED INDEX IX_BeerPostPhoto_BeerPost_Photo
-    ON [Beer].[BeerPostPhoto] ([BeerPostID], [PhotoID]);
+    NONCLUSTERED INDEX IX_BeerPostPhoto_Photo
+    ON [Beer].[BeerPostPhoto] ([PhotoID]);

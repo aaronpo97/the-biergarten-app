@@ -33,11 +33,11 @@ CREATE TABLE [Social].[UserAvatar]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'End of the validity period; NULL indicates the avatar is currently active.',
-    @level0type = N'SCHEMA', @level0name = N'Social',
-    @level1type = N'TABLE', @level1name = N'UserAvatar',
-    @level2type = N'COLUMN', @level2name = N'ValidTo';
+     @name = N'MS_Description',
+     @value = N'End of the validity period; NULL indicates the avatar is currently active.',
+     @level0type = N'SCHEMA', @level0name = N'Social',
+     @level1type = N'TABLE', @level1name = N'UserAvatar',
+     @level2type = N'COLUMN', @level2name = N'ValidTo';
 GO
 
 -- At most one active avatar per profile
@@ -50,5 +50,5 @@ CREATE NONCLUSTERED INDEX IX_UserAvatar_Photo
     ON [Social].[UserAvatar] ([PhotoID]);
 GO
 
-CREATE NONCLUSTERED INDEX ix_UserAvatar_Profile
+CREATE NONCLUSTERED INDEX IX_UserAvatar_Profile
     ON [Social].[UserAvatar] ([UserProfileID]);

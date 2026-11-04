@@ -9,10 +9,10 @@ CREATE TABLE [Brewery].[BreweryPostComment]
 
     [CommentedByID]        UNIQUEIDENTIFIER NOT NULL,
 
-    [CreatedAt]            DATETIME         NOT NULL
-        CONSTRAINT DF_BreweryPostComment_CreatedAt DEFAULT GETDATE(),
+    [CreatedAt]            DATETIME2(3)     NOT NULL
+        CONSTRAINT DF_BreweryPostComment_CreatedAt DEFAULT SYSUTCDATETIME(),
 
-    [UpdatedAt]            DATETIME         NULL,
+    [UpdatedAt]            DATETIME2(3)     NULL,
 
     [RowVersion]           ROWVERSION,
 

@@ -22,23 +22,23 @@ erDiagram
         nvarchar FirstName
         nvarchar LastName
         varchar Email UK
-        datetime CreatedAt
-        datetime UpdatedAt "nullable"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt "nullable"
         date DateOfBirth
     }
 
     Cred {
         uniqueidentifier UserCredentialID PK
         uniqueidentifier UserAccountID FK
-        datetime CreatedAt
-        datetime Expiry
+        datetime2 CreatedAt
+        datetime2 Expiry
         nvarchar Hash
         bit IsRevoked
-        datetime RevokedAt "nullable"
+        datetime2 RevokedAt "nullable"
     }
 
     Verify {
         uniqueidentifier UserVerificationID PK
         uniqueidentifier UserAccountID "FK, UK"
-        datetime VerificationDateTime
+        datetime2 VerificationDateTime
     }

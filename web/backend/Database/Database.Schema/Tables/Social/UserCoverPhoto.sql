@@ -33,11 +33,11 @@ CREATE TABLE [Social].[UserCoverPhoto]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'End of the validity period; NULL indicates the cover photo is currently active.',
-    @level0type = N'SCHEMA', @level0name = N'Social',
-    @level1type = N'TABLE', @level1name = N'UserCoverPhoto',
-    @level2type = N'COLUMN', @level2name = N'ValidTo';
+     @name = N'MS_Description',
+     @value = N'End of the validity period; NULL indicates the cover photo is currently active.',
+     @level0type = N'SCHEMA', @level0name = N'Social',
+     @level1type = N'TABLE', @level1name = N'UserCoverPhoto',
+     @level2type = N'COLUMN', @level2name = N'ValidTo';
 GO
 
 -- At most one active cover photo per profile
@@ -50,5 +50,5 @@ CREATE NONCLUSTERED INDEX IX_UserCoverPhoto_Photo
     ON [Social].[UserCoverPhoto] ([PhotoID]);
 GO
 
-CREATE NONCLUSTERED INDEX ix_UserCoverPhoto_Profile
+CREATE NONCLUSTERED INDEX IX_UserCoverPhoto_Profile
     ON [Social].[UserCoverPhoto] ([UserProfileID]);

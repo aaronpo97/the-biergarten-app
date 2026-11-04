@@ -9,10 +9,10 @@ CREATE TABLE [Brewery].[BreweryPost]
 
     [Description]   NVARCHAR(MAX)    NOT NULL,
 
-    [CreatedAt]     DATETIME         NOT NULL
-        CONSTRAINT DF_BreweryPost_CreatedAt DEFAULT GETDATE(),
+    [CreatedAt]     DATETIME2(3)     NOT NULL
+        CONSTRAINT DF_BreweryPost_CreatedAt DEFAULT SYSUTCDATETIME(),
 
-    [UpdatedAt]     DATETIME         NULL,
+    [UpdatedAt]     DATETIME2(3)     NULL,
 
     [RowVersion]    ROWVERSION,
 
@@ -27,10 +27,10 @@ CREATE TABLE [Brewery].[BreweryPost]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'A user cannot be deleted if they have a brewery post.',
-    @level0type = N'SCHEMA', @level0name = N'Brewery',
-    @level1type = N'TABLE', @level1name = N'BreweryPost';
+     @name = N'MS_Description',
+     @value = N'A user cannot be deleted if they have a brewery post.',
+     @level0type = N'SCHEMA', @level0name = N'Brewery',
+     @level1type = N'TABLE', @level1name = N'BreweryPost';
 GO
 
 CREATE

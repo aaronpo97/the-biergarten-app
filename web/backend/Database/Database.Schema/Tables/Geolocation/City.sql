@@ -16,10 +16,7 @@ CREATE TABLE [Geolocation].[City]
         FOREIGN KEY ([StateProvinceID])
             REFERENCES [Geolocation].[StateProvince] ([StateProvinceID]),
 
-    CONSTRAINT AK_CityStateProvince UNIQUE ([CityName], [StateProvinceID])
+    CONSTRAINT AK_CityStateProvince UNIQUE ([StateProvinceID], [CityName])
 );
 GO
 
-CREATE
-    NONCLUSTERED INDEX IX_City_StateProvince
-    ON [Geolocation].[City] ([StateProvinceID]);

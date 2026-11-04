@@ -7,8 +7,8 @@ CREATE TABLE [Social].[UserFollow]
 
     [FollowingID]   UNIQUEIDENTIFIER NOT NULL,
 
-    [CreatedAt]     DATETIME         NOT NULL
-        CONSTRAINT DF_UserFollow_CreatedAt DEFAULT GETDATE(),
+    [CreatedAt]     DATETIME2(3)     NOT NULL
+        CONSTRAINT DF_UserFollow_CreatedAt DEFAULT SYSUTCDATETIME(),
 
     [RowVersion]    ROWVERSION,
 
@@ -34,19 +34,19 @@ CREATE TABLE [Social].[UserFollow]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'The user account that initiates the follow (the follower).',
-    @level0type = N'SCHEMA', @level0name = N'Social',
-    @level1type = N'TABLE', @level1name = N'UserFollow',
-    @level2type = N'COLUMN', @level2name = N'UserAccountID';
+     @name = N'MS_Description',
+     @value = N'The user account that initiates the follow (the follower).',
+     @level0type = N'SCHEMA', @level0name = N'Social',
+     @level1type = N'TABLE', @level1name = N'UserFollow',
+     @level2type = N'COLUMN', @level2name = N'UserAccountID';
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'The user account being followed.',
-    @level0type = N'SCHEMA', @level0name = N'Social',
-    @level1type = N'TABLE', @level1name = N'UserFollow',
-    @level2type = N'COLUMN', @level2name = N'FollowingID';
+     @name = N'MS_Description',
+     @value = N'The user account being followed.',
+     @level0type = N'SCHEMA', @level0name = N'Social',
+     @level1type = N'TABLE', @level1name = N'UserFollow',
+     @level2type = N'COLUMN', @level2name = N'FollowingID';
 GO
 
 CREATE

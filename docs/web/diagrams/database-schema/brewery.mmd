@@ -25,8 +25,8 @@ erDiagram
         nvarchar BreweryName
         uniqueidentifier PostedByID FK
         nvarchar Description
-        datetime CreatedAt
-        datetime UpdatedAt "nullable"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt "nullable"
     }
 
     BreweryLocation {
@@ -41,9 +41,9 @@ erDiagram
 
     BreweryPhoto {
         uniqueidentifier BreweryPostPhotoID PK
-        uniqueidentifier BreweryPostID FK
-        uniqueidentifier PhotoID FK
-        datetime LinkedAt
+        uniqueidentifier BreweryPostID FK,UK
+        uniqueidentifier PhotoID FK,UK
+        datetime2 LinkedAt
     }
 
     BreweryComment {
@@ -51,8 +51,8 @@ erDiagram
         nvarchar Comment
         uniqueidentifier BreweryPostID FK
         uniqueidentifier CommentedByID FK
-        datetime CreatedAt
-        datetime UpdatedAt "nullable"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt "nullable"
     }
 
     BreweryRating {
@@ -60,14 +60,14 @@ erDiagram
         uniqueidentifier BreweryPostID FK
         uniqueidentifier RatedByID FK
         int Rating
-        datetime ValidFrom
-        datetime ValidTo "nullable; filtered unique index enforces at most one row per (BreweryPostID, RatedByID) with ValidTo IS NULL (active rating)"
+        datetime2 ValidFrom
+        datetime2 ValidTo "nullable; filtered unique index enforces at most one row per (BreweryPostID, RatedByID) with ValidTo IS NULL (active rating)"
     }
 
     BreweryLike {
         uniqueidentifier BreweryPostLikeID PK
         uniqueidentifier BreweryPostID FK
         uniqueidentifier LikedByID FK
-        datetime ValidFrom
-        datetime ValidTo "nullable; filtered unique index enforces at most one row per (BreweryPostID, LikedByID) with ValidTo IS NULL (active like)"
+        datetime2 ValidFrom
+        datetime2 ValidTo "nullable; filtered unique index enforces at most one row per (BreweryPostID, LikedByID) with ValidTo IS NULL (active like)"
     }

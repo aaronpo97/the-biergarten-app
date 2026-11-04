@@ -29,8 +29,8 @@ erDiagram
         uniqueidentifier PostedByID FK
         uniqueidentifier BeerStyleID FK
         uniqueidentifier BrewedByID FK
-        datetime CreatedAt
-        datetime UpdatedAt "nullable"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt "nullable"
     }
 
     BeerComment {
@@ -39,13 +39,13 @@ erDiagram
         uniqueidentifier BeerPostID FK
         uniqueidentifier CommentedByID FK
         int Rating
-        datetime CreatedAt
-        datetime UpdatedAt "nullable"
+        datetime2 CreatedAt
+        datetime2 UpdatedAt "nullable"
     }
 
     BeerPhoto {
         uniqueidentifier BeerPostPhotoID PK
-        uniqueidentifier BeerPostID FK
-        uniqueidentifier PhotoID FK
-        datetime LinkedAt
+        uniqueidentifier BeerPostID FK,UK
+        uniqueidentifier PhotoID FK,UK
+        datetime2 LinkedAt
     }

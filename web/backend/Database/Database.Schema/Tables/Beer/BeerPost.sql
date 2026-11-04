@@ -17,10 +17,10 @@ CREATE TABLE [Beer].[BeerPost]
 
     [BrewedByID]  UNIQUEIDENTIFIER NOT NULL,
 
-    [CreatedAt]   DATETIME         NOT NULL
-        CONSTRAINT DF_BeerPost_CreatedAt DEFAULT GETDATE(),
+    [CreatedAt]   DATETIME2(3)     NOT NULL
+        CONSTRAINT DF_BeerPost_CreatedAt DEFAULT SYSUTCDATETIME(),
 
-    [UpdatedAt]   DATETIME,
+    [UpdatedAt]   DATETIME2(3),
 
     [RowVersion]  ROWVERSION,
 
@@ -49,19 +49,19 @@ CREATE TABLE [Beer].[BeerPost]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'Alcohol By Volume, as a percentage (typically 0-67).',
-    @level0type = N'SCHEMA', @level0name = N'Beer',
-    @level1type = N'TABLE', @level1name = N'BeerPost',
-    @level2type = N'COLUMN', @level2name = N'ABV';
+     @name = N'MS_Description',
+     @value = N'Alcohol By Volume, as a percentage (typically 0-67).',
+     @level0type = N'SCHEMA', @level0name = N'Beer',
+     @level1type = N'TABLE', @level1name = N'BeerPost',
+     @level2type = N'COLUMN', @level2name = N'ABV';
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'International Bitterness Units (typically 0-120).',
-    @level0type = N'SCHEMA', @level0name = N'Beer',
-    @level1type = N'TABLE', @level1name = N'BeerPost',
-    @level2type = N'COLUMN', @level2name = N'IBU';
+     @name = N'MS_Description',
+     @value = N'International Bitterness Units (typically 0-120).',
+     @level0type = N'SCHEMA', @level0name = N'Beer',
+     @level1type = N'TABLE', @level1name = N'BeerPost',
+     @level2type = N'COLUMN', @level2name = N'IBU';
 GO
 
 CREATE

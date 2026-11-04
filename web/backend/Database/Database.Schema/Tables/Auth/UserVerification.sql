@@ -5,8 +5,8 @@ CREATE TABLE [Auth].[UserVerification]
 
     [UserAccountID]        UNIQUEIDENTIFIER NOT NULL,
 
-    [VerificationDateTime] DATETIME         NOT NULL
-        CONSTRAINT DF_VerificationDateTime DEFAULT GETDATE(),
+    [VerificationDateTime] DATETIME2(3)     NOT NULL
+        CONSTRAINT DF_VerificationDateTime DEFAULT SYSUTCDATETIME(),
 
     [RowVersion]           ROWVERSION,
 
@@ -24,12 +24,7 @@ CREATE TABLE [Auth].[UserVerification]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'Verification data is deleted when the owning user account is deleted.',
-    @level0type = N'SCHEMA', @level0name = N'Auth',
-    @level1type = N'TABLE', @level1name = N'UserVerification';
-GO
-
-CREATE
-    NONCLUSTERED INDEX IX_UserVerification_UserAccount
-    ON [Auth].[UserVerification] ([UserAccountID]);
+     @name = N'MS_Description',
+     @value = N'Verification data is deleted when the owning user account is deleted.',
+     @level0type = N'SCHEMA', @level0name = N'Auth',
+     @level1type = N'TABLE', @level1name = N'UserVerification';

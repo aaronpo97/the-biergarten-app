@@ -31,11 +31,11 @@ CREATE TABLE [Social].[UserProfile]
 GO
 
 EXEC sp_addextendedproperty
-    @name = N'MS_Description',
-    @value = N'The city the user shows as their location; NULL indicates no location is set.',
-    @level0type = N'SCHEMA', @level0name = N'Social',
-    @level1type = N'TABLE', @level1name = N'UserProfile',
-    @level2type = N'COLUMN', @level2name = N'CityID';
+     @name = N'MS_Description',
+     @value = N'The city the user shows as their location; NULL indicates no location is set.',
+     @level0type = N'SCHEMA', @level0name = N'Social',
+     @level1type = N'TABLE', @level1name = N'UserProfile',
+     @level2type = N'COLUMN', @level2name = N'CityID';
 GO
 
 CREATE NONCLUSTERED INDEX IX_UserProfile_City

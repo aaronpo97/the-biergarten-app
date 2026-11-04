@@ -11,10 +11,10 @@ CREATE TABLE [Auth].[UserAccount]
 
     [Email]         VARCHAR(128)  NOT NULL,
 
-    [CreatedAt]     DATETIME      NOT NULL
-        CONSTRAINT DF_UserAccount_CreatedAt DEFAULT GETDATE(),
+    [CreatedAt]     DATETIME2(3)  NOT NULL
+        CONSTRAINT DF_UserAccount_CreatedAt DEFAULT SYSUTCDATETIME(),
 
-    [UpdatedAt]     DATETIME,
+    [UpdatedAt]     DATETIME2(3),
 
     [DateOfBirth]   DATE          NOT NULL,
 
