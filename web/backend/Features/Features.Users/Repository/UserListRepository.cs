@@ -123,7 +123,7 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
                 $"""
                 SELECT
                     ua.UserAccountID, ua.Username, ua.FirstName, ua.LastName,
-                    p.Hyperlink AS AvatarKey, f.CreatedAt AS FollowedAt
+                    av.Hyperlink AS AvatarKey, f.CreatedAt AS FollowedAt
                 FROM Social.UserFollow f
                 JOIN Auth.UserAccount ua ON ua.UserAccountID = f.FollowingID
                 LEFT JOIN Social.UserProfile up ON ua.UserAccountID = up.UserAccountID
@@ -152,40 +152,36 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
         up.UserProfileID, up.UserAccountID, up.Biography, up.CityID, up.RowVersion
         """;
 
-    // Each photo graph selects Media.Photo ahead of the row that owns it, and omits that row's own
-    // PhotoID, so every name in ProfileSplitOn falls on the column that starts its block.
+    // Each photo graph selects the photo's columns ahead of the row that owns it, so every name in
+    // ProfileSplitOn falls on the column that starts its block. Both halves come from the same
+    // Social.ActiveUserAvatar / Social.ActiveUserCoverPhoto row; RowVersion is aliased back from
+    // the view's split PhotoRowVersion/AvatarRowVersion (or CoverRowVersion) columns.
     private const string AvatarColumns = """
-        p.PhotoID, p.UploadedByID, p.Hyperlink, p.UploadedAt, p.RowVersion,
-        av.UserAvatarID, av.UserProfileID, av.ValidFrom, av.ValidTo, av.RowVersion
+        av.PhotoID, av.UploadedByID, av.Hyperlink, av.UploadedAt, av.PhotoRowVersion AS RowVersion,
+        av.UserAvatarID, av.UserProfileID, av.ValidFrom, av.ValidTo, av.AvatarRowVersion AS RowVersion
         """;
 
     private const string CoverPhotoColumns = """
-        cpp.PhotoID, cpp.UploadedByID, cpp.Hyperlink, cpp.UploadedAt, cpp.RowVersion,
-        cp.UserCoverPhotoID, cp.UserProfileID, cp.ValidFrom, cp.ValidTo, cp.RowVersion
+        cp.PhotoID, cp.UploadedByID, cp.Hyperlink, cp.UploadedAt, cp.PhotoRowVersion AS RowVersion,
+        cp.UserCoverPhotoID, cp.UserProfileID, cp.ValidFrom, cp.ValidTo, cp.CoverRowVersion AS RowVersion
         """;
 
     private const string LocationColumns = """
-        c.CityID AS CityId, c.CityName, sp.StateProvinceName,
-        sp.ISO3166_2 AS StateProvinceCode, co.CountryName, co.ISO3166_1 AS CountryCode
+        cd.CityID AS CityId, cd.CityName, cd.StateProvinceName,
+        cd.ISO3166_2 AS StateProvinceCode, cd.CountryName, cd.ISO3166_1 AS CountryCode
         """;
 
     private const string ActiveAvatarJoins = """
-        LEFT JOIN Social.UserAvatar av
-            ON up.UserProfileID = av.UserProfileID AND av.ValidTo IS NULL
-        LEFT JOIN Media.Photo p ON av.PhotoID = p.PhotoID
+        LEFT JOIN Social.ActiveUserAvatar av ON up.UserProfileID = av.UserProfileID
         """;
 
     private const string ProfileMediaJoins = $"""
         {ActiveAvatarJoins}
-        LEFT JOIN Social.UserCoverPhoto cp
-            ON up.UserProfileID = cp.UserProfileID AND cp.ValidTo IS NULL
-        LEFT JOIN Media.Photo cpp ON cp.PhotoID = cpp.PhotoID
+        LEFT JOIN Social.ActiveUserCoverPhoto cp ON up.UserProfileID = cp.UserProfileID
         """;
 
     private const string LocationJoins = """
-        LEFT JOIN Geolocation.City c ON up.CityID = c.CityID
-        LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
-        LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
+        LEFT JOIN Geolocation.CityDetail cd ON up.CityID = cd.CityID
         """;
 
     private const string ProfileSplitOn =

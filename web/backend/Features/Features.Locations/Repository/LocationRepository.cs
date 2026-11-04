@@ -11,21 +11,19 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
 {
     private const string CityDtoSelect = """
         SELECT
-            c.CityID AS CityId,
-            c.CityName,
-            sp.StateProvinceName,
-            sp.ISO3166_2 AS StateProvinceCode,
-            co.CountryName,
-            co.ISO3166_1 AS CountryCode,
+            cd.CityID AS CityId,
+            cd.CityName,
+            cd.StateProvinceName,
+            cd.ISO3166_2 AS StateProvinceCode,
+            cd.CountryName,
+            cd.ISO3166_1 AS CountryCode,
             COUNT(bpl.BreweryPostLocationID) AS BreweryCount
-        FROM Geolocation.City c
-        INNER JOIN Geolocation.StateProvince sp ON sp.StateProvinceID = c.StateProvinceID
-        INNER JOIN Geolocation.Country co ON co.CountryID = sp.CountryID
-        LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.CityID = c.CityID
+        FROM Geolocation.CityDetail cd
+        LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.CityID = cd.CityID
         """;
 
     private const string CityDtoGroupBy = """
-        GROUP BY c.CityID, c.CityName, sp.StateProvinceName, sp.ISO3166_2, co.CountryName, co.ISO3166_1
+        GROUP BY cd.CityID, cd.CityName, cd.StateProvinceName, cd.ISO3166_2, cd.CountryName, cd.ISO3166_1
         """;
 
     public async Task<CityDto?> GetCityByIdAsync(
@@ -38,7 +36,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
             new CommandDefinition(
                 $"""
                 {CityDtoSelect}
-                WHERE c.CityID = @CityId
+                WHERE cd.CityID = @CityId
                 {CityDtoGroupBy}
                 """,
                 new { CityId = cityId },
@@ -59,7 +57,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
                 $"""
                 {CityDtoSelect}
                 {CityDtoGroupBy}
-                ORDER BY c.CityName
+                ORDER BY cd.CityName
                 OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
                 """,
                 new { Offset = offset ?? 0, Limit = limit ?? int.MaxValue },

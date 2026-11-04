@@ -54,19 +54,17 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     bpl.AddressLine2,
                     bpl.PostalCode,
                     CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
-                    c.CityID,
-                    c.CityName,
-                    sp.StateProvinceID,
-                    sp.StateProvinceName,
-                    sp.ISO3166_2 AS Iso31662,
-                    co.CountryID,
-                    co.CountryName,
-                    co.ISO3166_1 AS Iso31661
+                    cd.CityID,
+                    cd.CityName,
+                    cd.StateProvinceID,
+                    cd.StateProvinceName,
+                    cd.ISO3166_2 AS Iso31662,
+                    cd.CountryID,
+                    cd.CountryName,
+                    cd.ISO3166_1 AS Iso31661
                 FROM Brewery.BreweryPost bp
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
-                LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
-                LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
-                LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
+                LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
                 WHERE bp.BreweryPostID = @BreweryPostId
                 """,
                 new { BreweryPostId = id },
@@ -138,19 +136,17 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     bpl.AddressLine2,
                     bpl.PostalCode,
                     CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
-                    c.CityID,
-                    c.CityName,
-                    sp.StateProvinceID,
-                    sp.StateProvinceName,
-                    sp.ISO3166_2 AS Iso31662,
-                    co.CountryID,
-                    co.CountryName,
-                    co.ISO3166_1 AS Iso31661
+                    cd.CityID,
+                    cd.CityName,
+                    cd.StateProvinceID,
+                    cd.StateProvinceName,
+                    cd.ISO3166_2 AS Iso31662,
+                    cd.CountryID,
+                    cd.CountryName,
+                    cd.ISO3166_1 AS Iso31661
                 FROM Brewery.BreweryPost bp
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
-                LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
-                LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
-                LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
+                LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
                 ORDER BY bp.CreatedAt DESC
                 OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
                 """,
@@ -191,20 +187,18 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     bpl.AddressLine2,
                     bpl.PostalCode,
                     CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
-                    c.CityID,
-                    c.CityName,
-                    sp.StateProvinceID,
-                    sp.StateProvinceName,
-                    sp.ISO3166_2 AS Iso31662,
-                    co.CountryID,
-                    co.CountryName,
-                    co.ISO3166_1 AS Iso31661,
+                    cd.CityID,
+                    cd.CityName,
+                    cd.StateProvinceID,
+                    cd.StateProvinceName,
+                    cd.ISO3166_2 AS Iso31662,
+                    cd.CountryID,
+                    cd.CountryName,
+                    cd.ISO3166_1 AS Iso31661,
                     bpl.Coordinates.STDistance(@Origin) AS DistanceMetres
                 FROM Brewery.BreweryPost bp
                 INNER JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
-                LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
-                LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
-                LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
+                LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
                 WHERE bpl.Coordinates IS NOT NULL
                   AND bpl.Coordinates.STDistance(@Origin) <= @RangeInMetres
                 ORDER BY bpl.Coordinates.STDistance(@Origin) ASC
@@ -255,19 +249,17 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     bpl.AddressLine2,
                     bpl.PostalCode,
                     CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
-                    c.CityID,
-                    c.CityName,
-                    sp.StateProvinceID,
-                    sp.StateProvinceName,
-                    sp.ISO3166_2 AS Iso31662,
-                    co.CountryID,
-                    co.CountryName,
-                    co.ISO3166_1 AS Iso31661
+                    cd.CityID,
+                    cd.CityName,
+                    cd.StateProvinceID,
+                    cd.StateProvinceName,
+                    cd.ISO3166_2 AS Iso31662,
+                    cd.CountryID,
+                    cd.CountryName,
+                    cd.ISO3166_1 AS Iso31661
                 FROM Brewery.BreweryPost bp
                 INNER JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
-                LEFT JOIN Geolocation.City c ON bpl.CityID = c.CityID
-                LEFT JOIN Geolocation.StateProvince sp ON c.StateProvinceID = sp.StateProvinceID
-                LEFT JOIN Geolocation.Country co ON sp.CountryID = co.CountryID
+                LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
                 WHERE bpl.Coordinates IS NOT NULL
                 ORDER BY bp.BreweryPostID ASC
                 """,
