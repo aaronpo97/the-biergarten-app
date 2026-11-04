@@ -1,7 +1,7 @@
 CREATE TABLE [Brewery].[BreweryPostLike]
 (
     [BreweryPostLikeID] UNIQUEIDENTIFIER
-        CONSTRAINT DF_BreweryPostLikeID DEFAULT NEWID(),
+        CONSTRAINT DF_BreweryPostLikeID DEFAULT NEWSEQUENTIALID(),
 
     [BreweryPostID]     UNIQUEIDENTIFIER NOT NULL,
 

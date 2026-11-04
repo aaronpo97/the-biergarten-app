@@ -48,7 +48,7 @@ feature slice's repository (see
 A generated DBML copy of the schema (for import into a diagramming tool such as
 dbdiagram.io) lives at `web/backend/Database/Database.Schema/schema.dbml`.
 
-All tables use a `UNIQUEIDENTIFIER` primary key defaulting to `NEWID()`, and
+All tables use a `UNIQUEIDENTIFIER` primary key defaulting to `NEWSEQUENTIALID()`, and
 most carry a `RowVersion ROWVERSION` column used for optimistic concurrency on
 updates (`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
 

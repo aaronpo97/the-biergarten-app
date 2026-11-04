@@ -1,7 +1,7 @@
 CREATE TABLE [Beer].[BeerStyle]
 (
     [BeerStyleID] UNIQUEIDENTIFIER
-        CONSTRAINT DF_BeerStyleID DEFAULT NEWID(),
+        CONSTRAINT DF_BeerStyleID DEFAULT NEWSEQUENTIALID(),
 
     [StyleName]   NVARCHAR(100) NOT NULL,
 

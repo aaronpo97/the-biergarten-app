@@ -1,7 +1,7 @@
 CREATE TABLE [Geolocation].[Country]
 (
     [CountryID]   UNIQUEIDENTIFIER
-        CONSTRAINT DF_CountryID DEFAULT NEWID(),
+        CONSTRAINT DF_CountryID DEFAULT NEWSEQUENTIALID(),
 
     [CountryName] NVARCHAR(100) NOT NULL,
 

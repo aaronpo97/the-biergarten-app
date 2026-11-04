@@ -1,7 +1,7 @@
 CREATE TABLE [Social].[UserProfile]
 (
     [UserProfileID] UNIQUEIDENTIFIER
-        CONSTRAINT DF_UserProfileID DEFAULT NEWID(),
+        CONSTRAINT DF_UserProfileID DEFAULT NEWSEQUENTIALID(),
 
     [Biography]     NVARCHAR(MAX)    NOT NULL,
 

@@ -1,7 +1,7 @@
 CREATE TABLE [Auth].[UserVerification]
 (
     [UserVerificationID]   UNIQUEIDENTIFIER
-        CONSTRAINT DF_UserVerificationID DEFAULT NEWID(),
+        CONSTRAINT DF_UserVerificationID DEFAULT NEWSEQUENTIALID(),
 
     [UserAccountID]        UNIQUEIDENTIFIER NOT NULL,
 

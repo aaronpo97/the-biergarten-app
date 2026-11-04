@@ -4,7 +4,7 @@ Project biergarten_app {
 }
 
 Table UserAccount {
-  UserAccountID uniqueidentifier [pk, default: `newid()`]
+  UserAccountID uniqueidentifier [pk, default: `newsequentialid()`]
   Username varchar(64) [not null, unique]
   FirstName nvarchar(128) [not null]
   LastName nvarchar(128) [not null]
@@ -16,7 +16,7 @@ Table UserAccount {
 }
 
 Table Photo {
-  PhotoID uniqueidentifier [pk, default: `newid()`]
+  PhotoID uniqueidentifier [pk, default: `newsequentialid()`]
   Hyperlink nvarchar(256) [note: 'storage handled via filesystem/cloud service']
   UploadedByID uniqueidentifier [not null]
   UploadedAt datetime [not null, default: `getdate()`]
@@ -30,7 +30,7 @@ Table Photo {
 }
 
 Table UserAvatar {
-  UserAvatarID uniqueidentifier [pk, default: `newid()`]
+  UserAvatarID uniqueidentifier [pk, default: `newsequentialid()`]
   UserProfileID uniqueidentifier [not null]
   PhotoID uniqueidentifier [not null]
   ValidFrom "datetime2(3)" [not null, default: `sysutcdatetime()`]
@@ -46,7 +46,7 @@ Table UserAvatar {
 }
 
 Table UserCoverPhoto {
-  UserCoverPhotoID uniqueidentifier [pk, default: `newid()`]
+  UserCoverPhotoID uniqueidentifier [pk, default: `newsequentialid()`]
   UserProfileID uniqueidentifier [not null]
   PhotoID uniqueidentifier [not null]
   ValidFrom "datetime2(3)" [not null, default: `sysutcdatetime()`]
@@ -62,7 +62,7 @@ Table UserCoverPhoto {
 }
 
 Table UserProfile {
-  UserProfileID uniqueidentifier [pk, default: `newid()`]
+  UserProfileID uniqueidentifier [pk, default: `newsequentialid()`]
   Biography "nvarchar(max)" [not null]
   UserAccountID uniqueidentifier [not null, unique]
   CityID uniqueidentifier [note: 'NULL = no location set']
@@ -76,7 +76,7 @@ Table UserProfile {
 }
 
 Table UserVerification {
-  UserVerificationID uniqueidentifier [pk, default: `newid()`]
+  UserVerificationID uniqueidentifier [pk, default: `newsequentialid()`]
   UserAccountID uniqueidentifier [not null, unique]
   VerificationDateTime datetime [not null, default: `getdate()`]
   RowVersion rowversion
@@ -85,7 +85,7 @@ Table UserVerification {
 }
 
 Table UserCredential {
-  UserCredentialID uniqueidentifier [pk, default: `newid()`]
+  UserCredentialID uniqueidentifier [pk, default: `newsequentialid()`]
   UserAccountID uniqueidentifier [not null]
   CreatedAt datetime [not null, default: `getdate()`]
   Expiry datetime [not null, default: `dateadd(day, 90, getdate())`]
@@ -103,7 +103,7 @@ Table UserCredential {
 }
 
 Table UserFollow {
-  UserFollowID uniqueidentifier [pk, default: `newid()`]
+  UserFollowID uniqueidentifier [pk, default: `newsequentialid()`]
   UserAccountID uniqueidentifier [not null]
   FollowingID uniqueidentifier [not null]
   CreatedAt datetime [not null, default: `getdate()`]
@@ -118,14 +118,14 @@ Table UserFollow {
 }
 
 Table Country {
-  CountryID uniqueidentifier [pk, default: `newid()`]
+  CountryID uniqueidentifier [pk, default: `newsequentialid()`]
   CountryName nvarchar(100) [not null]
   ISO3166_1 char(2) [not null, unique]
   RowVersion rowversion
 }
 
 Table StateProvince {
-  StateProvinceID uniqueidentifier [pk, default: `newid()`]
+  StateProvinceID uniqueidentifier [pk, default: `newsequentialid()`]
   StateProvinceName nvarchar(100) [not null]
   ISO3166_2 char(6) [not null, unique, note: "e.g. 'US-CA' for California, 'CA-ON' for Ontario"]
   CountryID uniqueidentifier [not null]
@@ -137,7 +137,7 @@ Table StateProvince {
 }
 
 Table City {
-  CityID uniqueidentifier [pk, default: `newid()`]
+  CityID uniqueidentifier [pk, default: `newsequentialid()`]
   CityName nvarchar(100) [not null]
   StateProvinceID uniqueidentifier [not null]
   RowVersion rowversion
@@ -148,7 +148,7 @@ Table City {
 }
 
 Table BreweryPost {
-  BreweryPostID uniqueidentifier [pk, default: `newid()`]
+  BreweryPostID uniqueidentifier [pk, default: `newsequentialid()`]
   BreweryName nvarchar(256) [not null]
   PostedByID uniqueidentifier [not null]
   Description "nvarchar(max)" [not null]
@@ -164,7 +164,7 @@ Table BreweryPost {
 }
 
 Table BreweryPostLocation {
-  BreweryPostLocationID uniqueidentifier [pk, default: `newid()`]
+  BreweryPostLocationID uniqueidentifier [pk, default: `newsequentialid()`]
   BreweryPostID uniqueidentifier [not null, unique]
   AddressLine1 nvarchar(256) [not null]
   AddressLine2 nvarchar(256)
@@ -180,7 +180,7 @@ Table BreweryPostLocation {
 }
 
 Table BreweryPostPhoto {
-  BreweryPostPhotoID uniqueidentifier [pk, default: `newid()`]
+  BreweryPostPhotoID uniqueidentifier [pk, default: `newsequentialid()`]
   BreweryPostID uniqueidentifier [not null]
   PhotoID uniqueidentifier [not null]
   LinkedAt datetime [not null, default: `getdate()`]
@@ -195,14 +195,14 @@ Table BreweryPostPhoto {
 }
 
 Table BeerStyle {
-  BeerStyleID uniqueidentifier [pk, default: `newid()`]
+  BeerStyleID uniqueidentifier [pk, default: `newsequentialid()`]
   StyleName nvarchar(100) [not null, unique]
   Description "nvarchar(max)"
   RowVersion rowversion
 }
 
 Table BeerPost {
-  BeerPostID uniqueidentifier [pk, default: `newid()`]
+  BeerPostID uniqueidentifier [pk, default: `newsequentialid()`]
   Name nvarchar(100) [not null]
   Description "nvarchar(max)" [not null]
   ABV "decimal(4,2)" [not null, note: 'CHECK ABV BETWEEN 0 AND 67']
@@ -222,7 +222,7 @@ Table BeerPost {
 }
 
 Table BeerPostPhoto {
-  BeerPostPhotoID uniqueidentifier [pk, default: `newid()`]
+  BeerPostPhotoID uniqueidentifier [pk, default: `newsequentialid()`]
   BeerPostID uniqueidentifier [not null]
   PhotoID uniqueidentifier [not null]
   LinkedAt datetime [not null, default: `getdate()`]
@@ -237,7 +237,7 @@ Table BeerPostPhoto {
 }
 
 Table BeerPostComment {
-  BeerPostCommentID uniqueidentifier [pk, default: `newid()`]
+  BeerPostCommentID uniqueidentifier [pk, default: `newsequentialid()`]
   Comment nvarchar(250) [not null]
   BeerPostID uniqueidentifier [not null]
   CommentedByID uniqueidentifier [not null]

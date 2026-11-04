@@ -3,5 +3,7 @@
     <Name>Database.Schema</Name>
     <DSP>Microsoft.Data.Tools.Schema.Sql.Sql170DatabaseSchemaProvider</DSP>
     <ModelCollation>1033,CS</ModelCollation>
+    <TargetFramework>net10.0</TargetFramework>
+    <ProjectGuid>{3f0e5d3a-9e0f-4a0b-9e95-982900ddf254}</ProjectGuid>
   </PropertyGroup>
 </Project>

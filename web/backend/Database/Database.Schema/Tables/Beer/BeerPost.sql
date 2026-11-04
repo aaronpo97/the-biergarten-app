@@ -1,7 +1,7 @@
 CREATE TABLE [Beer].[BeerPost]
 (
     [BeerPostID]  UNIQUEIDENTIFIER
-        CONSTRAINT DF_BeerPostID DEFAULT NEWID(),
+        CONSTRAINT DF_BeerPostID DEFAULT NEWSEQUENTIALID(),
 
     [Name]        NVARCHAR(100)    NOT NULL,
 

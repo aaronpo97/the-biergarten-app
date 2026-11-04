@@ -1,7 +1,7 @@
 CREATE TABLE [Geolocation].[City]
 (
     [CityID]          UNIQUEIDENTIFIER
-        CONSTRAINT DF_CityID DEFAULT NEWID(),
+        CONSTRAINT DF_CityID DEFAULT NEWSEQUENTIALID(),
 
     [CityName]        NVARCHAR(100)    NOT NULL,
 

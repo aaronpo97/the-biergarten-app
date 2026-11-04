@@ -1,7 +1,7 @@
 CREATE TABLE [Beer].[BeerPostPhoto]
 (
     [BeerPostPhotoID] UNIQUEIDENTIFIER
-        CONSTRAINT DF_BeerPostPhotoID DEFAULT NEWID(),
+        CONSTRAINT DF_BeerPostPhotoID DEFAULT NEWSEQUENTIALID(),
 
     [BeerPostID]      UNIQUEIDENTIFIER NOT NULL,
 

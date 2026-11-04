@@ -1,7 +1,7 @@
 CREATE TABLE [Geolocation].[StateProvince]
 (
     [StateProvinceID]   UNIQUEIDENTIFIER
-        CONSTRAINT DF_StateProvinceID DEFAULT NEWID(),
+        CONSTRAINT DF_StateProvinceID DEFAULT NEWSEQUENTIALID(),
 
     [StateProvinceName] NVARCHAR(100)    NOT NULL,
 
@@ -17,7 +17,7 @@ CREATE TABLE [Geolocation].[StateProvince]
     CONSTRAINT AK_StateProvince_ISO3166_2
         UNIQUE ([ISO3166_2]),
 
-    CONSTRAINT AK_StateProvince_Country 
+    CONSTRAINT AK_StateProvince_Country
         UNIQUE ([CountryID], [StateProvinceName]),
 
     CONSTRAINT FK_StateProvince_Country

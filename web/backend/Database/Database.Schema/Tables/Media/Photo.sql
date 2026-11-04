@@ -1,7 +1,7 @@
 CREATE TABLE [Media].[Photo]
 (
     [PhotoID]      UNIQUEIDENTIFIER
-        CONSTRAINT DF_PhotoID DEFAULT NEWID(),
+        CONSTRAINT DF_PhotoID DEFAULT NEWSEQUENTIALID(),
 
     [Hyperlink]    NVARCHAR(256),
 

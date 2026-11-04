@@ -1,7 +1,7 @@
 CREATE TABLE [Social].[UserCoverPhoto]
 (
     [UserCoverPhotoID] UNIQUEIDENTIFIER
-        CONSTRAINT DF_UserCoverPhotoID DEFAULT NEWID(),
+        CONSTRAINT DF_UserCoverPhotoID DEFAULT NEWSEQUENTIALID(),
 
     [UserProfileID]    UNIQUEIDENTIFIER NOT NULL,
 
