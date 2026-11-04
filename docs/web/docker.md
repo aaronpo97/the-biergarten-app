@@ -1,6 +1,6 @@
 ---
 title: Docker deployment, configuration, and troubleshooting
-last-updated: 2026-11-01
+last-updated: 2026-11-03
 tags:
   - docker
   - docker-compose
@@ -156,9 +156,8 @@ seaweedfs         # S3-compatible object storage (internal only)
 frontend          # Production website (127.0.0.1:5656, the only host binding)
 ```
 
-Migrating and seeding are run-once jobs kept outside this file, so an `up` or a
-restart touches neither the schema nor the catalogue. Run them explicitly at
-deploy time: see
+Migrating and seeding are run-once jobs kept outside this file. Run them
+explicitly at deploy time: see
 [Migrating production](#migrating-production-docker-composeprodmigrateyaml) and
 [Seeding production](#seeding-production-docker-composeprodseedyaml).
 
@@ -221,11 +220,10 @@ echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-username> --password-stdi
 
 #### Migrating production (`docker-compose.prod.migrate.yaml`)
 
-`database.schema` is a run-once job in its own compose file rather than a
-service in the prod stack, so the schema is published when an operator asks for
-it instead of on every boot. It attaches to the external `biergarten-prodnet`
-network, which the main prod stack creates, and sets `CLEAR_DATABASE=false` so a
-run never drops the database:
+`database.schema` runs as its own standalone, run-once compose file, so an
+operator publishes the schema explicitly, on their own schedule. It attaches to
+the external `biergarten-prodnet` network, which the main prod stack creates,
+and sets `CLEAR_DATABASE=false` so a run never drops the database:
 
 ```bash
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
@@ -245,13 +243,13 @@ healthy, and before the seed job.
 `restart: unless-stopped`, so the stack returns on its own after a container
 crash, a Docker daemon restart or a host reboot, provided Docker itself starts
 at boot (`systemctl enable docker`). The schema and seed jobs stay out of the
-stack, so a reboot replays neither.
+stack, so a reboot leaves them alone.
 
 The daemon replays restart policies without replaying the `depends_on` graph, so
 after a reboot the containers come back in arbitrary order and each one
 tolerates a dependency that arrives late. `api.core` opens its database and S3
-connections per request rather than at startup, and `frontend` answers with its
-own error states while `api.core` is still coming up.
+connections lazily, per request, and `frontend` answers with its own error
+states while `api.core` is still coming up.
 
 Health checks report when the stack has converged:
 

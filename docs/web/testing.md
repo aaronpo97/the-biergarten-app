@@ -1,6 +1,6 @@
 ---
 title: Testing strategy — unit, integration, and Storybook suites
-last-updated: 2026-10-27
+last-updated: 2026-11-03
 tags:
   - testing
   - ci
@@ -16,12 +16,12 @@ Biergarten App.
 
 The project uses a multi-layered testing approach across backend and frontend:
 
-| Suite                          | Purpose                                                                                                                                                                                                                                                                 |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **API.Specs**                  | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                     |
+| Suite                          | Purpose                                                                                                                                                                                                                                                                                             |
+| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **API.Specs**                  | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                                                 |
 | **Features.\*.Tests**          | One unit test project per backend feature slice (`Features.Users.Tests`, `Features.Breweries.Tests`, `Features.Emails.Tests`, `Features.Locations.Tests`, `Features.PhotoUpload.Tests`), covering that slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
-| **Storybook Vitest project**   | Browser-based interaction tests for shared website stories                                                                                                                                                                                                              |
-| **Storybook Playwright suite** | Browser checks against Storybook-rendered components                                                                                                                                                                                                                    |
+| **Storybook Vitest project**   | Browser-based interaction tests for shared website stories                                                                                                                                                                                                                                          |
+| **Storybook Playwright suite** | Browser checks against Storybook-rendered components                                                                                                                                                                                                                                                |
 
 ## Running tests with Docker (recommended)
 
@@ -45,9 +45,9 @@ This command:
 
 `wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
 stopped, regardless of which one finishes first. Long-running services
-(`sqlserver`, `seaweedfs`) and the one-shot `database.schema` /
-`database.seed` jobs keep running in the background alongside them and are torn
-down separately (see below); `wait` doesn't touch them.
+(`sqlserver`, `seaweedfs`) and the one-shot `database.schema` / `database.seed`
+jobs keep running in the background alongside them and are torn down separately
+(see below); `wait` doesn't touch them.
 
 ### View test results
 
@@ -80,8 +80,8 @@ You can run individual test projects locally without Docker:
 ### Feature slice and shared unit tests
 
 Each feature slice has its own test project, covering its command/query
-handlers. Shared cross-cutting code (e.g. MediatR pipeline behaviors) has
-its own test project under `Shared/`:
+handlers. Shared cross-cutting code (e.g. MediatR pipeline behaviors) has its
+own test project under `Shared/`:
 
 ```bash
 cd web/backend
@@ -177,9 +177,9 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
 - Account management: username, email, password, and profile updates, and
   account deletion (blocked while dependent posts, comments, or photos exist)
 - User get-by-id/get-all queries
-- Follow and unfollow, follow status, and the following list (handler tests, plus
-  `UserFollow.feature` in API.Specs, which also covers follow cleanup on account
-  deletion)
+- Follow and unfollow, follow status, and the following list (handler tests,
+  plus `UserFollow.feature` in API.Specs, which also covers follow cleanup on
+  account deletion)
 
 **Features.Breweries.Tests**:
 
@@ -227,14 +227,13 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
 ## Coverage reports
 
 Backend test projects collect line and branch coverage via
-`Microsoft.Testing.Extensions.CodeCoverage`, the MTP-native coverage
-extension. `coverlet.collector` isn't an option here: it's VSTest-only and
-doesn't work with Microsoft.Testing.Platform standalone executables, which is
-how these xUnit v3 projects run (see `global.json`).
+`Microsoft.Testing.Extensions.CodeCoverage`, the MTP-native coverage extension,
+since these xUnit v3 projects run as standalone `Microsoft.Testing.Platform`
+executables (see `global.json`); `coverlet.collector` only works under VSTest.
 
-Each `dotnet test` invocation passes `--coverage --coverage-output-format
-cobertura`, so every run now writes a Cobertura XML report alongside its
-`.trx` file:
+Each `dotnet test` invocation passes
+`--coverage --coverage-output-format cobertura`, so every run now writes a
+Cobertura XML report alongside its `.trx` file:
 
 - `test-results/<Project>.cobertura.xml` for each `Features.*.Tests` /
   `Shared.Application.Tests` project
@@ -250,11 +249,11 @@ pipeline behaviours can be assessed separately without extra tooling.
 The `backend-tests` job converts every `*.cobertura.xml` under `test-results/`
 into one Markdown report using an XSLT 3.0 stylesheet
 (`tooling/coverage/cobertura-to-markdown.xsl`, run by Saxon-HE through
-`tooling/coverage/run.sh`). The report is appended to the GitHub job summary
-and uploaded as `coverage.md` in the `coverage-report-backend` artifact. It
-contains a summary table per project, a package breakdown, and the
-lowest-covered classes; rows below the threshold (default 50% line coverage)
-are marked with "(low)".
+`tooling/coverage/run.sh`). The report is appended to the GitHub job summary and
+uploaded as `coverage.md` in the `coverage-report-backend` artifact. It contains
+a summary table per project, a package breakdown, and the lowest-covered
+classes; rows below the threshold (default 50% line coverage) are marked with
+"(low)".
 
 To render a local report from downloaded artifacts:
 
@@ -269,35 +268,38 @@ checksum.
 ### Baseline
 
 First local run (DB-independent projects only — `API.Specs` needs the live
-seeded database, so its baseline will come from the first CI run on `main`
-after this merges):
+seeded database, so its baseline will come from the first CI run on `main` after
+this merges):
 
-| Project                       | Line coverage   | Branch coverage |
-| ------------------------------ | --------------- | ---------------- |
-| Features.Users.Tests            | 33.0% (590/1787) | 34.6% (94/272)   |
-| Features.Breweries.Tests        | 28.5% (266/934)  | 27.2% (37/136)   |
-| Features.Emails.Tests           | 8.9% (146/1647)  | 6.0% (14/232)    |
-| Features.Locations.Tests        | 34.4% (62/180)   | 33.3% (2/6)      |
-| Features.PhotoUpload.Tests      | 49.8% (136/273)  | 62.5% (35/56)    |
-| Shared.Application.Tests        | 97.4% (74/76)    | 100% (22/22)     |
+| Project                    | Line coverage    | Branch coverage |
+| -------------------------- | ---------------- | --------------- |
+| Features.Users.Tests       | 33.0% (590/1787) | 34.6% (94/272)  |
+| Features.Breweries.Tests   | 28.5% (266/934)  | 27.2% (37/136)  |
+| Features.Emails.Tests      | 8.9% (146/1647)  | 6.0% (14/232)   |
+| Features.Locations.Tests   | 34.4% (62/180)   | 33.3% (2/6)     |
+| Features.PhotoUpload.Tests | 49.8% (136/273)  | 62.5% (35/56)   |
+| Shared.Application.Tests   | 97.4% (74/76)    | 100% (22/22)    |
 
-No threshold is enforced against this baseline yet — whether to add one (and
-whether as an absolute floor or per-PR diff coverage) is a separate decision.
+Whether to enforce a threshold against this baseline — and if so, as an absolute
+floor or per-PR diff coverage — is a separate decision.
 
 ## Testing frameworks and tools
 
 ### xUnit v3
 
-- Primary unit testing framework (all seven backend test projects run on `xunit.v3`)
+- Primary unit testing framework (all seven backend test projects run on
+  `xunit.v3`)
 - Used for handler and service layer tests
 - Supports parallel test execution
-- Test projects are self-contained executables (`OutputType=Exe`); each runs standalone via
-  `Microsoft.Testing.Platform` rather than through VSTest
-- `web/backend/global.json` pins `dotnet test` to the `Microsoft.Testing.Platform` runner, which
-  .NET 10 SDK requires for `xunit.v3` projects — see
+- Test projects are self-contained executables (`OutputType=Exe`); each runs
+  standalone via `Microsoft.Testing.Platform` rather than through VSTest
+- `web/backend/global.json` pins `dotnet test` to the
+  `Microsoft.Testing.Platform` runner, which .NET 10 SDK requires for `xunit.v3`
+  projects — see
   [Testing with `dotnet test`](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test)
-- TRX output goes through the `Microsoft.Testing.Extensions.TrxReport` extension and the
-  `--report-trx`/`--report-trx-filename` flags, not the VSTest `--logger` syntax
+- TRX output goes through the `Microsoft.Testing.Extensions.TrxReport` extension
+  and the `--report-trx`/`--report-trx-filename` flags, not the VSTest
+  `--logger` syntax
 
 ### Reqnroll (Gherkin/BDD)
 
@@ -402,15 +404,15 @@ Features.Users.Tests/
 ```
 
 `Features.Breweries.Tests`, `Features.Locations.Tests` and
-`Features.PhotoUpload.Tests` follow the same shape: a `Commands/`/`Queries/` folder with one test file per handler, plus a
-`*ValidatorTests.cs` file beside each handler whose command or query has a
-FluentValidation validator (`Features.Breweries.Tests` has one of these in
-`Queries/` as well, for the nearby-search query). `Features.Emails.Tests`
-differs: its handlers respond to MediatR notifications, so those test files live
-under `Notifications/`, with the dispatcher and SMTP provider tests in
-`Services/` and the template provider tests in `Templates/`.
-`Features.Locations.Tests` also has a `Controllers/` folder for the city
-controller tests.
+`Features.PhotoUpload.Tests` follow the same shape: a `Commands/`/`Queries/`
+folder with one test file per handler, plus a `*ValidatorTests.cs` file beside
+each handler whose command or query has a FluentValidation validator
+(`Features.Breweries.Tests` has one of these in `Queries/` as well, for the
+nearby-search query). `Features.Emails.Tests` differs: its handlers respond to
+MediatR notifications, so those test files live under `Notifications/`, with the
+dispatcher and SMTP provider tests in `Services/` and the template provider
+tests in `Templates/`. `Features.Locations.Tests` also has a `Controllers/`
+folder for the city controller tests.
 
 ## Writing tests
 
@@ -456,14 +458,14 @@ pull request to `main`. It runs the same test Docker Compose configuration used
 locally, so backend and frontend tests execute in the same containerized
 environment in CI as they do on a developer machine.
 
-A `changes` job diffs the pull request against its base branch (pushes to
-`main` always take the full-suite path) and sets `backend`/`frontend` outputs
-based on which paths changed. Two downstream jobs each run only when their
-output is `true`:
+A `changes` job diffs the pull request against its base branch (pushes to `main`
+always take the full-suite path) and sets `backend`/`frontend` outputs based on
+which paths changed. Two downstream jobs each run only when their output is
+`true`:
 
 - `backend-tests` builds and runs `api.specs` and `unit.tests` (and, as their
-  compose dependencies, `database.schema`/`database.seed`), triggered by
-  changes under `web/backend/**`.
+  compose dependencies, `database.schema`/`database.seed`), triggered by changes
+  under `web/backend/**`.
 - `frontend-tests` builds and runs `frontend.tests`, triggered by changes under
   `web/frontend/**`.
 
@@ -475,8 +477,8 @@ run actually failed; this is the job to mark as a required status check in
 branch protection, since the individual test jobs may legitimately not run at
 all for a given diff.
 
-Each test job builds only the services it needs and waits on just the
-containers it started, for example:
+Each test job builds only the services it needs and waits on just the containers
+it started, for example:
 
 ```bash
 # backend-tests
@@ -486,17 +488,16 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api
 docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
 ```
 
-Each job inspects the exit code of the test containers it started (for
-example `test-env-api-specs` and `test-env-unit-tests` for `backend-tests`)
-after `wait` returns and fails if any of them is non-zero. `./test-results/` is
-uploaded as a build artifact (`test-results-backend` or
-`test-results-frontend`) regardless of outcome.
+Each job inspects the exit code of the test containers it started (for example
+`test-env-api-specs` and `test-env-unit-tests` for `backend-tests`) after `wait`
+returns and fails if any of them is non-zero. `./test-results/` is uploaded as a
+build artifact (`test-results-backend` or `test-results-frontend`) regardless of
+outcome.
 
-`up -d` + `wait` keeps container teardown independent of any single
-container's exit. In `backend-tests`, the one-shot `database.schema`/
-`database.seed` containers exit 0 partway through the run; because `wait`
-blocks on both test containers, their early exit doesn't end the run
-prematurely.
+`up -d` + `wait` keeps container teardown independent of any single container's
+exit. In `backend-tests`, the one-shot `database.schema`/ `database.seed`
+containers exit 0 partway through the run; because `wait` blocks on both test
+containers, their early exit doesn't end the run prematurely.
 
 Exit codes:
 
@@ -504,9 +505,9 @@ Exit codes:
 - Non-zero - Test failures occurred
 
 The frontend's Storybook Vitest and Playwright suites run inside the
-`frontend.tests` container (see [Docker Guide](docker.md)), built and run by
-the `frontend-tests` CI job rather than a separate test runner step. To run
-them locally without Docker:
+`frontend.tests` container (see [Docker Guide](docker.md)), built and run by the
+`frontend-tests` CI job rather than a separate test runner step. To run them
+locally without Docker:
 
 ```bash
 cd web/frontend
@@ -538,8 +539,8 @@ act push \
 ```
 
 - `-j backend-tests` runs that job plus the `changes` job it depends on (act
-  resolves the `needs` chain automatically); swap in `frontend-tests` to run
-  the other one. Omitting `-j` runs every job, with `changes` deciding via its
+  resolves the `needs` chain automatically); swap in `frontend-tests` to run the
+  other one. Omitting `-j` runs every job, with `changes` deciding via its
   outputs whether `backend-tests`/`frontend-tests` actually execute.
 - `-P ubuntu-latest=catthehacker/ubuntu:act-latest` pins the runner image act
   uses to impersonate `ubuntu-latest`. Without it, act's first run prompts

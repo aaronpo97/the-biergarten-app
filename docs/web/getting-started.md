@@ -1,6 +1,6 @@
 ---
 title: Getting started — local setup for backend and frontend
-last-updated: 2026-08-31
+last-updated: 2026-11-03
 tags:
   - getting-started
   - setup
@@ -65,8 +65,8 @@ section for details on `generate-env.sh`.
 docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up -d
 ```
 
-This starts SQL Server, the schema publish, seeding, the API, Mailpit (local dev SMTP),
-and SeaweedFS (local dev S3-compatible object storage for photo uploads).
+This starts SQL Server, the schema publish, seeding, the API, Mailpit (local dev
+SMTP), and SeaweedFS (local dev S3-compatible object storage for photo uploads).
 
 Available endpoints:
 
@@ -161,7 +161,7 @@ dotnet run --project API/API.Core/API.Core.csproj
 ## Archived frontend
 
 `archive/next-js-web-app/` contains an archived Next.js frontend, kept for
-reference; it is not part of the running stack.
+reference only.
 
 ## Next steps
 

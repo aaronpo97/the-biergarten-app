@@ -1,6 +1,6 @@
 ---
 title: JWT token validation architecture
-last-updated: 2026-08-31
+last-updated: 2026-11-03
 tags:
   - jwt
   - authentication
@@ -64,10 +64,9 @@ Token generation and validation live on the same slice-internal service.
 - `ValidateRefreshTokenAsync(string token)` - Validates refresh tokens
 - `ValidateConfirmationTokenAsync(string token)` - Validates confirmation tokens
 
-There is no `ValidateAccessTokenAsync` on `ITokenService`. Access-token
-validation doesn't go through `ITokenService` at all: `JwtAuthenticationHandler`
-(the host-level auth middleware) calls `ITokenInfrastructure.ValidateJwtAsync()`
-directly, bypassing the `Features.Users` slice entirely.
+Access-token validation bypasses `ITokenService` and the `Features.Users` slice
+entirely: `JwtAuthenticationHandler` (the host-level auth middleware) calls
+`ITokenInfrastructure.ValidateJwtAsync()` directly.
 
 **Returns (validation):** `ValidatedToken` record containing:
 
@@ -83,10 +82,10 @@ directly, bypassing the `Features.Users` slice entirely.
 - Throws `UnauthorizedException` on validation failure
 
 `TokenService` and the lower-level `ITokenInfrastructure` (JWT
-signing/verification) it depends on are both registered by `Features.Users`'
-own `AddFeaturesUsers()` extension method. `JwtAuthenticationHandler`
-(host-level auth middleware) also depends on `ITokenInfrastructure` directly,
-resolving it from the same DI container.
+signing/verification) it depends on are both registered by `Features.Users`' own
+`AddFeaturesUsers()` extension method. `JwtAuthenticationHandler` (host-level
+auth middleware) also depends on `ITokenInfrastructure` directly, resolving it
+from the same DI container.
 
 ### Integration points
 
@@ -104,11 +103,10 @@ resolving it from the same DI container.
 5. Returns confirmation result
 
 `UserManager<ApplicationUser>` and `IUserEmailStore<ApplicationUser>` are
-ASP.NET Core Identity's abstractions, not EF Core's default Identity store: the
-app backs them with its own `DapperUserStore` (see
-[Database](database.md#database-error-handling)), which persists against the
-existing `UserAccount`/`UserCredential`/`UserVerification` tables via Dapper,
-consistent with the rest of the app's repository pattern.
+ASP.NET Core Identity's abstractions. The app backs them with its own
+`DapperUserStore` (see [Database](database.md#database-error-handling)), which
+persists against the existing `UserAccount`/`UserCredential`/`UserVerification`
+tables via Dapper, consistent with the rest of the app's repository pattern.
 
 #### [ResendConfirmationEmailHandler](../../web/backend/Features/Features.Users/Commands/Authentication/ResendConfirmationEmail/ResendConfirmationEmailHandler.cs)
 
@@ -152,8 +150,8 @@ never the request body):
 - `PATCH /api/auth/profile` - Update the authenticated user's profile (first
   name, last name, date of birth)
 - `DELETE /api/auth/account` - Permanently delete the authenticated user's
-  account; blocked while the account still has associated posts, comments,
-  or photos
+  account; blocked while the account still has associated posts, comments, or
+  photos
 
 ## Validation security
 
@@ -204,14 +202,14 @@ distinguish failure reasons in the response.
 
 ### Refresh token lifecycle
 
-| Step       | Description                                      |
-| ---------- | ------------------------------------------------ |
-| Generation | During login (21-day validity)                   |
-| Storage    | Client-side (secure storage)                     |
+| Step       | Description                                                      |
+| ---------- | ---------------------------------------------------------------- |
+| Generation | During login (21-day validity)                                   |
+| Storage    | Client-side (secure storage)                                     |
 | Usage      | Sent in the `X-Refresh-Token` header of `POST /api/auth/refresh` |
-| Validation | Validated by `ITokenService.RefreshTokenAsync()` |
-| Rotation   | New refresh token issued on successful refresh   |
-| Expiration | Token becomes invalid after 21 days              |
+| Validation | Validated by `ITokenService.RefreshTokenAsync()`                 |
+| Rotation   | New refresh token issued on successful refresh                   |
+| Expiration | Token becomes invalid after 21 days                              |
 
 ### Confirmation token lifecycle
 
@@ -235,8 +233,7 @@ All of the following live in `Features.Users.Tests`.
 - Happy path: Valid token extraction
 - Error cases: invalid, expired and malformed tokens, as reported by a mocked
   `ITokenInfrastructure`. These cover how `TokenService` handles a validation
-  failure, not whether real expiry is enforced; nothing here signs or validates
-  a token with a real key.
+  failure; nothing here signs or validates a token with a real key.
 - Missing/invalid claims scenarios
 
 **Services/TokenServiceRefreshTests.cs**
@@ -289,10 +286,10 @@ All of the following live in `Features.Users.Tests`.
    Store denylisted tokens in cache/database - Check the denylist during
    validation
 
-3. **Refresh Token Rotation Strategy** - Detect token reuse (replay attacks) -
+2. **Refresh Token Rotation Strategy** - Detect token reuse (replay attacks) -
    Automatically invalidate entire token chain on reuse - Log suspicious
    activity
 
-4. **Structured Logging** - Log token validation attempts - Track failed
+3. **Structured Logging** - Log token validation attempts - Track failed
    validation reasons - Alert on repeated validation failures (brute force
    detection)

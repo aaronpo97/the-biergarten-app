@@ -1,6 +1,6 @@
 ---
 title: Environment variables for the backend, frontend, and Docker
-last-updated: 2026-08-31
+last-updated: 2026-11-03
 tags:
   - environment-variables
   - configuration
@@ -22,8 +22,8 @@ The application uses environment variables for:
 
 ### Backend (.NET API)
 
-Configuration is read through `IConfiguration`, with the keys named as
-constants in `Configuration/ConfigurationKeys.cs`. Required values go through
+Configuration is read through `IConfiguration`, with the keys named as constants
+in `Configuration/ConfigurationKeys.cs`. Required values go through
 `ConfigurationHelpers.GetKeyOrThrow` (and the typed `GetIntKeyOrThrow` /
 `GetBooleanKeyOrThrow`), which throw an `InvalidOperationException` when a value
 is missing or unparseable.
@@ -183,12 +183,11 @@ DOTNET_RUNNING_IN_CONTAINER=true     # Flag for container execution
 ```
 
 `ASPNETCORE_URLS` is hardcoded directly in `docker-compose.dev.yaml` and
-`docker-compose.prod.yaml` (not sourced from the `.env` file), so it's required
-only for Docker. Outside Docker, `dotnet run` falls back to the `http` profile
-in `API.Core/Properties/launchSettings.json` (`http://localhost:5069`), so
-manual backend setup (see
-[Getting Started](getting-started.md#manual-backend-setup)) doesn't need to set
-it.
+`docker-compose.prod.yaml`, so it's required only for Docker. Outside Docker,
+`dotnet run` falls back to the `http` profile in
+`API.Core/Properties/launchSettings.json` (`http://localhost:5069`), so manual
+backend setup (see [Getting Started](getting-started.md#manual-backend-setup))
+doesn't need to set it.
 
 ### Slow request logging
 
@@ -253,8 +252,8 @@ file (`development` in dev, `production` in prod).
 
 ### SMTP configuration (backend)
 
-Read by `Features.Emails/Services/SmtpEmailProvider.cs` for sending confirmation and
-account emails.
+Read by `Features.Emails/Services/SmtpEmailProvider.cs` for sending confirmation
+and account emails.
 
 ```bash
 SMTP_HOST=mailpit                        # Required, no default
@@ -349,41 +348,41 @@ from the template in place; edit them manually if you go that route.
 
 ## Variable reference table
 
-| Variable                      | Backend | Frontend | Docker | Required | Notes                        |
-| ----------------------------- | :-----: | :------: | :----: | :------: | ---------------------------- |
-| `DB_SERVER`                   |    ✓    |          |   ✓    |  Yes\*   | SQL Server address           |
-| `DB_NAME`                     |    ✓    |          |   ✓    |  Yes\*   | Database name                |
-| `DB_USER`                     |    ✓    |          |   ✓    |  Yes\*   | SQL username                 |
-| `DB_PASSWORD`                 |    ✓    |          |   ✓    |  Yes\*   | SQL password                 |
-| `DB_CONNECTION_STRING`        |    ✓    |          |        |  Yes\*   | Alternative to components    |
-| `DB_TRUST_SERVER_CERTIFICATE` |    ✓    |          |   ✓    |    No    | Defaults to `True`           |
-| `ACCESS_TOKEN_SECRET`         |    ✓    |          |   ✓    |   Yes    | Access token signing         |
-| `REFRESH_TOKEN_SECRET`        |    ✓    |          |   ✓    |   Yes    | Refresh token signing        |
-| `CONFIRMATION_TOKEN_SECRET`   |    ✓    |          |   ✓    |   Yes    | Confirmation token signing   |
-| `WEBSITE_BASE_URL`            |    ✓    |          |        |   Yes    | Website URL for emails       |
-| `SMTP_HOST`                   |    ✓    |          |   ✓    |   Yes    | SMTP server host             |
-| `SMTP_PORT`                   |    ✓    |          |   ✓    |   Yes    | SMTP server port             |
-| `SMTP_USERNAME`               |    ✓    |          |   ✓    |    No    | SMTP auth username           |
-| `SMTP_PASSWORD`               |    ✓    |          |   ✓    |    No    | SMTP auth password           |
-| `SMTP_USE_SSL`                |    ✓    |          |   ✓    |    No    | Defaults to `true`           |
-| `SMTP_FROM_EMAIL`             |    ✓    |          |   ✓    |   Yes    | Email sender address         |
-| `SMTP_FROM_NAME`              |    ✓    |          |   ✓    |    No    | Defaults to `The Biergarten` |
-| `SEAWEEDFS_SERVICE_URL`       |    ✓    |          |   ✓    |   Yes    | S3-compatible endpoint URL   |
+| Variable                      | Backend | Frontend | Docker | Required | Notes                                                                          |
+| ----------------------------- | :-----: | :------: | :----: | :------: | ------------------------------------------------------------------------------ |
+| `DB_SERVER`                   |    ✓    |          |   ✓    |  Yes\*   | SQL Server address                                                             |
+| `DB_NAME`                     |    ✓    |          |   ✓    |  Yes\*   | Database name                                                                  |
+| `DB_USER`                     |    ✓    |          |   ✓    |  Yes\*   | SQL username                                                                   |
+| `DB_PASSWORD`                 |    ✓    |          |   ✓    |  Yes\*   | SQL password                                                                   |
+| `DB_CONNECTION_STRING`        |    ✓    |          |        |  Yes\*   | Alternative to components                                                      |
+| `DB_TRUST_SERVER_CERTIFICATE` |    ✓    |          |   ✓    |    No    | Defaults to `True`                                                             |
+| `ACCESS_TOKEN_SECRET`         |    ✓    |          |   ✓    |   Yes    | Access token signing                                                           |
+| `REFRESH_TOKEN_SECRET`        |    ✓    |          |   ✓    |   Yes    | Refresh token signing                                                          |
+| `CONFIRMATION_TOKEN_SECRET`   |    ✓    |          |   ✓    |   Yes    | Confirmation token signing                                                     |
+| `WEBSITE_BASE_URL`            |    ✓    |          |        |   Yes    | Website URL for emails                                                         |
+| `SMTP_HOST`                   |    ✓    |          |   ✓    |   Yes    | SMTP server host                                                               |
+| `SMTP_PORT`                   |    ✓    |          |   ✓    |   Yes    | SMTP server port                                                               |
+| `SMTP_USERNAME`               |    ✓    |          |   ✓    |    No    | SMTP auth username                                                             |
+| `SMTP_PASSWORD`               |    ✓    |          |   ✓    |    No    | SMTP auth password                                                             |
+| `SMTP_USE_SSL`                |    ✓    |          |   ✓    |    No    | Defaults to `true`                                                             |
+| `SMTP_FROM_EMAIL`             |    ✓    |          |   ✓    |   Yes    | Email sender address                                                           |
+| `SMTP_FROM_NAME`              |    ✓    |          |   ✓    |    No    | Defaults to `The Biergarten`                                                   |
+| `SEAWEEDFS_SERVICE_URL`       |    ✓    |          |   ✓    |   Yes    | S3-compatible endpoint URL                                                     |
 | `SEAWEEDFS_PUBLIC_URL`        |    ✓    |          |   ✓    |    No    | Endpoint download URLs are signed against; defaults to `SEAWEEDFS_SERVICE_URL` |
-| `SEAWEEDFS_ACCESS_KEY_ID`     |    ✓    |          |   ✓    |   Yes    | S3 access key                |
-| `SEAWEEDFS_SECRET_ACCESS_KEY` |    ✓    |          |   ✓    |   Yes    | S3 secret key                |
-| `SEAWEEDFS_BUCKET`            |    ✓    |          |   ✓    |   Yes    | S3 bucket name               |
-| `API_BASE_URL`                |         |    ✓     |   ✓    |   Yes    | Website-to-API base URL      |
-| `SESSION_SECRET`              |         |    ✓     |   ✓    |   Yes    | Website session signing      |
-| `NODE_ENV`                    |         |    ✓     |   ✓    |    No    | Runtime mode                 |
-| `PORT`                        |         |    ✓     |   ✓    |    No    | Frontend server port         |
-| `CLEAR_DATABASE`              |         |          |   ✓    |    No    | Read by the schema publish script, not the API |
-| `ASPNETCORE_ENVIRONMENT`      |    ✓    |          |   ✓    |   Yes    | ASP.NET environment          |
-| `ASPNETCORE_URLS`             |    ✓    |          |   ✓    | Yes\*\*  | API binding address          |
-| `SA_PASSWORD`                 |         |          |   ✓    |   Yes    | SQL Server container         |
-| `ACCEPT_EULA`                 |         |          |   ✓    |   Yes    | SQL Server EULA              |
-| `MSSQL_PID`                   |         |          |   ✓    |    No    | SQL Server edition           |
-| `DOTNET_RUNNING_IN_CONTAINER` |    ✓    |          |   ✓    |    No    | Container flag               |
+| `SEAWEEDFS_ACCESS_KEY_ID`     |    ✓    |          |   ✓    |   Yes    | S3 access key                                                                  |
+| `SEAWEEDFS_SECRET_ACCESS_KEY` |    ✓    |          |   ✓    |   Yes    | S3 secret key                                                                  |
+| `SEAWEEDFS_BUCKET`            |    ✓    |          |   ✓    |   Yes    | S3 bucket name                                                                 |
+| `API_BASE_URL`                |         |    ✓     |   ✓    |   Yes    | Website-to-API base URL                                                        |
+| `SESSION_SECRET`              |         |    ✓     |   ✓    |   Yes    | Website session signing                                                        |
+| `NODE_ENV`                    |         |    ✓     |   ✓    |    No    | Runtime mode                                                                   |
+| `PORT`                        |         |    ✓     |   ✓    |    No    | Frontend server port                                                           |
+| `CLEAR_DATABASE`              |         |          |   ✓    |    No    | Read by the schema publish script                                              |
+| `ASPNETCORE_ENVIRONMENT`      |    ✓    |          |   ✓    |   Yes    | ASP.NET environment                                                            |
+| `ASPNETCORE_URLS`             |    ✓    |          |   ✓    | Yes\*\*  | API binding address                                                            |
+| `SA_PASSWORD`                 |         |          |   ✓    |   Yes    | SQL Server container                                                           |
+| `ACCEPT_EULA`                 |         |          |   ✓    |   Yes    | SQL Server EULA                                                                |
+| `MSSQL_PID`                   |         |          |   ✓    |    No    | SQL Server edition                                                             |
+| `DOTNET_RUNNING_IN_CONTAINER` |    ✓    |          |   ✓    |    No    | Container flag                                                                 |
 
 \* Either `DB_CONNECTION_STRING` OR the component variables (`DB_SERVER`,
 `DB_NAME`, `DB_USER`, `DB_PASSWORD`) must be provided.
@@ -396,9 +395,8 @@ Docker, `dotnet run` falls back to the `applicationUrl` in
 
 ### Backend validation
 
-Variables are validated lazily, when the service that reads them is first
-resolved, not during startup. A missing value therefore surfaces on the first
-request that needs it rather than when the host boots:
+Variables are validated lazily, the first time the service that reads them is
+resolved, so a missing value surfaces on the first request that needs it:
 
 - Missing required variables (`ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`,
   `CONFIRMATION_TOKEN_SECRET`, `SMTP_HOST`, `SMTP_FROM_EMAIL`,

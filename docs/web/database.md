@@ -1,6 +1,6 @@
 ---
 title: SQL Server database schema, migrations, and error handling
-last-updated: 2026-10-27
+last-updated: 2026-11-03
 tags:
   - sql
   - repository
@@ -17,10 +17,10 @@ convention. For the vertical-slice code that talks to this schema, see
 
 The schema is split into six SQL Server schemas, one per feature area, defined
 declaratively in a SQL Database Project at
-`web/backend/Database/Database.Schema/`. Each schema has a `CREATE SCHEMA`
-file under `Schemas/` and one file per table under `Tables/<Schema>/`; there is
-no load order to maintain, since `sqlpackage` resolves foreign-key and other
-object dependencies itself rather than running files in a fixed sequence:
+`web/backend/Database/Database.Schema/`. Each schema has a `CREATE SCHEMA` file
+under `Schemas/` and one file per table under `Tables/<Schema>/`; there is no
+load order to maintain, since `sqlpackage` resolves foreign-key and other object
+dependencies itself rather than running files in a fixed sequence:
 
 ```
 Database.Schema
@@ -57,10 +57,10 @@ updates (`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
 | Table                 | Backed by                                                   | Notes                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `UserAccount`         | `Domain.Entities.UserAccount`, `Features.Users`             | `Username` and `Email` are unique                                                                                                                                                                                                                                                                                                                                                  |
-| `UserCredential`      | `Domain.Entities.UserCredential`, `Features.Users`          | Argon2id password hash; `IsRevoked`/`RevokedAt` track credential rotation, not JWTs                                                                                                                                                                                                                                                                                                |
+| `UserCredential`      | `Domain.Entities.UserCredential`, `Features.Users`          | Argon2id password hash; `IsRevoked`/`RevokedAt` track credential rotation                                                                                                                                                                                                                                                                                                          |
 | `UserVerification`    | `Domain.Entities.UserVerification`, `Features.Users`        | Written when a user confirms their email                                                                                                                                                                                                                                                                                                                                           |
 | `UserProfile`         | `Domain.Entities.UserProfile`, `Features.Users`             | 1:1 with `UserAccount`; holds the user's biography; written via `IUserProfileRepository`, read via `IUserListRepository`'s left joins in both `GetByIdAsync` and `GetAllAsync`                                                                                                                                                                                                     |
-| `UserAvatar`          | `Domain.Entities.UserAvatar`, `Features.Users`              | Links a `UserProfile` to a `Photo` as its avatar; written via `IUserProfileRepository.SaveAvatarAsync`, read via `IUserListRepository`'s `ValidTo IS NULL` join for the active avatar; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) (`WHERE ValidTo IS NULL`) enforces at most one active avatar per profile |
+| `UserAvatar`          | `Domain.Entities.UserAvatar`, `Features.Users`              | Links a `UserProfile` to a `Photo` as its avatar; written via `IUserProfileRepository.SaveAvatarAsync`, read via `IUserListRepository`'s `ValidTo IS NULL` join for the active avatar; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) (`WHERE ValidTo IS NULL`) enforces at most one active avatar per profile    |
 | `UserFollow`          | `Features.Users`                                            | One user following another; the `(UserAccountID, FollowingID)` index is unique and `CannotFollowOwnAccount` blocks self-follows; written via `IUserFollowRepository`, counted in `IUserListRepository`'s queries, and listed via `IUserListRepository.GetFollowingAsync`; an account's rows are removed in both directions by `DapperUserStore.DeleteAsync`                        |
 | `BreweryPost`         | `Domain.Entities.BreweryPost`, `Features.Breweries`         | A user-submitted brewery listing                                                                                                                                                                                                                                                                                                                                                   |
 | `BreweryPostLocation` | `Domain.Entities.BreweryPostLocation`, `Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                          |
@@ -74,24 +74,24 @@ updates (`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
 These exist so the schema can support planned functionality, but have no
 repository or seed data yet:
 
-| Table              | Purpose (from schema)                                                                                                                                                  |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BeerStyle`        | A beer style/category; has a `Domain.Entities.BeerStyle` type, but no repository yet                                                                                   |
-| `BeerPost`         | A beer listing, linked to a `BreweryPost` and `BeerStyle`; `ABV`/`IBU` are constrained (`0-67`, `0-120`); has a `Domain.Entities.BeerPost` type, but no repository yet |
-| `BeerPostPhoto`    | Links a `BeerPost` to a `Photo`                                                                                                                                        |
-| `BeerPostComment`  | A comment + 1-5 `Rating` on a `BeerPost`                                                                                                                               |
-| `BreweryPostPhoto` | Links a `BreweryPost` to a `Photo`                                                                                                                                     |
-| `BreweryPostComment` | A comment on a `BreweryPost`                                                                                                                                         |
-| `BreweryPostRating` | A 1-5 `Rating` on a `BreweryPost`; uses `ValidFrom`/`ValidTo` so a user's rating can change over time while prior ratings are kept as history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active rating per user per post |
-| `BreweryPostLike` | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post |
+| Table                | Purpose (from schema)                                                                                                                                                                                                                                                                                               |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BeerStyle`          | A beer style/category; has a `Domain.Entities.BeerStyle` type, but no repository yet                                                                                                                                                                                                                                |
+| `BeerPost`           | A beer listing, linked to a `BreweryPost` and `BeerStyle`; `ABV`/`IBU` are constrained (`0-67`, `0-120`); has a `Domain.Entities.BeerPost` type, but no repository yet                                                                                                                                              |
+| `BeerPostPhoto`      | Links a `BeerPost` to a `Photo`                                                                                                                                                                                                                                                                                     |
+| `BeerPostComment`    | A comment + 1-5 `Rating` on a `BeerPost`                                                                                                                                                                                                                                                                            |
+| `BreweryPostPhoto`   | Links a `BreweryPost` to a `Photo`                                                                                                                                                                                                                                                                                  |
+| `BreweryPostComment` | A comment on a `BreweryPost`                                                                                                                                                                                                                                                                                        |
+| `BreweryPostRating`  | A 1-5 `Rating` on a `BreweryPost`; uses `ValidFrom`/`ValidTo` so a user's rating can change over time while prior ratings are kept as history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active rating per user per post |
+| `BreweryPostLike`    | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post                                   |
 
 ## Managing the schema (SQL Database Project)
 
 The schema is deployed by the `Database.Schema` container, which builds the
 `Database.Schema.sqlproj` project into a `.dacpac` and publishes it with
 `sqlpackage`. `sqlpackage` diffs the project's declared schema against the
-target database and applies only what differs, so publishing against a
-database that already matches the project is a no-op.
+target database and applies only what differs, so publishing against a database
+that already matches the project is a no-op.
 
 **Note:** The schema is currently considered volatile. At this stage of
 development, fresh database instances are provisioned for both development and
@@ -99,10 +99,10 @@ testing, so no production data exists yet.
 
 ### How to Make Schema Changes
 
-Edit the table or schema's `.sql` file directly under `Tables/` or `Schemas/`
-to reflect the desired end state, the same way you would edit any other
-source file. There is no migration history to preserve: the next publish
-diffs the project against the target database and applies the difference.
+Edit the table or schema's `.sql` file directly under `Tables/` or `Schemas/` to
+reflect the desired end state, the same way you would edit any other source
+file. There is no migration history to preserve: the next publish diffs the
+project against the target database and applies the difference.
 
 ## Data seeding
 

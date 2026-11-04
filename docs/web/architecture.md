@@ -113,8 +113,8 @@ flowchart TB
 
 #### API layer (`API.Core`)
 
-**Purpose**: Thin ASP.NET Core host: no business logic, no controllers of its
-own
+**Purpose**: Thin ASP.NET Core host that wires up the feature slices (see Rules
+below for what it deliberately excludes)
 
 **Components**:
 
@@ -173,7 +173,8 @@ retried.
 - No other `Features.*` project, with two exceptions: `Features.Users`
   references `Features.PhotoUpload` directly for avatar uploads, and
   `Features.Emails` references `Features.Users` directly to handle
-  `UserRegisteredNotification` and `ConfirmationEmailResendRequestedNotification`
+  `UserRegisteredNotification` and
+  `ConfirmationEmailResendRequestedNotification`
 
 **Rules**:
 
@@ -190,9 +191,9 @@ needs it, or because duplicating it four times would be worse than sharing it
 
 **Components**:
 
-| Project              | Purpose                                                                                                                                                                                       |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Shared.Contracts`   | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped |
+| Project              | Purpose                                                                                                                                                                                                                                                                                                                           |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Shared.Contracts`   | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped                                                                                                                                     |
 | `Shared.Application` | The three MediatR pipeline behaviors: `ValidationBehavior<TRequest,TResponse>` (runs FluentValidation before a handler executes), `PerformanceLoggingBehavior` (logs requests slower than the configured threshold) and `UnhandledExceptionLoggingBehavior` (logs and rethrows, redacting properties named `password` or `token`) |
 
 **Rules**:
@@ -207,9 +208,9 @@ whichever slices need them
 
 **Components**:
 
-| Project                          | Description                                                                                                                                                                                         |
-| -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Database.Connection`            | Generic ADO.NET connection/command plumbing (`DefaultSqlConnectionFactory`, the abstract `DapperRepository` base class), not domain-specific; each slice's own `Repository/` folder builds on this. |
+| Project               | Description                                                                                                                                                                    |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Database.Connection` | Generic ADO.NET connection/command plumbing (`DefaultSqlConnectionFactory`, the abstract `DapperRepository` base class); each slice's own `Repository/` folder builds on this. |
 
 **Dependencies**:
 
@@ -305,10 +306,9 @@ only:
   factory every slice's repository builds on
 - `Database.Connection/Repository.cs`: declares `DapperRepository`, the shared
   abstract base class every repository extends, providing `CreateConnection()`
-  and a
-  `RollbackQuietlyAsync()` helper that rolls back a transaction while swallowing
-  any exception the rollback itself raises, so the exception that triggered the
-  rollback is what propagates
+  and a `RollbackQuietlyAsync()` helper that rolls back a transaction while
+  swallowing any exception the rollback itself raises, so the exception that
+  triggered the rollback is what propagates
 
 **Benefits**:
 
@@ -433,13 +433,13 @@ reference. Product and engineering documentation points to `web/frontend`.
 
 ### Authentication flow
 
-| Flow                   | Details                                                                                                                                                                                                                                                           |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Features.Emails`.                                                                                                   |
-| **Email confirmation** | User follows the confirmation link/token from the email; `Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                                                                   |
-| **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; neither is stored server-side.                                                                                                    |
-| **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Features.Users`' `RefreshToken` command; refresh tokens are stateless JWTs, not tracked server-side, and the previous refresh token remains usable until its own expiration. |
-| **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                                                             |
+| Flow                   | Details                                                                                                                                                                                                                                  |
+| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Features.Emails`.                                                                          |
+| **Email confirmation** | User follows the confirmation link/token from the email; `Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                                          |
+| **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; neither is stored server-side.                                                                           |
+| **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Features.Users`' `RefreshToken` command; refresh tokens are stateless JWTs, and the previous refresh token remains usable until its own expiration. |
+| **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                                    |
 
 ### Password security
 
@@ -495,8 +495,7 @@ For the table-by-table schema and the custom SQL error code scheme, see
 
 ### Schema strategy
 
-**Tool**: `Microsoft.Build.Sql` SQL Database Project, deployed with
-`sqlpackage`
+**Tool**: `Microsoft.Build.Sql` SQL Database Project, deployed with `sqlpackage`
 
 **Process**:
 
@@ -527,8 +526,8 @@ Database.Schema/
 
 Each table has its own file, one per schema folder. There is no load order to
 maintain and no migration history to preserve: `sqlpackage` resolves
-dependencies itself from the project's object model, and a schema change is
-just an edit to the relevant file.
+dependencies itself from the project's object model, and a schema change is just
+an edit to the relevant file.
 
 ### Data seeding
 
@@ -546,8 +545,10 @@ pipeline under `tooling/pipeline/` (see
 - User accounts (via `Features.Users`' repository)
 - Brewery posts with locations (via `Features.Breweries`' repository)
 
-Tables that exist in the schema but have no repository yet (`BeerStyle`, `BeerPost`, `BeerPostPhoto`, `BeerPostComment`, `BreweryPostPhoto`, `BreweryPostComment`, `BreweryPostRating`, `BreweryPostLike`)
-are not seeded either.
+Tables that exist in the schema but have no repository yet (`BeerStyle`,
+`BeerPost`, `BeerPostPhoto`, `BeerPostComment`, `BreweryPostPhoto`,
+`BreweryPostComment`, `BreweryPostRating`, `BreweryPostLike`) are not seeded
+either.
 
 ## Deployment architecture
 
@@ -555,14 +556,14 @@ are not seeded either.
 
 **Container Structure**:
 
-| Container             | Purpose                                                      |
-| --------------------- | ------------------------------------------------------------ |
-| `sqlserver`           | SQL Server 2025                                              |
-| `database.schema`     | Schema publisher (SQL Database Project via `sqlpackage`)     |
-| `database.seed`       | Data seeder                                                  |
-| `api.core`            | ASP.NET Core Web API                                         |
-| `mailpit`             | Local dev/test SMTP server + web UI (not used in production) |
-| `seaweedfs`           | S3-compatible object storage for uploaded photos (dev only)  |
+| Container         | Purpose                                                      |
+| ----------------- | ------------------------------------------------------------ |
+| `sqlserver`       | SQL Server 2025                                              |
+| `database.schema` | Schema publisher (SQL Database Project via `sqlpackage`)     |
+| `database.seed`   | Data seeder                                                  |
+| `api.core`        | ASP.NET Core Web API                                         |
+| `mailpit`         | Local dev/test SMTP server + web UI (not used in production) |
+| `seaweedfs`       | S3-compatible object storage for uploaded photos (dev only)  |
 
 **Environments**:
 
