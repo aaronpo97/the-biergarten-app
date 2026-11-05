@@ -2,7 +2,7 @@ sequenceDiagram
     box Production Environment (docker-compose.prod.yaml)
     participant ProdDB as SQL Server 2025<br/>Biergarten Database<br/>no host port published
     participant ProdS3 as SeaweedFS<br/>S3 gateway :8333<br/>no host port published
-    participant ProdAPI as API Container<br/>ASP.NET Core 10<br/>:8080 HTTP / :8081 HTTPS
+    participant ProdAPI as API Container<br/>ASP.NET Core 10<br/>:8080 HTTP, no host port published
     participant ProdWeb as Frontend Container<br/>Express + React Router<br/>127.0.0.1:5656
     end
 

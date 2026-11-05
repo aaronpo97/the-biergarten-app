@@ -52,19 +52,23 @@ jobs keep running in the background alongside them and are torn down separately
 
 ### View test results
 
+The `./test-results` volume mount in `docker-compose.test.yaml` resolves
+relative to that file's own directory, so results land in `web/test-results/`,
+not a `test-results/` at the repository root:
+
 ```bash
 # List test result files
-ls -la test-results/
+ls -la web/test-results/
 
 # View specific test results
-cat test-results/api-specs/results.trx
-cat test-results/Features.Users.Tests.trx
-cat test-results/Features.Breweries.Tests.trx
-cat test-results/Features.Emails.Tests.trx
-cat test-results/Features.Locations.Tests.trx
-cat test-results/Features.PhotoUpload.Tests.trx
-cat test-results/frontend/vitest-storybook.xml
-cat test-results/frontend/playwright-storybook.xml
+cat web/test-results/api-specs/results.trx
+cat web/test-results/Features.Users.Tests.trx
+cat web/test-results/Features.Breweries.Tests.trx
+cat web/test-results/Features.Emails.Tests.trx
+cat web/test-results/Features.Locations.Tests.trx
+cat web/test-results/Features.PhotoUpload.Tests.trx
+cat web/test-results/frontend/vitest-storybook.xml
+cat web/test-results/frontend/playwright-storybook.xml
 ```
 
 ### Clean up
@@ -308,11 +312,13 @@ floor or per-PR diff coverage — is a separate decision.
 - Used for API integration tests
 - Human-readable test scenarios in `.feature` files
 
-### FluentAssertions
+### AwesomeAssertions
 
-- Expressive assertion library
+- Expressive assertion library, forked from FluentAssertions after its license
+  change
 - Makes test assertions more readable
-- Used across all test projects
+- The version centrally managed in `Directory.Packages.props`; used across all
+  active test projects
 
 ### Moq
 
@@ -535,7 +541,7 @@ brew install act
 act push \
   -j backend-tests \
   -W .github/workflows/tests.yml \
-  -P ubuntu-latest=catthehacker/ubuntu:act-latest \
+  -P ubuntu-26.04=catthehacker/ubuntu:act-latest \
   --container-architecture linux/amd64
 ```
 
@@ -543,10 +549,12 @@ act push \
   resolves the `needs` chain automatically); swap in `frontend-tests` to run the
   other one. Omitting `-j` runs every job, with `changes` deciding via its
   outputs whether `backend-tests`/`frontend-tests` actually execute.
-- `-P ubuntu-latest=catthehacker/ubuntu:act-latest` pins the runner image act
-  uses to impersonate `ubuntu-latest`. Without it, act's first run prompts
-  interactively to choose a default image size, which hangs/fails under a
-  non-interactive shell.
+- `-P ubuntu-26.04=catthehacker/ubuntu:act-latest` pins the runner image act
+  uses to impersonate `ubuntu-26.04`, which is what every job in this workflow
+  declares via `runs-on`. The label has to match exactly: mapping
+  `ubuntu-latest` instead leaves `ubuntu-26.04` unmapped, and act's first run
+  prompts interactively to choose a default image size, which hangs/fails under
+  a non-interactive shell.
 - `--container-architecture linux/amd64` is required on Apple Silicon: the
   `sqlserver` service's image is amd64-only, and act needs to know to emulate
   that platform for the whole job container, not just that one service.
@@ -584,8 +592,13 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml ps
 
 ### Port conflicts
 
-If port 1433 is in use, stop other SQL Server instances or modify the port in
-`docker-compose.test.yaml`.
+`docker-compose.test.yaml` doesn't publish any host ports — `sqlserver` and
+every other test service are reachable only on the isolated `testnet`
+network — so a local port 1433 conflict can't come from this stack. It applies
+to the dev/db-only stacks instead (`docker-compose.dev.yaml` and
+`docker-compose.db.yaml` both bind SQL Server to host port 1434;
+`docker-compose.min.yaml` binds it to 1433): stop other SQL Server instances or
+change the published port there.
 
 ### Stale test data
 

@@ -1,7 +1,7 @@
 ---
 title: Environment variables for the backend, frontend, and Docker
 description: "Environment variables used by the backend, frontend, and Docker containers."
-lastUpdated: 2026-11-03
+lastUpdated: 2026-11-04
 tags:
   - environment-variables
   - configuration
@@ -122,6 +122,12 @@ WEBSITE_BASE_URL=https://thebiergarten.app          # Base URL for the website
 - Never reuse secrets across token types or environments
 - Rotate secrets periodically in production
 
+`web/generate-env.sh` (see [Generating an env file](#generating-an-env-file))
+generates its JWT/session secrets with `openssl rand -base64 32`, i.e. 32 raw
+bytes rather than the 127 recommended above. It's fine for development and
+testing; for production, generate secrets manually with the 127-byte commands
+below and set them in `.env.prod` yourself.
+
 **Generate Secrets**:
 
 **macOS/Linux - Generate a cryptographically secure base64 secret (127 raw
@@ -203,8 +209,10 @@ many milliseconds is logged as a warning.
 ```
 
 The value can be overridden with the environment variable
-`PerformanceLogging__SlowRequestThresholdMs`, and changes are picked up at
-runtime without a restart.
+`PerformanceLogging__SlowRequestThresholdMs`. The setting is bound through
+`IOptionsMonitor`, but .NET's environment-variable configuration provider reads
+the process environment once at startup and does not watch for changes, so
+editing the variable on a running container has no effect until it restarts.
 
 ## Frontend variables (`web/frontend`)
 
@@ -218,9 +226,9 @@ PORT=3000                                # Port the built server listens on
 ```
 
 The `frontend` Docker service hardcodes `API_BASE_URL` to `http://api.core:8080`
-(the backend's in-network service name) and `PORT` to `3000`; only
-`SESSION_SECRET` is sourced from the env file, and `NODE_ENV` is set per compose
-file (`development` in dev, `production` in prod).
+(the backend's in-network service name); only `SESSION_SECRET` is sourced from
+the env file. `NODE_ENV` and `PORT` are set per compose file: `development` /
+`3000` in dev, `production` / `5656` in prod.
 
 ### Frontend variable details
 
@@ -249,6 +257,7 @@ file (`development` in dev, `production` in prod).
 
 - **Required**: No
 - **Default**: `3000`
+- **Hardcoded by Docker**: `3000` in dev, `5656` in prod
 - **Purpose**: Port the built server (`build/server/index.js`) binds to
 
 ### SMTP configuration (backend)
@@ -266,8 +275,10 @@ SMTP_FROM_EMAIL=noreply@thebiergarten.app # Required, no default
 SMTP_FROM_NAME=The Biergarten App        # Optional, defaults to "The Biergarten"
 ```
 
-- **Implementation**: `Features.Emails/Services/SmtpEmailProvider.cs` throws on
-  startup if `SMTP_HOST` or `SMTP_FROM_EMAIL` is missing
+- **Implementation**: `Features.Emails/Services/SmtpEmailProvider.cs` is
+  registered as a scoped service and throws when it's first resolved (the
+  first request that sends an email) if `SMTP_HOST`, `SMTP_PORT`, or
+  `SMTP_FROM_EMAIL` is missing
 - **Local dev**: point at the `mailpit` Docker service (SMTP on port 1025, web
   UI on http://localhost:8025)
 - **Production**: point at a real provider (SendGrid, Mailgun, Amazon SES, and
@@ -304,17 +315,22 @@ SEAWEEDFS_BUCKET=my-bucket                    # Required, no default
 
 ### SQL Server container
 
-```bash
-SA_PASSWORD=YourStrong!Passw0rd   # SQL Server SA password
-ACCEPT_EULA=Y                     # Accept SQL Server EULA (required)
-MSSQL_PID=Express                 # SQL Server edition (Express, Developer, Enterprise)
+The compose files don't read a `SA_PASSWORD`/`ACCEPT_EULA`/`MSSQL_PID` triple
+from the env file; they hardcode `ACCEPT_EULA` and `MSSQL_PID` and map
+`DB_PASSWORD` from the env file onto the SQL Server image's own
+`MSSQL_SA_PASSWORD` variable:
+
+```yaml
+environment:
+  ACCEPT_EULA: "Y"
+  MSSQL_SA_PASSWORD: "${DB_PASSWORD}"
+  MSSQL_PID: "Express"
 ```
 
-**Password Requirements**:
+**Password Requirements** (for `DB_PASSWORD`, which becomes the SA password):
 
 - Minimum 8 characters
 - Uppercase, lowercase, digits, and special characters
-- Maps to `DB_PASSWORD` for application containers
 
 ## Environment file structure
 
@@ -380,13 +396,14 @@ from the template in place; edit them manually if you go that route.
 | `CLEAR_DATABASE`              |         |          |   ✓    |    No    | Read by the schema publish script                                              |
 | `ASPNETCORE_ENVIRONMENT`      |    ✓    |          |   ✓    |   Yes    | ASP.NET environment                                                            |
 | `ASPNETCORE_URLS`             |    ✓    |          |   ✓    | Yes\*\*  | API binding address                                                            |
-| `SA_PASSWORD`                 |         |          |   ✓    |   Yes    | SQL Server container                                                           |
-| `ACCEPT_EULA`                 |         |          |   ✓    |   Yes    | SQL Server EULA                                                                |
-| `MSSQL_PID`                   |         |          |   ✓    |    No    | SQL Server edition                                                             |
 | `DOTNET_RUNNING_IN_CONTAINER` |    ✓    |          |   ✓    |    No    | Container flag                                                                 |
 
 \* Either `DB_CONNECTION_STRING` OR the component variables (`DB_SERVER`,
-`DB_NAME`, `DB_USER`, `DB_PASSWORD`) must be provided.
+`DB_NAME`, `DB_USER`, `DB_PASSWORD`) must be provided. `DB_PASSWORD` is also
+what the compose files forward as the SQL Server container's
+`MSSQL_SA_PASSWORD`; `ACCEPT_EULA` and `MSSQL_PID` are hardcoded in the compose
+files rather than read from the env file (see
+[SQL Server container](#sql-server-container)).
 
 \*\* Required for Docker, where it's hardcoded in the compose files. Outside
 Docker, `dotnet run` falls back to the `applicationUrl` in
@@ -400,8 +417,8 @@ Variables are validated lazily, the first time the service that reads them is
 resolved, so a missing value surfaces on the first request that needs it:
 
 - Missing required variables (`ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`,
-  `CONFIRMATION_TOKEN_SECRET`, `SMTP_HOST`, `SMTP_FROM_EMAIL`,
-  `SEAWEEDFS_SERVICE_URL`, `SEAWEEDFS_ACCESS_KEY_ID`,
+  `CONFIRMATION_TOKEN_SECRET`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM_EMAIL`,
+  `WEBSITE_BASE_URL`, `SEAWEEDFS_SERVICE_URL`, `SEAWEEDFS_ACCESS_KEY_ID`,
   `SEAWEEDFS_SECRET_ACCESS_KEY`, `SEAWEEDFS_BUCKET`, DB connection values) cause
   the application to fail with an `InvalidOperationException`
 - No minimum length is enforced on the token secrets in code; the "minimum 32
@@ -456,12 +473,11 @@ CLEAR_DATABASE=true
 # ASP.NET Core
 ASPNETCORE_ENVIRONMENT=Development
 ASPNETCORE_URLS=http://0.0.0.0:8080
-
-# SQL Server Container
-SA_PASSWORD=Dev_Password_123!
-ACCEPT_EULA=Y
-MSSQL_PID=Express
 ```
+
+`ACCEPT_EULA` and `MSSQL_PID` aren't read from this file — the compose files
+hardcode them, and the SQL Server container gets its SA password from
+`DB_PASSWORD` above (see [SQL Server container](#sql-server-container)).
 
 ### Frontend local runtime example
 

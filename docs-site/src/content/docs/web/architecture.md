@@ -546,6 +546,8 @@ pipeline under `tooling/pipeline/` (see
   `ILocationRepository`, which creates `Country`/`StateProvince` rows on demand
   while resolving a city)
 - User accounts (via `Features.Users`' repository)
+- Generated avatar photos for each seeded user, sent as an `UploadAvatarCommand`
+  (via `Features.PhotoUpload`'s `IPhotoUploadRepository`)
 - Brewery posts with locations (via `Features.Breweries`' repository)
 
 Tables that exist in the schema but have no repository yet (`BeerStyle`,
@@ -565,8 +567,9 @@ either.
 | `database.schema` | Schema publisher (SQL Database Project via `sqlpackage`)     |
 | `database.seed`   | Data seeder                                                  |
 | `api.core`        | ASP.NET Core Web API                                         |
+| `frontend`        | React Router website (SSR)                                   |
 | `mailpit`         | Local dev/test SMTP server + web UI (not used in production) |
-| `seaweedfs`       | S3-compatible object storage for uploaded photos (dev only)  |
+| `seaweedfs`       | S3-compatible object storage for uploaded photos             |
 
 **Environments**:
 
@@ -582,7 +585,10 @@ For details, see [Docker Guide](../../web/docker/).
 ### Health checks
 
 - **SQL Server**: Validates database connectivity
-- **API**: Checks service health and dependencies
+- **API**: `Program.cs` calls `app.MapHealthChecks("/health")` with no
+  `IHealthCheck` implementations registered, so it always reports healthy
+  without actually checking the database, S3 storage, or any other
+  dependency
 
 **Configuration**:
 

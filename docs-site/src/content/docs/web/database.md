@@ -1,7 +1,7 @@
 ---
 title: SQL Server database schema, migrations, and error handling
 description: "SQL Server 2025 schema, migration approach, and the app's SQL error-handling convention."
-lastUpdated: 2026-11-03
+lastUpdated: 2026-11-04
 tags:
   - sql
   - repository
@@ -32,14 +32,23 @@ Database.Schema
   │     ├── Geolocation.sql
   │     ├── Media.sql
   │     └── Social.sql
-  └── Tables
-        ├── Auth          (UserAccount, UserVerification, UserCredential)
-        ├── Geolocation   (Country, StateProvince, City)
-        ├── Media         (Photo)
-        ├── Brewery       (BreweryPost, BreweryPostLocation, BreweryPostPhoto)
-        ├── Beer          (BeerStyle, BeerPost, BeerPostPhoto, BeerPostComment)
-        └── Social        (UserFollow, UserProfile, UserAvatar)
+  ├── Tables
+  │     ├── Auth          (UserAccount, UserVerification, UserCredential)
+  │     ├── Geolocation   (Country, StateProvince, City)
+  │     ├── Media         (Photo)
+  │     ├── Brewery       (BreweryPost, BreweryPostLocation, BreweryPostPhoto,
+  │     │                  BreweryPostComment, BreweryPostRating, BreweryPostLike)
+  │     ├── Beer          (BeerStyle, BeerPost, BeerPostPhoto, BeerPostComment)
+  │     └── Social        (UserFollow, UserProfile, UserAvatar, UserCoverPhoto)
+  └── Views
+        ├── Geolocation   (CityDetail)
+        └── Social        (ActiveUserAvatar, ActiveUserCoverPhoto)
 ```
+
+The views flatten joins that were repeated across multiple repositories:
+`CityDetail` joins `City`/`StateProvince`/`Country`, and `ActiveUserAvatar` /
+`ActiveUserCoverPhoto` each join `UserAvatar`/`UserCoverPhoto` to `Photo`,
+filtered to the row with `ValidTo IS NULL`.
 
 Tables are referenced schema-qualified in code (e.g. `Auth.UserAccount`), not
 under the default `dbo` schema. Each table is queried directly by the owning
@@ -66,9 +75,10 @@ updates (`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
 | `BreweryPost`         | `Domain.Entities.BreweryPost`, `Features.Breweries`         | A user-submitted brewery listing                                                                                                                                                                                                                                                                                                                                                   |
 | `BreweryPostLocation` | `Domain.Entities.BreweryPostLocation`, `Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                          |
 | `City`                | `Domain.Entities.City`, `Features.Locations`                | Referenced by `BreweryPostLocation.CityID`; `CityName` and `StateProvinceID` together are unique; written via `ILocationRepository`, read via `ILocationRepository` and `IBreweryRepository`'s location joins, currently written only by `Database.Seed`                                                                                                                           |
-| `StateProvince`       | `Domain.Entities.StateProvince`, `Features.Locations`       | Referenced by `City.StateProvinceID`; created on demand by `ILocationRepository.GetOrCreateCityIdAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                            |
-| `Country`             | `Domain.Entities.Country`, `Features.Locations`             | Referenced by `StateProvince.CountryID`; created on demand by `ILocationRepository.GetOrCreateCityIdAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                         |
-| `Photo`               | `Domain.Entities.Photo`, `Features.PhotoUpload`             | Written via `IPhotoUploadRepository.CreateAsync`, sent as an `UploadPhotoCommand` from other features' handlers; `Hyperlink` holds the object key within the bucket, which readers sign into a time-limited URL via `IFileStorageProvider.GetPresignedUrl`; the active avatar's row is also read via `IUserListRepository`'s `Media.Photo` join; not yet seeded by `Database.Seed` |
+| `StateProvince`       | `Domain.Entities.StateProvince`, `Features.Locations`       | Referenced by `City.StateProvinceID`; created on demand by `ILocationRepository.GetStateProvinceIdAsync`/`CreateStateProvinceAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                            |
+| `Country`             | `Domain.Entities.Country`, `Features.Locations`             | Referenced by `StateProvince.CountryID`; created on demand by `ILocationRepository.GetCountryIdAsync`/`CreateCountryAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                         |
+| `Photo`               | `Domain.Entities.Photo`, `Features.PhotoUpload`             | Written via `IPhotoUploadRepository.CreateAsync`, sent as an `UploadPhotoCommand` from other features' handlers; `Hyperlink` holds the object key within the bucket, which readers sign into a time-limited URL via `IFileStorageProvider.GetPresignedUrl`; the active avatar's row is also read via `IUserListRepository`'s `Media.Photo` join; seeded as a generated avatar for each seeded user |
+| `UserCoverPhoto`      | `Domain.Entities.UserCoverPhoto`, `Features.Users`          | Links a `UserProfile` to a `Photo` as its cover photo; written via `IUserProfileRepository`, read via `UserDtoMapper`'s profile mapping; a filtered unique index (`WHERE ValidTo IS NULL`) enforces at most one active cover photo per profile, mirroring `UserAvatar` |
 
 ### Tables defined in the schema but not yet wired to a feature slice
 
@@ -110,19 +120,26 @@ project against the target database and applies the difference.
 `Database.Seed` populates a target database from data produced by the C++
 pipeline (see [Pipeline README](../../pipeline/)): countries,
 state/provinces, and cities (created on demand while resolving each brewery's
-location), user accounts, and brewery posts with locations. It doesn't call
-every feature slice that has a write path: `Photo`, for example, has a
-repository (`Features.PhotoUpload`) but no seed data.
+location), user accounts with a generated avatar `Photo` for each one
+(`UploadAvatarCommand`), and brewery posts with locations. It doesn't call
+every feature slice that has a write path: `BreweryPostComment`,
+`BreweryPostRating` and `BreweryPostLike`, for example, have no repository or
+seed data yet (see
+[Tables defined in the schema but not yet wired to a feature slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
 
 ## Database error handling
 
 - Optimistic-concurrency conflicts are detected by an `UPDATE` affecting zero
   rows against the `RowVersion` column.
-- On failure, the repository throws a `Domain.Exceptions` type directly
-  (`NotFoundException`, `ConflictException`, `ArgumentException`, ...).
-  `API.Core`'s `GlobalExceptionFilter` maps these to HTTP status codes (404,
-  409, 400, ...); an unmapped `SqlException` (for example, a genuine
-  connectivity or constraint-violation failure) maps to 503.
+- On failure, the repository throws a `Domain.Exceptions` type directly:
+  `NotFoundException` (404), `ConflictException` (409), `UnauthorizedException`
+  (401), `ForbiddenException` (403), or `ValidationException` (400).
+  `API.Core`'s `GlobalExceptionFilter` (an MVC `IExceptionFilter`, in
+  `GlobalException.cs`) maps each of these by type, and separately maps
+  FluentValidation's own `ValidationException` to 400 as well. A plain
+  `System.ArgumentException` isn't one of the mapped types, so it falls through
+  to the default case and returns 500; an unmapped `SqlException` (for example,
+  a genuine connectivity or constraint-violation failure) maps to 503.
 
   - One exception: `Features.Users`' `DapperUserStore` does catch `SqlException`
     directly, to detect a duplicate-key race (SQL Server error 2601 or 2627)

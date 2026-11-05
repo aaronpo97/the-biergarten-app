@@ -14,12 +14,13 @@ UsersSlice["Features.Users<br/>(controller)"]
 BrewerySlice["Features.Breweries<br/>(controller)"]
 PhotoSlice["Features.PhotoUpload<br/>(MediatR only)"]
 EmailsSlice["Features.Emails<br/>(MediatR only)"]
-LocationsSlice["Features.Locations<br/>(plain DI service)"]
+LocationsSlice["Features.Locations<br/>(controller)"]
 BeersSlice["Features.Beers<br/>(scaffolded, no code yet)"]
 end
 
 API -->|AddApplicationPart + MediatR scan| UsersSlice
 API -->|AddApplicationPart + MediatR scan| BrewerySlice
+API -->|AddApplicationPart + MediatR scan| LocationsSlice
 API -->|MediatR scan only| PhotoSlice
 API -->|MediatR scan only| EmailsSlice
 

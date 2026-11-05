@@ -58,7 +58,7 @@ Archived/reference areas:
 - **Frontend**: React 19, React Router 8, Vite 7, Tailwind CSS 4, DaisyUI 5,
   Leaflet/React Leaflet (brewery maps)
 - **UI Documentation**: Storybook 10, Vitest browser mode, Playwright
-- **Testing**: xUnit, Reqnroll (BDD), FluentAssertions, Moq
+- **Testing**: xUnit, Reqnroll (BDD), AwesomeAssertions, Moq
 - **Infrastructure**: Docker, Docker Compose
 - **Security**: Argon2id password hashing, JSON Web Tokens (JWT) for
   access/refresh/confirmation
@@ -154,10 +154,12 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api
 other test containers, which would end the run early. See
 [Docker](docs-site/src/content/docs/web/docker.md) for the reasoning.
 
-The same commands run in CI via
-[`.github/workflows/tests.yml`](.github/workflows/tests.yml) on every push
-and pull request to `main`. See [Testing](docs-site/src/content/docs/web/testing.md) for the
-full command list.
+[`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs the same
+test Docker Compose configuration on every push and pull request to `main`,
+but not these exact commands: it path-filters by diff, building and waiting on
+only the `api.specs`/`unit.tests` or `frontend.tests` containers a given change
+actually touches. See [Testing](docs-site/src/content/docs/web/testing.md) for
+the full CI command list.
 
 ## Configuration
 

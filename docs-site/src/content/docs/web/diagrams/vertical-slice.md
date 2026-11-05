@@ -35,12 +35,12 @@ see the notes for what else each of those foundation projects pulls in.
 - **API.Core**: Program.cs wiring only
   - MediatR + `AddApplicationPart` per HTTP-exposed `Features.*` assembly
   - Swagger/OpenAPI, health checks, JWT auth middleware, global exception filter
-  - Only `Features.Users` and `Features.Breweries` get `AddApplicationPart`
-    (controllers)
+  - `Features.Users`, `Features.Breweries` and `Features.Locations` get
+    `AddApplicationPart` (controllers)
   - `Features.PhotoUpload` and `Features.Emails` scanned for MediatR handlers
     only
-  - `Features.Locations` and `Features.Beers` not referenced by `API.Core` at
-    all
+  - `Features.Beers` not referenced by `API.Core` at all (scaffolded, no code
+    yet)
 
 - **Feature slices**: each owns its own controller (where present),
   commands/queries + handlers, validators, and Dapper repository

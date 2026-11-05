@@ -1,7 +1,7 @@
 ---
 title: JWT token validation architecture
 description: "JWT token validation architecture for access, refresh, and confirmation tokens."
-lastUpdated: 2026-11-03
+lastUpdated: 2026-11-04
 tags:
   - jwt
   - authentication
@@ -116,9 +116,9 @@ tables via Dapper, consistent with the rest of the app's repository pattern.
 1. Receives a user ID via `ResendConfirmationEmailCommand`
 2. Looks up the user and checks they aren't already verified
 3. Generates a fresh confirmation token via `ITokenService`
-4. Sends `SendResendConfirmationEmailCommand` over MediatR, handled by the
-   `Features.Emails` slice, with no direct project reference between the two
-   slices
+4. Publishes a `ConfirmationEmailResendRequestedNotification` over MediatR,
+   handled by the `Features.Emails` slice, which takes a direct project
+   reference to `Features.Users` for the notification type
 
 #### [RefreshTokenHandler](../../web/backend/Features/Features.Users/Commands/Authentication/RefreshToken/RefreshTokenHandler.cs)
 
@@ -133,11 +133,17 @@ tables via Dapper, consistent with the rest of the app's repository pattern.
 
 **Endpoints:**
 
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Authenticate user
+- `POST /api/auth/register` - Register new user (`[AllowAnonymous]`)
+- `POST /api/auth/login` - Authenticate user (`[AllowAnonymous]`)
+- `POST /api/auth/refresh` - Refresh access token (`[AllowAnonymous]`)
+
+Also require a valid JWT bearer token, unlike the three above, even though the
+caller isn't necessarily "logged in" yet in the usual sense — the controller's
+class-level `[Authorize(AuthenticationSchemes = "JWT")]` applies to both since
+neither opts out with `[AllowAnonymous]`:
+
 - `POST /api/auth/confirm?token=...` - Confirm email
 - `POST /api/auth/confirm/resend?userId=...` - Resend the confirmation email
-- `POST /api/auth/refresh` - Refresh access token
 
 Account management (require a valid access token; user ID comes from the token,
 never the request body):

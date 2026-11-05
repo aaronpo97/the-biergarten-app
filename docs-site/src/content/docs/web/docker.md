@@ -1,7 +1,7 @@
 ---
 title: Docker deployment, configuration, and troubleshooting
 description: "Docker Compose environments, deployment topology, and troubleshooting for The Biergarten App."
-lastUpdated: 2026-11-03
+lastUpdated: 2026-11-04
 tags:
   - docker
   - docker-compose
@@ -111,10 +111,11 @@ frontend.tests     # Storybook Vitest + Playwright suites (own Playwright image)
 docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d
 docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
 
-# View results
-ls -la test-results/
-cat test-results/api-specs/results.trx
-cat test-results/Features.Users.Tests.trx
+# View results (web/test-results/, not a repo-root test-results/ — the
+# compose file's volume mount is relative to web/docker-compose.test.yaml)
+ls -la web/test-results/
+cat web/test-results/api-specs/results.trx
+cat web/test-results/Features.Users.Tests.trx
 
 # Clean up
 docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
@@ -188,13 +189,15 @@ workflow builds and pushes all four to GHCR:
 | Trigger            | Tags applied                                                          |
 | ------------------ | --------------------------------------------------------------------- |
 | Push to `main`     | the commit SHA (`ghcr.io/aaronpo97/the-biergarten-app/<image>:<sha>`) |
-| Push of a `v*` tag | the SHA, the version from the tag, and `latest`                       |
+| Push of a `v*` tag | the SHA, the version from the tag (leading `v` stripped), and `latest` |
 
 `IMAGE_TAG` selects which tag the prod compose files pull; it defaults to
-`latest` when unset:
+`latest` when unset. The semver tag drops the git tag's leading `v`, so pulling
+the image published from git tag `v1.4.0` means setting `IMAGE_TAG=1.4.0`, not
+`v1.4.0`:
 
 ```bash
-IMAGE_TAG=v1.4.0 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
+IMAGE_TAG=1.4.0 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
 ```
 
 Building locally still works with `docker compose build` or `up --build`; it
@@ -212,8 +215,15 @@ web/pull-images.sh v1.4.0     # explicit tag for every image, no API lookup
 ```
 
 The packages are private, so Docker itself also needs a GHCR login (separate
-from the `gh` CLI's own auth) before either this script or a plain
-`docker compose pull` can succeed:
+from the `gh` CLI's own auth). `web/pull-images.sh` does this itself on every
+run, using the `gh` token it already requires:
+
+```bash
+gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
+```
+
+A plain `docker compose pull` (or `docker pull`) doesn't go through the
+script, so it still needs that login run manually first:
 
 ```bash
 echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-username> --password-stdin
@@ -362,6 +372,7 @@ ethics documentation.
 sqlserver           # SQL Server 2025 (port 1434)
 database.schema     # Schema publish (sqlpackage)
 database.seed      # Seed initial data
+seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
 ```
 
 No `api.core` or `mailpit` container. Uses `.env.dev`, same as development.
@@ -384,6 +395,7 @@ sqlserver           # SQL Server 2025 (port 1433)
 database.schema     # Schema publish (sqlpackage)
 database.seed      # Seed initial data
 mailpit            # Local dev SMTP server + UI (port 8025)
+seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
 ```
 
 No `api.core` container. Uses `.env.local` instead of `.env.dev`, and exposes
