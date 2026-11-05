@@ -2,7 +2,7 @@ import { Sparks } from 'iconoir-react';
 import { useEffect, useState } from 'react';
 
 const ethicsDocUrl =
-    'https://github.com/aaronpo97/the-biergarten-app/blob/main/docs/pipeline/ETHICS-AND-KNOWN-ISSUES.md';
+    'https://github.com/aaronpo97/the-biergarten-app/blob/main/docs-site/src/content/docs/pipeline/ethics-and-known-issues.md';
 
 const AiDisclosureDialog = ({ defaultOpen = true }: { defaultOpen?: boolean }) => {
     const [open, setOpen] = useState(defaultOpen);

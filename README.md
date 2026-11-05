@@ -16,24 +16,24 @@ The repository is organized into:
 - A C++20 data-generation CLI under `tooling/pipeline/`
 
 Specialized documentation (setup, architecture, docker, testing, diagrams, and
-pipeline notes) lives under `docs/`.
+pipeline notes) lives under `docs-site/`.
 
 ## Documentation
 
 Website + backend (active stack):
 
-- [Getting Started](docs/web/getting-started.md)
-- [Architecture](docs/web/architecture.md)
-- [Database](docs/web/database.md)
-- [Docker Guide](docs/web/docker.md)
-- [Testing](docs/web/testing.md)
-- [Environment Variables](docs/web/environment-variables.md)
-- [Token Validation](docs/web/token-validation.md)
+- [Getting Started](docs-site/src/content/docs/web/getting-started.md)
+- [Architecture](docs-site/src/content/docs/web/architecture.md)
+- [Database](docs-site/src/content/docs/web/database.md)
+- [Docker Guide](docs-site/src/content/docs/web/docker.md)
+- [Testing](docs-site/src/content/docs/web/testing.md)
+- [Environment Variables](docs-site/src/content/docs/web/environment-variables.md)
+- [Token Validation](docs-site/src/content/docs/web/token-validation.md)
 
 Data generation pipeline (C++):
 
-- [Pipeline README](docs/pipeline/README.md)
-- [Ethics & Known Issues](docs/pipeline/ETHICS-AND-KNOWN-ISSUES.md)
+- [Pipeline Overview](docs-site/src/content/docs/pipeline/index.md)
+- [Ethics & Known Issues](docs-site/src/content/docs/pipeline/ethics-and-known-issues.md)
 
 ## Current status
 
@@ -70,12 +70,12 @@ Archived/reference areas:
 - Node.js 22 or later
 - Docker Desktop, or an equivalent Docker Engine setup
 
-See [Getting Started](docs/web/getting-started.md) for the full
+See [Getting Started](docs-site/src/content/docs/web/getting-started.md) for the full
 prerequisite list, including the pipeline's C++ toolchain.
 
 ## Quick start
 
-For full setup details, use [Getting Started](docs/web/getting-started.md).
+For full setup details, use [Getting Started](docs-site/src/content/docs/web/getting-started.md).
 This section is the shortest path to a working dev environment.
 
 ### Full stack (Docker)
@@ -90,7 +90,7 @@ docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up --build
 
 `generate-env.sh` copies `.env.example` and replaces the secret-bearing values
 with freshly randomized ones; a plain `cp` leaves placeholder secrets in
-place. See [Environment Variables](docs/web/environment-variables.md#generating-an-env-file)
+place. See [Environment Variables](docs-site/src/content/docs/web/environment-variables.md#generating-an-env-file)
 for details.
 
 Access:
@@ -129,9 +129,10 @@ web/
 tooling/
   pipeline/         C++20 seed-data generation CLI (CMake)
 
-docs/
-  web/              Architecture, setup, docker, testing, diagrams
-  pipeline/         Pipeline docs, ethics notes, diagrams
+docs-site/
+  src/content/docs/
+    web/            Architecture, setup, docker, testing, diagrams
+    pipeline/       Pipeline docs, ethics notes, diagrams
 
 archive/
   next-js-web-app/  Older Next.js frontend (reference only)
@@ -151,11 +152,11 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api
 `up --abort-on-container-exit` is deliberately not used: the one-shot
 `database.schema`/`database.seed` jobs and `frontend.tests` can exit before the
 other test containers, which would end the run early. See
-[Docker](docs/web/docker.md) for the reasoning.
+[Docker](docs-site/src/content/docs/web/docker.md) for the reasoning.
 
 The same commands run in CI via
 [`.github/workflows/tests.yml`](.github/workflows/tests.yml) on every push
-and pull request to `main`. See [Testing](docs/web/testing.md) for the
+and pull request to `main`. See [Testing](docs-site/src/content/docs/web/testing.md) for the
 full command list.
 
 ## Configuration
@@ -167,14 +168,14 @@ Common active variables:
   `WEBSITE_BASE_URL`
 - Frontend runtime: `API_BASE_URL`, `SESSION_SECRET`, `NODE_ENV`
 
-See [Environment Variables](docs/web/environment-variables.md) for details.
+See [Environment Variables](docs-site/src/content/docs/web/environment-variables.md) for details.
 
 ## Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Run the checks in [Testing](docs/web/testing.md) (backend tests,
+4. Run the checks in [Testing](docs-site/src/content/docs/web/testing.md) (backend tests,
    `npm run lint`, `npm run typecheck`)
 5. Push to the branch (`git push origin feature/amazing-feature`)
 6. Open a Pull Request

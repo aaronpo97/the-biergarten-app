@@ -2,7 +2,7 @@
 #
 # initialize-prod.sh
 
-# See docs/web/docker.md#first-deploy-and-reset-order.
+# See docs-site/src/content/docs/web/docker.md#first-deploy-and-reset-order.
 #
 # Requires: docker, and web/.env.prod already generated
 #

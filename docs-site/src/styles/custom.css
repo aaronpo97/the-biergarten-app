@@ -1,0 +1,64 @@
+/*
+ * Biergarten theme for Starlight.
+ *
+ * Palette values are ported from the app's daisyUI themes in
+ * web/frontend/app/app.css:
+ *   light -> biergarten-weizen
+ *   dark  -> biergarten-cassis
+ *
+ * Starlight sets `data-theme` on <html> to the resolved theme ('light' or
+ * 'dark'), so both are targeted explicitly.
+ */
+
+:root {
+  --sl-font: 'DM Sans Variable', system-ui, sans-serif;
+  --font-serif: 'Volkhov', Georgia, serif;
+}
+
+/* Headings use the serif face, as in the app (app.css:51-59). */
+.sl-markdown-content :is(h1, h2, h3, h4, h5, h6),
+h1#_top,
+.site-title,
+.card-title {
+  font-family: var(--font-serif);
+}
+
+/* ── Dark: biergarten-cassis ─────────────────────────────── */
+:root[data-theme='dark'] {
+  --sl-color-white: oklch(95% 0.01 300);
+  --sl-color-gray-1: oklch(90% 0.014 300); /* base-content */
+  --sl-color-gray-2: oklch(77.6% 0.022 300); /* muted */
+  --sl-color-gray-3: oklch(62% 0.025 297);
+  --sl-color-gray-4: oklch(40% 0.03 293);
+  --sl-color-gray-5: oklch(27% 0.022 292); /* surface */
+  --sl-color-gray-6: oklch(22% 0.016 290); /* base-300 */
+  --sl-color-gray-7: oklch(17% 0.013 292); /* base-200 */
+  --sl-color-black: oklch(13% 0.01 295); /* base-100 */
+
+  --sl-color-accent-low: oklch(30% 0.04 295);
+  --sl-color-accent: oklch(72% 0.075 295); /* primary */
+  --sl-color-accent-high: oklch(85% 0.06 295);
+
+  --sl-color-text-accent: var(--sl-color-accent-high);
+  --sl-color-bg-inline-code: oklch(22% 0.016 290);
+}
+
+/* ── Light: biergarten-weizen ────────────────────────────── */
+:root[data-theme='light'] {
+  --sl-color-white: oklch(20% 0.022 122); /* base-content */
+  --sl-color-gray-1: oklch(26% 0.022 122);
+  --sl-color-gray-2: oklch(38% 0.055 120); /* muted */
+  --sl-color-gray-3: oklch(50% 0.04 120);
+  --sl-color-gray-4: oklch(65% 0.03 118);
+  --sl-color-gray-5: oklch(88% 0.02 116);
+  --sl-color-gray-6: oklch(94% 0.012 112); /* surface */
+  --sl-color-gray-7: oklch(96% 0.012 114); /* base-200 */
+  --sl-color-black: oklch(99% 0.007 112); /* base-100 */
+
+  --sl-color-accent-low: oklch(90% 0.04 118);
+  --sl-color-accent: oklch(50% 0.085 118); /* primary */
+  --sl-color-accent-high: oklch(38% 0.085 118);
+
+  --sl-color-text-accent: var(--sl-color-accent);
+  --sl-color-bg-inline-code: oklch(92% 0.019 116);
+}

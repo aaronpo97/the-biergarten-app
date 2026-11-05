@@ -22,7 +22,7 @@ scratchpad.txt
 /web/frontend/playwright-report/
 /web/frontend/test-results/
 /test-results/
-/docs/rendered-diagrams/
+/docs-site/rendered-diagrams/
 
 # misc
 .DS_Store
@@ -504,6 +504,3 @@ FodyWeavers.xsd
 storybook-static
 web/test-results/frontend/vitest-storybook.xml
 web/test-results/frontend/playwright-storybook.xml
-
-# mkdocs build output
-/site
