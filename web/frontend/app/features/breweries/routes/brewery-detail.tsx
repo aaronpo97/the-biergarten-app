@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { data, Link } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
-import { getOptionalAuth } from '../../auth/auth.server';
+import { getOptionalAuth, setCookieHeaders } from '../../auth/auth.server';
 import { getBreweryById } from '../breweries.server';
 import BreweryHeaderCard from '../components/detail/BreweryHeaderCard';
 import YourRatingCard from '../components/detail/YourRatingCard';
@@ -23,7 +23,7 @@ export const meta = ({}: Route.MetaArgs) => [
 ];
 
 export const loader = async ({ request, params }: Route.LoaderArgs) => {
-    const [brewery, auth] = await Promise.all([
+    const [brewery, { auth, setCookie }] = await Promise.all([
         getBreweryById(params.id),
         getOptionalAuth(request),
     ]);
@@ -32,12 +32,15 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
         throw data('Brewery not found.', { status: 404, statusText: 'Not Found' });
     }
 
-    return {
-        brewery,
-        loggedIn: auth !== null,
-        username: auth?.username ?? null,
-        userAccountId: auth?.userAccountId ?? null,
-    };
+    return data(
+        {
+            brewery,
+            loggedIn: auth !== null,
+            username: auth?.username ?? null,
+            userAccountId: auth?.userAccountId ?? null,
+        },
+        setCookieHeaders(setCookie),
+    );
 };
 
 const initials = (username: string) => username.slice(0, 2).toUpperCase();

@@ -6,8 +6,6 @@ import UserMenu from './UserMenu';
 interface NavbarProps {
     auth: {
         username: string;
-        accessToken: string;
-        refreshToken: string;
         userAccountId: string;
     } | null;
 }

@@ -1,4 +1,5 @@
-import { requireAuth } from '../../auth/auth.server';
+import { data } from 'react-router';
+import { requireAuth, setCookieHeaders } from '../../auth/auth.server';
 import AuthFlowDemoCard from '../components/dashboard/AuthFlowDemoCard/AuthFlowDemoCard';
 import SessionInfoCard from '../components/dashboard/SessionInfoCard/SessionInfoCard';
 import type { Route } from './+types/dashboard';
@@ -14,11 +15,11 @@ export const meta = ({}: Route.MetaArgs) => {
 };
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
-    const auth = await requireAuth(request);
-    return {
-        username: auth.username,
-        userAccountId: auth.userAccountId,
-    };
+    const { auth, setCookie } = await requireAuth(request);
+    return data(
+        { username: auth.username, userAccountId: auth.userAccountId },
+        setCookieHeaders(setCookie),
+    );
 };
 
 const Dashboard = ({ loaderData }: Route.ComponentProps) => {

@@ -37,8 +37,6 @@ export const Authenticated: Story = {
     args: {
         auth: {
             username: 'Hans',
-            accessToken: 'access-token',
-            refreshToken: 'refresh-token',
             userAccountId: 'user-1',
         },
     },

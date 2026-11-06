@@ -1,5 +1,6 @@
+import { data } from 'react-router';
 import { getBreweries, type Brewery } from '../../breweries/breweries.server';
-import { getOptionalAuth } from '../../auth/auth.server';
+import { getOptionalAuth, setCookieHeaders } from '../../auth/auth.server';
 import ClosingCta from '../components/sections/ClosingCta/ClosingCta';
 import FeatureHighlights from '../components/sections/FeatureHighlights/FeatureHighlights';
 import HeroSection from '../components/sections/HeroSection/HeroSection';
@@ -20,7 +21,7 @@ export const meta = ({}: Route.MetaArgs) => [
 ];
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
-    const auth = await getOptionalAuth(request);
+    const { auth, setCookie } = await getOptionalAuth(request);
 
     // The rest of the landing page stands on its own, so a brewery service
     // outage degrades to the empty state instead of an error page.
@@ -31,7 +32,7 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
         recentBreweries = [];
     }
 
-    return { isAuthenticated: auth !== null, recentBreweries };
+    return data({ isAuthenticated: auth !== null, recentBreweries }, setCookieHeaders(setCookie));
 };
 
 const Home = ({ loaderData }: Route.ComponentProps) => {

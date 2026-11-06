@@ -1,4 +1,5 @@
-import { confirmEmail, requireAuth } from '../auth.server';
+import { data } from 'react-router';
+import { confirmEmail, requireAuth, setCookieHeaders } from '../auth.server';
 import ConfirmFailure from '../components/feedback/ConfirmFailure/ConfirmFailure';
 import ConfirmSuccess from '../components/feedback/ConfirmSuccess/ConfirmSuccess';
 import type { Route } from './+types/confirm';
@@ -14,25 +15,26 @@ export const meta = ({}: Route.MetaArgs) => {
 };
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
-    const auth = await requireAuth(request);
+    const { auth, setCookie } = await requireAuth(request);
+    const headers = setCookieHeaders(setCookie);
     const url = new URL(request.url);
     const token = url.searchParams.get('token');
 
     if (!token) {
-        return { success: false as const, error: 'Missing confirmation token.' };
+        return data({ success: false as const, error: 'Missing confirmation token.' }, headers);
     }
 
     try {
         const payload = await confirmEmail(token, auth.accessToken);
-        return {
-            success: true as const,
-            confirmedDate: payload.confirmedDate,
-        };
+        return data({ success: true as const, confirmedDate: payload.confirmedDate }, headers);
     } catch (err) {
-        return {
-            success: false as const,
-            error: err instanceof Error ? err.message : 'Confirmation failed.',
-        };
+        return data(
+            {
+                success: false as const,
+                error: err instanceof Error ? err.message : 'Confirmation failed.',
+            },
+            headers,
+        );
     }
 };
 

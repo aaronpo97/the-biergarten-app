@@ -78,30 +78,84 @@ export const destroySession = async (session: Awaited<ReturnType<typeof getSessi
     return sessionStorage.destroySession(session);
 };
 
-export const getOptionalAuth = async (request: Request): Promise<AuthTokens | null> => {
+const REFRESH_SKEW_SECONDS = 60;
+
+const getTokenExpirySeconds = (accessToken: string): number | null => {
+    try {
+        const payload = accessToken.split('.')[1];
+        const decoded = JSON.parse(Buffer.from(payload, 'base64url').toString('utf-8')) as {
+            exp?: number;
+        };
+        return typeof decoded.exp === 'number' ? decoded.exp : null;
+    } catch {
+        return null;
+    }
+};
+
+const isExpiringSoon = (accessToken: string): boolean => {
+    const exp = getTokenExpirySeconds(accessToken);
+    if (exp === null) return true;
+    return Date.now() / 1000 >= exp - REFRESH_SKEW_SECONDS;
+};
+
+export interface AuthResult {
+    auth: AuthTokens | null;
+    /** Reuse this for further session.set calls instead of re-reading the request's cookie. */
+    session: Awaited<ReturnType<typeof getSession>>;
+    /** Forward as the response's Set-Cookie header whenever non-null. */
+    setCookie: string | null;
+}
+
+export const getOptionalAuth = async (request: Request): Promise<AuthResult> => {
     const session = await getSession(request);
     const accessToken = session.get('accessToken');
+    const refreshToken = session.get('refreshToken');
 
-    if (!accessToken) return null;
+    if (!accessToken || !refreshToken) return { auth: null, session, setCookie: null };
+
+    let setCookie: string | null = null;
+
+    if (isExpiringSoon(accessToken)) {
+        try {
+            const payload = await refreshTokens(refreshToken);
+            session.set('accessToken', payload.accessToken);
+            session.set('refreshToken', payload.refreshToken);
+            session.set('userAccountId', payload.userAccountId);
+            session.set('username', payload.username);
+            setCookie = await commitSession(session);
+        } catch {
+            return { auth: null, session, setCookie: await destroySession(session) };
+        }
+    }
 
     return {
-        accessToken,
-        refreshToken: session.get('refreshToken'),
-        userAccountId: session.get('userAccountId'),
-        username: session.get('username'),
+        auth: {
+            accessToken: session.get('accessToken'),
+            refreshToken: session.get('refreshToken'),
+            userAccountId: session.get('userAccountId'),
+            username: session.get('username'),
+        },
+        session,
+        setCookie,
     };
 };
 
-export const requireAuth = async (request: Request): Promise<AuthTokens> => {
-    const auth = await getOptionalAuth(request);
-    if (!auth?.refreshToken) throw redirect('/login');
-    return auth;
+/** Shared across route loaders/actions so each one doesn't re-derive the same ternary. */
+export const setCookieHeaders = (setCookie: string | null) =>
+    setCookie ? { headers: { 'Set-Cookie': setCookie } } : undefined;
+
+export const requireAuth = async (
+    request: Request,
+): Promise<{ auth: AuthTokens; session: AuthResult['session']; setCookie: string | null }> => {
+    const result = await getOptionalAuth(request);
+    if (!result.auth) throw redirect('/login', setCookieHeaders(result.setCookie));
+    return { auth: result.auth, session: result.session, setCookie: result.setCookie };
 };
 
 /** Redirects already-authenticated visitors away from guest-only routes like login/register. */
 export const redirectIfAuthenticated = async (request: Request, to: string) => {
-    const auth = await getOptionalAuth(request);
-    if (auth) throw redirect(to);
+    const { auth, setCookie } = await getOptionalAuth(request);
+    if (auth) throw redirect(to, setCookieHeaders(setCookie));
 };
 
 /** Sends `init`, throwing `fallbackErrorMessage` (suffixed with the status) if the backend omits its own error text. */
@@ -190,7 +244,7 @@ export const getUserAccount = async (accessToken: string): Promise<UserAccountDe
  */
 export const isAccountStillValid = async (accessToken: string): Promise<boolean> => {
     const res = await fetchAuthenticatedUser(accessToken);
-    return res.status !== 404;
+    return res.status !== 404 && res.status !== 401;
 };
 
 export const confirmEmail = async (token: string, accessToken: string) =>

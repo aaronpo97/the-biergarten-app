@@ -6,9 +6,9 @@ import {
     commitSession,
     deleteAccount,
     destroySession,
-    getSession,
     getUserAccount,
     requireAuth,
+    setCookieHeaders,
     updateEmail,
     updatePassword,
     updateProfile,
@@ -39,7 +39,7 @@ export const meta = ({}: Route.MetaArgs) => [
 ];
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
-    const auth = await requireAuth(request);
+    const { auth, setCookie } = await requireAuth(request);
 
     let details = { firstName: '', lastName: '', email: '', dateOfBirth: '' };
     try {
@@ -55,14 +55,18 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
         // Fall through with blank fields; the update forms still work standalone.
     }
 
-    return { username: auth.username, userAccountId: auth.userAccountId, ...details };
+    return data(
+        { username: auth.username, userAccountId: auth.userAccountId, ...details },
+        setCookieHeaders(setCookie),
+    );
 };
 
 const redirectWithToast = (message: string, headers?: HeadersInit) =>
     redirect(`/account?toast=${encodeURIComponent(message)}`, headers ? { headers } : undefined);
 
 export const action = async ({ request }: Route.ActionArgs) => {
-    const auth = await requireAuth(request);
+    const { auth, session, setCookie } = await requireAuth(request);
+    const refreshHeaders = setCookie ? { 'Set-Cookie': setCookie } : undefined;
     const formData = await request.formData();
     const intent = formData.get('intent');
 
@@ -76,7 +80,6 @@ export const action = async ({ request }: Route.ActionArgs) => {
                     error: err instanceof Error ? err.message : 'Failed to delete account.',
                 };
             }
-            const session = await getSession(request);
             return redirect('/', { headers: { 'Set-Cookie': await destroySession(session) } });
         }
 
@@ -88,7 +91,6 @@ export const action = async ({ request }: Route.ActionArgs) => {
 
             try {
                 const payload = await updateUsername(auth.accessToken, result.data.newUsername);
-                const session = await getSession(request);
                 session.set('username', payload.username);
                 return redirectWithToast('Username updated successfully.', {
                     'Set-Cookie': await commitSession(session),
@@ -111,6 +113,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
                     payload.emailConfirmed
                         ? 'Email updated successfully.'
                         : 'Email updated. Please re-confirm your new address.',
+                    refreshHeaders,
                 );
             } catch (err) {
                 return {
@@ -135,7 +138,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
                     result.data.lastName,
                     result.data.dateOfBirth,
                 );
-                return redirectWithToast('Profile updated successfully.');
+                return redirectWithToast('Profile updated successfully.', refreshHeaders);
             } catch (err) {
                 return {
                     intent,
@@ -158,7 +161,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
                     result.data.currentPassword,
                     result.data.newPassword,
                 );
-                return redirectWithToast('Password changed successfully.');
+                return redirectWithToast('Password changed successfully.', refreshHeaders);
             } catch (err) {
                 return {
                     intent,

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { data, useFetcher } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
-import { getOptionalAuth, requireAuth } from '../../auth/auth.server';
+import { getOptionalAuth, requireAuth, setCookieHeaders } from '../../auth/auth.server';
 import {
     getFollowing,
     getFollowStatus,
@@ -36,7 +36,7 @@ export const meta = ({ loaderData }: Route.MetaArgs) => [
 ];
 
 export const loader = async ({ request, params }: Route.LoaderArgs) => {
-    const auth = await getOptionalAuth(request);
+    const { auth, setCookie } = await getOptionalAuth(request);
 
     const profile = await getPublicUserProfile(params.id, auth?.accessToken);
     if (!profile) {
@@ -50,11 +50,14 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
         auth && !isOwnProfile ? getFollowStatus(profile.userAccountId, auth.accessToken) : false,
     ]);
 
-    return { profile, isOwnProfile, following, isFollowingProfile };
+    return data(
+        { profile, isOwnProfile, following, isFollowingProfile },
+        setCookieHeaders(setCookie),
+    );
 };
 
 export const action = async ({ request }: Route.ActionArgs) => {
-    const auth = await requireAuth(request);
+    const { auth, setCookie } = await requireAuth(request);
     const form = await request.formData();
     const intent = form.get('intent');
     const targetId = form.get('targetId');
@@ -64,7 +67,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
     }
 
     await setFollowing(targetId, intent === 'follow', auth.accessToken);
-    return null;
+    return data(null, setCookieHeaders(setCookie));
 };
 
 const toFollowingEntry = (f: FollowedUser): FollowingEntry => ({

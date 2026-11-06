@@ -16,8 +16,8 @@ import ToastProvider from './components/ui/toast/ToastProvider';
 import {
     destroySession,
     getOptionalAuth,
-    getSession,
     isAccountStillValid,
+    setCookieHeaders,
 } from './features/auth/auth.server';
 import AiDisclosureDialog from './features/home/components/interactive/AiDisclosureDialog/AiDisclosureDialog';
 import { defaultThemeName, parseThemeCookie } from './features/theme/themes';
@@ -42,17 +42,18 @@ export const links: Route.LinksFunction = () => [
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
     const theme = parseThemeCookie(request.headers.get('Cookie'));
-    const auth = await getOptionalAuth(request);
+    const { auth, session, setCookie } = await getOptionalAuth(request);
 
     if (auth && !(await isAccountStillValid(auth.accessToken))) {
-        const session = await getSession(request);
         return data(
             { auth: null, theme },
             { headers: { 'Set-Cookie': await destroySession(session) } },
         );
     }
 
-    return { auth, theme };
+    const navbarAuth = auth ? { username: auth.username, userAccountId: auth.userAccountId } : null;
+
+    return data({ auth: navbarAuth, theme }, setCookieHeaders(setCookie));
 };
 
 export const Layout = ({ children }: { children: React.ReactNode }) => {
