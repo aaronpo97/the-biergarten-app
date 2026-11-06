@@ -1,5 +1,11 @@
 {
+  "$schema": "https://json.schemastore.org/global.json",
   "test": {
     "runner": "Microsoft.Testing.Platform"
+  },
+  "sdk": {
+    "version": "10.0.101",
+    "rollForward": "latestMajor",
+    "allowPrerelease": false
   }
 }
