@@ -12,9 +12,6 @@ internal class Program
 
         builder.Logging.ClearProviders().AddConsole();
 
-        if (!builder.Environment.IsProduction())
-            builder.Logging.AddDebug();
-
         builder
             .Services.AddApiControllers()
             .AddValidationAndMediatR()
@@ -23,13 +20,15 @@ internal class Program
             .AddCoreInfrastructure()
             .AddJwtAuthentication();
 
+        if (!builder.Environment.IsProduction())
+            builder.Logging.AddDebug();
+
         WebApplication app = builder.Build();
 
-        app.UseSwagger()
-            .UseSwaggerUI()
-            .UseHttpsRedirection()
-            .UseAuthentication()
-            .UseAuthorization();
+        if (!app.Environment.IsProduction())
+            app.UseSwagger().UseSwaggerUI();
+
+        app.UseHttpsRedirection().UseAuthentication().UseAuthorization();
 
         app.MapOpenApi();
         app.MapHealthChecks("/health");

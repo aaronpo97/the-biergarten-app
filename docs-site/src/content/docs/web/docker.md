@@ -34,7 +34,7 @@ See the [deployment diagram](../../web/diagrams/deployment/) for visual represen
 
 - Persistent SQL Server volume
 - NuGet package cache volume (speeds up rebuilds)
-- Swagger UI enabled
+- Swagger UI enabled (not served in Production; the OpenAPI document is)
 - Seed data included
 - Local Mailpit SMTP server for dev email testing
 - Local SeaweedFS S3-compatible object storage for photo uploads
@@ -135,6 +135,8 @@ containers, which would end the run prematurely. See
 **Features**:
 
 - Production logging levels
+- Swagger UI is not served (`/swagger` returns 404); the OpenAPI document
+  (`MapOpenApi`) and `/health` remain available
 - No database clearing
 - Optimized build configurations
 - Health checks on every long-running service
@@ -186,9 +188,9 @@ enforcing distributions such as RHEL, AlmaLinux and Fedora.
 either build locally or pull a published image without edits. The `publish`
 workflow builds and pushes all four to GHCR:
 
-| Trigger            | Tags applied                                                          |
-| ------------------ | --------------------------------------------------------------------- |
-| Push to `main`     | the commit SHA (`ghcr.io/aaronpo97/the-biergarten-app/<image>:<sha>`) |
+| Trigger            | Tags applied                                                           |
+| ------------------ | ---------------------------------------------------------------------- |
+| Push to `main`     | the commit SHA (`ghcr.io/aaronpo97/the-biergarten-app/<image>:<sha>`)  |
 | Push of a `v*` tag | the SHA, the version from the tag (leading `v` stripped), and `latest` |
 
 `IMAGE_TAG` selects which tag the prod compose files pull; it defaults to

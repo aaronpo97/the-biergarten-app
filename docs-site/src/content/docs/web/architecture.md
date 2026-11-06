@@ -64,7 +64,7 @@ flowchart TB
     subgraph HOST["API.Core (thin host)"]
         direction LR
         H1["Program.cs wiring:<br/>MediatR + AddApplicationPart per slice"]
-        H2["Swagger / OpenAPI"]
+        H2["OpenAPI + Swagger UI<br/>(UI non-Production only)"]
         H3["JWT auth middleware"]
         H4["GlobalExceptionFilter"]
     end
@@ -121,13 +121,13 @@ below for what it deliberately excludes)
 
 **Components**:
 
-| Component                                             | Description                                                                                                                                                  |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Program.cs`                                          | Thin composition root: builds the host and calls the `ServiceCollectionExtensions` methods below.                                                            |
-| `ServiceCollectionExtensions.cs`                      | Registers MediatR (scanning every `Features.*` assembly), FluentValidation, and uses `AddApplicationPart` so each slice's controllers are discovered by MVC. |
-| `GlobalException.cs`                                  | Global exception filter (host-level cross-cutting concern).                                                                                                  |
-| `Authentication/JwtAuthenticationHandler.cs`          | JWT auth scheme middleware.                                                                                                                                  |
-| Swagger/OpenAPI documentation, health check endpoints | Host-level documentation and health endpoints.                                                                                                               |
+| Component                                                                  | Description                                                                                                                                                  |
+| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Program.cs`                                                               | Thin composition root: builds the host and calls the `ServiceCollectionExtensions` methods below.                                                            |
+| `ServiceCollectionExtensions.cs`                                           | Registers MediatR (scanning every `Features.*` assembly), FluentValidation, and uses `AddApplicationPart` so each slice's controllers are discovered by MVC. |
+| `GlobalException.cs`                                                       | Global exception filter (host-level cross-cutting concern).                                                                                                  |
+| `Authentication/JwtAuthenticationHandler.cs`                               | JWT auth scheme middleware.                                                                                                                                  |
+| OpenAPI document, Swagger UI (non-Production only), health check endpoints | Host-level documentation and health endpoints.                                                                                                               |
 
 **Dependencies**:
 

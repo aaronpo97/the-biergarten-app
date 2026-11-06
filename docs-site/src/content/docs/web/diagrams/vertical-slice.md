@@ -14,6 +14,7 @@ assemblies to register — there's no shared bootstrap. `Database.Schema` doesn'
 wire up any slice; it publishes the schema directly.
 
 ```mermaid file=./vertical-slice/host-wiring.mmd
+
 ```
 
 ## Project reference dependencies
@@ -28,13 +29,14 @@ three foundation projects (`Shared.Contracts`, `Domain.Entities`,
 see the notes for what else each of those foundation projects pulls in.
 
 ```mermaid file=./vertical-slice/project-references.mmd
+
 ```
 
 ## Notes
 
 - **API.Core**: Program.cs wiring only
   - MediatR + `AddApplicationPart` per HTTP-exposed `Features.*` assembly
-  - Swagger/OpenAPI, health checks, JWT auth middleware, global exception filter
+  - OpenAPI document, Swagger UI (non-Production only), health checks, JWT auth middleware, global exception filter
   - `Features.Users`, `Features.Breweries` and `Features.Locations` get
     `AddApplicationPart` (controllers)
   - `Features.PhotoUpload` and `Features.Emails` scanned for MediatR handlers
