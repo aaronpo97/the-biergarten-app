@@ -504,3 +504,8 @@ FodyWeavers.xsd
 storybook-static
 web/test-results/frontend/vitest-storybook.xml
 web/test-results/frontend/playwright-storybook.xml
+
+# Ansible
+ansible/inventory.ini
+ansible/group_vars/**/vault.yml
+ansible/.vault_pass

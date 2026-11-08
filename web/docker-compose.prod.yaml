@@ -42,6 +42,7 @@ services:
       ASPNETCORE_ENVIRONMENT: "Production"
       ASPNETCORE_URLS: "http://0.0.0.0:8080"
       DOTNET_RUNNING_IN_CONTAINER: "true"
+      DATAPROTECTION_KEYS_PATH: "/keys"
       DB_SERVER: "${DB_SERVER}"
       DB_NAME: "${DB_NAME}"
       DB_USER: "${DB_USER}"
@@ -55,6 +56,8 @@ services:
       SEAWEEDFS_ACCESS_KEY_ID: "${SEAWEEDFS_ACCESS_KEY_ID}"
       SEAWEEDFS_SECRET_ACCESS_KEY: "${SEAWEEDFS_SECRET_ACCESS_KEY}"
       SEAWEEDFS_BUCKET: "${SEAWEEDFS_BUCKET}"
+    volumes:
+      - dataprotection-prod:/keys
     healthcheck:
       test:
         [
@@ -122,6 +125,8 @@ volumes:
   biergartendata-prod:
     external: true
   seaweedfsdata-prod:
+    external: true
+  dataprotection-prod:
     external: true
 
 networks:

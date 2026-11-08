@@ -1,0 +1,54 @@
+---
+- name: Refuse to run unless explicitly enabled
+  ansible.builtin.assert:
+    that: biergarten_nginx_apply | bool
+    quiet: true
+    fail_msg: >-
+      Reference role only. The live nginx config and the shared SAN certificate
+      are managed in aaronpo97/ansible-fedora-config; applying this would
+      conflict. Pass -e biergarten_nginx_apply=true to override.
+
+- name: Ensure ACME webroot exists
+  ansible.builtin.file:
+    path: "{{ biergarten_nginx_acme_root }}"
+    state: directory
+    mode: "0755"
+
+- name: Check for an existing certificate
+  ansible.builtin.stat:
+    path: /etc/letsencrypt/live/{{ biergarten_nginx_cert_name }}/fullchain.pem
+  register: biergarten_nginx_cert_stat
+
+- name: Install vhost
+  ansible.builtin.include_tasks: vhost.yml
+
+- name: Issue or expand certificate (opt-in)
+  ansible.builtin.command: >-
+    certbot certonly --webroot --webroot-path {{ biergarten_nginx_acme_root }}
+    --cert-name {{ biergarten_nginx_cert_name }} --non-interactive --agree-tos
+    --expand --keep-until-expiring --email {{ biergarten_nginx_certbot_email }}
+    {% for d in biergarten_nginx_cert_domains %}-d {{ d }} {% endfor %}
+  when: biergarten_nginx_manage_cert | bool and not biergarten_nginx_cert_stat.stat.exists
+  changed_when: true
+  notify: Reload nginx
+  register: biergarten_nginx_cert_issued
+
+- name: Re-check the certificate
+  ansible.builtin.stat:
+    path: /etc/letsencrypt/live/{{ biergarten_nginx_cert_name }}/fullchain.pem
+  register: biergarten_nginx_cert_stat
+  when: biergarten_nginx_cert_issued is changed
+
+- name: Install vhost with the TLS server block
+  ansible.builtin.include_tasks: vhost.yml
+  when: biergarten_nginx_cert_issued is changed
+
+- name: Apply pending handlers before health checks
+  ansible.builtin.meta: flush_handlers
+
+- name: Health check
+  ansible.builtin.uri:
+    url: "{{ item }}"
+    status_code: [200, 301, 302, 404]
+  loop: "{{ biergarten_nginx_health_urls }}"
+  when: biergarten_nginx_cert_stat.stat.exists

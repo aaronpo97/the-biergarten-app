@@ -1,0 +1,45 @@
+---
+# Non-secret settings for the Biergarten deploy. Secrets live in vault.yml
+# (see vault.yml.example). `image_tag` is deliberately NOT defined here: pass
+# it with -e image_tag=... on every run.
+
+biergarten_deploy_dir: /opt/biergarten
+ghcr_registry: ghcr.io
+
+# Copied from <repo>/web/ to biergarten_deploy_dir.
+biergarten_compose_files:
+  - docker-compose.prod.yaml
+  - docker-compose.prod.migrate.yaml
+  - docker-compose.prod.seed.yaml
+
+# External volumes the prod compose file expects to exist before the first `up`.
+biergarten_volumes:
+  - biergartendata-prod
+  - seaweedfsdata-prod
+  - dataprotection-prod
+
+# Contents of .env.prod. Mirrors web/.env.example (without the unused
+# DB_CONNECTION_STRING). SEAWEEDFS_PUBLIC_URL must be reachable from visitors'
+# browsers, because download URLs are signed against it.
+biergarten_env:
+  DB_SERVER: "sqlserver,1433"
+  DB_NAME: Biergarten
+  DB_USER: sa
+  DB_PASSWORD: "{{ vault_db_password }}"
+  ACCESS_TOKEN_SECRET: "{{ vault_access_token_secret }}"
+  REFRESH_TOKEN_SECRET: "{{ vault_refresh_token_secret }}"
+  CONFIRMATION_TOKEN_SECRET: "{{ vault_confirmation_token_secret }}"
+  SESSION_SECRET: "{{ vault_session_secret }}"
+  SMTP_HOST: ""                 # REQUIRED: preflight fails while empty
+  SMTP_PORT: 587
+  SMTP_USERNAME: "{{ vault_smtp_username }}"
+  SMTP_PASSWORD: "{{ vault_smtp_password }}"
+  SMTP_USE_SSL: "false"
+  SMTP_FROM_EMAIL: noreply@thebiergarten.app
+  SMTP_FROM_NAME: The Biergarten App
+  WEBSITE_BASE_URL: https://thebiergarten.app
+  SEAWEEDFS_SERVICE_URL: http://seaweedfs:8333
+  SEAWEEDFS_PUBLIC_URL: ""      # REQUIRED: browser-reachable S3 endpoint; the host proxy must route it to seaweedfs:8333
+  SEAWEEDFS_ACCESS_KEY_ID: "{{ vault_seaweedfs_access_key_id }}"
+  SEAWEEDFS_SECRET_ACCESS_KEY: "{{ vault_seaweedfs_secret_access_key }}"
+  SEAWEEDFS_BUCKET: biergarten

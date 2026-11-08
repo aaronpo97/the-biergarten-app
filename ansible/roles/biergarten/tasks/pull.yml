@@ -1,0 +1,7 @@
+---
+- name: Pull images for the selected tag
+  ansible.builtin.command:
+    argv: [docker, compose, --env-file, .env.prod, -f, "{{ item }}", pull]
+    chdir: "{{ biergarten_deploy_dir }}"
+  loop: "{{ biergarten_compose_files }}"
+  changed_when: false

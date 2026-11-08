@@ -1,0 +1,40 @@
+# Managed by Ansible (roles/biergarten_nginx). Reference copy of the vhost.
+# Shared hardening (TLS 1.2/1.3, session tickets off, server_tokens off) lives
+# in the host's 00-hardening.conf, not here.
+server {
+    listen 80;
+    server_name {{ biergarten_nginx_server_names | join(' ') }};
+
+    location ^~ /.well-known/acme-challenge/ {
+        root {{ biergarten_nginx_acme_root }};
+        default_type "text/plain";
+    }
+{% if biergarten_nginx_cert_stat.stat.exists %}
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+{% endif %}
+}
+{% if biergarten_nginx_cert_stat.stat.exists %}
+
+server {
+{% if biergarten_nginx_http2_directive %}
+    listen 443 ssl;
+    http2 on;
+{% else %}
+    listen 443 ssl http2;
+{% endif %}
+    ssl_certificate     /etc/letsencrypt/live/{{ biergarten_nginx_cert_name }}/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/{{ biergarten_nginx_cert_name }}/privkey.pem;
+    server_name {{ biergarten_nginx_server_names | join(' ') }};
+
+    location / {
+        proxy_pass {{ biergarten_nginx_upstream }};
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $remote_addr;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+{% endif %}

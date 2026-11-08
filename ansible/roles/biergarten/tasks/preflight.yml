@@ -1,0 +1,48 @@
+---
+- name: Require a valid image_tag
+  ansible.builtin.assert:
+    that:
+      - image_tag is defined
+      - image_tag | string | length > 0
+      - image_tag | string is match(biergarten_image_tag_pattern)
+    quiet: true
+    fail_msg: >-
+      image_tag is required and must be sha-<40 hex>, a semver without the
+      leading 'v' (git tag v1.4.0 -> 1.4.0), or 'latest'. Pass it with
+      -e image_tag=... (got: '{{ image_tag | default("<unset>") }}').
+
+- name: Require confirm_seed when initialising
+  ansible.builtin.assert:
+    that:
+      - confirm_seed | bool
+    quiet: true
+    fail_msg: biergarten_init=true seeds the database; also pass -e confirm_seed=true.
+  when: biergarten_init | bool
+
+- name: Require deployment-specific settings
+  ansible.builtin.assert:
+    that:
+      - biergarten_env[item] | string | length > 0
+    quiet: true
+    fail_msg: "biergarten_env.{{ item }} is empty; set it in group_vars/webservers/vars.yml."
+  loop: [SMTP_HOST, SEAWEEDFS_PUBLIC_URL]
+
+- name: Require secrets without single quotes or newlines
+  ansible.builtin.assert:
+    that:
+      - "\"'\" not in (item.value | string)"
+      - "'\\n' not in (item.value | string)"
+    quiet: true
+    fail_msg: "biergarten_env value for {{ item.key }} contains a single quote or newline."
+  loop: "{{ biergarten_env | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+
+- name: Check docker
+  ansible.builtin.command: docker version --format '{{ "{{" }}.Server.Version{{ "}}" }}'
+  changed_when: false
+
+- name: Check docker compose
+  ansible.builtin.command: docker compose version
+  changed_when: false

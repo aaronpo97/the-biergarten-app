@@ -1,0 +1,20 @@
+---
+biergarten_nginx_apply: false
+biergarten_nginx_server_names:
+  - thebiergarten.app
+  - www.thebiergarten.app
+biergarten_nginx_upstream: http://127.0.0.1:5656
+biergarten_nginx_conf_path: /etc/nginx/conf.d/thebiergarten.conf
+biergarten_nginx_acme_root: /var/www/letsencrypt
+biergarten_nginx_cert_name: ayerble.com
+# nginx >= 1.25.1 prefers "http2 on;"; "listen 443 ssl http2;" works everywhere.
+biergarten_nginx_http2_directive: false
+# Certbot is off by default. The live setup uses ONE cert covering ALL the
+# owner's domains; passing only these two with the same --cert-name would
+# conflict, so list every domain in biergarten_nginx_cert_domains if enabled.
+biergarten_nginx_manage_cert: false
+biergarten_nginx_certbot_email: aaron.po97@gmail.com
+biergarten_nginx_cert_domains: "{{ biergarten_nginx_server_names }}"
+biergarten_nginx_health_urls:
+  - https://thebiergarten.app
+  - https://www.thebiergarten.app

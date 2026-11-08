@@ -1,5 +1,7 @@
 ﻿FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 ARG APP_UID=1000
+# Owned by the app user so a named volume mounted here inherits writable ownership.
+RUN mkdir -p /keys && chown $APP_UID /keys
 USER $APP_UID
 WORKDIR /app
 EXPOSE 8080

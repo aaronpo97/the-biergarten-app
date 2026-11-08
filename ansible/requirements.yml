@@ -1,0 +1,4 @@
+---
+# The roles use ansible.builtin modules only (Docker is driven through the
+# docker CLI, so the target needs no Python docker SDK). Nothing to install.
+collections: []

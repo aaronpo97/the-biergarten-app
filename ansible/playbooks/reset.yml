@@ -1,0 +1,46 @@
+---
+# Destroy the Biergarten stack and its data volumes so the next deploy starts
+# from an empty database and empty object storage.
+#   cd ansible
+#   ansible-playbook playbooks/reset.yml --ask-vault-pass -e confirm_wipe=true
+# Then redeploy with -e biergarten_init=true -e confirm_seed=true.
+# See docs-site "Ansible deployment" (Fresh start).
+- name: Wipe Biergarten stack and data volumes
+  hosts: webservers
+  become: true
+  tasks:
+    - name: Require confirm_wipe
+      ansible.builtin.assert:
+        that:
+          - confirm_wipe | default(false) | bool
+        quiet: true
+        fail_msg: >-
+          This deletes {{ biergarten_volumes | join(' and ') }} on the host.
+          Pass -e confirm_wipe=true to continue.
+
+    - name: Check for an existing deployment
+      ansible.builtin.stat:
+        path: "{{ biergarten_deploy_dir }}/.env.prod"
+      register: biergarten_env_file
+
+    - name: Stop and remove containers
+      ansible.builtin.command:
+        argv: [docker, compose, --env-file, .env.prod, -f, docker-compose.prod.yaml, down, --remove-orphans]
+        chdir: "{{ biergarten_deploy_dir }}"
+      changed_when: true
+      when: biergarten_env_file.stat.exists
+
+    - name: Find any remaining containers that use the data volumes
+      ansible.builtin.command:
+        argv: "{{ ['docker', 'ps', '-aq'] + (biergarten_volumes | map('regex_replace', '^', '--filter=volume=') | list) }}"
+      register: biergarten_volume_users
+      changed_when: false
+
+    - name: Force-remove those containers
+      ansible.builtin.command: docker rm -f {{ biergarten_volume_users.stdout_lines | join(' ') }}
+      when: biergarten_volume_users.stdout_lines | length > 0
+      changed_when: true
+
+    - name: Remove data volumes
+      ansible.builtin.command: docker volume rm -f {{ biergarten_volumes | join(' ') }}
+      changed_when: true

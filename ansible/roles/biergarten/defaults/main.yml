@@ -1,0 +1,8 @@
+---
+# Safe defaults for the opt-in switches. `image_tag` has no default on purpose.
+biergarten_init: false     # first deploy only: create volumes + seed
+confirm_seed: false        # noqa: var-naming[no-role-prefix] (public CLI flag): must be true with biergarten_init
+skip_migrate: false        # noqa: var-naming[no-role-prefix] (public CLI flag): rollback, skip schema job
+biergarten_health_url: http://127.0.0.1:5656/healthz
+biergarten_wait_timeout: 300
+biergarten_image_tag_pattern: '^(sha-[0-9a-f]{40}|[0-9]+\.[0-9]+\.[0-9]+.*|latest)$'

@@ -1,0 +1,20 @@
+---
+- name: Ensure deploy directory
+  ansible.builtin.file:
+    path: "{{ biergarten_deploy_dir }}"
+    state: directory
+    mode: "0750"
+
+- name: Copy compose files from web/
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../web/{{ item }}"
+    dest: "{{ biergarten_deploy_dir }}/{{ item }}"
+    mode: "0644"
+  loop: "{{ biergarten_compose_files }}"
+
+- name: Template .env.prod
+  ansible.builtin.template:
+    src: env.prod.j2
+    dest: "{{ biergarten_deploy_dir }}/.env.prod"
+    mode: "0600"
+  no_log: true

@@ -1,0 +1,186 @@
+---
+title: Ansible deployment
+description: "Ansible playbooks and roles that deploy, reset and proxy The Biergarten App production stack."
+lastUpdated: 2026-11-08
+tags:
+  - ansible
+  - deployment
+  - docker-compose
+  - secrets
+---
+
+Notes on the `ansible/` directory.
+
+## Setup
+
+```bash
+cd ansible
+cp inventory.ini.example inventory.ini
+cp group_vars/webservers/vault.yml.example group_vars/webservers/vault.yml
+$EDITOR group_vars/webservers/vault.yml
+ansible-vault encrypt group_vars/webservers/vault.yml
+```
+
+- Edit host, port and user in `inventory.ini`.
+- Fill in every secret in `vault.yml` before encrypting.
+- Set `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` in `vars.yml`. Review the other `SMTP_*` values.
+- Add `--ask-become-pass` if `ansible_user` needs a sudo password.
+- Add `--ask-vault-pass` when `vault.yml` is encrypted.
+
+## What it does
+
+- Deploys `web/docker-compose.prod.yaml` to a VPS.
+- Uses images already published to GHCR by `.github/workflows/publish.yml`.
+- Drives Docker through the `docker` CLI. The host needs Docker and the Compose plugin. No Python Docker SDK.
+- Uses `ansible.builtin` modules only. `requirements.yml` lists no collections.
+- Run from `ansible/` so `ansible.cfg` applies (inventory, `roles_path`, pipelining).
+
+## Layout
+
+| Path                              | Purpose                                                              |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `ansible.cfg`                     | Inventory path, roles path, SSH pipelining                           |
+| `inventory.ini`                   | Host, port, user, key. Gitignored. Copy from `inventory.ini.example` |
+| `group_vars/webservers/vars.yml`  | Non-secret settings and the `biergarten_env` map                     |
+| `group_vars/webservers/vault.yml` | Secrets (`vault_*`). Gitignored. Encrypt with `ansible-vault`        |
+| `playbooks/deploy.yml`            | Deploy (role `biergarten`)                                           |
+| `playbooks/reset.yml`             | Wipe stack and data volumes                                          |
+| `playbooks/nginx.yml`             | Reference nginx vhost (role `biergarten_nginx`)                      |
+| `roles/biergarten/`               | Deploy tasks, defaults, `env.prod.j2`                                |
+| `roles/biergarten_nginx/`         | Reference vhost, handlers, template                                  |
+
+## Variables
+
+### Run-time flags (`-e`)
+
+| Flag              | Default        | Meaning                                         |
+| ----------------- | -------------- | ----------------------------------------------- |
+| `image_tag`       | none, required | `sha-<40 hex>`, semver without `v`, or `latest` |
+| `biergarten_init` | `false`        | First deploy: create volumes and seed           |
+| `confirm_seed`    | `false`        | Must be `true` when `biergarten_init=true`      |
+| `skip_migrate`    | `false`        | Skip the schema job (rollbacks)                 |
+| `confirm_wipe`    | `false`        | Required by `reset.yml`                         |
+
+### Role defaults
+
+- `biergarten_deploy_dir`: `/opt/biergarten`.
+- `biergarten_health_url`: `http://127.0.0.1:5656/healthz`.
+- `biergarten_wait_timeout`: `300` seconds for `compose up --wait`.
+- `biergarten_image_tag_pattern`: regex that validates `image_tag`.
+- `biergarten_compose_files`: prod, migrate and seed compose files.
+- `biergarten_volumes`: `biergartendata-prod`, `seaweedfsdata-prod`, `dataprotection-prod`.
+- `ghcr_registry`: `ghcr.io`.
+
+### `biergarten_env`
+
+- Rendered into `.env.prod` by `env.prod.j2`.
+- Mirrors `web/.env.example`. See [Environment Variables](../environment-variables/).
+- `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` ship empty. Preflight fails until both are set.
+- `SEAWEEDFS_PUBLIC_URL` must be reachable from browsers. Download URLs are signed against it.
+- The host proxy must route that URL to `seaweedfs:8333`. The `seaweedfs` service publishes no host port.
+
+### Vault secrets
+
+- `vault_ghcr_username`, `vault_ghcr_token` (PAT with only `read:packages`).
+- `vault_db_password`, `vault_access_token_secret`, `vault_refresh_token_secret`, `vault_confirmation_token_secret`, `vault_session_secret`.
+- `vault_smtp_username`, `vault_smtp_password`.
+- `vault_seaweedfs_access_key_id`, `vault_seaweedfs_secret_access_key`.
+- Values must not contain a single quote or newline (preflight checks).
+- Generate with `openssl rand -base64 32`.
+
+## Deploy
+
+```bash
+ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=sha-<40hex>
+ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=1.4.0
+```
+
+Accepted `image_tag` values:
+
+| Source           | Tag                                |
+| ---------------- | ---------------------------------- |
+| Push to `main`   | `sha-<40-hex commit>`              |
+| Git tag `v1.4.0` | `1.4.0`, or `sha-...`, or `latest` |
+
+## Deploy flow
+
+Tasks run in this order (`roles/biergarten/tasks/main.yml`):
+
+| Step            | Tag         | Notes                                                                                 |
+| --------------- | ----------- | ------------------------------------------------------------------------------------- |
+| `preflight.yml` | `preflight` | Validates tag, flags, required settings, secret characters, Docker and Compose        |
+| `files.yml`     | `files`     | Creates the deploy dir (`0750`), copies compose files, templates `.env.prod` (`0600`) |
+| `login.yml`     | `login`     | `docker login ghcr.io` from Vault. Credentials persist in root's Docker config        |
+| `pull.yml`      | `pull`      | Pulls images for all three compose files                                              |
+| `init.yml`      | `init`      | Only with `biergarten_init`. Creates missing external volumes                         |
+| `up_db.yml`     | `up`        | `up -d --wait sqlserver seaweedfs`                                                    |
+| `migrate.yml`   | `migrate`   | Runs `database.schema`. Skipped by `skip_migrate`                                     |
+| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `database.seed`                                     |
+| `up_all.yml`    | `up`        | `up -d --wait` for the full stack                                                     |
+| `post.yml`      | `post`      | Polls `/healthz` (12 tries, 5 s), then prints `compose ps`                            |
+
+Notes:
+
+- The migration runs before the new API starts, so the API never meets an old schema.
+- `deploy.yml` sets `IMAGE_TAG` once as play-level `environment`.
+- `--tags` runs only the named tasks. Skipping `files` is rarely wise.
+- `.env.prod` is overwritten on every run. Vault must hold every secret first.
+
+## First deploy
+
+```bash
+ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=sha-<40hex> \
+  -e biergarten_init=true -e confirm_seed=true
+```
+
+- Creates the three external volumes, applies the schema, seeds, starts the stack.
+- Seed content is AI-generated. Keep `AiDisclosureDialog` in the frontend.
+- `dataprotection-prod` holds the ASP.NET DataProtection key ring (`/keys` in `api.core`). Auth cookies and tokens survive restarts.
+- Images built before the `/keys` directory was added lack it. Deploy a `sha-` tag built from this change.
+
+## Fresh start
+
+```bash
+ansible-playbook playbooks/reset.yml --ask-vault-pass -e confirm_wipe=true
+```
+
+- Asserts `confirm_wipe=true`.
+- Runs `compose down --remove-orphans` when `.env.prod` exists.
+- Force-removes any container still holding a data volume.
+- Runs `docker volume rm -f` on all three volumes.
+- Destroys database rows, uploads and the key ring.
+- Redeploy with `biergarten_init=true` and `confirm_seed=true`. A new `vault_db_password` becomes the `sa` password.
+
+## Rollback
+
+```bash
+ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -e skip_migrate=true
+```
+
+- Schema changes are forward-only.
+- An older schema image against a newer database can be blocked (`BlockOnPossibleDataLoss=true`).
+- Reverse data changes by hand if needed.
+
+## nginx reference role
+
+- Copy of the `thebiergarten.app` vhost. Not part of the normal deploy.
+- The live config and the SAN certificate (`cert-name ayerble.com`) belong to `aaronpo97/ansible-fedora-config`.
+- The role refuses to run unless `-e biergarten_nginx_apply=true`.
+- `vhost.yml` backs up the existing conf (when present), renders, tests and reloads. On failure it restores the backup or removes the new file.
+- The 443 block renders once the certificate exists. A first certificate takes two runs.
+- Certbot is off by default (`biergarten_nginx_manage_cert`). List every domain in `biergarten_nginx_cert_domains` when enabling it.
+- nginx needs SELinux `httpd_can_network_connect` on.
+
+## Troubleshooting
+
+- `Missing sudo password`: add `--ask-become-pass`.
+- `biergarten_env.X is empty`: set `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` in `vars.yml`.
+- `image_tag is required`: pass `-e image_tag=...`.
+- Changing `vault_db_password` leaves an existing `sa` password unchanged. Recreate the volume or change it inside SQL Server.
+- `docker compose run` takes no `--no-build` on older Compose. The tasks omit it for `run`.
+
+## Risks
+
+- Never run the nginx playbook against the shared host.
+- The reset playbook is destructive and unrecoverable without a backup.
+- The GHCR token lives in `/root/.docker/config.json`. Keep it read-only.

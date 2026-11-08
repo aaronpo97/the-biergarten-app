@@ -1,0 +1,17 @@
+---
+# Copy to vault.yml (gitignored), fill in, then: ansible-vault encrypt group_vars/webservers/vault.yml
+# GHCR: PAT with ONLY the read:packages scope.
+vault_ghcr_username: your-github-username
+vault_ghcr_token: ghp_replace_me
+
+# .env.prod secrets. Generate with: openssl rand -base64 32
+# Values must not contain a single quote or a newline.
+vault_db_password: "ChangeMe-Strong-Passw0rd!"
+vault_access_token_secret: replace-me
+vault_refresh_token_secret: replace-me
+vault_confirmation_token_secret: replace-me
+vault_session_secret: replace-me
+vault_smtp_username: replace-me
+vault_smtp_password: replace-me
+vault_seaweedfs_access_key_id: replace-me
+vault_seaweedfs_secret_access_key: replace-me

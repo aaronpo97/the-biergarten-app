@@ -1,0 +1,7 @@
+---
+- name: Log in to GHCR with docker
+  ansible.builtin.command:
+    argv: [docker, login, "{{ ghcr_registry }}", -u, "{{ vault_ghcr_username }}", --password-stdin]
+    stdin: "{{ vault_ghcr_token }}"
+  changed_when: false
+  no_log: true

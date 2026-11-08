@@ -1,7 +1,7 @@
 ---
 title: Docker deployment, configuration, and troubleshooting
 description: "Docker Compose environments, deployment topology, and troubleshooting for The Biergarten App."
-lastUpdated: 2026-11-04
+lastUpdated: 2026-11-08
 tags:
   - docker
   - docker-compose
@@ -172,6 +172,7 @@ explicitly at deploy time: see
 # expects them to exist already.
 docker volume create biergartendata-prod
 docker volume create seaweedfsdata-prod
+docker volume create dataprotection-prod
 
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d
@@ -205,31 +206,27 @@ IMAGE_TAG=1.4.0 docker compose --env-file web/.env.prod -f web/docker-compose.pr
 Building locally still works with `docker compose build` or `up --build`; it
 just tags the result with the same `ghcr.io/...` name as the published image.
 
-`latest` only exists once a `v*` tag has been pushed, so pulling the newest
-`main` build before the first release means naming its commit SHA tag
-explicitly. `web/pull-images.sh` looks that tag up through the GitHub API (via
-the `gh` CLI, which needs the `read:packages` scope:
-`gh auth refresh -s read:packages`) and pulls all four images:
+`latest` only exists once a `v*` tag has been pushed, so deploying the newest
+`main` build before the first release means naming its commit tag explicitly:
+`sha-<40-hex commit>`.
 
-```bash
-web/pull-images.sh            # newest sha-* tag per image
-web/pull-images.sh v1.4.0     # explicit tag for every image, no API lookup
-```
-
-The packages are private, so Docker itself also needs a GHCR login (separate
-from the `gh` CLI's own auth). `web/pull-images.sh` does this itself on every
-run, using the `gh` token it already requires:
-
-```bash
-gh auth token | docker login ghcr.io -u "$(gh api user -q .login)" --password-stdin
-```
-
-A plain `docker compose pull` (or `docker pull`) doesn't go through the
-script, so it still needs that login run manually first:
+The packages are private, so Docker needs a GHCR login (a token with
+`read:packages`, separate from any `gh` CLI auth) before a pull:
 
 ```bash
 echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-username> --password-stdin
 ```
+
+#### Deploying with Ansible
+
+The `ansible/` directory at the repository root automates this on the VPS: it
+logs in to GHCR from a Vault-stored token, pulls the four images for a
+required `-e image_tag=...`, templates `.env.prod`, runs the schema migration on
+every deploy, and brings the stack up. The first deploy additionally creates the
+volumes and runs the seed job, only when `biergarten_init=true` and
+`confirm_seed=true` are both passed. See
+[Ansible deployment](../ansible/) for usage, rollback and risks. The commands in the sections below are the
+equivalent manual steps.
 
 #### Migrating production (`docker-compose.prod.migrate.yaml`)
 
@@ -304,11 +301,14 @@ fails.
 
 #### First deploy and reset order
 
-On a fresh host, run the steps in this order:
+The Ansible playbook performs this sequence for you (see
+[Deploying with Ansible](#deploying-with-ansible)). To do it by hand on a fresh
+host, run the steps in this order:
 
 ```bash
 docker volume create biergartendata-prod
 docker volume create seaweedfsdata-prod
+docker volume create dataprotection-prod
 
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d --wait
@@ -473,6 +473,7 @@ api.core:
 
 - `biergartendata-prod` - Database files, external; survives `down -v`
 - `seaweedfsdata-prod` - SeaweedFS object storage, external; survives `down -v`
+- `dataprotection-prod` - ASP.NET DataProtection key ring for `api.core`, external; survives `down -v`
 
 See [Production data volumes](#production-data-volumes).
 
@@ -489,17 +490,17 @@ Test results are written to host filesystem for CI/CD integration.
 
 ### Production data volumes
 
-`biergartendata-prod` and `seaweedfsdata-prod` are declared `external: true`.
+`biergartendata-prod`, `seaweedfsdata-prod` and `dataprotection-prod` are declared `external: true`.
 Compose removes only the volumes it owns, so `docker compose down -v` tears the
 stack down and leaves the database and the uploaded photos in place. Deleting
 them takes an explicit `docker volume rm`.
 
 The trade-off is that Compose creates neither one, and `up` fails with a clear
-error until both exist, hence the `docker volume create` step in
+error until all three exist, hence the `docker volume create` step in
 [Deploy Production](#3-production-docker-composeprodyaml). External volumes also
 carry their literal name rather than a `<project>_` prefix, so
-`docker volume ls` shows `biergartendata-prod` and `seaweedfsdata-prod`
-unprefixed, unlike the `web_`-prefixed volumes of the dev and test stacks.
+`docker volume ls` shows `biergartendata-prod`, `seaweedfsdata-prod` and
+`dataprotection-prod` unprefixed, unlike the `web_`-prefixed volumes of the dev and test stacks.
 
 Both live under `/var/lib/docker/volumes`. To put them on a specific disk, point
 the daemon's `data-root` at it in `/etc/docker/daemon.json`, or mount the disk

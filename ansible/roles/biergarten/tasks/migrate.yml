@@ -1,0 +1,8 @@
+---
+- name: Run database.schema (fails the play on non-zero exit)
+  ansible.builtin.command:
+    argv: [docker, compose, --env-file, .env.prod, -f, docker-compose.prod.migrate.yaml,
+           run, --rm, database.schema]
+    chdir: "{{ biergarten_deploy_dir }}"
+  changed_when: true
+  when: not (skip_migrate | bool)

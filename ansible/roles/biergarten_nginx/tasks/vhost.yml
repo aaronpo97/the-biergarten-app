@@ -1,0 +1,44 @@
+---
+- name: Back up, write and validate the vhost
+  block:
+    - name: Check for a current vhost
+      ansible.builtin.stat:
+        path: "{{ biergarten_nginx_conf_path }}"
+      register: biergarten_nginx_conf_stat
+
+    - name: Back up the current vhost
+      ansible.builtin.copy:
+        src: "{{ biergarten_nginx_conf_path }}"
+        dest: "{{ biergarten_nginx_conf_path }}.ansible-bak"
+        remote_src: true
+        mode: "0644"
+      when: biergarten_nginx_conf_stat.stat.exists
+
+    - name: Write vhost
+      ansible.builtin.template:
+        src: biergarten.conf.j2
+        dest: "{{ biergarten_nginx_conf_path }}"
+        mode: "0644"
+      notify: Reload nginx
+
+    - name: Validate nginx configuration
+      ansible.builtin.command: nginx -t
+      changed_when: false
+  rescue:
+    - name: Restore previous vhost
+      ansible.builtin.copy:
+        src: "{{ biergarten_nginx_conf_path }}.ansible-bak"
+        dest: "{{ biergarten_nginx_conf_path }}"
+        remote_src: true
+        mode: "0644"
+      when: biergarten_nginx_conf_stat.stat.exists
+
+    - name: Remove the new vhost when there was nothing to restore
+      ansible.builtin.file:
+        path: "{{ biergarten_nginx_conf_path }}"
+        state: absent
+      when: not biergarten_nginx_conf_stat.stat.exists
+
+    - name: Fail after restoring
+      ansible.builtin.fail:
+        msg: nginx -t rejected the vhost; previous configuration restored.

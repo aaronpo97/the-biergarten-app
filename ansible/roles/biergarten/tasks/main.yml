@@ -1,0 +1,42 @@
+---
+- name: Preflight checks
+  ansible.builtin.import_tasks: preflight.yml
+  tags: [preflight]
+
+- name: Deploy directory, compose files and .env.prod
+  ansible.builtin.import_tasks: files.yml
+  tags: [files]
+
+- name: Log in to GHCR
+  ansible.builtin.import_tasks: login.yml
+  tags: [login]
+
+- name: Pull images
+  ansible.builtin.import_tasks: pull.yml
+  tags: [pull]
+
+- name: First-time init - create external volumes
+  ansible.builtin.import_tasks: init.yml
+  tags: [init]
+  when: biergarten_init | bool
+
+- name: Bring up sqlserver and seaweedfs
+  ansible.builtin.import_tasks: up_db.yml
+  tags: [up]
+
+- name: Run schema migration
+  ansible.builtin.import_tasks: migrate.yml
+  tags: [migrate]
+
+- name: First-time init - seed
+  ansible.builtin.import_tasks: seed.yml
+  tags: [init]
+  when: biergarten_init | bool
+
+- name: Bring up the full stack
+  ansible.builtin.import_tasks: up_all.yml
+  tags: [up]
+
+- name: Post-deploy verification
+  ansible.builtin.import_tasks: post.yml
+  tags: [post]

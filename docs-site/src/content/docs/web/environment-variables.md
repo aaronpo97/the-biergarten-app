@@ -284,6 +284,16 @@ SMTP_FROM_NAME=The Biergarten App        # Optional, defaults to "The Biergarten
 - **Production**: point at a real provider (SendGrid, Mailgun, Amazon SES, and
   so on)
 
+### DataProtection keys (backend)
+
+```bash
+DATAPROTECTION_KEYS_PATH=/keys   # Optional
+```
+
+- Set in `web/docker-compose.prod.yaml`, which mounts the `dataprotection-prod` volume at `/keys`.
+- The key ring persists across container recreation and deploys.
+- The `Dockerfile` creates `/keys` owned by `APP_UID`, so the volume is writable by the app user.
+
 ### File storage configuration (backend)
 
 Read by `Features.PhotoUpload/Services/S3FileStorageProvider.cs` for uploading
@@ -385,6 +395,7 @@ from the template in place; edit them manually if you go that route.
 | `SMTP_FROM_EMAIL`             |    ✓    |          |   ✓    |   Yes    | Email sender address                                                           |
 | `SMTP_FROM_NAME`              |    ✓    |          |   ✓    |    No    | Defaults to `The Biergarten`                                                   |
 | `SEAWEEDFS_SERVICE_URL`       |    ✓    |          |   ✓    |   Yes    | S3-compatible endpoint URL                                                     |
+| `DATAPROTECTION_KEYS_PATH`     |    ✓    |          |   ✓    |    No    | Directory for the DataProtection key ring; keys stay in memory when unset      |
 | `SEAWEEDFS_PUBLIC_URL`        |    ✓    |          |   ✓    |    No    | Endpoint download URLs are signed against; defaults to `SEAWEEDFS_SERVICE_URL` |
 | `SEAWEEDFS_ACCESS_KEY_ID`     |    ✓    |          |   ✓    |   Yes    | S3 access key                                                                  |
 | `SEAWEEDFS_SECRET_ACCESS_KEY` |    ✓    |          |   ✓    |   Yes    | S3 secret key                                                                  |

@@ -1,0 +1,22 @@
+---
+- name: Check frontend /healthz from the host
+  ansible.builtin.uri:
+    url: "{{ biergarten_health_url }}"
+    status_code: 200
+  register: biergarten_health
+  retries: 12
+  delay: 5
+  until: biergarten_health.status == 200
+
+- name: List services
+  ansible.builtin.command:
+    argv: [docker, compose, --env-file, .env.prod, -f, docker-compose.prod.yaml, ps]
+    chdir: "{{ biergarten_deploy_dir }}"
+  register: biergarten_ps
+  changed_when: false
+
+- name: Report deployment
+  ansible.builtin.debug:
+    msg:
+      - "Deployed image_tag: {{ image_tag }}"
+      - "{{ biergarten_ps.stdout_lines }}"

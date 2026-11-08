@@ -1,0 +1,15 @@
+---
+- name: Inspect external volumes
+  ansible.builtin.command: docker volume inspect {{ item }}
+  loop: "{{ biergarten_volumes }}"
+  register: biergarten_volume_check
+  changed_when: false
+  failed_when: false
+
+- name: Create missing external volumes
+  ansible.builtin.command: docker volume create {{ item.item }}
+  loop: "{{ biergarten_volume_check.results }}"
+  loop_control:
+    label: "{{ item.item }}"
+  when: item.rc != 0
+  changed_when: true

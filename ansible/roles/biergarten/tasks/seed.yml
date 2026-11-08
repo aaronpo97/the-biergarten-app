@@ -1,0 +1,7 @@
+---
+- name: Run database.seed (first deploy only)
+  ansible.builtin.command:
+    argv: [docker, compose, --env-file, .env.prod, -f, docker-compose.prod.seed.yaml,
+           run, --rm, database.seed]
+    chdir: "{{ biergarten_deploy_dir }}"
+  changed_when: true

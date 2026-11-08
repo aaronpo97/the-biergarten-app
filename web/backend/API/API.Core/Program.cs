@@ -14,6 +14,7 @@ internal class Program
 
         builder
             .Services.AddApiControllers()
+            .AddPersistentDataProtection(builder.Configuration["DATAPROTECTION_KEYS_PATH"])
             .AddValidationAndMediatR()
             .AddApplicationServices()
             .AddFeatureModules()

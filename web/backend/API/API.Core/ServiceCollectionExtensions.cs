@@ -11,6 +11,7 @@ using Features.PhotoUpload.DependencyInjection;
 using Features.Users.Controllers;
 using Features.Users.DependencyInjection;
 using FluentValidation;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.OpenApi.Models;
 using Shared.Application.Behaviors;
 
@@ -27,6 +28,17 @@ internal static class ServiceCollectionExtensions
                 .AddApplicationPart(typeof(AuthController).Assembly)
                 .AddApplicationPart(typeof(CityController).Assembly)
                 .Services;
+
+        public IServiceCollection AddPersistentDataProtection(string? keysPath)
+        {
+            if (!string.IsNullOrWhiteSpace(keysPath))
+                services
+                    .AddDataProtection()
+                    .SetApplicationName("Biergarten")
+                    .PersistKeysToFileSystem(new DirectoryInfo(keysPath));
+
+            return services;
+        }
 
         public IServiceCollection AddValidationAndMediatR()
         {

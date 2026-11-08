@@ -1,0 +1,7 @@
+---
+- name: Start sqlserver and seaweedfs
+  ansible.builtin.command:
+    argv: [docker, compose, --env-file, .env.prod, -f, docker-compose.prod.yaml,
+           up, -d, --wait, --wait-timeout, "{{ biergarten_wait_timeout }}", --no-build, sqlserver, seaweedfs]
+    chdir: "{{ biergarten_deploy_dir }}"
+  changed_when: true
