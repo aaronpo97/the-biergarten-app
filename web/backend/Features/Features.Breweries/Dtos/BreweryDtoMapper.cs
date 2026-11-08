@@ -33,7 +33,9 @@ public static class BreweryDtoMapper
                     brewery.Location.AddressLine2,
                     brewery.Location.PostalCode,
                     brewery.Location.Coordinates
-                )
+                ),
+            brewery.AverageRating,
+            brewery.RatingCount
         );
 
     /// <summary>
@@ -58,6 +60,6 @@ public static class BreweryDtoMapper
                     brewery.Location.PostalCode,
                     brewery.Location.Coordinates
                 ),
-            brewery.Distance?.DistanceMetres
+            brewery.DistanceFromUser?.DistanceMetres
         );
 }

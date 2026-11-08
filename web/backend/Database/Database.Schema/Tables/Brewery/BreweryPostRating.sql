@@ -64,3 +64,9 @@ GO
 
 CREATE NONCLUSTERED INDEX IX_BreweryPostRating_RatedBy
     ON [Brewery].[BreweryPostRating] ([RatedByID]);
+GO
+
+CREATE NONCLUSTERED INDEX IX_BreweryPostRating_BreweryPost_Active
+    ON [Brewery].[BreweryPostRating] ([BreweryPostID])
+    INCLUDE ([Rating])
+    WHERE [ValidTo] IS NULL;

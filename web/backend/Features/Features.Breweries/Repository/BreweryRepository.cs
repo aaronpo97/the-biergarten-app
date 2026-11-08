@@ -19,6 +19,9 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
 {
     private const int GeographySrid = 4326;
 
+    private const string RatingSplitOn =
+        "BreweryPostLocationID,CityID,StateProvinceID,CountryID,AverageRating";
+
     static BreweryRepository()
     {
         SqlMapper.AddTypeHandler(new CoordinateDataTypeHandler());
@@ -37,6 +40,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             City,
             StateProvince,
             Country,
+            RatingRow,
             BreweryPost
         >(
             new CommandDefinition(
@@ -61,17 +65,20 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     cd.ISO3166_2 AS Iso31662,
                     cd.CountryID,
                     cd.CountryName,
-                    cd.ISO3166_1 AS Iso31661
+                    cd.ISO3166_1 AS Iso31661,
+                    pr.AverageRating,
+                    pr.RatingCount
                 FROM Brewery.BreweryPost bp
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
+                LEFT JOIN Brewery.BreweryPostAverageRating pr ON pr.BreweryPostID = bp.BreweryPostID
                 WHERE bp.BreweryPostID = @BreweryPostId
                 """,
                 new { BreweryPostId = id },
                 cancellationToken: cancellationToken
             ),
-            MapBreweryRow,
-            "BreweryPostLocationID,CityID,StateProvinceID,CountryID"
+            MapBreweryRowWithRating,
+            RatingSplitOn
         );
 
         return results.SingleOrDefault();
@@ -119,6 +126,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             City,
             StateProvince,
             Country,
+            RatingRow,
             BreweryPost
         >(
             new CommandDefinition(
@@ -143,18 +151,21 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     cd.ISO3166_2 AS Iso31662,
                     cd.CountryID,
                     cd.CountryName,
-                    cd.ISO3166_1 AS Iso31661
+                    cd.ISO3166_1 AS Iso31661,
+                    pr.AverageRating,
+                    pr.RatingCount
                 FROM Brewery.BreweryPost bp
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
+                LEFT JOIN Brewery.BreweryPostAverageRating pr ON pr.BreweryPostID = bp.BreweryPostID
                 ORDER BY bp.CreatedAt DESC
                 OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
                 """,
                 new { Offset = offset ?? 0, Limit = limit ?? int.MaxValue },
                 cancellationToken: cancellationToken
             ),
-            MapBreweryRow,
-            "BreweryPostLocationID,CityID,StateProvinceID,CountryID"
+            MapBreweryRowWithRating,
+            RatingSplitOn
         );
     }
 
@@ -237,6 +248,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             City,
             StateProvince,
             Country,
+            RatingRow,
             BreweryPost
         >(
             new CommandDefinition(
@@ -256,17 +268,20 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     cd.ISO3166_2 AS Iso31662,
                     cd.CountryID,
                     cd.CountryName,
-                    cd.ISO3166_1 AS Iso31661
+                    cd.ISO3166_1 AS Iso31661,
+                    pr.AverageRating,
+                    pr.RatingCount
                 FROM Brewery.BreweryPost bp
                 INNER JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
+                LEFT JOIN Brewery.BreweryPostAverageRating pr ON pr.BreweryPostID = bp.BreweryPostID
                 WHERE bpl.Coordinates IS NOT NULL
                 ORDER BY bp.BreweryPostID ASC
                 """,
                 cancellationToken: cancellationToken
             ),
-            MapBreweryRow,
-            "BreweryPostLocationID,CityID,StateProvinceID,CountryID"
+            MapBreweryRowWithRating,
+            RatingSplitOn
         );
     }
 
@@ -641,6 +656,24 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>
+    ///     Reconstructs a brewery row and attaches its database-calculated average rating.
+    /// </summary>
+    private static BreweryPost MapBreweryRowWithRating(
+        BreweryPost post,
+        BreweryPostLocation? location,
+        City? city,
+        StateProvince? stateProvince,
+        Country? country,
+        RatingRow? rating
+    )
+    {
+        BreweryPost mapped = MapBreweryRow(post, location, city, stateProvince, country);
+        mapped.AverageRating = rating?.AverageRating;
+        mapped.RatingCount = rating?.RatingCount ?? 0;
+        return mapped;
+    }
+
+    /// <summary>
     ///     Reconstructs a brewery row and attaches its database-calculated distance.
     /// </summary>
     private static BreweryPost MapBreweryRowWithDistance(
@@ -654,7 +687,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     )
     {
         BreweryPost mapped = MapBreweryRow(post, location, city, stateProvince, country);
-        mapped.Distance = new DistanceInformation(origin, distance.DistanceMetres);
+        mapped.DistanceFromUser = new DistanceInformation(origin, distance.DistanceMetres);
         return mapped;
     }
 
@@ -664,5 +697,14 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     private sealed class DistanceRow
     {
         public double DistanceMetres { get; set; }
+    }
+
+    /// <summary>
+    ///     Holds the rating aggregates calculated by the rating view.
+    /// </summary>
+    private sealed class RatingRow
+    {
+        public double? AverageRating { get; set; }
+        public int RatingCount { get; set; }
     }
 }

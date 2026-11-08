@@ -3,19 +3,19 @@ using Features.Breweries.Dtos;
 using Features.Breweries.Repository;
 using MediatR;
 
-namespace Features.Breweries.Queries.GetAllBreweryLocations;
+namespace Features.Breweries.Queries.GetBreweryLocations;
 
 /// <summary>
 ///     Handles queries for brewery posts with locations.
 /// </summary>
-public class GetAllBreweryLocationsHandler(IBreweryRepository repository)
-    : IRequestHandler<GetAllBreweryLocationsQuery, IEnumerable<BreweryWithLocationDto>>
+public class GetBreweryLocationsHandler(IBreweryRepository repository)
+    : IRequestHandler<GetBreweryLocationsQuery, IEnumerable<BreweryWithLocationDto>>
 {
     /// <summary>
     ///     Retrieves and maps every brewery post that has a location.
     /// </summary>
     public async Task<IEnumerable<BreweryWithLocationDto>> Handle(
-        GetAllBreweryLocationsQuery request,
+        GetBreweryLocationsQuery request,
         CancellationToken cancellationToken
     )
     {

@@ -3,9 +3,9 @@ using Features.Breweries.Commands.DeleteBrewery;
 using Features.Breweries.Commands.UpdateBrewery;
 using Features.Breweries.Dtos;
 using Features.Breweries.Queries.GetAllBreweries;
-using Features.Breweries.Queries.GetAllBreweryLocations;
 using Features.Breweries.Queries.GetBreweryById;
 using Features.Breweries.Queries.GetBreweryCount;
+using Features.Breweries.Queries.GetBreweryLocations;
 using Features.Breweries.Queries.GetBreweryLocationsWithinRange;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -108,12 +108,12 @@ public class BreweryController(IMediator mediator) : ControllerBase
     /// <remarks>This endpoint permits anonymous access.</remarks>
     [AllowAnonymous]
     [HttpGet("locations")]
-    public async Task<
-        ActionResult<ResponseBody<IEnumerable<BreweryWithLocationDto>>>
-    > GetAllLocations(CancellationToken cancellationToken)
+    public async Task<ActionResult<ResponseBody<IEnumerable<BreweryWithLocationDto>>>> GetLocations(
+        CancellationToken cancellationToken
+    )
     {
         IEnumerable<BreweryWithLocationDto> breweries = await mediator.Send(
-            new GetAllBreweryLocationsQuery(),
+            new GetBreweryLocationsQuery(),
             cancellationToken
         );
         return Ok(

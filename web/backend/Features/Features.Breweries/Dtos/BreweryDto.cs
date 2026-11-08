@@ -34,6 +34,12 @@ public record BreweryLocationDto(
 /// <param name="Location">
 ///     Contains the post's location, when one is available.
 /// </param>
+/// <param name="AverageRating">
+///     Contains the mean of the active ratings, or null when the brewery is unrated.
+/// </param>
+/// <param name="RatingCount">
+///     Contains the number of active ratings.
+/// </param>
 public record BreweryDto(
     Guid BreweryPostId,
     Guid PostedById,
@@ -42,7 +48,9 @@ public record BreweryDto(
     DateTime CreatedAt,
     DateTime? UpdatedAt,
     byte[]? RowVersion,
-    BreweryLocationDto? Location
+    BreweryLocationDto? Location,
+    double? AverageRating,
+    int RatingCount
 );
 
 /// <summary>

@@ -1,20 +1,20 @@
 using AwesomeAssertions;
 using Domain.Entities;
 using Features.Breweries.Dtos;
-using Features.Breweries.Queries.GetAllBreweryLocations;
+using Features.Breweries.Queries.GetBreweryLocations;
 using Features.Breweries.Repository;
 using Moq;
 
 namespace Features.Breweries.Tests.Queries;
 
-public class GetAllBreweryLocationsHandlerTests
+public class GetBreweryLocationsHandlerTests
 {
-    private readonly GetAllBreweryLocationsHandler _handler;
+    private readonly GetBreweryLocationsHandler _handler;
     private readonly Mock<IBreweryRepository> _repoMock = new();
 
-    public GetAllBreweryLocationsHandlerTests()
+    public GetBreweryLocationsHandlerTests()
     {
-        _handler = new GetAllBreweryLocationsHandler(_repoMock.Object);
+        _handler = new GetBreweryLocationsHandler(_repoMock.Object);
     }
 
     [Fact]
@@ -23,7 +23,7 @@ public class GetAllBreweryLocationsHandlerTests
         _repoMock.Setup(r => r.GetAllLocations()).ReturnsAsync(Array.Empty<BreweryPost>());
 
         IEnumerable<BreweryWithLocationDto> result = await _handler.Handle(
-            new GetAllBreweryLocationsQuery(),
+            new GetBreweryLocationsQuery(),
             CancellationToken.None
         );
 
@@ -42,7 +42,7 @@ public class GetAllBreweryLocationsHandlerTests
         _repoMock.Setup(r => r.GetAllLocations()).ReturnsAsync(breweries);
 
         IEnumerable<BreweryWithLocationDto> result = await _handler.Handle(
-            new GetAllBreweryLocationsQuery(),
+            new GetBreweryLocationsQuery(),
             CancellationToken.None
         );
 

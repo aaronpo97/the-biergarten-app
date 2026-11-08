@@ -24,5 +24,7 @@ public sealed class BreweryPost
     public string PostedBy { get; set; } = string.Empty;
 
     // Query-computed
-    public DistanceInformation? Distance { get; set; }
+    public DistanceInformation? DistanceFromUser { get; set; }
+    public double? AverageRating { get; set; }
+    public int RatingCount { get; set; }
 }
