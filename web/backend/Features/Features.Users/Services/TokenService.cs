@@ -1,8 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using Configuration;
+using Domain.Entities;
 using Domain.Exceptions;
 using Features.Users.Identity;
+using Features.Users.Repository;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 
@@ -16,6 +18,8 @@ public class TokenService : ITokenService
 {
     private readonly string _accessTokenSecret;
     private readonly string _confirmationTokenSecret;
+    private readonly IRefreshTokenHasher _refreshTokenHasher;
+    private readonly IRefreshTokenRepository _refreshTokenRepository;
     private readonly string _refreshTokenSecret;
     private readonly ITokenInfrastructure _tokenInfrastructure;
     private readonly UserManager<ApplicationUser> _userManager;
@@ -26,11 +30,15 @@ public class TokenService : ITokenService
     /// </exception>
     public TokenService(
         ITokenInfrastructure tokenInfrastructure,
+        IRefreshTokenHasher refreshTokenHasher,
+        IRefreshTokenRepository refreshTokenRepository,
         UserManager<ApplicationUser> userManager,
         IConfiguration configuration
     )
     {
         _tokenInfrastructure = tokenInfrastructure;
+        _refreshTokenHasher = refreshTokenHasher;
+        _refreshTokenRepository = refreshTokenRepository;
         _userManager = userManager;
 
         _accessTokenSecret = ConfigurationHelpers.GetKeyOrThrow(
@@ -57,7 +65,19 @@ public class TokenService : ITokenService
     }
 
     /// <inheritdoc />
-    public string GenerateRefreshToken(Guid userId, string username)
+    public async Task<string> GenerateRefreshToken(Guid userId, string username)
+    {
+        string token = SignRefreshToken(userId, username);
+
+        await _refreshTokenRepository.AddAsync(
+            new RefreshToken { UserAccountId = userId, Hash = _refreshTokenHasher.Hash(token) }
+        );
+
+        return token;
+    }
+
+    /// <summary>Signs a refresh JWT without persisting it.</summary>
+    private string SignRefreshToken(Guid userId, string username)
     {
         DateTime expiresAt = DateTime.UtcNow.AddHours(
             TokenServiceExpirationHours.RefreshTokenHours
@@ -82,7 +102,8 @@ public class TokenService : ITokenService
     /// <inheritdoc />
     public async Task<ValidatedToken> ValidateRefreshTokenAsync(string token)
     {
-        return await ValidateTokenInternalAsync(token, _refreshTokenSecret, "refresh");
+        (ValidatedToken validated, _) = await ValidateAndLoadStoredRefreshTokenAsync(token);
+        return validated;
     }
 
     /// <inheritdoc />
@@ -94,15 +115,52 @@ public class TokenService : ITokenService
     /// <inheritdoc />
     public async Task<RefreshTokenResult> RefreshTokenAsync(string refreshTokenString)
     {
-        ValidatedToken validated = await ValidateRefreshTokenAsync(refreshTokenString);
+        (ValidatedToken validated, RefreshToken stored) =
+            await ValidateAndLoadStoredRefreshTokenAsync(refreshTokenString);
+
         ApplicationUser? user = await _userManager.FindByIdAsync(validated.UserId.ToString());
         if (user == null)
             throw new UnauthorizedException("User account not found");
 
         string newAccess = GenerateAccessToken(user.Id, user.UserName);
-        string newRefresh = GenerateRefreshToken(user.Id, user.UserName);
+        string newRefresh = SignRefreshToken(user.Id, user.UserName);
+        var newRefreshToken = new RefreshToken
+        {
+            UserAccountId = user.Id,
+            Hash = _refreshTokenHasher.Hash(newRefresh),
+        };
+
+        await _refreshTokenRepository.RotateAsync(stored, newRefreshToken);
 
         return new RefreshTokenResult(user.Id, user.UserName, newRefresh, newAccess);
+    }
+
+    /// <summary>
+    ///     Validates <paramref name="token" />'s signature/expiry, then confirms it is still on
+    ///     record and active (unrevoked, unexpired) in <c>Auth.UserRefreshToken</c>.
+    /// </summary>
+    /// <exception cref="UnauthorizedException">
+    ///     Thrown when the token fails signature/expiry validation, or when no matching active
+    ///     token is on record -- covering a token that was never issued, was already
+    ///     rotated/revoked, or outlived its database record.
+    /// </exception>
+    private async Task<(
+        ValidatedToken Validated,
+        RefreshToken Stored
+    )> ValidateAndLoadStoredRefreshTokenAsync(string token)
+    {
+        ValidatedToken validated = await ValidateTokenInternalAsync(
+            token,
+            _refreshTokenSecret,
+            "refresh"
+        );
+        RefreshToken stored =
+            await _refreshTokenRepository.GetByTokenAsync(token)
+            ?? throw new UnauthorizedException(
+                "Refresh token is invalid, expired, or has already been used"
+            );
+
+        return (validated, stored);
     }
 
     /// <summary>

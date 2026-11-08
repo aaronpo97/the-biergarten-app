@@ -5,6 +5,7 @@ config:
 
 erDiagram
     User ||--o{ Cred : "has credentials"
+    User ||--o{ Token : "has refresh tokens"
     User ||--o| Verify : "has verification"
 
     %% Cross-schema: defined in full in social.mmd / media.mmd / brewery.mmd / beer.mmd
@@ -33,7 +34,15 @@ erDiagram
         datetime2 CreatedAt
         datetime2 Expiry
         nvarchar Hash
-        bit IsRevoked
+        datetime2 RevokedAt "nullable"
+    }
+
+    Token {
+        uniqueidentifier UserRefreshTokenID PK
+        uniqueidentifier UserAccountID FK
+        datetime2 CreatedAt
+        datetime2 Expiry
+        nvarchar Hash
         datetime2 RevokedAt "nullable"
     }
 

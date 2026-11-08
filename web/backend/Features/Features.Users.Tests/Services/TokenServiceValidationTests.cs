@@ -2,7 +2,10 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Configuration;
+using Domain.Entities;
 using Domain.Exceptions;
+using Features.Users.Identity;
+using Features.Users.Repository;
 using Features.Users.Services;
 using Features.Users.Tests.TestSupport;
 using Microsoft.Extensions.Configuration;
@@ -12,12 +15,16 @@ namespace Features.Users.Tests.Services;
 
 public class TokenServiceValidationTests
 {
+    private readonly Mock<IRefreshTokenHasher> _refreshTokenHasherMock;
+    private readonly Mock<IRefreshTokenRepository> _refreshTokenRepositoryMock;
     private readonly Mock<ITokenInfrastructure> _tokenInfraMock;
     private readonly TokenService _tokenService;
 
     public TokenServiceValidationTests()
     {
         _tokenInfraMock = new Mock<ITokenInfrastructure>();
+        _refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
+        _refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
 
         IConfiguration configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(
@@ -35,6 +42,8 @@ public class TokenServiceValidationTests
 
         _tokenService = new TokenService(
             _tokenInfraMock.Object,
+            _refreshTokenHasherMock.Object,
+            _refreshTokenRepositoryMock.Object,
             UserManagerMockFactory.Create().Object,
             configuration
         );
@@ -61,6 +70,12 @@ public class TokenServiceValidationTests
         _tokenInfraMock
             .Setup(x => x.ValidateJwtAsync(token, It.IsAny<string>()))
             .ReturnsAsync(principal);
+
+        _refreshTokenRepositoryMock
+            .Setup(x => x.GetByTokenAsync(token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new RefreshToken { UserAccountId = userId, Expiry = DateTime.UtcNow.AddDays(1) }
+            );
 
         // Act
         ValidatedToken result = await _tokenService.ValidateRefreshTokenAsync(token);

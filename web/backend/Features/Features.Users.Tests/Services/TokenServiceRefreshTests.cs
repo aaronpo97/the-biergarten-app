@@ -2,8 +2,10 @@ using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AwesomeAssertions;
 using Configuration;
+using Domain.Entities;
 using Domain.Exceptions;
 using Features.Users.Identity;
+using Features.Users.Repository;
 using Features.Users.Services;
 using Features.Users.Tests.TestSupport;
 using Microsoft.AspNetCore.Identity;
@@ -14,6 +16,8 @@ namespace Features.Users.Tests.Services;
 
 public class TokenServiceRefreshTests
 {
+    private readonly Mock<IRefreshTokenHasher> _refreshTokenHasherMock;
+    private readonly Mock<IRefreshTokenRepository> _refreshTokenRepositoryMock;
     private readonly Mock<ITokenInfrastructure> _tokenInfraMock;
     private readonly TokenService _tokenService;
     private readonly Mock<UserManager<ApplicationUser>> _userManagerMock;
@@ -21,6 +25,8 @@ public class TokenServiceRefreshTests
     public TokenServiceRefreshTests()
     {
         _tokenInfraMock = new Mock<ITokenInfrastructure>();
+        _refreshTokenHasherMock = new Mock<IRefreshTokenHasher>();
+        _refreshTokenRepositoryMock = new Mock<IRefreshTokenRepository>();
         _userManagerMock = UserManagerMockFactory.Create();
 
         IConfiguration configuration = new ConfigurationBuilder()
@@ -39,6 +45,8 @@ public class TokenServiceRefreshTests
 
         _tokenService = new TokenService(
             _tokenInfraMock.Object,
+            _refreshTokenHasherMock.Object,
+            _refreshTokenRepositoryMock.Object,
             _userManagerMock.Object,
             configuration
         );
@@ -74,6 +82,12 @@ public class TokenServiceRefreshTests
                 (Guid _, string _, DateTime _, string _) => $"generated-token-{Guid.NewGuid()}"
             );
 
+        _refreshTokenRepositoryMock
+            .Setup(x => x.GetByTokenAsync(refreshToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new RefreshToken { UserAccountId = userId, Expiry = DateTime.UtcNow.AddDays(1) }
+            );
+
         _userManagerMock.Setup(x => x.FindByIdAsync(userId.ToString())).ReturnsAsync(user);
 
         // Act
@@ -99,6 +113,122 @@ public class TokenServiceRefreshTests
                 ),
             Times.Exactly(2)
         );
+    }
+
+    [Fact]
+    public async Task RefreshTokenAsync_WithValidRefreshToken_RotatesTokenInOneRepositoryCall()
+    {
+        // Arrange
+        Guid userId = Guid.NewGuid();
+        const string username = "testuser";
+        const string refreshToken = "valid-refresh-token";
+
+        List<Claim> claims = new()
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+            new Claim(JwtRegisteredClaimNames.UniqueName, username),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+        };
+
+        ClaimsIdentity claimsIdentity = new(claims);
+        ClaimsPrincipal principal = new(claimsIdentity);
+
+        ApplicationUser user = new() { Id = userId, UserName = username };
+        RefreshToken storedToken = new()
+        {
+            UserRefreshTokenId = Guid.NewGuid(),
+            UserAccountId = userId,
+            Expiry = DateTime.UtcNow.AddDays(1),
+        };
+
+        _tokenInfraMock
+            .Setup(x => x.ValidateJwtAsync(refreshToken, It.IsAny<string>()))
+            .ReturnsAsync(principal);
+
+        _tokenInfraMock
+            .Setup(x => x.GenerateJwt(userId, username, It.IsAny<DateTime>(), It.IsAny<string>()))
+            .Returns(
+                (Guid _, string _, DateTime _, string _) => $"generated-token-{Guid.NewGuid()}"
+            );
+
+        _refreshTokenRepositoryMock
+            .Setup(x => x.GetByTokenAsync(refreshToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(storedToken);
+
+        _userManagerMock.Setup(x => x.FindByIdAsync(userId.ToString())).ReturnsAsync(user);
+
+        // Act
+        await _tokenService.RefreshTokenAsync(refreshToken);
+
+        // Assert: the old token is revoked and its replacement inserted in one atomic call,
+        // rather than two separate repository round trips that could partially fail.
+        _refreshTokenRepositoryMock.Verify(
+            x =>
+                x.RotateAsync(
+                    storedToken,
+                    It.Is<RefreshToken>(t => t.UserAccountId == userId),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        _refreshTokenRepositoryMock.Verify(
+            x => x.AddAsync(It.IsAny<RefreshToken>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task RefreshTokenAsync_WhenRotationFails_ThrowsUnauthorizedException()
+    {
+        // Arrange
+        Guid userId = Guid.NewGuid();
+        const string username = "testuser";
+        const string refreshToken = "valid-refresh-token";
+
+        List<Claim> claims = new()
+        {
+            new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
+            new Claim(JwtRegisteredClaimNames.UniqueName, username),
+            new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+        };
+
+        ClaimsIdentity claimsIdentity = new(claims);
+        ClaimsPrincipal principal = new(claimsIdentity);
+
+        ApplicationUser user = new() { Id = userId, UserName = username };
+
+        _tokenInfraMock
+            .Setup(x => x.ValidateJwtAsync(refreshToken, It.IsAny<string>()))
+            .ReturnsAsync(principal);
+
+        _refreshTokenRepositoryMock
+            .Setup(x => x.GetByTokenAsync(refreshToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new RefreshToken { UserAccountId = userId, Expiry = DateTime.UtcNow.AddDays(1) }
+            );
+
+        _userManagerMock.Setup(x => x.FindByIdAsync(userId.ToString())).ReturnsAsync(user);
+
+        // Simulates another concurrent request having already consumed this token.
+        _refreshTokenRepositoryMock
+            .Setup(x =>
+                x.RotateAsync(
+                    It.IsAny<RefreshToken>(),
+                    It.IsAny<RefreshToken>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(
+                new UnauthorizedException(
+                    "Refresh token is invalid, expired, or has already been used"
+                )
+            );
+
+        // Act & Assert
+        await FluentActions
+            .Invoking(async () => await _tokenService.RefreshTokenAsync(refreshToken))
+            .Should()
+            .ThrowAsync<UnauthorizedException>();
     }
 
     [Fact]
@@ -156,6 +286,12 @@ public class TokenServiceRefreshTests
         _tokenInfraMock
             .Setup(x => x.ValidateJwtAsync(refreshToken, It.IsAny<string>()))
             .ReturnsAsync(principal);
+
+        _refreshTokenRepositoryMock
+            .Setup(x => x.GetByTokenAsync(refreshToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(
+                new RefreshToken { UserAccountId = userId, Expiry = DateTime.UtcNow.AddDays(1) }
+            );
 
         _userManagerMock
             .Setup(x => x.FindByIdAsync(userId.ToString()))

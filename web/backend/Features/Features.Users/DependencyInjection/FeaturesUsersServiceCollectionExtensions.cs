@@ -13,7 +13,8 @@ public static class FeaturesUsersServiceCollectionExtensions
 {
     /// <summary>
     ///     Adds <see cref="ITokenService" />, <see cref="IUserListRepository" />,
-    ///     <see cref="IUserProfileRepository" />, and ASP.NET Core Identity
+    ///     <see cref="IUserProfileRepository" />, <see cref="IRefreshTokenRepository" />,
+    ///     <see cref="IRefreshTokenHasher" />, and ASP.NET Core Identity
     ///     (<see cref="UserManager{TUser}" /> backed by <see cref="DapperUserStore" /> and
     ///     <see cref="Argon2PasswordHasher" />) as scoped services.
     /// </summary>
@@ -25,6 +26,8 @@ public static class FeaturesUsersServiceCollectionExtensions
         services.AddScoped<IUserListRepository, UserListRepository>();
         services.AddScoped<IUserProfileRepository, UserProfileRepository>();
         services.AddScoped<IUserFollowRepository, UserFollowRepository>();
+        services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IRefreshTokenHasher, RefreshTokenHasher>();
 
         // AddDefaultTokenProviders() is deliberately not called: it registers
         // DataProtectorTokenProvider<TUser>, which UserManager's constructor resolves eagerly and which

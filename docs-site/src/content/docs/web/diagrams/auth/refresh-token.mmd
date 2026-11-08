@@ -12,6 +12,7 @@ sequenceDiagram
     end
     box Repository / Cross-slice
         participant UserStore as DapperUserStore<br/>(IUserStore/IUserPasswordStore/IUserEmailStore)
+        participant RefreshTokenRepo as RefreshTokenRepository
     end
     participant DB as SQL Server
 
@@ -30,47 +31,93 @@ sequenceDiagram
 
         RefreshHandler->>TokenSvc: RefreshTokenAsync(refreshToken)
         activate TokenSvc
-        TokenSvc->>JWT: ValidateRefreshTokenAsync(refreshToken)
+        TokenSvc->>JWT: ValidateJwtAsync(refreshToken, refreshTokenSecret)
         activate JWT
         Note right of JWT: Validates signature/expiry against the refresh token secret, extracts userId/username claims
         JWT-->>TokenSvc: ValidatedToken or throws
         deactivate JWT
 
-        alt Token invalid or expired
+        alt Signature invalid or expired
             TokenSvc->>RefreshHandler: throw UnauthorizedException
             RefreshHandler->>Mediator: propagate
             Mediator->>API: propagate
             API->>User: 401 Unauthorized
-        else Token valid
-            TokenSvc->>UserMgr: FindByIdAsync(validated.UserId)
-            activate UserMgr
-            UserMgr->>UserStore: FindByIdAsync(userId)
-            activate UserStore
-            UserStore->>DB: SELECT ... FROM UserAccount WHERE UserAccountID = @Id
+        else Signature valid
+            TokenSvc->>RefreshTokenRepo: GetByTokenAsync(refreshToken)
+            activate RefreshTokenRepo
+            RefreshTokenRepo->>DB: SELECT ... FROM Auth.UserRefreshToken<br/>WHERE Hash = @Hash AND RevokedAt IS NULL AND Expiry > SYSUTCDATETIME()
             activate DB
-            DB-->>UserStore: row or null
+            DB-->>RefreshTokenRepo: row or null
             deactivate DB
-            UserStore-->>UserMgr: ApplicationUser or null
-            deactivate UserStore
-            UserMgr-->>TokenSvc: ApplicationUser or null
-            deactivate UserMgr
+            RefreshTokenRepo-->>TokenSvc: RefreshToken or null
+            deactivate RefreshTokenRepo
 
-            alt User not found
-                TokenSvc->>RefreshHandler: throw UnauthorizedException "User account not found"
+            alt No active token on record
+                Note right of TokenSvc: Covers a token that was never issued, was already rotated/revoked, or outlived its database record
+                TokenSvc->>RefreshHandler: throw UnauthorizedException "Refresh token is invalid, expired, or has already been used"
                 RefreshHandler->>Mediator: propagate
                 Mediator->>API: propagate
                 API->>User: 401 Unauthorized
-            else User found
-                TokenSvc->>JWT: GenerateAccessToken(user) + GenerateRefreshToken(user)
-                JWT-->>TokenSvc: new access + refresh tokens
-                TokenSvc-->>RefreshHandler: RefreshTokenResult
-                deactivate TokenSvc
+            else Active token found
+                TokenSvc->>UserMgr: FindByIdAsync(validated.UserId)
+                activate UserMgr
+                UserMgr->>UserStore: FindByIdAsync(userId)
+                activate UserStore
+                UserStore->>DB: SELECT ... FROM UserAccount WHERE UserAccountID = @Id
+                activate DB
+                DB-->>UserStore: row or null
+                deactivate DB
+                UserStore-->>UserMgr: ApplicationUser or null
+                deactivate UserStore
+                UserMgr-->>TokenSvc: ApplicationUser or null
+                deactivate UserMgr
 
-                RefreshHandler-->>Mediator: LoginPayload(userId, username, refreshToken, accessToken)
-                deactivate RefreshHandler
-                Mediator-->>API: LoginPayload
-                deactivate Mediator
-                API->>User: 200 OK {message: "Token refreshed successfully.", payload: {...}}
+                alt User not found
+                    TokenSvc->>RefreshHandler: throw UnauthorizedException "User account not found"
+                    RefreshHandler->>Mediator: propagate
+                    Mediator->>API: propagate
+                    API->>User: 401 Unauthorized
+                else User found
+                    TokenSvc->>JWT: GenerateJwt(...) for new access token + new refresh JWT
+                    activate JWT
+                    JWT-->>TokenSvc: new access token + new refresh token
+                    deactivate JWT
+
+                    TokenSvc->>RefreshTokenRepo: RotateAsync(oldToken, newToken)
+                    activate RefreshTokenRepo
+                    RefreshTokenRepo->>DB: BEGIN TRAN
+                    activate DB
+                    RefreshTokenRepo->>DB: UPDATE Auth.UserRefreshToken<br/>SET RevokedAt = SYSUTCDATETIME()<br/>WHERE UserRefreshTokenID = @OldId AND RevokedAt IS NULL
+                    DB-->>RefreshTokenRepo: rows affected
+
+                    alt 0 rows affected (old token already consumed by a concurrent request)
+                        RefreshTokenRepo->>DB: ROLLBACK
+                        RefreshTokenRepo-->>TokenSvc: throws UnauthorizedException "Refresh token is invalid, expired, or has already been used"
+                    else 1 row affected
+                        RefreshTokenRepo->>DB: INSERT INTO Auth.UserRefreshToken (UserAccountID, Hash)
+                        DB-->>RefreshTokenRepo: new UserRefreshTokenID
+                        RefreshTokenRepo->>DB: COMMIT
+                        RefreshTokenRepo-->>TokenSvc: (void)
+                    end
+                    deactivate DB
+                    deactivate RefreshTokenRepo
+
+                    alt Rotation failed (old token already consumed)
+                        TokenSvc->>RefreshHandler: propagate
+                        RefreshHandler->>Mediator: propagate
+                        Mediator->>API: propagate
+                        API->>User: 401 Unauthorized
+                    else Rotation succeeded
+                        TokenSvc-->>RefreshHandler: RefreshTokenResult
+                        deactivate TokenSvc
+
+                        RefreshHandler-->>Mediator: LoginPayload(userId, username, refreshToken, accessToken)
+                        deactivate RefreshHandler
+                        Mediator-->>API: LoginPayload
+                        deactivate Mediator
+                        API->>User: 200 OK {message: "Token refreshed successfully.", payload: {...}}
+                    end
+                end
             end
         end
     end

@@ -13,6 +13,7 @@ sequenceDiagram
     end
     box Repository / Cross-slice
         participant UserStore as DapperUserStore<br/>(IUserStore/IUserPasswordStore/IUserEmailStore)
+        participant RefreshTokenRepo as RefreshTokenRepository
     end
     participant DB as SQL Server
 
@@ -79,6 +80,15 @@ sequenceDiagram
                 activate JWT
                 JWT-->>TokenSvc: Refresh Token
                 deactivate JWT
+                TokenSvc->>RefreshTokenRepo: AddAsync(userId, Hash(token))
+                activate RefreshTokenRepo
+                Note right of RefreshTokenRepo: Hash is SHA-256 of the raw token, only the hash is persisted
+                RefreshTokenRepo->>DB: INSERT INTO Auth.UserRefreshToken (UserAccountID, Hash)
+                activate DB
+                DB-->>RefreshTokenRepo: UserRefreshTokenID
+                deactivate DB
+                RefreshTokenRepo-->>TokenSvc: (void)
+                deactivate RefreshTokenRepo
                 TokenSvc-->>LoginHandler: Refresh Token
                 deactivate TokenSvc
 

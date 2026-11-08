@@ -31,7 +31,7 @@ public class LoginHandler(UserManager<ApplicationUser> userManager, ITokenServic
             throw new UnauthorizedException("Invalid username or password.");
 
         string accessToken = tokenService.GenerateAccessToken(user.Id, user.UserName);
-        string refreshToken = tokenService.GenerateRefreshToken(user.Id, user.UserName);
+        string refreshToken = await tokenService.GenerateRefreshToken(user.Id, user.UserName);
 
         return new LoginPayload(user.Id, user.UserName, refreshToken, accessToken);
     }

@@ -11,7 +11,6 @@ public sealed class UserCredential
     // Attributes
     public DateTime Expiry { get; set; }
     public string Hash { get; set; } = string.Empty;
-    public bool IsRevoked { get; set; }
     public DateTime? RevokedAt { get; set; }
 
     // Audit Fields

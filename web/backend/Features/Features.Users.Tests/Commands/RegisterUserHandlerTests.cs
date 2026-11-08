@@ -74,7 +74,7 @@ public class RegisterUserHandlerTests
             .Returns("access-token");
         _tokenServiceMock
             .Setup(x => x.GenerateRefreshToken(It.IsAny<Guid>(), It.IsAny<string>()))
-            .Returns("refresh-token");
+            .ReturnsAsync("refresh-token");
         _tokenServiceMock
             .Setup(x => x.GenerateConfirmationToken(It.IsAny<Guid>(), It.IsAny<string>()))
             .Returns("confirmation-token");
@@ -163,7 +163,7 @@ public class RegisterUserHandlerTests
             .Returns("access-token");
         _tokenServiceMock
             .Setup(x => x.GenerateRefreshToken(It.IsAny<Guid>(), It.IsAny<string>()))
-            .Returns("refresh-token");
+            .ReturnsAsync("refresh-token");
 
         await _handler.Handle(command, CancellationToken.None);
 

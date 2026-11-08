@@ -58,9 +58,10 @@ public interface ITokenService
 
     /// <summary>
     ///     Generates a signed refresh token for the given user, expiring after
-    ///     <see cref="TokenServiceExpirationHours.RefreshTokenHours" /> hours.
+    ///     <see cref="TokenServiceExpirationHours.RefreshTokenHours" /> hours, and persists its hash
+    ///     to <c>Auth.UserRefreshToken</c> so it can later be revoked or checked for reuse.
     /// </summary>
-    string GenerateRefreshToken(Guid userId, string username);
+    Task<string> GenerateRefreshToken(Guid userId, string username);
 
     /// <summary>
     ///     Generates a signed confirmation token for the given user, expiring after
@@ -69,11 +70,13 @@ public interface ITokenService
     string GenerateConfirmationToken(Guid userId, string username);
 
     /// <summary>
-    ///     Validates a refresh token's signature and expiration and extracts the caller's identity.
+    ///     Validates a refresh token's signature and expiration, extracts the caller's identity, and
+    ///     confirms the token's hash is still on record in <c>Auth.UserRefreshToken</c> and has not
+    ///     been revoked.
     /// </summary>
     /// <exception cref="Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when the token is missing required claims, has a malformed user ID, or otherwise
-    ///     fails validation.
+    ///     Thrown when the token is missing required claims, has a malformed user ID, otherwise
+    ///     fails validation, or has been revoked or is no longer recognized.
     /// </exception>
     Task<ValidatedToken> ValidateRefreshTokenAsync(string token);
 
@@ -88,12 +91,16 @@ public interface ITokenService
     Task<ValidatedToken> ValidateConfirmationTokenAsync(string token);
 
     /// <summary>
-    ///     Validates a refresh token and issues a new access/refresh token pair for the associated
-    ///     user.
+    ///     Validates a refresh token, revokes it, and issues a new access/refresh token pair for the
+    ///     associated user.
     /// </summary>
+    /// <remarks>
+    ///     Revoking the presented token on use (rotation) means it cannot be replayed to obtain a
+    ///     second token pair.
+    /// </remarks>
     /// <exception cref="Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when the refresh token is invalid or expired, or when the user account it refers
-    ///     to no longer exists.
+    ///     Thrown when the refresh token is invalid, expired, or already revoked, or when the user
+    ///     account it refers to no longer exists.
     /// </exception>
     Task<RefreshTokenResult> RefreshTokenAsync(string refreshTokenString);
 }

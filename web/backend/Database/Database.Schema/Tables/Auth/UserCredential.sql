@@ -13,9 +13,6 @@ CREATE TABLE [Auth].[UserCredential]
 
     [Hash]             NVARCHAR(256)    NOT NULL,
 
-    [IsRevoked]        BIT              NOT NULL
-        CONSTRAINT DF_UserCredential_IsRevoked DEFAULT 0,
-
     [RevokedAt]        DATETIME2(3)     NULL,
 
     [RowVersion]       ROWVERSION,
@@ -48,5 +45,5 @@ GO
 
 CREATE
     NONCLUSTERED INDEX IX_UserCredential_Account_Active
-    ON [Auth].[UserCredential] ([UserAccountID], [IsRevoked], [Expiry])
+    ON [Auth].[UserCredential] ([UserAccountID], [RevokedAt], [Expiry])
     INCLUDE ([Hash]);

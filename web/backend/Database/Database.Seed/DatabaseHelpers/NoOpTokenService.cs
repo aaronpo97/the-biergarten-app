@@ -6,7 +6,8 @@ public class NoOpTokenService : ITokenService
 {
     public string GenerateAccessToken(Guid userId, string username) => string.Empty;
 
-    public string GenerateRefreshToken(Guid userId, string username) => string.Empty;
+    public Task<string> GenerateRefreshToken(Guid userId, string username) =>
+        Task.FromResult(string.Empty);
 
     public string GenerateConfirmationToken(Guid userId, string username) => string.Empty;
 

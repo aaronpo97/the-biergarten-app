@@ -17,6 +17,7 @@ sequenceDiagram
         participant UserStore as DapperUserStore<br/>(IUserStore/IUserPasswordStore/IUserEmailStore)
         participant ProfileHandler as CreateUserProfileHandler<br/>(Profile slice)
         participant EmailDispatcher as EmailDispatcher<br/>(Features.Emails)
+        participant RefreshTokenRepo as RefreshTokenRepository
     end
     participant DB as SQL Server
 
@@ -114,6 +115,15 @@ sequenceDiagram
             Note right of JWT: Expires 21 days (504h), same structure as access token, signed with a separate secret
             JWT-->>TokenSvc: Refresh Token
             deactivate JWT
+            TokenSvc->>RefreshTokenRepo: AddAsync(userId, Hash(token))
+            activate RefreshTokenRepo
+            Note right of RefreshTokenRepo: Hash is SHA-256 of the raw token, only the hash is persisted
+            RefreshTokenRepo->>DB: INSERT INTO Auth.UserRefreshToken (UserAccountID, Hash)
+            activate DB
+            DB-->>RefreshTokenRepo: UserRefreshTokenID
+            deactivate DB
+            RefreshTokenRepo-->>TokenSvc: (void)
+            deactivate RefreshTokenRepo
             TokenSvc-->>RegHandler: Refresh Token
             deactivate TokenSvc
 

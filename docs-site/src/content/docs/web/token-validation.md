@@ -1,7 +1,7 @@
 ---
 title: JWT token validation architecture
 description: "JWT token validation architecture for access, refresh, and confirmation tokens."
-lastUpdated: 2026-11-04
+lastUpdated: 2026-11-07
 tags:
   - jwt
   - authentication
@@ -186,6 +186,8 @@ Each token is validated for:
 2. **Expiration** - Token must not be expired (checked against current time)
 3. **Claims Presence** - Required claims (Sub, UniqueName) must be present
 4. **Claims Format** - UserId claim must be a valid GUID
+5. **Server-Side Record** (refresh tokens only) - The token's hash must still
+   be on record in `Auth.UserRefreshToken`, unrevoked and unexpired
 
 ### Error handling
 
@@ -248,6 +250,9 @@ All of the following live in `Features.Users.Tests`.
 - Successful refresh with valid token
 - Invalid/expired refresh token rejection
 - Non-existent user handling
+- Old token revoked and its replacement inserted in one atomic repository call
+- Rotation failure (old token already consumed) rejected with
+  `UnauthorizedException`
 
 **Commands/RefreshTokenHandlerTests.cs**
 
@@ -289,14 +294,11 @@ All of the following live in `Features.Users.Tests`.
 
 ### Stretch goals
 
-1. **Token Denylisting** - Implement token revocation (for example, on logout) -
-   Store denylisted tokens in cache/database - Check the denylist during
-   validation
+1. **Full Reuse-Chain Invalidation** - Rotation and basic reuse rejection are
+   implemented (`Auth.UserRefreshToken`, `TokenService.RefreshTokenAsync`) -
+   still missing: invalidating every descendant token when reuse of an
+   already-rotated token is detected, and logging suspicious activity
 
-2. **Refresh Token Rotation Strategy** - Detect token reuse (replay attacks) -
-   Automatically invalidate entire token chain on reuse - Log suspicious
-   activity
-
-3. **Structured Logging** - Log token validation attempts - Track failed
+2. **Structured Logging** - Log token validation attempts - Track failed
    validation reasons - Alert on repeated validation failures (brute force
    detection)

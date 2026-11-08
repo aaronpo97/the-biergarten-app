@@ -54,7 +54,7 @@ public class RegisterUserHandler(
         await mediator.Send(new CreateUserProfileCommand(user.Id, string.Empty), cancellationToken);
 
         string accessToken = tokenService.GenerateAccessToken(user.Id, user.UserName);
-        string refreshToken = tokenService.GenerateRefreshToken(user.Id, user.UserName);
+        string refreshToken = await tokenService.GenerateRefreshToken(user.Id, user.UserName);
         string confirmationToken = tokenService.GenerateConfirmationToken(user.Id, user.UserName);
 
         if (string.IsNullOrEmpty(accessToken) || string.IsNullOrEmpty(refreshToken))

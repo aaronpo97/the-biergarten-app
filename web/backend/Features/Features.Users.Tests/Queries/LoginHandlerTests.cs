@@ -48,7 +48,7 @@ public class LoginHandlerTests
             .Returns("access-token");
         _tokenServiceMock
             .Setup(x => x.GenerateRefreshToken(It.IsAny<Guid>(), It.IsAny<string>()))
-            .Returns("refresh-token");
+            .ReturnsAsync("refresh-token");
 
         LoginPayload result = await _handler.Handle(
             new LoginCommand(username, "any-password"),

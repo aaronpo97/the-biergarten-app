@@ -1,7 +1,7 @@
 ---
 title: SQL Server database schema, migrations, and error handling
 description: "SQL Server 2025 schema, migration approach, and the app's SQL error-handling convention."
-lastUpdated: 2026-11-04
+lastUpdated: 2026-11-07
 tags:
   - sql
   - repository
@@ -33,7 +33,7 @@ Database.Schema
   │     ├── Media.sql
   │     └── Social.sql
   ├── Tables
-  │     ├── Auth          (UserAccount, UserVerification, UserCredential)
+  │     ├── Auth          (UserAccount, UserVerification, UserCredential, UserRefreshToken)
   │     ├── Geolocation   (Country, StateProvince, City)
   │     ├── Media         (Photo)
   │     ├── Brewery       (BreweryPost, BreweryPostLocation, BreweryPostPhoto,
@@ -67,7 +67,8 @@ updates (`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
 | Table                 | Backed by                                                   | Notes                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `UserAccount`         | `Domain.Entities.UserAccount`, `Features.Users`             | `Username` and `Email` are unique                                                                                                                                                                                                                                                                                                                                                  |
-| `UserCredential`      | `Domain.Entities.UserCredential`, `Features.Users`          | Argon2id password hash; `IsRevoked`/`RevokedAt` track credential rotation                                                                                                                                                                                                                                                                                                          |
+| `UserCredential`      | `Domain.Entities.UserCredential`, `Features.Users`          | Argon2id password hash; `RevokedAt` tracks credential rotation; login also requires `Expiry > SYSUTCDATETIME()`                                                                                                                                                                                                                                                                   |
+| `UserRefreshToken`    | `Domain.Entities.RefreshToken`, `Features.Users`            | SHA-256 hash of the refresh token, never the raw token; `RevokedAt` tracks rotation/revocation, rotated on every successful `/api/auth/refresh`                                                                                                                                                                                                                                   |
 | `UserVerification`    | `Domain.Entities.UserVerification`, `Features.Users`        | Written when a user confirms their email                                                                                                                                                                                                                                                                                                                                           |
 | `UserProfile`         | `Domain.Entities.UserProfile`, `Features.Users`             | 1:1 with `UserAccount`; holds the user's biography; written via `IUserProfileRepository`, read via `IUserListRepository`'s left joins in both `GetByIdAsync` and `GetAllAsync`                                                                                                                                                                                                     |
 | `UserAvatar`          | `Domain.Entities.UserAvatar`, `Features.Users`              | Links a `UserProfile` to a `Photo` as its avatar; written via `IUserProfileRepository.SaveAvatarAsync`, read via `IUserListRepository`'s `ValidTo IS NULL` join for the active avatar; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) (`WHERE ValidTo IS NULL`) enforces at most one active avatar per profile    |

@@ -327,8 +327,8 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
                 new CommandDefinition(
                     """
                     UPDATE Auth.UserCredential
-                    SET IsRevoked = 1, RevokedAt = GETDATE()
-                    WHERE UserAccountId = @UserAccountId AND IsRevoked = 0
+                    SET RevokedAt = GETDATE()
+                    WHERE UserAccountId = @UserAccountId AND RevokedAt IS NULL
                     """,
                     new { UserAccountId = user.Id },
                     transaction,
@@ -451,7 +451,9 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
                 """
                 SELECT Hash
                 FROM Auth.UserCredential
-                WHERE UserAccountId = @UserAccountId AND IsRevoked = 0
+                WHERE UserAccountId = @UserAccountId
+                  AND RevokedAt IS NULL
+                  AND Expiry > SYSUTCDATETIME()
                 """,
                 new { UserAccountId = user.Id },
                 cancellationToken: cancellationToken
