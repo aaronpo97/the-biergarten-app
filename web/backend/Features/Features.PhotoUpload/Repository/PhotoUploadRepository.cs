@@ -6,15 +6,28 @@ using Domain.Exceptions;
 
 namespace Features.PhotoUpload.Repository;
 
+/// <summary>
+///     Defines persistence operations for uploaded photos.
+/// </summary>
 public interface IPhotoUploadRepository
 {
+    /// <summary>
+    ///     Creates a photo record for an uploaded file.
+    /// </summary>
+    /// <exception cref="Domain.Exceptions.NotFoundException">
+    ///     Thrown if the uploading user cannot be found.
+    /// </exception>
     Task CreateAsync(Photo photo, CancellationToken cancellationToken);
 }
 
+/// <summary>
+///     Implements photo persistence with Dapper.
+/// </summary>
 public class PhotoUploadRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IPhotoUploadRepository
 {
+    /// <inheritdoc />
     public async Task CreateAsync(Photo photo, CancellationToken cancellationToken)
     {
         await using DbConnection connection = await CreateConnection();

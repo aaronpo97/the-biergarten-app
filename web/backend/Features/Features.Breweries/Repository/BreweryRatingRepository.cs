@@ -12,10 +12,11 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IBreweryRatingRepository
 {
-    /// <summary>
-    ///     Closes out the user's previous active rating, if its value differs, and records the new
-    ///     one. Previous ratings are never deleted, only closed via <c>ValidTo</c>.
-    /// </summary>
+    /// <inheritdoc />
+    /// <remarks>
+    ///     Closes out the previous active rating only if its value differs from the new one, and
+    ///     never deletes it, only closes it via <c>ValidTo</c>.
+    /// </remarks>
     public async Task UpsertAsync(
         Guid breweryPostId,
         Guid userId,

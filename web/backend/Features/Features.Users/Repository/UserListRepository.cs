@@ -110,6 +110,7 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<IEnumerable<FollowedUser>> GetFollowingAsync(
         Guid userAccountId,
         int limit,

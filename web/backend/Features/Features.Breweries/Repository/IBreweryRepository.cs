@@ -31,7 +31,8 @@ public interface IBreweryRepository
     Task<int> GetCountAsync(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Gets brewery posts ordered by creation time, with optional paging.
+    ///     Gets brewery posts ordered by creation time descending (most recent first), with
+    ///     optional paging.
     /// </summary>
     /// <param name="limit">
     ///     Limits returned posts; <see langword="null" /> applies no limit.

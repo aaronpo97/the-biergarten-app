@@ -27,7 +27,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         SqlMapper.AddTypeHandler(new CoordinateDataTypeHandler());
     }
 
-    /// <summary>Gets a brewery post with its location data.</summary>
+    /// <inheritdoc />
     public async Task<BreweryPost?> GetByIdAsync(
         Guid id,
         Guid? requestingUserId = null,
@@ -89,7 +89,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         return results.SingleOrDefault();
     }
 
-    /// <summary>Gets the identifier of the user who created a brewery post.</summary>
+    /// <inheritdoc />
     public async Task<Guid?> GetPostedByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default
@@ -105,7 +105,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
-    /// <summary>Gets the total number of brewery posts.</summary>
+    /// <inheritdoc />
     public async Task<int> GetCountAsync(CancellationToken cancellationToken = default)
     {
         await using DbConnection connection = await CreateConnection();
@@ -117,7 +117,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
-    /// <summary>Gets brewery posts in reverse chronological order.</summary>
+    /// <inheritdoc />
     public async Task<IEnumerable<BreweryPost>> GetAllAsync(
         int? limit,
         int? offset,
@@ -174,7 +174,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
-    /// <summary>Gets brewery posts within the requested distance from an origin.</summary>
+    /// <inheritdoc />
     public async Task<IEnumerable<BreweryPost>> GetAllLocationsWithinRange(
         CoordinateData coords,
         double rangeInMetres,
@@ -241,7 +241,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
-    /// <summary>Gets brewery posts that have location data.</summary>
+    /// <inheritdoc />
     public async Task<IEnumerable<BreweryPost>> GetAllLocations(
         CancellationToken cancellationToken = default
     )
@@ -290,7 +290,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
-    /// <summary>Updates a brewery post and its location in a transaction.</summary>
+    /// <inheritdoc />
     public async Task<BreweryPost> UpdateAsync(
         BreweryPost brewery,
         CancellationToken cancellationToken = default
@@ -486,7 +486,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             );
     }
 
-    /// <summary>Deletes the brewery post identified by <paramref name="id" />.</summary>
+    /// <inheritdoc />
     public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
@@ -507,7 +507,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             throw new NotFoundException("Brewery not found.");
     }
 
-    /// <summary>Creates a brewery post and its location in a transaction.</summary>
+    /// <inheritdoc />
     public async Task CreateAsync(
         BreweryPost brewery,
         CancellationToken cancellationToken = default

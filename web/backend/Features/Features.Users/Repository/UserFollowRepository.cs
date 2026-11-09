@@ -4,10 +4,18 @@ using Database.Connection;
 
 namespace Features.Users.Repository;
 
+/// <summary>
+///     Dapper-based implementation of <see cref="IUserFollowRepository" />.
+/// </summary>
 public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IUserFollowRepository
 {
+    /// <inheritdoc />
+    /// <remarks>
+    ///     Locks the row range before checking for an existing relationship, so concurrent calls
+    ///     for the same pair cannot both pass the check and insert a duplicate.
+    /// </remarks>
     public async Task FollowAsync(
         Guid followerId,
         Guid followingId,
@@ -46,6 +54,7 @@ public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
         }
     }
 
+    /// <inheritdoc />
     public async Task UnfollowAsync(
         Guid followerId,
         Guid followingId,
@@ -66,6 +75,7 @@ public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<bool> IsFollowingAsync(
         Guid followerId,
         Guid followingId,

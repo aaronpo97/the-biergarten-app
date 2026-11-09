@@ -26,6 +26,10 @@ public interface IUserListRepository
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>
+    ///     Returns the users that <paramref name="userAccountId" /> follows, most recently followed
+    ///     first, with paging.
+    /// </summary>
     Task<IEnumerable<FollowedUser>> GetFollowingAsync(
         Guid userAccountId,
         int limit,

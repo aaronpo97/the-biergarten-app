@@ -5,6 +5,9 @@ using Features.Locations.Dtos;
 
 namespace Features.Locations.Repository;
 
+/// <summary>
+///     Implements location persistence with Dapper.
+/// </summary>
 public class LocationRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         ILocationRepository
@@ -26,6 +29,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
         GROUP BY cd.CityID, cd.CityName, cd.StateProvinceName, cd.ISO3166_2, cd.CountryName, cd.ISO3166_1
         """;
 
+    /// <inheritdoc />
     public async Task<CityDto?> GetCityByIdAsync(
         Guid cityId,
         CancellationToken cancellationToken = default
@@ -45,6 +49,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<IEnumerable<CityDto>> GetAllCitiesAsync(
         int? limit,
         int? offset,
@@ -66,6 +71,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<Guid?> GetCountryIdAsync(
         string isoCode,
         CancellationToken cancellationToken = default
@@ -85,6 +91,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<Guid> CreateCountryAsync(
         string countryName,
         string isoCode,
@@ -105,6 +112,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<Guid?> GetStateProvinceIdAsync(
         string isoCode,
         CancellationToken cancellationToken = default
@@ -124,6 +132,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<Guid> CreateStateProvinceAsync(
         string stateProvinceName,
         string isoCode,
@@ -150,6 +159,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<Guid?> GetCityIdAsync(
         string cityName,
         string stateProvinceIsoCode,
@@ -171,6 +181,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
         );
     }
 
+    /// <inheritdoc />
     public async Task<Guid> CreateCityAsync(
         string cityName,
         Guid stateProvinceId,
