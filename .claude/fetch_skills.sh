@@ -1,11 +1,25 @@
+#!/usr/bin/env bash
+# Installs the third-party agent skills this repo relies on.
+#
+# `skills add` resolves the install directory and skills-lock.json from the current
+# directory, with no flag to override either, so this moves to the repo root first.
+# Run from anywhere else and the skills land in a nested .claude/.claude/skills tree.
+set -euo pipefail
+
+cd "$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+
+add_skill() {
+    npx --yes skills add "$@" --agent claude-code --yes
+}
+
 # ASP.NET Core (web/backend) — official openai/skills curated skill
-npx skills add openai/skills --skill aspnet-core --agent claude-code --yes
+add_skill openai/skills --skill aspnet-core
 
 # daisyUI components on Tailwind v4 (web/frontend) — official saadeghi skill
-npx skills add saadeghi/daisyui --agent claude-code --yes
+add_skill saadeghi/daisyui
 
 # React Router v8 framework mode (web/frontend) — official remix-run skill
-npx skills add remix-run/agent-skills --skill react-router-framework-mode --agent claude-code --yes
+add_skill remix-run/agent-skills --skill react-router-framework-mode
 
 # Astro patterns (docs-site, Starlight-based) — community skill
-npx skills add incluud/astro-agent-skills --agent claude-code --yes
+add_skill incluud/astro-agent-skills

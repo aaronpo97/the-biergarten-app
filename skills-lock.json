@@ -49,12 +49,6 @@
       "skillPath": "skills/migrate/SKILL.md",
       "computedHash": "09cf601e2fac99f472e16b6e7fbe84fee58cc906c49f94ca51f1fa23873ba833"
     },
-    "playwright-dev": {
-      "source": "microsoft/playwright",
-      "sourceType": "github",
-      "skillPath": ".claude/skills/playwright-dev/SKILL.md",
-      "computedHash": "ed576b072d1bf15c11c2e2e753639da3f3f5142fa020c8464adcf22a8ae59b80"
-    },
     "react-router-framework-mode": {
       "source": "remix-run/agent-skills",
       "sourceType": "github",
