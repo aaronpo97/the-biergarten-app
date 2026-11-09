@@ -40,6 +40,10 @@ public record BreweryLocationDto(
 /// <param name="RatingCount">
 ///     Contains the number of active ratings.
 /// </param>
+/// <param name="YourRating">
+///     Contains the requesting user's own active rating, or null when they have not rated the
+///     brewery or the request is anonymous.
+/// </param>
 public record BreweryDto(
     Guid BreweryPostId,
     Guid PostedById,
@@ -50,7 +54,8 @@ public record BreweryDto(
     byte[]? RowVersion,
     BreweryLocationDto? Location,
     double? AverageRating,
-    int RatingCount
+    int RatingCount,
+    int? YourRating
 );
 
 /// <summary>

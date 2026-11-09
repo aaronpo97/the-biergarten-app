@@ -31,7 +31,9 @@ public class CreateBreweryHandlerTests
             .Callback<BreweryPost, CancellationToken>((b, _) => persisted = b)
             .Returns(Task.CompletedTask);
         _repoMock
-            .Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(r =>
+                r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync(() => persisted);
 
         DateTime before = DateTime.UtcNow;
@@ -55,7 +57,12 @@ public class CreateBreweryHandlerTests
 
         _repoMock.Verify(r => r.CreateAsync(It.IsAny<BreweryPost>()), Times.Once);
         _repoMock.Verify(
-            r => r.GetByIdAsync(persisted.BreweryPostId, It.IsAny<CancellationToken>()),
+            r =>
+                r.GetByIdAsync(
+                    persisted.BreweryPostId,
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Once
         );
 
@@ -70,7 +77,9 @@ public class CreateBreweryHandlerTests
 
         _repoMock.Setup(r => r.CreateAsync(It.IsAny<BreweryPost>())).Returns(Task.CompletedTask);
         _repoMock
-            .Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(r =>
+                r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync((BreweryPost?)null);
 
         Func<Task> act = () => _handler.Handle(command, CancellationToken.None);

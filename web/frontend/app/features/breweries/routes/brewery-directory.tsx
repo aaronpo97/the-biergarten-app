@@ -65,7 +65,9 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
 
         const observer = new IntersectionObserver((entries) => {
             if (entries[0]?.isIntersecting && fetcher.state === 'idle') {
-                fetcher.load(`/breweries/directory?limit=${PAGE_SIZE}&offset=${allBreweries.length}`);
+                fetcher.load(
+                    `/breweries/directory?limit=${PAGE_SIZE}&offset=${allBreweries.length}`,
+                );
             }
         });
 

@@ -1,5 +1,6 @@
 using Features.Breweries.Commands.CreateBrewery;
 using Features.Breweries.Commands.DeleteBrewery;
+using Features.Breweries.Commands.SubmitBreweryRating;
 using Features.Breweries.Commands.UpdateBrewery;
 using Features.Breweries.Dtos;
 using Features.Breweries.Queries.GetAllBreweries;
@@ -29,7 +30,10 @@ public class BreweryController(IMediator mediator) : ControllerBase
     /// <summary>
     ///     Returns the brewery post identified by <paramref name="id" />.
     /// </summary>
-    /// <remarks>This endpoint permits anonymous access.</remarks>
+    /// <remarks>
+    ///     This endpoint permits anonymous access. When the caller is authenticated, the response
+    ///     includes their own rating for the brewery.
+    /// </remarks>
     /// <returns>
     ///     A successful response containing the post, or <c>404 Not Found</c> when it is absent.
     /// </returns>
@@ -40,7 +44,10 @@ public class BreweryController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken
     )
     {
-        BreweryDto? brewery = await mediator.Send(new GetBreweryByIdQuery(id), cancellationToken);
+        BreweryDto? brewery = await mediator.Send(
+            new GetBreweryByIdQuery(id, User.GetAuthenticatedUserIdOrNull()),
+            cancellationToken
+        );
         if (brewery is null)
             return NotFound(new ResponseBody { Message = $"Brewery with ID {id} not found." });
 
@@ -249,5 +256,22 @@ public class BreweryController(IMediator mediator) : ControllerBase
             cancellationToken
         );
         return Ok(new ResponseBody { Message = "Brewery deleted successfully." });
+    }
+
+    /// <summary>
+    ///     Submits or updates the authenticated user's rating for a brewery post.
+    /// </summary>
+    [HttpPut("{id:guid}/rating")]
+    public async Task<IActionResult> SubmitRating(
+        Guid id,
+        [FromBody] SubmitBreweryRatingRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        await mediator.Send(
+            new SubmitBreweryRatingCommand(id, User.GetAuthenticatedUserId(), request.Rating),
+            cancellationToken
+        );
+        return NoContent();
     }
 }

@@ -12,7 +12,8 @@ public class GetBreweryByIdHandler(IBreweryRepository repository)
     : IRequestHandler<GetBreweryByIdQuery, BreweryDto?>
 {
     /// <summary>
-    ///     Retrieves and maps the post, if it exists.
+    ///     Retrieves and maps the post, if it exists, including the caller's own rating when
+    ///     <see cref="GetBreweryByIdQuery.RequestingUserId" /> is set.
     /// </summary>
     public async Task<BreweryDto?> Handle(
         GetBreweryByIdQuery request,
@@ -21,8 +22,12 @@ public class GetBreweryByIdHandler(IBreweryRepository repository)
     {
         BreweryPost? brewery = await repository.GetByIdAsync(
             request.BreweryPostId,
+            request.RequestingUserId,
             cancellationToken
         );
-        return brewery?.ToDto();
+        if (brewery is null)
+            return null;
+
+        return brewery.ToDto(brewery.YourRating);
     }
 }

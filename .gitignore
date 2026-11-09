@@ -21,6 +21,7 @@ scratchpad.txt
 /web/frontend/.react-router/
 /web/frontend/playwright-report/
 /web/frontend/test-results/
+/web/test-results/
 /test-results/
 /docs-site/rendered-diagrams/
 

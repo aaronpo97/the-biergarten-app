@@ -1,5 +1,5 @@
 // see BREWERY_HANDOFF.md — filler data pending backend support for
-// beers-by-brewery, likes, ratings, comments, and brewery founded/type/website fields.
+// beers-by-brewery, likes, comments, and brewery founded/type/website fields.
 
 export interface FillerBeer {
     id: string;
@@ -137,8 +137,6 @@ export interface FillerBreweryMeta {
     type: string;
     website: string;
     likeCount: number;
-    avgRating: number;
-    ratingsCount: number;
 }
 
 export const FILLER_BREWERY_META: FillerBreweryMeta = {
@@ -146,8 +144,6 @@ export const FILLER_BREWERY_META: FillerBreweryMeta = {
     type: 'Microbrewery',
     website: 'example.com',
     likeCount: 127,
-    avgRating: 4,
-    ratingsCount: 76,
 };
 
 export interface FillerBreweryStat {

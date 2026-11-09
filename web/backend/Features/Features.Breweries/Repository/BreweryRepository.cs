@@ -30,6 +30,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     /// <summary>Gets a brewery post with its location data.</summary>
     public async Task<BreweryPost?> GetByIdAsync(
         Guid id,
+        Guid? requestingUserId = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -67,14 +68,18 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     cd.CountryName,
                     cd.ISO3166_1 AS Iso31661,
                     pr.AverageRating,
-                    pr.RatingCount
+                    pr.RatingCount,
+                    ubr.Rating AS YourRating
                 FROM Brewery.BreweryPost bp
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
                 LEFT JOIN Brewery.BreweryPostAverageRating pr ON pr.BreweryPostID = bp.BreweryPostID
+                LEFT JOIN Brewery.BreweryPostActiveRating ubr
+                    ON ubr.BreweryPostID = bp.BreweryPostID
+                    AND ubr.RatedByID = @RequestingUserId
                 WHERE bp.BreweryPostID = @BreweryPostId
                 """,
-                new { BreweryPostId = id },
+                new { BreweryPostId = id, RequestingUserId = requestingUserId },
                 cancellationToken: cancellationToken
             ),
             MapBreweryRowWithRating,
@@ -475,7 +480,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             throw;
         }
 
-        return await GetByIdAsync(brewery.BreweryPostId, cancellationToken)
+        return await GetByIdAsync(brewery.BreweryPostId, cancellationToken: cancellationToken)
             ?? throw new InvalidOperationException(
                 $"Brewery '{brewery.BreweryPostId}' was not found after a successful update."
             );
@@ -670,6 +675,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         BreweryPost mapped = MapBreweryRow(post, location, city, stateProvince, country);
         mapped.AverageRating = rating?.AverageRating;
         mapped.RatingCount = rating?.RatingCount ?? 0;
+        mapped.YourRating = rating?.YourRating;
         return mapped;
     }
 
@@ -706,5 +712,6 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     {
         public double? AverageRating { get; set; }
         public int RatingCount { get; set; }
+        public int? YourRating { get; set; }
     }
 }

@@ -12,7 +12,7 @@ const YourRatingCard = ({ value, onChange }: YourRatingCardProps) => (
                 <h3 className="text-xl m-0">Your rating</h3>
                 <p className="text-sm text-base-content/70 m-0">
                     {value
-                        ? `You rated this ${value} of 5. Tap the same star to clear.`
+                        ? `You rated this ${value} of 5. Tap another star to change it.`
                         : 'Tap a star to rate this brewery.'}
                 </p>
             </div>

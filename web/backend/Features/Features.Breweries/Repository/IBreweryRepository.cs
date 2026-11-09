@@ -10,7 +10,15 @@ public interface IBreweryRepository
     /// <summary>
     ///     Gets a brewery post and its location data by identifier.
     /// </summary>
-    Task<BreweryPost?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    /// <param name="requestingUserId">
+    ///     When supplied, the returned post's <see cref="BreweryPost.YourRating" /> is populated
+    ///     with this user's active rating, if any.
+    /// </param>
+    Task<BreweryPost?> GetByIdAsync(
+        Guid id,
+        Guid? requestingUserId = null,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     ///     Gets the identifier of the user who created a brewery post.

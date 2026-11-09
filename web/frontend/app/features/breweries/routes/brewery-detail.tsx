@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { data, Link } from 'react-router';
+import { data, Link, useFetcher } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
-import { getOptionalAuth, setCookieHeaders } from '../../auth/auth.server';
-import { getBreweryById } from '../breweries.server';
+import { getOptionalAuth, requireAuth, setCookieHeaders } from '../../auth/auth.server';
+import { getBreweryById, setBreweryRating } from '../breweries.server';
 import BreweryHeaderCard from '../components/detail/BreweryHeaderCard';
 import YourRatingCard from '../components/detail/YourRatingCard';
 import BeerListCard from '../components/detail/BeerListCard';
@@ -23,10 +23,8 @@ export const meta = ({}: Route.MetaArgs) => [
 ];
 
 export const loader = async ({ request, params }: Route.LoaderArgs) => {
-    const [brewery, { auth, setCookie }] = await Promise.all([
-        getBreweryById(params.id),
-        getOptionalAuth(request),
-    ]);
+    const { auth, setCookie } = await getOptionalAuth(request);
+    const brewery = await getBreweryById(params.id, auth?.accessToken);
 
     if (!brewery) {
         throw data('Brewery not found.', { status: 404, statusText: 'Not Found' });
@@ -43,6 +41,21 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
     );
 };
 
+export const action = async ({ request }: Route.ActionArgs) => {
+    const { auth, setCookie } = await requireAuth(request);
+    const form = await request.formData();
+    const intent = form.get('intent');
+    const breweryPostId = form.get('breweryPostId');
+    const rating = form.get('rating');
+
+    if (intent !== 'rate' || typeof breweryPostId !== 'string' || typeof rating !== 'string') {
+        throw data('Invalid rating request.', { status: 400, statusText: 'Bad Request' });
+    }
+
+    await setBreweryRating(breweryPostId, Number(rating), auth.accessToken);
+    return data(null, setCookieHeaders(setCookie));
+};
+
 const initials = (username: string) => username.slice(0, 2).toUpperCase();
 
 const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
@@ -50,9 +63,11 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
 
     const [liked, setLiked] = useState(false);
     const [likeCount, setLikeCount] = useState(FILLER_BREWERY_META.likeCount);
-    const [yourRating, setYourRating] = useState(0);
-    const [ratingsCount, setRatingsCount] = useState(FILLER_BREWERY_META.ratingsCount);
     const [comments, setComments] = useState(FILLER_COMMENTS);
+    const ratingFetcher = useFetcher();
+
+    const pendingRating = ratingFetcher.formData?.get('rating');
+    const yourRating = pendingRating ? Number(pendingRating) : (brewery.yourRating ?? 0);
 
     const handleToggleLike = () => {
         setLiked((prev) => !prev);
@@ -60,8 +75,10 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
     };
 
     const handleRatingChange = (next: number) => {
-        setRatingsCount((prev) => prev + (next === 0 ? -1 : yourRating === 0 ? 1 : 0));
-        setYourRating(next);
+        ratingFetcher.submit(
+            { intent: 'rate', breweryPostId: brewery.breweryPostId, rating: String(next) },
+            { method: 'post' },
+        );
     };
 
     const handleAddComment = (text: string) => {
@@ -106,8 +123,8 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                             foundedYear={FILLER_BREWERY_META.foundedYear}
                             liked={liked}
                             likeCount={likeCount}
-                            avgRating={FILLER_BREWERY_META.avgRating}
-                            ratingsCount={ratingsCount}
+                            avgRating={brewery.averageRating ?? 0}
+                            ratingsCount={brewery.ratingCount}
                             onToggleLike={handleToggleLike}
                         />
                         <YourRatingCard value={yourRating} onChange={handleRatingChange} />
@@ -137,7 +154,7 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                         <BeerStyleBreakdownCard beers={FILLER_BEERS} />
                         <CommunityStatsCard
                             likeCount={likeCount}
-                            ratingsCount={ratingsCount}
+                            ratingsCount={brewery.ratingCount}
                             commentCount={comments.length}
                         />
                     </div>

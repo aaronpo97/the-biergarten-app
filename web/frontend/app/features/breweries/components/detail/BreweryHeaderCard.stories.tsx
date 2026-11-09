@@ -3,7 +3,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import BreweryHeaderCard from './BreweryHeaderCard';
 import type { Brewery, BreweryLocation } from '../../breweries.server';
 
-const breweryHeaderCardDescription = `Top card on the brewery detail page: eyebrow + "Est." badge, name, address, like button, average rating, and description. Founded year and average rating are currently filler pending backend support — see BREWERY_HANDOFF.md.`;
+const breweryHeaderCardDescription = `Top card on the brewery detail page: eyebrow + "Est." badge, name, address, like button, average rating, and description. Founded year is currently filler pending backend support — see BREWERY_HANDOFF.md.`;
 
 const portlandLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-1',
@@ -29,6 +29,9 @@ const brewery: Brewery = {
     createdAt: '2024-03-01T12:00:00.000Z',
     updatedAt: null,
     location: portlandLocation,
+    averageRating: 4,
+    ratingCount: 76,
+    yourRating: null,
 };
 
 const meta = {

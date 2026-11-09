@@ -21,7 +21,9 @@ public class GetBreweryByIdHandlerTests
     public async Task Handle_ReturnsBrewery_WhenFound()
     {
         BreweryPost brewery = new() { BreweryPostId = Guid.NewGuid(), BreweryName = "Test" };
-        _repoMock.Setup(r => r.GetByIdAsync(brewery.BreweryPostId)).ReturnsAsync(brewery);
+        _repoMock
+            .Setup(r => r.GetByIdAsync(brewery.BreweryPostId, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(brewery);
 
         BreweryDto? result = await _handler.Handle(
             new GetBreweryByIdQuery(brewery.BreweryPostId),
@@ -36,7 +38,9 @@ public class GetBreweryByIdHandlerTests
     public async Task Handle_ReturnsNull_WhenNotFound()
     {
         Guid id = Guid.NewGuid();
-        _repoMock.Setup(r => r.GetByIdAsync(id)).ReturnsAsync((BreweryPost?)null);
+        _repoMock
+            .Setup(r => r.GetByIdAsync(id, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync((BreweryPost?)null);
 
         BreweryDto? result = await _handler.Handle(
             new GetBreweryByIdQuery(id),
@@ -44,5 +48,51 @@ public class GetBreweryByIdHandlerTests
         );
 
         result.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Handle_WithRequestingUserId_IncludesYourRating()
+    {
+        Guid requestingUserId = Guid.NewGuid();
+        BreweryPost brewery = new()
+        {
+            BreweryPostId = Guid.NewGuid(),
+            BreweryName = "Test",
+            YourRating = 4,
+        };
+        _repoMock
+            .Setup(r =>
+                r.GetByIdAsync(
+                    brewery.BreweryPostId,
+                    requestingUserId,
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(brewery);
+
+        BreweryDto? result = await _handler.Handle(
+            new GetBreweryByIdQuery(brewery.BreweryPostId, requestingUserId),
+            CancellationToken.None
+        );
+
+        result.Should().NotBeNull();
+        result!.YourRating.Should().Be(4);
+    }
+
+    [Fact]
+    public async Task Handle_WithoutRequestingUserId_LeavesYourRatingNull()
+    {
+        BreweryPost brewery = new() { BreweryPostId = Guid.NewGuid(), BreweryName = "Test" };
+        _repoMock
+            .Setup(r => r.GetByIdAsync(brewery.BreweryPostId, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(brewery);
+
+        BreweryDto? result = await _handler.Handle(
+            new GetBreweryByIdQuery(brewery.BreweryPostId),
+            CancellationToken.None
+        );
+
+        result.Should().NotBeNull();
+        result!.YourRating.Should().BeNull();
     }
 }

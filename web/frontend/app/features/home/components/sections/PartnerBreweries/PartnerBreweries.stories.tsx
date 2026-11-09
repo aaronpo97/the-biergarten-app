@@ -28,6 +28,9 @@ const harbourline: Brewery = {
     createdAt: '2024-05-01T12:00:00.000Z',
     updatedAt: null,
     location: halifaxLocation,
+    averageRating: 4,
+    ratingCount: 76,
+    yourRating: null,
 };
 
 const oldMill: Brewery = {
@@ -44,6 +47,9 @@ const oldMill: Brewery = {
         stateProvinceName: 'Ontario',
         stateProvinceCode: 'ON',
     },
+    averageRating: 3.5,
+    ratingCount: 12,
+    yourRating: null,
 };
 
 const cedarAndHop: Brewery = {
@@ -54,6 +60,9 @@ const cedarAndHop: Brewery = {
     createdAt: '2024-04-02T18:00:00.000Z',
     updatedAt: null,
     location: null,
+    averageRating: null,
+    ratingCount: 0,
+    yourRating: null,
 };
 
 const meta = {

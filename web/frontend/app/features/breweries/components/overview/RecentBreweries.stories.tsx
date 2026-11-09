@@ -28,6 +28,9 @@ const cascadeHollow: Brewery = {
     createdAt: '2024-03-01T12:00:00.000Z',
     updatedAt: null,
     location: portlandLocation,
+    averageRating: 4,
+    ratingCount: 76,
+    yourRating: null,
 };
 
 const midrangeMalts: Brewery = {
@@ -38,6 +41,9 @@ const midrangeMalts: Brewery = {
     createdAt: '2024-04-15T09:30:00.000Z',
     updatedAt: null,
     location: { ...portlandLocation, breweryPostId: 'brewery-2', cityName: 'Salem' },
+    averageRating: 3.5,
+    ratingCount: 12,
+    yourRating: null,
 };
 
 const unmappedAles: Brewery = {
@@ -48,6 +54,9 @@ const unmappedAles: Brewery = {
     createdAt: '2024-05-02T18:00:00.000Z',
     updatedAt: null,
     location: null,
+    averageRating: null,
+    ratingCount: 0,
+    yourRating: null,
 };
 
 const meta = {

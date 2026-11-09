@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import YourRatingCard from './YourRatingCard';
 
-const yourRatingCardDescription = `Interactive 1-5 star rating control on the brewery detail page. The hint text switches once a rating is set, and clicking the selected star again clears it.`;
+const yourRatingCardDescription = `Interactive 1-5 star rating control on the brewery detail page. The hint text switches once a rating is set; tapping another star changes it.`;
 
 const meta = {
     title: 'Breweries/YourRatingCard',
@@ -39,7 +39,7 @@ export const Rated: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(
-            canvas.getByText('You rated this 4 of 5. Tap the same star to clear.'),
+            canvas.getByText('You rated this 4 of 5. Tap another star to change it.'),
         ).toBeInTheDocument();
     },
 };

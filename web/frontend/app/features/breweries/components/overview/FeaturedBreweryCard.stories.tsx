@@ -29,6 +29,9 @@ const breweryWithLocation: Brewery = {
     createdAt: '2024-03-01T12:00:00.000Z',
     updatedAt: null,
     location: portlandLocation,
+    averageRating: 4,
+    ratingCount: 76,
+    yourRating: null,
 };
 
 const breweryWithoutCoordinates: Brewery = {

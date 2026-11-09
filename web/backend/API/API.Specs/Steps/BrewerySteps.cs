@@ -274,6 +274,78 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await SendAsync(requestMessage);
     }
 
+    [Given("I rate the brewery {int}")]
+    [When("I rate the brewery {int}")]
+    public async Task WhenIRateTheBrewery(int rating)
+    {
+        await SendRatingAsync(GetCreatedBreweryPostId(), rating);
+    }
+
+    [When("I rate a non-existent brewery {int}")]
+    public async Task WhenIRateANonExistentBrewery(int rating)
+    {
+        await SendRatingAsync(Guid.NewGuid(), rating);
+    }
+
+    [When("an anonymous visitor rates the brewery {int}")]
+    public async Task WhenAnAnonymousVisitorRatesTheBrewery(int rating)
+    {
+        await SendRatingAsync(GetCreatedBreweryPostId(), rating, authenticated: false);
+    }
+
+    private async Task SendRatingAsync(Guid breweryPostId, int rating, bool authenticated = true)
+    {
+        HttpRequestMessage requestMessage = authenticated
+            ? NewAuthenticatedRequest(HttpMethod.Put, $"/api/brewery/{breweryPostId}/rating")
+            : new HttpRequestMessage(HttpMethod.Put, $"/api/brewery/{breweryPostId}/rating");
+        requestMessage.Content = new StringContent(
+            JsonSerializer.Serialize(new { rating }),
+            Encoding.UTF8,
+            "application/json"
+        );
+        await SendAsync(requestMessage);
+    }
+
+    private async Task<JsonElement> GetBreweryPayloadAsync()
+    {
+        HttpRequestMessage requestMessage = NewAuthenticatedRequest(
+            HttpMethod.Get,
+            $"/api/brewery/{GetCreatedBreweryPostId()}"
+        );
+        await SendAsync(requestMessage);
+
+        Scenario.TryGetValue(ResponseBodyKey, out string? responseBody).Should().BeTrue();
+        using JsonDocument doc = JsonDocument.Parse(responseBody!);
+        return doc.RootElement.GetProperty("payload").Clone();
+    }
+
+    [Then("retrieving the brewery by ID should show your rating as {int}")]
+    public async Task ThenRetrievingTheBreweryByIdShouldShowYourRatingAs(int expectedRating)
+    {
+        JsonElement payload = await GetBreweryPayloadAsync();
+        payload.GetProperty("yourRating").GetInt32().Should().Be(expectedRating);
+    }
+
+    [Then("retrieving the brewery by ID should show {int} rating")]
+    public async Task ThenRetrievingTheBreweryByIdShouldShowRatingCount(int expectedCount)
+    {
+        JsonElement payload = await GetBreweryPayloadAsync();
+        payload.GetProperty("ratingCount").GetInt32().Should().Be(expectedCount);
+    }
+
+    [Then(
+        "retrieving the brewery by ID should show an average rating of {double} from {int} ratings"
+    )]
+    public async Task ThenRetrievingTheBreweryByIdShouldShowAnAverageRatingOf(
+        double expectedAverage,
+        int expectedCount
+    )
+    {
+        JsonElement payload = await GetBreweryPayloadAsync();
+        payload.GetProperty("averageRating").GetDouble().Should().Be(expectedAverage);
+        payload.GetProperty("ratingCount").GetInt32().Should().Be(expectedCount);
+    }
+
     [Then("retrieving the brewery by ID should now return HTTP status {int}")]
     public async Task ThenRetrievingTheBreweryByIdShouldNowReturnHttpStatus(int expectedCode)
     {

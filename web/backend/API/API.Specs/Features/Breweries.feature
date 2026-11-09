@@ -102,3 +102,55 @@ Scenario: Deleting a non-existent brewery returns not found
     And I am logged in
     When I delete a non-existent brewery
     Then the response has HTTP status 404
+
+Scenario: Submitting a rating records it
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    When I rate the brewery 4
+    Then the response has HTTP status 204
+    And retrieving the brewery by ID should show your rating as 4
+
+Scenario: Submitting a new rating replaces the previous one
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And I rate the brewery 4
+    When I rate the brewery 2
+    Then the response has HTTP status 204
+    And retrieving the brewery by ID should show your rating as 2
+    And retrieving the brewery by ID should show 1 rating
+
+Scenario: A rating outside 1-5 is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    When I rate the brewery 6
+    Then the response has HTTP status 400
+
+Scenario: Rating requires authentication
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    When an anonymous visitor rates the brewery 5
+    Then the response has HTTP status 401
+
+Scenario: Rating a non-existent brewery returns not found
+    Given I have an existing account
+    And I am logged in
+    When I rate a non-existent brewery 5
+    Then the response has HTTP status 404
+
+Scenario: The average rating reflects multiple raters
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And I rate the brewery 4
+    And I am logged in as a different user
+    When I rate the brewery 2
+    Then retrieving the brewery by ID should show an average rating of 3 from 2 ratings

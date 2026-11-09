@@ -43,7 +43,10 @@ public class CreateBreweryHandler(IBreweryRepository repository)
         await repository.CreateAsync(entity, cancellationToken);
 
         BreweryPost created =
-            await repository.GetByIdAsync(entity.BreweryPostId, cancellationToken)
+            await repository.GetByIdAsync(
+                entity.BreweryPostId,
+                cancellationToken: cancellationToken
+            )
             ?? throw new InvalidOperationException(
                 $"Brewery '{entity.BreweryPostId}' was not found after a successful creation."
             );

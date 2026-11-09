@@ -35,6 +35,9 @@ export interface Brewery {
     createdAt: string;
     updatedAt: string | null;
     location: BreweryLocation | null;
+    averageRating: number | null;
+    ratingCount: number;
+    yourRating: number | null;
 }
 
 export interface SimplifiedBrewery {
@@ -44,9 +47,9 @@ export interface SimplifiedBrewery {
     distanceMetres: number | null;
 }
 
-const fetchApi = async (path: string): Promise<Response> => {
+const fetchApi = async (path: string, init?: RequestInit): Promise<Response> => {
     try {
-        return await fetch(`${API_BASE_URL}${path}`);
+        return await fetch(`${API_BASE_URL}${path}`, init);
     } catch {
         throw data('The brewery service is unreachable right now. Please try again in a moment.', {
             status: 503,
@@ -54,6 +57,8 @@ const fetchApi = async (path: string): Promise<Response> => {
         });
     }
 };
+
+const bearer = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` });
 
 export const getBreweries = async (limit?: number, offset?: number): Promise<Brewery[]> => {
     const params = new URLSearchParams();
@@ -125,8 +130,10 @@ export const getBreweryLocationsNearby = async (
     return body.payload;
 };
 
-export const getBreweryById = async (id: string): Promise<Brewery | null> => {
-    const res = await fetchApi(`/api/brewery/${encodeURIComponent(id)}`);
+export const getBreweryById = async (id: string, accessToken?: string): Promise<Brewery | null> => {
+    const res = await fetchApi(`/api/brewery/${encodeURIComponent(id)}`, {
+        headers: accessToken ? bearer(accessToken) : undefined,
+    });
 
     if (res.status === 404) {
         return null;
@@ -141,4 +148,23 @@ export const getBreweryById = async (id: string): Promise<Brewery | null> => {
 
     const body: ApiResponse<Brewery> = await res.json();
     return body.payload;
+};
+
+export const setBreweryRating = async (
+    breweryPostId: string,
+    rating: number,
+    accessToken: string,
+): Promise<void> => {
+    const res = await fetchApi(`/api/brewery/${encodeURIComponent(breweryPostId)}/rating`, {
+        method: 'PUT',
+        headers: { ...bearer(accessToken), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ rating }),
+    });
+
+    if (!res.ok) {
+        throw data(`Failed to submit rating (${res.status}).`, {
+            status: res.status,
+            statusText: res.statusText,
+        });
+    }
 };

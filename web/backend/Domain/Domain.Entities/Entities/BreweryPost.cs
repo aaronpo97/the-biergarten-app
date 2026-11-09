@@ -27,4 +27,5 @@ public sealed class BreweryPost
     public DistanceInformation? DistanceFromUser { get; set; }
     public double? AverageRating { get; set; }
     public int RatingCount { get; set; }
+    public int? YourRating { get; set; }
 }
