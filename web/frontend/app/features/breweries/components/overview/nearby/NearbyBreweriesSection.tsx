@@ -1,7 +1,8 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useFetcher } from 'react-router';
 import type { LatLngTuple } from 'leaflet';
 import useDebouncedValue from '../../../../../hooks/useDebouncedValue';
+import useGeolocationFix from '../../../../../hooks/useGeolocationFix';
 import type { SimplifiedBrewery } from '../../../breweries.server';
 import type { loader as nearbyLoader } from '../../../routes/resources/breweries-nearby';
 import type { DistanceUnit } from '../../../utils/distance';
@@ -53,24 +54,14 @@ const NearbyBreweriesSection = ({
     const [unit, setUnit] = useState<DistanceUnit>('km');
     const fetcher = useFetcher<typeof nearbyLoader>();
 
-    const requestGeolocation = useCallback(() => {
-        if (!navigator.geolocation) {
-            Promise.resolve().then(() => setGeoAttempted(true));
-            return;
-        }
-        navigator.geolocation.getCurrentPosition(
-            (pos) => {
-                setUserLocation([pos.coords.latitude, pos.coords.longitude]);
-                setGeoAttempted(true);
-            },
-            () => setGeoAttempted(true),
-            { enableHighAccuracy: true },
-        );
-    }, []);
-
-    useEffect(() => {
-        requestGeolocation();
-    }, [requestGeolocation]);
+    const { request: requestGeolocation } = useGeolocationFix(
+        (pos) => {
+            setUserLocation([pos.coords.latitude, pos.coords.longitude]);
+            setGeoAttempted(true);
+        },
+        () => setGeoAttempted(true),
+        { enableHighAccuracy: true },
+    );
 
     const center: LatLngTuple | null =
         userLocation ??
