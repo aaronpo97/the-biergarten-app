@@ -164,10 +164,10 @@ _Read more:
   colors, across four Biergarten themes (Lager, Stout, Cassis, Weizen).
 - Defer client-only children such as Leaflet maps past hydration with
   `app/components/ClientOnly.tsx`.
-- Three handoff docs track, per page, which data is real versus filler and which backend work closes
+- Handoff docs track, per page, which data is real versus filler and which backend work closes
   each gap. Read the relevant one before touching those routes and update it when a gap closes:
-  `HOME_HANDOFF.md`, `BREWERY_HANDOFF.md`, and `USER_PROFILE_HANDOFF.md`, each in its feature
-  folder under `web/frontend/app/features/`.
+  `HOME_HANDOFF.md`, `BREWERY_HANDOFF.md`, `USER_PROFILE_HANDOFF.md`, and `BEER_HANDOFF.md`, each
+  in its feature folder under `web/frontend/app/features/`.
 
 ## Testing conventions
 
