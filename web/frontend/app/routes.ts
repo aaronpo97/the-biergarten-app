@@ -10,6 +10,7 @@ export default [
     route('account', 'features/account/routes/account.tsx'),
     route('confirm', 'features/auth/routes/confirm.tsx'),
     route('beers', 'features/catalog/routes/beers.tsx'),
+    route('beers/:id', 'features/catalog/routes/beer-detail.tsx'),
     route('breweries', 'features/breweries/routes/breweries.tsx'),
     route('breweries/directory', 'features/breweries/routes/brewery-directory.tsx'),
     route('breweries/nearby', 'features/breweries/routes/resources/breweries-nearby.ts'),
