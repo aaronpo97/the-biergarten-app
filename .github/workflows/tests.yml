@@ -11,7 +11,7 @@ permissions:
 
 jobs:
   changes:
-    runs-on: ubuntu-26.04
+    runs-on: self-hosted
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
@@ -54,7 +54,7 @@ jobs:
   backend-tests:
     needs: changes
     if: needs.changes.outputs.backend == 'true'
-    runs-on: ubuntu-26.04
+    runs-on: self-hosted
     defaults:
       run:
         working-directory: web
@@ -62,16 +62,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-
-      - name: Free disk space
-        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
-        with:
-          android: true
-          dotnet: true
-          haskell: true
-          large-packages: true
-          docker-images: true
-          swap-storage: false
 
       - name: Generate test environment file
         run: ./generate-env.sh .env.test
@@ -148,7 +138,7 @@ jobs:
   frontend-tests:
     needs: changes
     if: needs.changes.outputs.frontend == 'true'
-    runs-on: ubuntu-26.04
+    runs-on: self-hosted
     defaults:
       run:
         working-directory: web
@@ -156,16 +146,6 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-
-      - name: Free disk space
-        uses: jlumbroso/free-disk-space@ceedf095f4ec1a097402bc6bd80831f2e1a6fde6 # v2.0.0
-        with:
-          android: true
-          dotnet: false
-          haskell: true
-          large-packages: true
-          docker-images: true
-          swap-storage: false
 
       - name: Generate test environment file
         run: ./generate-env.sh .env.test
@@ -215,7 +195,7 @@ jobs:
     name: Tests passed
     needs: [changes, backend-tests, frontend-tests]
     if: always()
-    runs-on: ubuntu-26.04
+    runs-on: self-hosted
     steps:
       - name: Verify required jobs succeeded
         if: contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled')
