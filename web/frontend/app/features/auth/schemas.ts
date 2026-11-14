@@ -13,13 +13,14 @@ const isOldEnough = (value: string) => {
     const dateOfBirth = new Date(value);
     if (Number.isNaN(dateOfBirth.getTime())) return false;
 
-    const comingOfAge = new Date(
-        dateOfBirth.getFullYear() + minimumAgeYears,
-        dateOfBirth.getMonth(),
-        dateOfBirth.getDate(),
-    );
+    const today = new Date();
+    let age = today.getFullYear() - dateOfBirth.getFullYear();
+    const hasHadBirthdayThisYear =
+        today.getMonth() > dateOfBirth.getMonth() ||
+        (today.getMonth() === dateOfBirth.getMonth() && today.getDate() >= dateOfBirth.getDate());
+    if (!hasHadBirthdayThisYear) age -= 1;
 
-    return comingOfAge <= new Date();
+    return age >= minimumAgeYears;
 };
 
 export const registerFields = z.object({
