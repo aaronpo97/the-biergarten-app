@@ -21,16 +21,20 @@ export const meta = ({}: Route.MetaArgs) => [
 ];
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
-    const { auth, setCookie } = await getOptionalAuth(request);
-
     // The rest of the landing page stands on its own, so a brewery service
     // outage degrades to the empty state instead of an error page.
-    let recentBreweries: Brewery[];
-    try {
-        recentBreweries = await getBreweries(PARTNER_BREWERY_COUNT, 0);
-    } catch {
-        recentBreweries = [];
-    }
+    const getRecentBreweries = async (): Promise<Brewery[]> => {
+        try {
+            return await getBreweries(PARTNER_BREWERY_COUNT, 0);
+        } catch {
+            return [];
+        }
+    };
+
+    const [{ auth, setCookie }, recentBreweries] = await Promise.all([
+        getOptionalAuth(request),
+        getRecentBreweries(),
+    ]);
 
     return data({ isAuthenticated: auth !== null, recentBreweries }, setCookieHeaders(setCookie));
 };
