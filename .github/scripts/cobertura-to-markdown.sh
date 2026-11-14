@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # Render every *.cobertura.xml under a directory as one Markdown report.
-# Usage: run.sh <results-dir> [output.md]   (output defaults to stdout)
+# Usage: cobertura-to-markdown.sh <results-dir> [output.md]   (output defaults to stdout)
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-results="$(cd "${1:?usage: run.sh <results-dir> [output.md]}" && pwd)"
+results="$(cd "${1:?usage: cobertura-to-markdown.sh <results-dir> [output.md]}" && pwd)"
 out="${2:-/dev/stdout}"
 
 saxon_version="12.5"

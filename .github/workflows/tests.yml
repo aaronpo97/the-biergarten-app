@@ -27,29 +27,7 @@ jobs:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          # Pushes to main (including merges) always run the full suite.
-          if [ "$EVENT_NAME" != "pull_request" ]; then
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-            echo "frontend=true" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          changed="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA")"
-
-          # Inputs shared by every suite force a full run instead of trying to
-          # reason about their downstream effects.
-          shared="$(echo "$changed" | grep -E '^web/docker-compose.*\.yaml$|^web/generate-env\.sh$|^web/package-lock\.json$|^\.github/workflows/tests\.yml$' || true)"
-          backend="$(echo "$changed" | grep -E '^web/backend/' || true)"
-          frontend="$(echo "$changed" | grep -E '^web/frontend/' || true)"
-
-          if [ -n "$shared" ]; then
-            echo "backend=true" >> "$GITHUB_OUTPUT"
-            echo "frontend=true" >> "$GITHUB_OUTPUT"
-          else
-            [ -n "$backend" ] && echo "backend=true" >> "$GITHUB_OUTPUT" || echo "backend=false" >> "$GITHUB_OUTPUT"
-            [ -n "$frontend" ] && echo "frontend=true" >> "$GITHUB_OUTPUT" || echo "frontend=false" >> "$GITHUB_OUTPUT"
-          fi
+        run: .github/scripts/determine-affected-suites.sh
 
   backend-tests:
     needs: changes
@@ -72,22 +50,11 @@ jobs:
           --with-dependencies api.specs unit.tests
 
       - name: Run tests
-        run: |
-          docker compose --env-file .env.test -f docker-compose.test.yaml up -d api.specs unit.tests
-          docker compose --env-file .env.test -f docker-compose.test.yaml wait api.specs unit.tests || true
+        run: $GITHUB_WORKSPACE/.github/scripts/run-and-wait.sh api.specs unit.tests
 
       - name: Check test container exit codes
         if: always()
-        run: |
-          status=0
-          for name in test-env-database-schema test-env-database-seed test-env-api-specs test-env-unit-tests; do
-            code="$(docker inspect -f '{{.State.ExitCode}}' "$name" 2>/dev/null || echo 1)"
-            echo "$name exited with $code"
-            if [ "$code" != "0" ]; then
-              status=1
-            fi
-          done
-          exit $status
+        run: $GITHUB_WORKSPACE/.github/scripts/check-exit-codes.sh test-env-database-schema test-env-database-seed test-env-api-specs test-env-unit-tests
 
       - name: Show service logs on failure
         if: failure()
@@ -99,20 +66,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ${{ runner.temp }}/saxon
-          key: saxon-${{ hashFiles('tooling/coverage/run.sh') }}
+          key: saxon-${{ hashFiles('.github/scripts/cobertura-to-markdown.sh') }}
 
       - name: Render coverage report (XSLT 3.0)
         if: always()
         # Informational step: failures are tolerated so the build result reflects the tests.
         continue-on-error: true
-        run: |
-          if find test-results -name '*.cobertura.xml' -print -quit 2>/dev/null | grep -q .; then
-            # test-results is written by the test containers; the report goes to the runner temp dir.
-            ../tooling/coverage/run.sh test-results "$RUNNER_TEMP/coverage.md"
-            cat "$RUNNER_TEMP/coverage.md" >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "No Cobertura reports found; skipping coverage report."
-          fi
+        run: $GITHUB_WORKSPACE/.github/scripts/render-coverage-report.sh
 
       - name: Upload coverage report
         if: always()
@@ -156,22 +116,11 @@ jobs:
           frontend.tests
 
       - name: Run tests
-        run: |
-          docker compose --env-file .env.test -f docker-compose.test.yaml up -d frontend.tests
-          docker compose --env-file .env.test -f docker-compose.test.yaml wait frontend.tests || true
+        run: $GITHUB_WORKSPACE/.github/scripts/run-and-wait.sh frontend.tests
 
       - name: Check test container exit codes
         if: always()
-        run: |
-          status=0
-          for name in test-env-frontend-tests; do
-            code="$(docker inspect -f '{{.State.ExitCode}}' "$name" 2>/dev/null || echo 1)"
-            echo "$name exited with $code"
-            if [ "$code" != "0" ]; then
-              status=1
-            fi
-          done
-          exit $status
+        run: $GITHUB_WORKSPACE/.github/scripts/check-exit-codes.sh test-env-frontend-tests
 
       - name: Show service logs on failure
         if: failure()

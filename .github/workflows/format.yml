@@ -21,24 +21,7 @@ jobs:
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          changed="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA")"
-
-          frontend="$(echo "$changed" | grep -E '^web/frontend/.*\.(ts|tsx|js|jsx|mjs|cjs|json|css|scss|html|md|ya?ml)$' || true)"
-          backend="$(echo "$changed" | grep -E '^web/backend/.*\.cs$' || true)"
-          pipeline="$(echo "$changed" | grep -E '^tooling/pipeline/.*\.(c|cc|cpp|cxx|h|hpp)$' || true)"
-
-          {
-            echo "frontend<<FRONTEND_EOF"
-            echo "$frontend"
-            echo "FRONTEND_EOF"
-            echo "backend<<BACKEND_EOF"
-            echo "$backend"
-            echo "BACKEND_EOF"
-            echo "pipeline<<PIPELINE_EOF"
-            echo "$pipeline"
-            echo "PIPELINE_EOF"
-          } >> "$GITHUB_OUTPUT"
+        run: .github/scripts/determine-changed-files.sh
 
       - name: Set up Node
         if: steps.changed.outputs.frontend != ''
@@ -49,11 +32,7 @@ jobs:
       - name: Install frontend dependencies
         if: steps.changed.outputs.frontend != ''
         working-directory: web/frontend
-        # npm <11.11.1 has a bug that rejects a valid lockfile's optional/devOptional entries
-        # during `npm ci` (npm/cli#8726, fixed by npm/cli#9083).
-        run: |
-          npm install -g npm@^11.11.1
-          npm ci
+        run: $GITHUB_WORKSPACE/.github/scripts/install-frontend-deps.sh
 
       - name: Check frontend formatting
         if: steps.changed.outputs.frontend != ''

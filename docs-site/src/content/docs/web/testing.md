@@ -253,8 +253,8 @@ pipeline behaviours can be assessed separately without extra tooling.
 
 The `backend-tests` job converts every `*.cobertura.xml` under `test-results/`
 into one Markdown report using an XSLT 3.0 stylesheet
-(`tooling/coverage/cobertura-to-markdown.xsl`, run by Saxon-HE through
-`tooling/coverage/run.sh`). The report is appended to the GitHub job summary and
+(`.github/scripts/cobertura-to-markdown.xsl`, run by Saxon-HE through
+`.github/scripts/cobertura-to-markdown.sh`). The report is appended to the GitHub job summary and
 uploaded as `coverage.md` in the `coverage-report-backend` artifact. It contains
 a summary table per project, a package breakdown, and the lowest-covered
 classes; rows below the threshold (default 50% line coverage) are marked with
@@ -263,11 +263,11 @@ classes; rows below the threshold (default 50% line coverage) are marked with
 To render a local report from downloaded artifacts:
 
 ```bash
-tooling/coverage/run.sh path/to/test-results coverage.md
+.github/scripts/cobertura-to-markdown.sh path/to/test-results coverage.md
 ```
 
 Set `COVERAGE_THRESHOLD` to change the flag threshold. Java 11 or later is
-required; `run.sh` downloads Saxon-HE from Maven Central and verifies its
+required; `cobertura-to-markdown.sh` downloads Saxon-HE from Maven Central and verifies its
 checksum.
 
 ### Baseline
