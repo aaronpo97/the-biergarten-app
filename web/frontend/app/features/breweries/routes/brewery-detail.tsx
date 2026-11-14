@@ -48,11 +48,19 @@ export const action = async ({ request }: Route.ActionArgs) => {
     const breweryPostId = form.get('breweryPostId');
     const rating = form.get('rating');
 
-    if (intent !== 'rate' || typeof breweryPostId !== 'string' || typeof rating !== 'string') {
+    const ratingValue = typeof rating === 'string' ? Number(rating) : NaN;
+
+    if (
+        intent !== 'rate' ||
+        typeof breweryPostId !== 'string' ||
+        !Number.isInteger(ratingValue) ||
+        ratingValue < 1 ||
+        ratingValue > 5
+    ) {
         throw data('Invalid rating request.', { status: 400, statusText: 'Bad Request' });
     }
 
-    await setBreweryRating(breweryPostId, Number(rating), auth.accessToken);
+    await setBreweryRating(breweryPostId, ratingValue, auth.accessToken);
     return data(null, setCookieHeaders(setCookie));
 };
 
