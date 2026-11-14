@@ -56,16 +56,7 @@ const ThemeSegmentedControl = ({
                             className={`size-9 shrink-0 rounded-full border-4 shadow-inner transition-transform duration-200 group-hover:scale-105 ${
                                 checked ? 'border-primary-content/70' : 'border-base-100'
                             }`}
-                            style={{
-                                background:
-                                    theme.value === 'biergarten-lager'
-                                        ? 'linear-gradient(135deg, #f5c451 0%, #a96728 100%)'
-                                        : theme.value === 'biergarten-stout'
-                                          ? 'linear-gradient(135deg, #d69b45 0%, #382116 100%)'
-                                          : theme.value === 'biergarten-cassis'
-                                            ? 'linear-gradient(135deg, #c777b9 0%, #4c214e 100%)'
-                                            : 'linear-gradient(135deg, #f7e6a5 0%, #82a85d 100%)',
-                            }}
+                            style={{ background: theme.swatch }}
                         />
                         <span className="min-w-0">
                             <span className="block truncate text-sm font-bold">
