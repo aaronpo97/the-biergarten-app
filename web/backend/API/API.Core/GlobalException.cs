@@ -8,97 +8,69 @@ using ValidationException = FluentValidation.ValidationException;
 namespace API.Core;
 
 /// <summary>
-///     MVC exception filter that converts unhandled exceptions raised by controller actions into
-///     consistent JSON error responses with appropriate HTTP status codes.
+///     MVC exception filter that converts unhandled exceptions raised by controller actions
+///     into consistent JSON error responses with appropriate HTTP status codes.
 /// </summary>
 public class GlobalExceptionFilter(ILogger<GlobalExceptionFilter> logger) : IExceptionFilter
 {
+    /// <summary>
+    ///     Maps an exception type to the HTTP status code its message should be reported under.
+    /// </summary>
+    private static readonly Dictionary<Type, int> StatusCodesByExceptionType = new()
+    {
+        [typeof(ConflictException)] = 409,
+        [typeof(NotFoundException)] = 404,
+        [typeof(UnauthorizedException)] = 401,
+        [typeof(ForbiddenException)] = 403,
+        [typeof(Domain.Exceptions.ValidationException)] = 400,
+    };
+
     /// <summary>
     ///     Logs the exception and sets <see cref="ExceptionContext.Result" /> to an appropriate
     ///     error response.
     /// </summary>
     /// <remarks>
-    ///     Maps <see cref="ValidationException" /> to 400, <see cref="ConflictException" /> to 409,
-    ///     <see cref="NotFoundException" /> to 404, <see cref="UnauthorizedException" /> to 401,
-    ///     <see cref="ForbiddenException" /> to 403, <see cref="SqlException" /> to 503,
-    ///     <see cref="Domain.Exceptions.ValidationException" /> to 400, and anything else to 500.
+    ///     Maps <see cref="ValidationException" /> to 400, <see cref="SqlException" /> to 503,
+    ///     every type in <see cref="StatusCodesByExceptionType" /> to its mapped status, and
+    ///     anything else to 500.
     /// </remarks>
     public void OnException(ExceptionContext context)
     {
         logger.LogError(context.Exception, "Unhandled exception occurred");
 
-        switch (context.Exception)
+        context.Result = context.Exception switch
         {
-            case ValidationException fluentValidationException:
-                Dictionary<string, string[]> errors = fluentValidationException
-                    .Errors.GroupBy(e => e.PropertyName)
-                    .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray());
-
-                context.Result = new BadRequestObjectResult(
-                    new { message = "Validation failed", errors }
-                );
-                context.ExceptionHandled = true;
-                break;
-
-            case ConflictException ex:
-                context.Result = new ObjectResult(new ResponseBody { Message = ex.Message })
+            ValidationException fluentValidationException => new BadRequestObjectResult(
+                new
                 {
-                    StatusCode = 409,
-                };
-                context.ExceptionHandled = true;
-                break;
+                    message = "Validation failed",
+                    errors = fluentValidationException
+                        .Errors.GroupBy(e => e.PropertyName)
+                        .ToDictionary(g => g.Key, g => g.Select(e => e.ErrorMessage).ToArray()),
+                }
+            ),
 
-            case NotFoundException ex:
-                context.Result = new ObjectResult(new ResponseBody { Message = ex.Message })
-                {
-                    StatusCode = 404,
-                };
-                context.ExceptionHandled = true;
-                break;
+            SqlException => new ObjectResult(
+                new ResponseBody { Message = "A database error occurred." }
+            )
+            {
+                StatusCode = 503,
+            },
 
-            case UnauthorizedException ex:
-                context.Result = new ObjectResult(new ResponseBody { Message = ex.Message })
-                {
-                    StatusCode = 401,
-                };
-                context.ExceptionHandled = true;
-                break;
+            _ when StatusCodesByExceptionType.TryGetValue(
+                    context.Exception.GetType(),
+                    out int statusCode
+                ) => new ObjectResult(new ResponseBody { Message = context.Exception.Message })
+            {
+                StatusCode = statusCode,
+            },
 
-            case ForbiddenException ex:
-                context.Result = new ObjectResult(new ResponseBody { Message = ex.Message })
-                {
-                    StatusCode = 403,
-                };
-                context.ExceptionHandled = true;
-                break;
+            _ => new ObjectResult(new ResponseBody { Message = "An unexpected error occurred" })
+            {
+                StatusCode = 500,
+            },
+        };
 
-            case SqlException ex:
-                context.Result = new ObjectResult(
-                    new ResponseBody { Message = "A database error occurred." }
-                )
-                {
-                    StatusCode = 503,
-                };
-                context.ExceptionHandled = true;
-                break;
-
-            case Domain.Exceptions.ValidationException ex:
-                context.Result = new ObjectResult(new ResponseBody { Message = ex.Message })
-                {
-                    StatusCode = 400,
-                };
-                context.ExceptionHandled = true;
-                break;
-
-            default:
-                context.Result = new ObjectResult(
-                    new ResponseBody { Message = "An unexpected error occurred" }
-                )
-                {
-                    StatusCode = 500,
-                };
-                context.ExceptionHandled = true;
-                break;
-        }
+        context.ExceptionHandled = true;
     }
 }

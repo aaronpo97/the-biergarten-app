@@ -1,6 +1,4 @@
-using System.Security.Claims;
 using Shared.Contracts;
-using JwtRegisteredClaimNames = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames;
 
 namespace API.Core;
 
@@ -19,7 +17,7 @@ internal class Program
             .AddApplicationServices()
             .AddFeatureModules()
             .AddCoreInfrastructure()
-            .AddJwtAuthentication();
+            .AddJwtAuthentication(builder.Configuration);
 
         if (!builder.Environment.IsProduction())
             builder.Logging.AddDebug();
@@ -27,7 +25,9 @@ internal class Program
         WebApplication app = builder.Build();
 
         if (!app.Environment.IsProduction())
+        {
             app.UseSwagger().UseSwaggerUI();
+        }
 
         app.UseHttpsRedirection().UseAuthentication().UseAuthorization();
 
@@ -36,27 +36,7 @@ internal class Program
         app.MapControllers();
 
         if (app.Environment.IsEnvironment("Testing"))
-            app.MapGet(
-                    "/api/protected",
-                    (ClaimsPrincipal user) =>
-                    {
-                        string? userId = user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value;
-                        string? username = user.FindFirst(
-                            JwtRegisteredClaimNames.UniqueName
-                        )?.Value;
-
-                        return Results.Ok(
-                            new ResponseBody<object>
-                            {
-                                Message = "Protected endpoint accessed successfully",
-                                Payload = new { userId, username },
-                            }
-                        );
-                    }
-                )
-                .RequireAuthorization(policy =>
-                    policy.AddAuthenticationSchemes("JWT").RequireAuthenticatedUser()
-                );
+            app.MapTestOnlyEndpoints();
 
         // Easter egg, carried over from earlier versions of the Biergarten App.
         app.Map(

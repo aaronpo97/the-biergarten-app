@@ -1,4 +1,6 @@
+using System.Reflection;
 using API.Core.Authentication;
+using Configuration;
 using Database.Connection.DependencyInjection;
 using Features.Breweries.Controllers;
 using Features.Breweries.DependencyInjection;
@@ -46,24 +48,29 @@ internal static class ServiceCollectionExtensions
                 .AddOptions<PerformanceLoggingOptions>()
                 .BindConfiguration(PerformanceLoggingOptions.SectionName);
 
-            services
-                .AddOpenApi()
-                .AddValidatorsFromAssemblyContaining<Program>()
-                .AddValidatorsFromAssembly(typeof(BreweryController).Assembly)
-                .AddValidatorsFromAssembly(typeof(AuthController).Assembly)
-                .AddValidatorsFromAssembly(typeof(UploadPhotoCommand).Assembly)
-                .AddMediatR(cfg =>
-                {
-                    cfg.RegisterServicesFromAssemblyContaining<Program>();
-                    cfg.RegisterServicesFromAssembly(typeof(BreweryController).Assembly);
-                    cfg.RegisterServicesFromAssembly(typeof(AuthController).Assembly);
-                    cfg.RegisterServicesFromAssembly(typeof(UploadPhotoCommand).Assembly);
-                    cfg.RegisterServicesFromAssembly(typeof(IEmailDispatcher).Assembly);
-                    cfg.RegisterServicesFromAssembly(typeof(CityController).Assembly);
-                    cfg.AddOpenBehavior(typeof(UnhandledExceptionLoggingBehavior<,>));
-                    cfg.AddOpenBehavior(typeof(PerformanceLoggingBehavior<,>));
-                    cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
-                });
+            Assembly[] sliceAssemblies =
+            [
+                typeof(Program).Assembly,
+                typeof(BreweryController).Assembly,
+                typeof(AuthController).Assembly,
+                typeof(UploadPhotoCommand).Assembly,
+            ];
+
+            services.AddOpenApi();
+            foreach (Assembly assembly in sliceAssemblies)
+                services.AddValidatorsFromAssembly(assembly);
+
+            services.AddMediatR(cfg =>
+            {
+                foreach (Assembly assembly in sliceAssemblies)
+                    cfg.RegisterServicesFromAssembly(assembly);
+
+                cfg.RegisterServicesFromAssembly(typeof(IEmailDispatcher).Assembly);
+                cfg.RegisterServicesFromAssembly(typeof(CityController).Assembly);
+                cfg.AddOpenBehavior(typeof(UnhandledExceptionLoggingBehavior<,>));
+                cfg.AddOpenBehavior(typeof(PerformanceLoggingBehavior<,>));
+                cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
+            });
 
             return services;
         }
@@ -120,13 +127,15 @@ internal static class ServiceCollectionExtensions
         public IServiceCollection AddCoreInfrastructure() =>
             services.AddScoped<GlobalExceptionFilter>();
 
-        public IServiceCollection AddJwtAuthentication()
+        public IServiceCollection AddJwtAuthentication(IConfiguration configuration)
         {
+            string? secret = configuration[ConfigurationKeys.AccessTokenSecret];
+
             services
                 .AddAuthentication("JWT")
                 .AddScheme<JwtAuthenticationOptions, JwtAuthenticationHandler>(
                     "JWT",
-                    options => { }
+                    options => options.Secret = secret
                 );
 
             services.AddAuthorization();
