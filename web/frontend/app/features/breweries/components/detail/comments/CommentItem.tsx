@@ -1,6 +1,6 @@
 import { Heart, HeartSolid } from 'iconoir-react';
 import { Link } from 'react-router';
-import StarRating from '../../shared/StarRating';
+import StarRating from '../../../../../components/ui/StarRating';
 import type { FillerComment } from '../../../utils/filler-brewery-detail';
 
 interface CommentItemProps {

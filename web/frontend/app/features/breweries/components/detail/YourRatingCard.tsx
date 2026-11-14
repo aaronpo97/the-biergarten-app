@@ -1,4 +1,4 @@
-import StarRating from '../shared/StarRating';
+import StarRating from '../../../../components/ui/StarRating';
 
 interface YourRatingCardProps {
     value: number;

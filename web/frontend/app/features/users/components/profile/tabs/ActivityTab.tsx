@@ -1,6 +1,6 @@
 import { ChatBubble, Heart, Star } from 'iconoir-react';
 import EmptyState from '../EmptyState';
-import StarRating from '../../../../breweries/components/shared/StarRating';
+import StarRating from '../../../../../components/ui/StarRating';
 import type { FillerActivity } from '../../../utils/filler-user-profile';
 
 const ICONS = { star: Star, heart: Heart, comment: ChatBubble } as const;

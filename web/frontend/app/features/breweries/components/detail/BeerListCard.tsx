@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import StarRating from '../shared/StarRating';
+import StarRating from '../../../../components/ui/StarRating';
 import type { FillerBeer } from '../../utils/filler-brewery-detail';
 
 interface BeerListCardProps {

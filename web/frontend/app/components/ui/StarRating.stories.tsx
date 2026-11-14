@@ -2,10 +2,10 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import StarRating from './StarRating';
 
-const starRatingDescription = `Dual-purpose star control built on daisyUI's \`rating\` component. Read-only (no \`onChange\`) when used for an average or a display rating; interactive otherwise.`;
+const starRatingDescription = `Dual-purpose star control built on daisyUI's \`rating\` component. Read-only (no \`onChange\`) when used for an average or a display rating; interactive otherwise. Shared across the beers and breweries features.`;
 
 const meta = {
-    title: 'Breweries/StarRating',
+    title: 'UI/StarRating',
     component: StarRating,
     tags: ['autodocs'],
     parameters: {

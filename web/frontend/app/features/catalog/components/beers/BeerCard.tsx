@@ -1,7 +1,7 @@
 import { Bookmark, BookmarkSolid } from 'iconoir-react';
 import { Link } from 'react-router';
 import SrmSwatch from './SrmSwatch';
-import StarRating from './StarRating';
+import StarRating from '../../../../components/ui/StarRating';
 import type { BeerListItem } from './types';
 
 interface BeerCardProps {

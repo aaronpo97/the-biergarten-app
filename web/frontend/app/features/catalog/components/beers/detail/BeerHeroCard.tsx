@@ -1,6 +1,6 @@
 import { Bookmark, BookmarkSolid, CheckCircle, ShareIos } from 'iconoir-react';
 import SrmSwatch from '../SrmSwatch';
-import StarRating from '../StarRating';
+import StarRating from '../../../../../components/ui/StarRating';
 
 interface BeerHeroCardProps {
     name: string;

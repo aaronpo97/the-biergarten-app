@@ -1,5 +1,5 @@
 import { Heart, HeartSolid, MapPin } from 'iconoir-react';
-import StarRating from '../shared/StarRating';
+import StarRating from '../../../../components/ui/StarRating';
 import { formatBreweryAddress } from '../../utils/format-address';
 import type { Brewery } from '../../breweries.server';
 

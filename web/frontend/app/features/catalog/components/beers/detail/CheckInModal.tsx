@@ -1,5 +1,5 @@
 import { forwardRef, useId, useState, type FormEvent } from 'react';
-import StarRating from '../StarRating';
+import StarRating from '../../../../../components/ui/StarRating';
 
 export interface CheckInPayload {
     rating: number;

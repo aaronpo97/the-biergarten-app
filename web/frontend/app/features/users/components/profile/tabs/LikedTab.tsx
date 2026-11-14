@@ -1,5 +1,5 @@
 import EmptyState from '../EmptyState';
-import StarRating from '../../../../breweries/components/shared/StarRating';
+import StarRating from '../../../../../components/ui/StarRating';
 import type { FillerLiked } from '../../../utils/filler-user-profile';
 
 interface LikedTabProps {
