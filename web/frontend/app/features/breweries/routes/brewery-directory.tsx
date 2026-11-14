@@ -24,12 +24,18 @@ export const meta = ({}: Route.MetaArgs) => {
 
 export const loader = async ({ request }: Route.LoaderArgs) => {
     const url = new URL(request.url);
-    const limit = Number(url.searchParams.get('limit')) || PAGE_SIZE;
+    const limitParam = url.searchParams.get('limit');
+    const limit =
+        limitParam !== null && !Number.isNaN(Number(limitParam)) ? Number(limitParam) : PAGE_SIZE;
     const offset = Number(url.searchParams.get('offset')) || 0;
+
+    // Locations back the map pins, which only need to be fetched once for the
+    // first page; later infinite-scroll pages only need more brewery cards.
     const [breweries, locations] = await Promise.all([
         getBreweries(limit, offset),
-        getBreweryLocations(),
+        offset === 0 ? getBreweryLocations() : Promise.resolve(undefined),
     ]);
+
     return { breweries, locations, limit, offset };
 };
 
@@ -75,7 +81,7 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
         return () => observer.disconnect();
     }, [hasMore, allBreweries.length, fetcher]);
 
-    const pins = useMemo(() => toPins(loaderData.locations), [loaderData.locations]);
+    const pins = useMemo(() => toPins(loaderData.locations ?? []), [loaderData.locations]);
 
     return (
         <div className="min-h-dvh bg-base-200">
