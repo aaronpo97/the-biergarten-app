@@ -1,17 +1,19 @@
 <Solution>
+    <Folder Name="/Database/Schema/">
+        <Project Path="Database\Database.Schema.Application\Database.Schema.Application.sqlproj" />
+    </Folder>
     <Folder Name="/Docker/">
-       <File Path="../docker-compose.db.yaml"/>
-       <File Path="../docker-compose.min.yaml"/>
-       <File Path="../docker-compose.dev.yaml"/>
-       <File Path="../docker-compose.prod.yaml"/>
-       <File Path="../docker-compose.test.yaml"/>
+       <File Path="../docker-compose.db.yaml" />
+       <File Path="../docker-compose.min.yaml" />
+       <File Path="../docker-compose.dev.yaml" />
+       <File Path="../docker-compose.prod.yaml" />
+       <File Path="../docker-compose.test.yaml" />
     </Folder>
     <Folder Name="/API/">
         <Project Path="API/API.Core/API.Core.csproj" />
         <Project Path="API/API.Specs/API.Specs.csproj" />
     </Folder>
     <Folder Name="/Database/">
-        <Project Path="Database/Database.Schema/Database.Schema.sqlproj" />
         <Project Path="Database/Database.Seed/Database.Seed.csproj" />
         <Project Path="Database/Database.Connection/Database.Connection.csproj" />
     </Folder>

@@ -24,7 +24,7 @@ jobs:
               APP_UID=1000
           - image: database-schema
             context: web/backend
-            dockerfile: web/backend/Database/Database.Schema/Dockerfile
+            dockerfile: web/backend/Database/Database.Schema.Application/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: database-seed

@@ -8,7 +8,7 @@ CONNECTION_STRING="Server=${DB_SERVER};Database=${DB_NAME};User Id=${DB_USER};Pa
 
 exec /app/tools/sqlpackage \
     /Action:Publish \
-    /SourceFile:/app/Database.Schema.dacpac \
+    /SourceFile:/app/Database.Schema.Application.dacpac \
     /TargetConnectionString:"${CONNECTION_STRING}" \
     /p:CreateNewDatabase="${CREATE_NEW_DATABASE}" \
     /p:BlockOnPossibleDataLoss=true
