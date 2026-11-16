@@ -1,4 +1,5 @@
 #   docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml run --rm --build database.schema
+#   docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml run --rm --build database.schema.application-staging
 name: biergarten-prod-migrate
 
 services:
@@ -8,7 +9,7 @@ services:
     container_name: prod-env-database-schema
     build:
       context: ./backend
-      dockerfile: Database/Database.Schema.Application/Dockerfile
+      dockerfile: Database/Schema/Database.Schema.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -18,6 +19,30 @@ services:
       DB_NAME: "${DB_NAME}"
       DB_USER: "${DB_USER}"
       DB_PASSWORD: "${DB_PASSWORD}"
+      CLEAR_DATABASE: "false"
+    restart: "no"
+    networks:
+      - prodnet
+
+  # Adds the Load schema (procedures + synonyms into the pipeline database) on top of the
+  # database.schema migration above; must run after it.
+  database.schema.application-staging:
+    env_file: ".env.prod"
+    image: ghcr.io/aaronpo97/the-biergarten-app/database-schema-application-staging:${IMAGE_TAG:-latest}
+    container_name: prod-env-database-schema-application-staging
+    build:
+      context: ./backend
+      dockerfile: Database/Schema/Database.Schema.ApplicationStaging/Dockerfile
+      args:
+        BUILD_CONFIGURATION: Release
+        APP_UID: 1000
+    environment:
+      DOTNET_RUNNING_IN_CONTAINER: "true"
+      DB_SERVER: "${DB_SERVER}"
+      DB_NAME: "${DB_NAME}"
+      DB_USER: "${DB_USER}"
+      DB_PASSWORD: "${DB_PASSWORD}"
+      PIPELINE_DB_NAME: "${PIPELINE_DB_NAME}"
       CLEAR_DATABASE: "false"
     restart: "no"
     networks:

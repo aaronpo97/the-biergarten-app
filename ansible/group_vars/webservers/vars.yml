@@ -24,6 +24,10 @@ biergarten_volumes:
 biergarten_env:
   DB_SERVER: "sqlserver,1433"
   DB_NAME: Biergarten
+  # Pipeline staging database: a second database on the same sqlserver instance, populated by
+  # restoring the database-pipeline-transform-load image's backup, then loaded into DB_NAME by
+  # that same image's Load.LoadAll step.
+  PIPELINE_DB_NAME: BiergartenPipeline
   DB_USER: sa
   DB_PASSWORD: "{{ vault_db_password }}"
   ACCESS_TOKEN_SECRET: "{{ vault_access_token_secret }}"

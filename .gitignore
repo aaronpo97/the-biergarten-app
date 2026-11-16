@@ -356,6 +356,10 @@ ServiceFabricBackup/
 *.ldf
 *.ndf
 
+# Pipeline staging DB backup, produced by the publish-pipeline-transform-load CI job just before
+# building the database-pipeline-transform-load image -- never committed.
+web/backend/Database/Pipeline/Database.Pipeline.TransformLoad/pipeline.bak
+
 # Business Intelligence projects
 *.rdl.data
 *.bim.layout

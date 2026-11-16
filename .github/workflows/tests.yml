@@ -15,6 +15,7 @@ jobs:
     outputs:
       backend: ${{ steps.filter.outputs.backend }}
       frontend: ${{ steps.filter.outputs.frontend }}
+      pipeline: ${{ steps.filter.outputs.pipeline }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
@@ -140,9 +141,74 @@ jobs:
           docker compose --env-file .env.test -f docker-compose.test.yaml down
           -v
 
+  pipeline-tests:
+    needs: changes
+    if: needs.changes.outputs.pipeline == 'true'
+    runs-on: self-hosted
+    defaults:
+      run:
+        working-directory: web/backend
+
+    services:
+      sqlserver:
+        image: mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04
+        env:
+          ACCEPT_EULA: "Y"
+          SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
+          MSSQL_PID: Developer
+        ports:
+          - 1433:1433
+        options: >-
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$SA_PASSWORD\" -C -Q 'SELECT 1'"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 12
+          --health-start-period 20s
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+
+      - name: Build
+        run: dotnet build Biergarten.API.slnx -c Release
+
+      # Publishing the dacpac gives the export service's integration tests a real schema to write
+      # into. Without it they skip rather than fail.
+      - name: Publish the pipeline schema
+        env:
+          SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
+        run: |
+          dotnet build Database/Schema/Database.Schema.Generation/Database.Schema.Generation.sqlproj -c Release
+          dotnet tool install --tool-path ./sqlpackage-tool microsoft.sqlpackage
+          ./sqlpackage-tool/sqlpackage /Action:Publish \
+            /SourceFile:Database/Schema/Database.Schema.Generation/bin/Release/Database.Schema.Generation.dacpac \
+            /TargetConnectionString:"Server=localhost,1433;Database=BiergartenPipelineTest;User Id=sa;Password=${SA_PASSWORD};Encrypt=true;TrustServerCertificate=true" \
+            /p:CreateNewDatabase=true
+
+      - name: Run tests
+        env:
+          SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
+          PIPELINE_TEST_DB_CONNECTION: "Server=localhost,1433;Database=BiergartenPipelineTest;User Id=sa;Password=${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }};Encrypt=true;TrustServerCertificate=true"
+        run: |
+          dotnet test --project Database/Pipeline/Database.Pipeline.Generation.Tests/Database.Pipeline.Generation.Tests.csproj -c Release \
+            --report-trx --report-trx-filename pipeline.trx \
+            --coverage --coverage-output-format cobertura
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-pipeline
+          path: web/backend/Database/Pipeline/Database.Pipeline.Generation.Tests/bin/Release/net10.0/TestResults
+
   tests-passed:
     name: Tests passed
-    needs: [changes, backend-tests, frontend-tests]
+    needs: [changes, backend-tests, frontend-tests, pipeline-tests]
     if: always()
     runs-on: self-hosted
     steps:
@@ -153,4 +219,5 @@ jobs:
           echo "  changes:        ${{ needs.changes.result }}"
           echo "  backend-tests:  ${{ needs.backend-tests.result }}"
           echo "  frontend-tests: ${{ needs.frontend-tests.result }}"
+          echo "  pipeline-tests: ${{ needs.pipeline-tests.result }}"
           exit 1

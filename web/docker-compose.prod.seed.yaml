@@ -1,31 +1,44 @@
-#   docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml run --rm --build database.seed
+#   docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml run --rm --build database.pipeline.transform-load
 name: biergarten-prod-seed
 
 services:
-  database.seed:
+  # Restores a pre-built pipeline.bak (produced by the publish-pipeline-transform-load CI job)
+  # into the staging database, regenerates avatars into this environment's object storage, then
+  # loads the staging data into the application database -- production never runs the LLM-backed
+  # generator live.
+  database.pipeline.transform-load:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/database-seed:${IMAGE_TAG:-latest}
-    container_name: prod-env-database-seed
+    image: ghcr.io/aaronpo97/the-biergarten-app/database-pipeline-transform-load:${IMAGE_TAG:-latest}
+    container_name: prod-env-database-pipeline-transform-load
+    # Matches the sqlserver image's fixed mssql service account UID/GID, so the backup file this
+    # container writes into the shared biergartendata-prod volume is readable by the SQL Server
+    # engine process restoring it.
+    user: "10001:10001"
     build:
       context: ./backend
-      dockerfile: Database/Database.Seed/Dockerfile
+      dockerfile: Database/Pipeline/Database.Pipeline.TransformLoad/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
-        APP_UID: 1000
     environment:
-      DOTNET_RUNNING_IN_CONTAINER: "true"
       DB_SERVER: "${DB_SERVER}"
       DB_NAME: "${DB_NAME}"
       DB_USER: "${DB_USER}"
       DB_PASSWORD: "${DB_PASSWORD}"
+      PIPELINE_DB_NAME: "${PIPELINE_DB_NAME}"
       SEAWEEDFS_SERVICE_URL: "${SEAWEEDFS_SERVICE_URL}"
       SEAWEEDFS_PUBLIC_URL: "${SEAWEEDFS_PUBLIC_URL}"
       SEAWEEDFS_ACCESS_KEY_ID: "${SEAWEEDFS_ACCESS_KEY_ID}"
       SEAWEEDFS_SECRET_ACCESS_KEY: "${SEAWEEDFS_SECRET_ACCESS_KEY}"
       SEAWEEDFS_BUCKET: "${SEAWEEDFS_BUCKET}"
+    volumes:
+      - biergartendata-prod:/var/opt/mssql
     restart: "no"
     networks:
       - prodnet
+
+volumes:
+  biergartendata-prod:
+    external: true
 
 networks:
   prodnet:

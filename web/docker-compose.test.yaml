@@ -33,7 +33,7 @@ services:
         condition: service_healthy
     build:
       context: ./backend
-      dockerfile: Database/Database.Schema.Application/Dockerfile
+      dockerfile: Database/Schema/Database.Schema.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -48,18 +48,16 @@ services:
     networks:
       - testnet
 
-  database.seed:
+  database.schema.application-staging:
     env_file: ".env.test"
-    image: database.seed
-    container_name: test-env-database-seed
+    image: database.schema.application-staging
+    container_name: test-env-database-schema-application-staging
     depends_on:
       database.schema:
         condition: service_completed_successfully
-      seaweedfs:
-        condition: service_started
     build:
       context: ./backend
-      dockerfile: Database/Database.Seed/Dockerfile
+      dockerfile: Database/Schema/Database.Schema.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -69,11 +67,84 @@ services:
       DB_NAME: "${DB_NAME}"
       DB_USER: "${DB_USER}"
       DB_PASSWORD: "${DB_PASSWORD}"
+      PIPELINE_DB_NAME: "${PIPELINE_DB_NAME}"
+      CLEAR_DATABASE: "false"
+    restart: "no"
+    networks:
+      - testnet
+
+  database.schema.generation:
+    env_file: ".env.test"
+    image: database.schema.generation
+    container_name: test-env-database-schema-generation
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+    build:
+      context: ./backend
+      dockerfile: Database/Schema/Database.Schema.Generation/Dockerfile
+      args:
+        BUILD_CONFIGURATION: Release
+        APP_UID: 1000
+    environment:
+      DOTNET_RUNNING_IN_CONTAINER: "true"
+      DB_SERVER: "${DB_SERVER}"
+      DB_NAME: "${PIPELINE_DB_NAME}"
+      DB_USER: "${DB_USER}"
+      DB_PASSWORD: "${DB_PASSWORD}"
+      CLEAR_DATABASE: "true"
+    restart: "no"
+    networks:
+      - testnet
+
+  database.pipeline:
+    env_file: ".env.test"
+    image: database.pipeline
+    container_name: test-env-database-pipeline
+    command: ["--mocked", "--truncate"]
+    depends_on:
+      database.schema.generation:
+        condition: service_completed_successfully
+      seaweedfs:
+        condition: service_started
+    build:
+      context: ./backend
+      dockerfile: Database/Pipeline/Database.Pipeline.Generation/Dockerfile
+      args:
+        BUILD_CONFIGURATION: Release
+        APP_UID: 1000
+    environment:
+      DOTNET_RUNNING_IN_CONTAINER: "true"
+      DB_SERVER: "${DB_SERVER}"
+      DB_NAME: "${PIPELINE_DB_NAME}"
+      DB_USER: "${DB_USER}"
+      DB_PASSWORD: "${DB_PASSWORD}"
       SEAWEEDFS_SERVICE_URL: "${SEAWEEDFS_SERVICE_URL}"
-      SEAWEEDFS_PUBLIC_URL: "${SEAWEEDFS_PUBLIC_URL}"
       SEAWEEDFS_ACCESS_KEY_ID: "${SEAWEEDFS_ACCESS_KEY_ID}"
       SEAWEEDFS_SECRET_ACCESS_KEY: "${SEAWEEDFS_SECRET_ACCESS_KEY}"
       SEAWEEDFS_BUCKET: "${SEAWEEDFS_BUCKET}"
+    restart: "no"
+    networks:
+      - testnet
+
+  database.pipeline.transform-load:
+    env_file: ".env.test"
+    image: database.pipeline.transform-load
+    container_name: test-env-database-pipeline-transform-load
+    depends_on:
+      database.schema.application-staging:
+        condition: service_completed_successfully
+      database.pipeline:
+        condition: service_completed_successfully
+    build:
+      context: ./backend
+      dockerfile: Database/Pipeline/Database.Pipeline.TransformLoad/Dockerfile
+    environment:
+      DB_SERVER: "${DB_SERVER}"
+      DB_NAME: "${DB_NAME}"
+      DB_USER: "${DB_USER}"
+      DB_PASSWORD: "${DB_PASSWORD}"
+      PIPELINE_DB_NAME: "${PIPELINE_DB_NAME}"
     restart: "no"
     networks:
       - testnet
@@ -97,7 +168,7 @@ services:
     image: api.specs
     container_name: test-env-api-specs
     depends_on:
-      database.seed:
+      database.pipeline.transform-load:
         condition: service_completed_successfully
     build:
       context: ./backend
@@ -125,7 +196,7 @@ services:
     image: unit.tests
     container_name: test-env-unit-tests
     depends_on:
-      database.seed:
+      database.pipeline.transform-load:
         condition: service_completed_successfully
     build:
       context: ./backend

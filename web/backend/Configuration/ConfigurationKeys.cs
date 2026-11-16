@@ -37,5 +37,11 @@ public static class ConfigurationKeys
     public const string DbConnectionString = "DB_CONNECTION_STRING";
     public const string DbTrustServerCertificate = "DB_TRUST_SERVER_CERTIFICATE";
 
+    /// <summary>
+    ///     The pipeline staging database's name, on the same SQL Server instance as <see cref="DbName" />.
+    /// </summary>
+    public const string PipelineDbName = "PIPELINE_DB_NAME";
+    public const string PipelineDbConnectionString = "PIPELINE_DB_CONNECTION_STRING";
+
     public const string ClearDatabase = "CLEAR_DATABASE";
 }
