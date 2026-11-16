@@ -25,6 +25,19 @@ public static class UserIdentity
         return $"{localPart}@{EmailDomain}";
     }
 
+    public static string BuildUsername(string candidate, HashSet<string> usedUsernames)
+    {
+        string username = candidate;
+        uint suffix = 1;
+        while (usedUsernames.Contains(username))
+        {
+            username = $"{candidate}{suffix}";
+            suffix++;
+        }
+        usedUsernames.Add(username);
+        return username;
+    }
+
     public static DateOnly GenerateDateOfBirth(Random random, DateOnly today)
     {
         int age = random.Next(MinimumAge, MaximumAge + 1);

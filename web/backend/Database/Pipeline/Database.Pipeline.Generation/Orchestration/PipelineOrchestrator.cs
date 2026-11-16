@@ -158,6 +158,7 @@ public sealed class PipelineOrchestrator(
         var forenames = curatedData.LoadForenamesByCountry();
         var surnames = curatedData.LoadSurnamesByCountry();
         HashSet<string> usedEmailLocalParts = [];
+        HashSet<string> usedUsernames = [];
         DateOnly today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         int generated = 0;
         int skipped = 0;
@@ -190,6 +191,10 @@ public sealed class PipelineOrchestrator(
                     name,
                     cancellationToken
                 );
+                profile = profile with
+                {
+                    Username = UserIdentity.BuildUsername(profile.Username, usedUsernames),
+                };
                 ProvisionedUserAccount account = await userAccountProvisioner.ProvisionAsync(
                     cancellationToken
                 );
