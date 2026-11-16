@@ -1,0 +1,94 @@
+using System.Text.Json;
+using Biergarten.Pipeline.Models.Cities;
+using Microsoft.Extensions.Logging;
+
+namespace Biergarten.Pipeline.Enrichment;
+
+public sealed class WikipediaEnrichmentService(
+    IHttpClientFactory httpClientFactory,
+    ILogger<WikipediaEnrichmentService> logger
+) : IEnrichmentService
+{
+    private const string ApiBase = "https://en.wikipedia.org/w/api.php";
+    private const string BrewingQuery = "brewing";
+    private readonly Dictionary<string, string> _extractCache = [];
+
+    public async Task<string> GetLocationContextAsync(
+        City city,
+        CancellationToken cancellationToken = default
+    )
+    {
+        string countryQuery = $"beer in {city.Country}";
+        string brewingExtract = await FetchExtractAsync(BrewingQuery, cancellationToken);
+        string countryExtract = await FetchExtractAsync(countryQuery, cancellationToken);
+        string combined = string.Join(
+            "\n\n",
+            new[] { brewingExtract, countryExtract }.Where(extract => extract.Length > 0)
+        );
+        if (combined.Length == 0)
+            logger.LogWarning(
+                "No Wikipedia context found for {City} ({Country})",
+                city.CityName,
+                city.Country
+            );
+        return combined;
+    }
+
+    private async Task<string> FetchExtractAsync(string query, CancellationToken cancellationToken)
+    {
+        if (_extractCache.TryGetValue(query, out string? cached))
+        {
+            logger.LogDebug("Wikipedia cache hit for {Query}", query);
+            return cached;
+        }
+        string url =
+            $"{ApiBase}?action=query&titles={Uri.EscapeDataString(query)}"
+            + "&prop=extracts&explaintext=1&format=json";
+        string extract = string.Empty;
+        try
+        {
+            HttpClient client = httpClientFactory.CreateClient(HttpClientNames.RateLimited);
+            using HttpResponseMessage response = await client.GetAsync(url, cancellationToken);
+            response.EnsureSuccessStatusCode();
+            await using Stream body = await response.Content.ReadAsStreamAsync(cancellationToken);
+            using JsonDocument document = await JsonDocument.ParseAsync(
+                body,
+                cancellationToken: cancellationToken
+            );
+            extract = ReadFirstExtract(document.RootElement);
+        }
+        catch (Exception exception)
+            when (exception is HttpRequestException or JsonException or TaskCanceledException
+                && cancellationToken.IsCancellationRequested is false
+            )
+        {
+            logger.LogWarning(
+                "Wikipedia lookup failed for {Query}: {Message}",
+                query,
+                exception.Message
+            );
+        }
+        _extractCache[query] = extract;
+        return extract;
+    }
+
+    private static string ReadFirstExtract(JsonElement root)
+    {
+        if (
+            root.ValueKind != JsonValueKind.Object
+            || root.TryGetProperty("query", out JsonElement query) is false
+            || query.TryGetProperty("pages", out JsonElement pages) is false
+            || pages.ValueKind != JsonValueKind.Object
+        )
+            return string.Empty;
+        foreach (JsonProperty page in pages.EnumerateObject())
+        {
+            if (
+                page.Value.TryGetProperty("extract", out JsonElement extract)
+                && extract.ValueKind == JsonValueKind.String
+            )
+                return extract.GetString() ?? string.Empty;
+        }
+        return string.Empty;
+    }
+}
