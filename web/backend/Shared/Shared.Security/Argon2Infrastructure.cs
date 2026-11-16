@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 using System.Text;
 using Konscious.Security.Cryptography;
 
-namespace Features.Users.Identity;
+namespace Shared.Security;
 
 /// <summary>
 ///     Hashes and verifies passwords using the Argon2id algorithm via

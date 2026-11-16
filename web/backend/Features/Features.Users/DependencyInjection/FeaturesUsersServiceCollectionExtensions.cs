@@ -3,6 +3,7 @@ using Features.Users.Repository;
 using Features.Users.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Security;
 
 namespace Features.Users.DependencyInjection;
 
@@ -31,9 +32,9 @@ public static class FeaturesUsersServiceCollectionExtensions
 
         // AddDefaultTokenProviders() is deliberately not called: it registers
         // DataProtectorTokenProvider<TUser>, which UserManager's constructor resolves eagerly and which
-        // requires IDataProtectionProvider -- not registered in the plain-console-app DI containers this
-        // solution builds (e.g. Database.Seed). Identity's own token providers are unused here anyway;
-        // account confirmation keeps using its own JWT-based tokens (see ITokenService).
+        // requires IDataProtectionProvider -- not registered in a plain console-app DI container.
+        // Identity's own token providers are unused here anyway; account confirmation keeps using
+        // its own JWT-based tokens (see ITokenService).
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;

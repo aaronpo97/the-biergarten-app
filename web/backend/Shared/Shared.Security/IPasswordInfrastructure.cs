@@ -1,4 +1,4 @@
-namespace Features.Users.Identity;
+namespace Shared.Security;
 
 /// <summary>
 ///     Service for hashing and verifying user passwords.
