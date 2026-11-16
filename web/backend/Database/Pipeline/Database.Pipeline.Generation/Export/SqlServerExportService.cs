@@ -1,0 +1,388 @@
+using System.Data.Common;
+using System.Text.Json;
+using Biergarten.Pipeline.Models.Beers;
+using Biergarten.Pipeline.Models.Breweries;
+using Biergarten.Pipeline.Models.Cities;
+using Biergarten.Pipeline.Models.Users;
+using Dapper;
+using Database.Connection;
+using Microsoft.Extensions.Logging;
+
+namespace Biergarten.Pipeline.Export;
+
+public sealed class SqlServerExportService(
+    ISqlConnectionFactory connectionFactory,
+    ILogger<SqlServerExportService> logger,
+    bool truncateBeforeRun
+) : DapperRepository(connectionFactory), IExportService
+{
+    private const int StatusPending = 1000;
+    private const int StatusRunning = 2000;
+    private const int StatusCompleted = 3000;
+    private const int StatusFailed = 4000;
+    private static readonly BatchStatusSeed[] BatchStatuses =
+    [
+        new(StatusPending, "Pending", "Batch has been created but generation has not started."),
+        new(StatusRunning, "Running", "Generation is actively producing records for this batch."),
+        new(StatusCompleted, "Completed", "Generation finished and all records were processed."),
+        new(StatusFailed, "Failed", "Generation stopped because of an unrecoverable error."),
+    ];
+    private readonly Dictionary<CityKey, int> _cityIds = [];
+    private DbConnection? _connection;
+    private DbConnection Connection =>
+        _connection
+        ?? throw new InvalidOperationException(
+            $"{nameof(InitializeAsync)} must be called before records are processed."
+        );
+
+    public async Task InitializeAsync(CancellationToken cancellationToken = default)
+    {
+        DapperConfiguration.EnsureRegistered();
+        _connection = await CreateConnection(cancellationToken);
+        await EnsureGenerationBatchStatusesSeededAsync(cancellationToken);
+        if (truncateBeforeRun is false)
+            return;
+        logger.LogInformation("Clearing generated and reference data before this run");
+        await ClearAsync(cancellationToken);
+        _cityIds.Clear();
+    }
+
+    public async Task ExportBeerStylesAsync(
+        IReadOnlyList<BeerStyle> styles,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (styles.Count == 0)
+            return;
+        const string upsert = """
+            IF NOT EXISTS (SELECT 1 FROM [Reference].[BeerStyle] WHERE [StyleName] = @StyleName)
+                INSERT INTO [Reference].[BeerStyle]
+                    ([StyleName], [Description], [WikipediaLink], [MinAbv], [MaxAbv], [MinIbu], [MaxIbu])
+                VALUES
+                    (@StyleName, @Description, @WikipediaLink, @MinAbv, @MaxAbv, @MinIbu, @MaxIbu);
+            """;
+        await Connection.ExecuteAsync(
+            new CommandDefinition(upsert, styles, cancellationToken: cancellationToken)
+        );
+    }
+
+    public async Task<Guid> BeginGenerationBatchAsync(
+        string entityType,
+        string model,
+        string promptVersion,
+        int recordsRequested,
+        CancellationToken cancellationToken = default
+    )
+    {
+        const string insert = """
+            INSERT INTO [Metadata].[GenerationBatch]
+                ([EntityType], [GenerationModel], [GenerationPromptVersion],
+                 [GenerationBatchStatusID], [RecordsRequested], [StartedAt])
+            OUTPUT INSERTED.[GenerationBatchID]
+            VALUES
+                (@EntityType, @Model, @PromptVersion, @StatusRunning, @RecordsRequested,
+                 SYSUTCDATETIME());
+            """;
+        return await Connection.QuerySingleAsync<Guid>(
+            new CommandDefinition(
+                insert,
+                new
+                {
+                    EntityType = entityType,
+                    Model = model,
+                    PromptVersion = promptVersion,
+                    StatusRunning,
+                    RecordsRequested = recordsRequested,
+                },
+                cancellationToken: cancellationToken
+            )
+        );
+    }
+
+    public async Task CompleteGenerationBatchAsync(
+        Guid generationBatchId,
+        int recordsGenerated,
+        int recordsAccepted,
+        int recordsRejected,
+        CancellationToken cancellationToken = default
+    )
+    {
+        const string update = """
+            UPDATE [Metadata].[GenerationBatch]
+            SET [RecordsGenerated] = @RecordsGenerated,
+                [RecordsAccepted] = @RecordsAccepted,
+                [RecordsRejected] = @RecordsRejected,
+                [GenerationBatchStatusID] = @StatusCompleted,
+                [CompletedAt] = SYSUTCDATETIME()
+            WHERE [GenerationBatchID] = @GenerationBatchId;
+            """;
+        await Connection.ExecuteAsync(
+            new CommandDefinition(
+                update,
+                new
+                {
+                    GenerationBatchId = generationBatchId,
+                    RecordsGenerated = recordsGenerated,
+                    RecordsAccepted = recordsAccepted,
+                    RecordsRejected = recordsRejected,
+                    StatusCompleted,
+                },
+                cancellationToken: cancellationToken
+            )
+        );
+    }
+
+    public async Task FailGenerationBatchAsync(
+        Guid generationBatchId,
+        string errorMessage,
+        CancellationToken cancellationToken = default
+    )
+    {
+        const string update = """
+            UPDATE [Metadata].[GenerationBatch]
+            SET [GenerationBatchStatusID] = @StatusFailed,
+                [CompletedAt] = SYSUTCDATETIME(),
+                [ErrorMessage] = @ErrorMessage
+            WHERE [GenerationBatchID] = @GenerationBatchId;
+            """;
+        await Connection.ExecuteAsync(
+            new CommandDefinition(
+                update,
+                new
+                {
+                    GenerationBatchId = generationBatchId,
+                    ErrorMessage = errorMessage,
+                    StatusFailed,
+                },
+                cancellationToken: cancellationToken
+            )
+        );
+    }
+
+    public async Task<int> ProcessBreweryAsync(
+        BreweryRecord record,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbTransaction transaction = await Connection.BeginTransactionAsync(
+            cancellationToken
+        );
+        try
+        {
+            int cityId = await ResolveCityIdAsync(
+                record.Address.City,
+                transaction,
+                cancellationToken
+            );
+
+            const string insertBrewery = """
+                INSERT INTO [Generated].[Brewery]
+                    ([CityID], [NameEn], [DescriptionEn], [NameLocal], [DescriptionLocal],
+                     [AddressLine1], [PostalCode], [Longitude], [Latitude],
+                     [GenerationBatchID], [GenerationModel], [GenerationPromptVersion])
+                OUTPUT INSERTED.[BreweryID]
+                VALUES
+                    (@CityId, @NameEn, @DescriptionEn, @NameLocal, @DescriptionLocal,
+                     @AddressLine1, @PostalCode, @Longitude, @Latitude,
+                     @GenerationBatchId, @GenerationModel, @GenerationPromptVersion);
+                """;
+            int breweryId = await Connection.QuerySingleAsync<int>(
+                new CommandDefinition(
+                    insertBrewery,
+                    new
+                    {
+                        CityId = cityId,
+                        record.Brewery.NameEn,
+                        record.Brewery.DescriptionEn,
+                        record.Brewery.NameLocal,
+                        record.Brewery.DescriptionLocal,
+                        record.Address.AddressLine1,
+                        record.Address.PostalCode,
+                        record.Address.Longitude,
+                        record.Address.Latitude,
+                        GenerationBatchId = record.Metadata.BatchId,
+                        GenerationModel = record.Metadata.Model,
+                        GenerationPromptVersion = record.Metadata.PromptVersion,
+                    },
+                    transaction,
+                    cancellationToken: cancellationToken
+                )
+            );
+            await transaction.CommitAsync(cancellationToken);
+            return breweryId;
+        }
+        catch
+        {
+            await RollbackQuietlyAsync(transaction);
+            throw;
+        }
+    }
+
+    public async Task<int> ProcessUserAsync(
+        UserRecord record,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbTransaction transaction = await Connection.BeginTransactionAsync(
+            cancellationToken
+        );
+        try
+        {
+            int cityId = await ResolveCityIdAsync(record.City, transaction, cancellationToken);
+
+            const string insertUser = """
+                INSERT INTO [Generated].[User]
+                    ([CityID], [FirstName], [LastName], [Gender], [Username], [Bio],
+                     [ActivityWeight], [Email], [DateOfBirth],
+                     [UserAccountID], [AvatarPhotoID], [AvatarKey], [PasswordHash],
+                     [GenerationBatchID], [GenerationModel], [GenerationPromptVersion])
+                OUTPUT INSERTED.[UserID]
+                VALUES
+                    (@CityId, @FirstName, @LastName, @Gender, @Username, @Bio,
+                     @ActivityWeight, @Email, @DateOfBirth,
+                     @UserAccountId, @AvatarPhotoId, @AvatarKey, @PasswordHash,
+                     @GenerationBatchId, @GenerationModel, @GenerationPromptVersion);
+                """;
+            int userId = await Connection.QuerySingleAsync<int>(
+                new CommandDefinition(
+                    insertUser,
+                    new
+                    {
+                        CityId = cityId,
+                        record.Name.FirstName,
+                        record.Name.LastName,
+                        record.Name.Gender,
+                        record.Profile.Username,
+                        record.Profile.Bio,
+                        record.Profile.ActivityWeight,
+                        record.Email,
+                        record.DateOfBirth,
+                        record.UserAccountId,
+                        record.AvatarPhotoId,
+                        record.AvatarKey,
+                        record.PasswordHash,
+                        GenerationBatchId = record.Metadata.BatchId,
+                        GenerationModel = record.Metadata.Model,
+                        GenerationPromptVersion = record.Metadata.PromptVersion,
+                    },
+                    transaction,
+                    cancellationToken: cancellationToken
+                )
+            );
+            await transaction.CommitAsync(cancellationToken);
+            return userId;
+        }
+        catch
+        {
+            await RollbackQuietlyAsync(transaction);
+            throw;
+        }
+    }
+
+    public Task FinalizeAsync(CancellationToken cancellationToken = default)
+    {
+        logger.LogInformation(
+            "Export complete: {CityCount} distinct cities written",
+            _cityIds.Count
+        );
+        return Task.CompletedTask;
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_connection is not null)
+            await _connection.DisposeAsync();
+        _connection = null;
+    }
+
+    private async Task EnsureGenerationBatchStatusesSeededAsync(CancellationToken cancellationToken)
+    {
+        const string upsert = """
+            IF NOT EXISTS (
+                SELECT 1 FROM [Metadata].[GenerationBatchStatus]
+                WHERE [GenerationBatchStatusID] = @Id
+            )
+                INSERT INTO [Metadata].[GenerationBatchStatus]
+                    ([GenerationBatchStatusID], [Name], [Description])
+                VALUES
+                    (@Id, @Name, @Description);
+            """;
+        await Connection.ExecuteAsync(
+            new CommandDefinition(upsert, BatchStatuses, cancellationToken: cancellationToken)
+        );
+    }
+
+    private async Task<int> ResolveCityIdAsync(
+        City city,
+        DbTransaction transaction,
+        CancellationToken cancellationToken
+    )
+    {
+        CityKey key = CityKey.From(city);
+        if (_cityIds.TryGetValue(key, out int cachedId))
+            return cachedId;
+
+        const string insertCity = """
+            INSERT INTO [Reference].[City]
+                ([CityName], [StateProvince], [Iso3166_2], [Country], [Iso3166_1],
+                 [Longitude], [Latitude], [LocalLanguagesJson],
+                 [PostalCodeCountryFormatRegex], [PostalCodeCityRegexJson])
+            OUTPUT INSERTED.[CityID]
+            VALUES
+                (@CityName, @StateProvince, @Iso3166_2, @Country, @Iso3166_1,
+                 @Longitude, @Latitude, @LocalLanguagesJson,
+                 @PostalCodeCountryFormatRegex, @PostalCodeCityRegexJson);
+            """;
+        int cityId = await Connection.QuerySingleAsync<int>(
+            new CommandDefinition(
+                insertCity,
+                new
+                {
+                    city.CityName,
+                    city.StateProvince,
+                    Iso3166_2 = city.Iso31662,
+                    city.Country,
+                    Iso3166_1 = city.Iso31661,
+                    city.Longitude,
+                    city.Latitude,
+                    LocalLanguagesJson = JsonSerializer.Serialize(city.LocalLanguages),
+                    PostalCodeCountryFormatRegex = city.PostalCode.CountryFormatRegex,
+                    PostalCodeCityRegexJson = JsonSerializer.Serialize(city.PostalCode.CityRegexes),
+                },
+                transaction,
+                cancellationToken: cancellationToken
+            )
+        );
+        _cityIds[key] = cityId;
+        return cityId;
+    }
+
+    private async Task ClearAsync(CancellationToken cancellationToken)
+    {
+        const string clear = """
+            DELETE FROM [Generated].[Brewery];
+            DELETE FROM [Generated].[User];
+            DELETE FROM [Metadata].[GenerationBatch];
+            DELETE FROM [Reference].[City];
+            DBCC CHECKIDENT ('[Generated].[Brewery]', RESEED, 0) WITH NO_INFOMSGS;
+            DBCC CHECKIDENT ('[Generated].[User]', RESEED, 0) WITH NO_INFOMSGS;
+            DBCC CHECKIDENT ('[Reference].[City]', RESEED, 0) WITH NO_INFOMSGS;
+            """;
+        await Connection.ExecuteAsync(
+            new CommandDefinition(clear, cancellationToken: cancellationToken)
+        );
+    }
+
+    private readonly record struct CityKey(
+        string CityName,
+        string StateProvince,
+        string Iso31662,
+        string Country
+    )
+    {
+        public static CityKey From(City city) =>
+            new(city.CityName, city.StateProvince, city.Iso31662, city.Country);
+    }
+
+    private sealed record BatchStatusSeed(int Id, string Name, string Description);
+}

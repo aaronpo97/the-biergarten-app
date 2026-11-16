@@ -1,0 +1,35 @@
+CREATE TABLE [Generated].[Brewery] (
+   [BreweryID]               INT              IDENTITY (1, 1) NOT NULL,
+   [CityID]                  INT              NOT NULL,
+   [NameEn]                  NVARCHAR (200)   NOT NULL,
+   -- Generation prompt requests 225-300 words.
+   [DescriptionEn]           NVARCHAR (MAX)   NOT NULL,
+   [NameLocal]               NVARCHAR (200)   NOT NULL,
+   [DescriptionLocal]        NVARCHAR (MAX)   NOT NULL,
+   -- Single brewery address embedded directly.
+   [AddressLine1]            NVARCHAR (200)   NOT NULL,
+   [PostalCode]              NVARCHAR (20)    NOT NULL,
+   -- Scalar coordinates; converted to GEOGRAPHY during ETL.
+   [Longitude]               DECIMAL (10, 7)  NOT NULL,
+   [Latitude]                DECIMAL (10, 7)  NOT NULL,
+   -- Generation metadata.
+   [GenerationBatchID]       UNIQUEIDENTIFIER NOT NULL,
+   [GenerationModel]         NVARCHAR (100)   NOT NULL,
+   [GenerationPromptVersion] NVARCHAR (50)    NOT NULL,
+   [GeneratedAt]             DATETIME2        DEFAULT SYSUTCDATETIME() NOT NULL,
+   CONSTRAINT PK_GeneratedBrewery PRIMARY KEY ([BreweryID]),
+   CONSTRAINT FK_GeneratedBrewery_City FOREIGN KEY ([CityID]) REFERENCES [Reference].[City] ([CityID]),
+   CONSTRAINT FK_GeneratedBrewery_GenerationBatch FOREIGN KEY ([GenerationBatchID]) REFERENCES [Metadata].[GenerationBatch] ([GenerationBatchID]),
+   CONSTRAINT CK_GeneratedBreweryLongitude CHECK ([Longitude] BETWEEN -180 AND 180),
+   CONSTRAINT CK_GeneratedBreweryLatitude CHECK ([Latitude] BETWEEN -90 AND 90)
+);
+
+
+GO
+CREATE INDEX IX_GeneratedBrewery_CityID
+   ON [Generated].[Brewery]([CityID]);
+
+
+GO
+CREATE INDEX IX_GeneratedBrewery_GenerationBatchID
+   ON [Generated].[Brewery]([GenerationBatchID]);
