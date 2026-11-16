@@ -1,0 +1,441 @@
+using AwesomeAssertions;
+using Biergarten.Pipeline.Export;
+using Biergarten.Pipeline.Models;
+using Biergarten.Pipeline.Models.Beers;
+using Biergarten.Pipeline.Models.Breweries;
+using Biergarten.Pipeline.Models.Cities;
+using Biergarten.Pipeline.Models.Users;
+using Dapper;
+using Microsoft.Data.SqlClient;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Biergarten.Pipeline.Tests.Export;
+
+public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
+    : IClassFixture<PipelineDatabaseFixture>
+{
+    private static readonly City Montreal = new(
+        CityName: "Montréal",
+        StateProvince: "Quebec",
+        Iso31662: "CA-QC",
+        Country: "Canada",
+        Iso31661: "CA",
+        Longitude: -73.5673,
+        Latitude: 45.5017,
+        LocalLanguages: ["fr", "en"],
+        PostalCode: new PostalCodeSpec(@"^[A-Z]\d[A-Z] ?\d[A-Z]\d$", ["^H\\d[A-Z]"], ["H2X 1Y4"])
+    );
+
+    private static readonly City Brussels = new(
+        CityName: "Brussels",
+        StateProvince: "Brussels-Capital",
+        Iso31662: "BE-BRU",
+        Country: "Belgium",
+        Iso31661: "BE",
+        Longitude: 4.3517,
+        Latitude: 50.8503,
+        LocalLanguages: ["nl", "fr"],
+        PostalCode: new PostalCodeSpec(@"^\d{4}$", ["^1\\d{3}$"], ["1000"])
+    );
+
+    private SqlServerExportService CreateService(bool truncate = true) =>
+        new(fixture.CreateFactory(), NullLogger<SqlServerExportService>.Instance, truncate);
+
+    private static BreweryRecord BreweryIn(City city, string name, GenerationMetadata metadata) =>
+        new(
+            new BreweryAddress(city, city.Longitude, city.Latitude, "12 Rue Saint-Paul", "H2Y 1G6"),
+            new GeneratedBrewery(
+                name,
+                "An English description.",
+                $"{name} Local",
+                "Une description."
+            ),
+            metadata
+        );
+
+    private static UserRecord UserIn(City city, string username, GenerationMetadata metadata) =>
+        new(
+            city,
+            new SampledName("Marie", "Tremblay", "F"),
+            new GeneratedUser(username, "I drink saisons.", 0.62),
+            $"{username}@example.test",
+            new DateOnly(1991, 4, 17),
+            metadata,
+            Guid.NewGuid(),
+            Guid.NewGuid(),
+            $"avatars/{username}",
+            "$argon2id$v=19$m=65536,t=4,p=2$c2FsdA$aGFzaA"
+        );
+
+    private static async Task<GenerationMetadata> BeginBatchAsync(
+        SqlServerExportService service,
+        string entityType,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid batchId = await service.BeginGenerationBatchAsync(
+            entityType,
+            "mock",
+            "v1",
+            1,
+            cancellationToken
+        );
+        return new GenerationMetadata(batchId, "mock", "v1");
+    }
+
+    [Fact]
+    public async Task ProcessBreweryAsync_WritesBreweryAddressAndCity()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        GenerationMetadata metadata = await BeginBatchAsync(
+            service,
+            "Brewery",
+            TestContext.Current.CancellationToken
+        );
+
+        int breweryId = await service.ProcessBreweryAsync(
+            BreweryIn(Montreal, "Harbourwall Brewing", metadata),
+            TestContext.Current.CancellationToken
+        );
+
+        breweryId.Should().BePositive();
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        var row = await connection.QuerySingleAsync<(
+            string NameEn,
+            string AddressLine1,
+            string CityName
+        )>(
+            """
+            SELECT b.[NameEn], b.[AddressLine1], c.[CityName]
+            FROM [Generated].[Brewery] b
+            JOIN [Reference].[City] c ON c.[CityID] = b.[CityID]
+            WHERE b.[BreweryID] = @breweryId;
+            """,
+            new { breweryId }
+        );
+
+        row.NameEn.Should().Be("Harbourwall Brewing");
+        row.AddressLine1.Should().Be("12 Rue Saint-Paul");
+        row.CityName.Should().Be("Montréal");
+    }
+
+    [Fact]
+    public async Task ProcessAsync_SharesOneCityRowAcrossRecords()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        GenerationMetadata breweryMetadata = await BeginBatchAsync(
+            service,
+            "Brewery",
+            TestContext.Current.CancellationToken
+        );
+        GenerationMetadata userMetadata = await BeginBatchAsync(
+            service,
+            "User",
+            TestContext.Current.CancellationToken
+        );
+
+        await service.ProcessBreweryAsync(
+            BreweryIn(Montreal, "First", breweryMetadata),
+            TestContext.Current.CancellationToken
+        );
+        await service.ProcessBreweryAsync(
+            BreweryIn(Montreal, "Second", breweryMetadata),
+            TestContext.Current.CancellationToken
+        );
+        await service.ProcessUserAsync(
+            UserIn(Montreal, "marie", userMetadata),
+            TestContext.Current.CancellationToken
+        );
+        await service.ProcessBreweryAsync(
+            BreweryIn(Brussels, "Third", breweryMetadata),
+            TestContext.Current.CancellationToken
+        );
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+
+        int cityCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Reference].[City];"
+        );
+        int breweryCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Generated].[Brewery];"
+        );
+
+        cityCount.Should().Be(2);
+        breweryCount.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task ProcessUserAsync_RoundTripsProfileAndDerivedFields()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        GenerationMetadata metadata = await BeginBatchAsync(
+            service,
+            "User",
+            TestContext.Current.CancellationToken
+        );
+
+        int userId = await service.ProcessUserAsync(
+            UserIn(Montreal, "marie_saison", metadata),
+            TestContext.Current.CancellationToken
+        );
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        var row = await connection.QuerySingleAsync<(
+            string FirstName,
+            string Username,
+            double ActivityWeight,
+            string Email,
+            DateTime DateOfBirth
+        )>(
+            """
+            SELECT [FirstName], [Username], [ActivityWeight], [Email], [DateOfBirth]
+            FROM [Generated].[User] WHERE [UserID] = @userId;
+            """,
+            new { userId }
+        );
+
+        row.FirstName.Should().Be("Marie");
+        row.Username.Should().Be("marie_saison");
+        row.ActivityWeight.Should().Be(0.62);
+        row.Email.Should().Be("marie_saison@example.test");
+        DateOnly.FromDateTime(row.DateOfBirth).Should().Be(new DateOnly(1991, 4, 17));
+    }
+
+    [Fact]
+    public async Task InitializeAsync_WithTruncate_ClearsPreviousRunAndReseedsIdentity()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using (SqlServerExportService first = CreateService())
+        {
+            await first.InitializeAsync(TestContext.Current.CancellationToken);
+            GenerationMetadata metadata = await BeginBatchAsync(
+                first,
+                "Brewery",
+                TestContext.Current.CancellationToken
+            );
+            await first.ProcessBreweryAsync(
+                BreweryIn(Montreal, "Stale", metadata),
+                TestContext.Current.CancellationToken
+            );
+        }
+
+        await using SqlServerExportService second = CreateService();
+        await second.InitializeAsync(TestContext.Current.CancellationToken);
+        GenerationMetadata secondMetadata = await BeginBatchAsync(
+            second,
+            "Brewery",
+            TestContext.Current.CancellationToken
+        );
+
+        int breweryId = await second.ProcessBreweryAsync(
+            BreweryIn(Montreal, "Fresh", secondMetadata),
+            TestContext.Current.CancellationToken
+        );
+
+        breweryId.Should().Be(1);
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        int breweryCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Generated].[Brewery];"
+        );
+
+        breweryCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ProcessBreweryAsync_WithOversizedAddress_LeavesNoOrphanedBrewery()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        GenerationMetadata metadata = await BeginBatchAsync(
+            service,
+            "Brewery",
+            TestContext.Current.CancellationToken
+        );
+
+        BreweryRecord bad = BreweryIn(Montreal, "Doomed", metadata) with
+        {
+            Address = BreweryIn(Montreal, "Doomed", metadata).Address with
+            {
+                AddressLine1 = new string('x', 201),
+            },
+        };
+
+        await Assert.ThrowsAnyAsync<SqlException>(() =>
+            service.ProcessBreweryAsync(bad, TestContext.Current.CancellationToken)
+        );
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        int breweryCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Generated].[Brewery];"
+        );
+
+        breweryCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ProcessBreweryAsync_BeforeInitialize_Throws()
+    {
+        await using SqlServerExportService service = CreateService();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ProcessBreweryAsync(
+                BreweryIn(
+                    Montreal,
+                    "Too early",
+                    new GenerationMetadata(Guid.NewGuid(), "mock", "v1")
+                ),
+                TestContext.Current.CancellationToken
+            )
+        );
+    }
+
+    [Fact]
+    public async Task ExportBeerStylesAsync_InsertsStylesAndIgnoresRepeatRuns()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        BeerStyle[] styles =
+        [
+            new("Gose", "A sour, salty wheat beer.", null, 4.2m, 4.8m, 5, 15),
+            new("Sahti", "A Finnish farmhouse ale.", null, 7.0m, 8.5m, 0, 15),
+        ];
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+
+        await service.ExportBeerStylesAsync(styles, TestContext.Current.CancellationToken);
+        await service.ExportBeerStylesAsync(styles, TestContext.Current.CancellationToken);
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        int styleCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Reference].[BeerStyle] WHERE [StyleName] IN ('Gose', 'Sahti');"
+        );
+
+        styleCount.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task BeginAndCompleteGenerationBatchAsync_RoundTripsCountsAndStatus()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+
+        Guid batchId = await service.BeginGenerationBatchAsync(
+            "Brewery",
+            "gpt-test",
+            "v1",
+            5,
+            TestContext.Current.CancellationToken
+        );
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        var started = await connection.QuerySingleAsync<(
+            string EntityType,
+            int RecordsRequested,
+            string Status,
+            DateTime? CompletedAt
+        )>(
+            """
+            SELECT b.[EntityType], b.[RecordsRequested], s.[Name] AS [Status], b.[CompletedAt]
+            FROM [Metadata].[GenerationBatch] b
+            JOIN [Metadata].[GenerationBatchStatus] s ON s.[GenerationBatchStatusID] = b.[GenerationBatchStatusID]
+            WHERE b.[GenerationBatchID] = @batchId;
+            """,
+            new { batchId }
+        );
+
+        started.EntityType.Should().Be("Brewery");
+        started.RecordsRequested.Should().Be(5);
+        started.Status.Should().Be("Running");
+        started.CompletedAt.Should().BeNull();
+
+        await service.CompleteGenerationBatchAsync(
+            batchId,
+            recordsGenerated: 5,
+            recordsAccepted: 4,
+            recordsRejected: 1,
+            TestContext.Current.CancellationToken
+        );
+
+        var completed = await connection.QuerySingleAsync<(
+            int RecordsGenerated,
+            int RecordsAccepted,
+            int RecordsRejected,
+            string Status,
+            DateTime? CompletedAt
+        )>(
+            """
+            SELECT b.[RecordsGenerated], b.[RecordsAccepted], b.[RecordsRejected],
+                   s.[Name] AS [Status], b.[CompletedAt]
+            FROM [Metadata].[GenerationBatch] b
+            JOIN [Metadata].[GenerationBatchStatus] s ON s.[GenerationBatchStatusID] = b.[GenerationBatchStatusID]
+            WHERE b.[GenerationBatchID] = @batchId;
+            """,
+            new { batchId }
+        );
+
+        completed.RecordsGenerated.Should().Be(5);
+        completed.RecordsAccepted.Should().Be(4);
+        completed.RecordsRejected.Should().Be(1);
+        completed.Status.Should().Be("Completed");
+        completed.CompletedAt.Should().NotBeNull();
+    }
+
+    [Fact]
+    public async Task FailGenerationBatchAsync_MarksTheBatchFailedWithTheErrorMessage()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+
+        Guid batchId = await service.BeginGenerationBatchAsync(
+            "User",
+            "mock",
+            "v1",
+            3,
+            TestContext.Current.CancellationToken
+        );
+
+        await service.FailGenerationBatchAsync(
+            batchId,
+            "No personas are available for user generation.",
+            TestContext.Current.CancellationToken
+        );
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        var failed = await connection.QuerySingleAsync<(
+            string Status,
+            string? ErrorMessage,
+            DateTime? CompletedAt
+        )>(
+            """
+            SELECT s.[Name] AS [Status], b.[ErrorMessage], b.[CompletedAt]
+            FROM [Metadata].[GenerationBatch] b
+            JOIN [Metadata].[GenerationBatchStatus] s ON s.[GenerationBatchStatusID] = b.[GenerationBatchStatusID]
+            WHERE b.[GenerationBatchID] = @batchId;
+            """,
+            new { batchId }
+        );
+
+        failed.Status.Should().Be("Failed");
+        failed.ErrorMessage.Should().Be("No personas are available for user generation.");
+        failed.CompletedAt.Should().NotBeNull();
+    }
+}
