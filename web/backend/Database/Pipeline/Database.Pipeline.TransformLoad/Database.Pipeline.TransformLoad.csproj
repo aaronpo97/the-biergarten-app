@@ -1,0 +1,33 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>Database.Pipeline.TransformLoad</RootNamespace>
+        <AssemblyName>database-pipeline-transform-load</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Dapper" />
+        <PackageReference Include="Microsoft.Data.SqlClient" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Connection\Database.Connection\Database.Connection.csproj" />
+        <ProjectReference Include="..\Database.Pipeline.Generation\Database.Pipeline.Generation.csproj" />
+        <ProjectReference Include="..\..\..\Features\Features.PhotoUpload\Features.PhotoUpload.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Produced by the publish-pipeline-transform-load CI job just before the image is built; not
+             committed to source control, and absent for dev/test/min builds, which run this
+             program in load-only mode instead (see Program.cs). -->
+        <None
+            Include="pipeline.bak"
+            CopyToOutputDirectory="PreserveNewest"
+            Condition="Exists('pipeline.bak')"
+        />
+    </ItemGroup>
+</Project>

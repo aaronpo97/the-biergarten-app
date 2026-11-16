@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.Build.Sql/2.3.0">
+  <PropertyGroup>
+    <Name>Database.Schema.ApplicationStaging</Name>
+    <DSP>Microsoft.Data.Tools.Schema.Sql.Sql170DatabaseSchemaProvider</DSP>
+    <ModelCollation>1033,CS</ModelCollation>
+    <TargetFramework>net10.0</TargetFramework>
+    <ProjectGuid>{c1891c8c-fb74-43d1-b82d-f3a41c824393}</ProjectGuid>
+    <RootNamespace>Database.Schema</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Load's procedures and synonyms deploy into the same physical database as
+         Database.Schema.Application and read its tables directly (no three-part names), so this
+         is a same-database reference, not a cross-database one. -->
+    <ProjectReference Include="..\Database.Schema.Application\Database.Schema.Application.sqlproj" />
+
+    <!-- The Load.Staging* synonyms point at the pipeline's own database, whose name is only
+         known at publish time; PipelineDbName is resolved from that sqlcmd variable. -->
+    <ProjectReference Include="..\Database.Schema.Generation\Database.Schema.Generation.sqlproj">
+      <DatabaseSqlCmdVariable>PipelineDbName</DatabaseSqlCmdVariable>
+    </ProjectReference>
+  </ItemGroup>
+</Project>
