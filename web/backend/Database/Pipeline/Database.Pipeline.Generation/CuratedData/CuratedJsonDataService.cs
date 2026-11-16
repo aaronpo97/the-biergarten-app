@@ -163,9 +163,9 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     private sealed record CityDto(
         string City,
         string StateProvince,
-        string Iso31662,
+        [property: JsonPropertyName("iso3166_2")] string Iso31662,
         string Country,
-        string Iso31661,
+        [property: JsonPropertyName("iso3166_1")] string Iso31661,
         double Longitude,
         double Latitude,
         List<string>? LocalLanguages,

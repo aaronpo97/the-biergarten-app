@@ -10,6 +10,8 @@ RUN dotnet tool install --tool-path /app/tools microsoft.sqlpackage
 FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
 WORKDIR /app
 COPY --from=build /app/build/Database.Schema.ApplicationStaging.dacpac .
+COPY --from=build /app/build/Database.Schema.Application.dacpac .
+COPY --from=build /app/build/Database.Schema.Generation.dacpac .
 COPY --from=build /app/tools/ ./tools/
 COPY Database/Schema/Database.Schema.ApplicationStaging/publish.sh .
 RUN chmod +x publish.sh

@@ -8,7 +8,11 @@ RUN dotnet restore "./Database/Pipeline/Database.Pipeline.Generation/Database.Pi
 RUN dotnet publish "./Database/Pipeline/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj" \
     -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
-FROM mcr.microsoft.com/dotnet/runtime:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
+# SkiaSharp.NativeAssets.Linux ships libSkiaSharp.so, but that .so itself dynamically links
+# libfontconfig, which the base image doesn't include.
+RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 \
+    && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
 ENTRYPOINT ["dotnet", "biergarten-pipeline.dll"]
