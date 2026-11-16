@@ -1,6 +1,8 @@
 ---
 title: SQL Server database schema, migrations, and error handling
-description: "SQL Server 2025 schema, migration approach, and the app's SQL error-handling convention."
+description:
+  "SQL Server 2025 schema, migration approach, and the app's SQL error-handling
+  convention."
 lastUpdated: 2026-11-07
 tags:
   - sql
@@ -58,28 +60,29 @@ feature slice's repository (see
 A generated DBML copy of the schema (for import into a diagramming tool such as
 dbdiagram.io) lives at `web/backend/Database/Database.Schema/schema.dbml`.
 
-All tables use a `UNIQUEIDENTIFIER` primary key defaulting to `NEWSEQUENTIALID()`, and
-most carry a `RowVersion ROWVERSION` column used for optimistic concurrency on
-updates (`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
+All tables use a `UNIQUEIDENTIFIER` primary key defaulting to
+`NEWSEQUENTIALID()`, and most carry a `RowVersion ROWVERSION` column used for
+optimistic concurrency on updates
+(`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
 
 ### Tables backed by the API today
 
-| Table                 | Backed by                                                   | Notes                                                                                                                                                                                                                                                                                                                                                                              |
-| --------------------- | ----------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UserAccount`         | `Domain.Entities.UserAccount`, `Features.Users`             | `Username` and `Email` are unique                                                                                                                                                                                                                                                                                                                                                  |
-| `UserCredential`      | `Domain.Entities.UserCredential`, `Features.Users`          | Argon2id password hash; `RevokedAt` tracks credential rotation; login also requires `Expiry > SYSUTCDATETIME()`                                                                                                                                                                                                                                                                   |
-| `UserRefreshToken`    | `Domain.Entities.RefreshToken`, `Features.Users`            | SHA-256 hash of the refresh token, never the raw token; `RevokedAt` tracks rotation/revocation, rotated on every successful `/api/auth/refresh`                                                                                                                                                                                                                                   |
-| `UserVerification`    | `Domain.Entities.UserVerification`, `Features.Users`        | Written when a user confirms their email                                                                                                                                                                                                                                                                                                                                           |
-| `UserProfile`         | `Domain.Entities.UserProfile`, `Features.Users`             | 1:1 with `UserAccount`; holds the user's biography; written via `IUserProfileRepository`, read via `IUserListRepository`'s left joins in both `GetByIdAsync` and `GetAllAsync`                                                                                                                                                                                                     |
-| `UserAvatar`          | `Domain.Entities.UserAvatar`, `Features.Users`              | Links a `UserProfile` to a `Photo` as its avatar; written via `IUserProfileRepository.SaveAvatarAsync`, read via `IUserListRepository`'s `ValidTo IS NULL` join for the active avatar; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) (`WHERE ValidTo IS NULL`) enforces at most one active avatar per profile    |
-| `UserFollow`          | `Features.Users`                                            | One user following another; the `(UserAccountID, FollowingID)` index is unique and `CannotFollowOwnAccount` blocks self-follows; written via `IUserFollowRepository`, counted in `IUserListRepository`'s queries, and listed via `IUserListRepository.GetFollowingAsync`; an account's rows are removed in both directions by `DapperUserStore.DeleteAsync`                        |
-| `BreweryPost`         | `Domain.Entities.BreweryPost`, `Features.Breweries`         | A user-submitted brewery listing                                                                                                                                                                                                                                                                                                                                                   |
-| `BreweryPostLocation` | `Domain.Entities.BreweryPostLocation`, `Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                          |
-| `City`                | `Domain.Entities.City`, `Features.Locations`                | Referenced by `BreweryPostLocation.CityID`; `CityName` and `StateProvinceID` together are unique; written via `ILocationRepository`, read via `ILocationRepository` and `IBreweryRepository`'s location joins, currently written only by `Database.Seed`                                                                                                                           |
-| `StateProvince`       | `Domain.Entities.StateProvince`, `Features.Locations`       | Referenced by `City.StateProvinceID`; created on demand by `ILocationRepository.GetStateProvinceIdAsync`/`CreateStateProvinceAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                            |
+| Table                 | Backed by                                                   | Notes                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `UserAccount`         | `Domain.Entities.UserAccount`, `Features.Users`             | `Username` and `Email` are unique                                                                                                                                                                                                                                                                                                                                                                  |
+| `UserCredential`      | `Domain.Entities.UserCredential`, `Features.Users`          | Argon2id password hash; `RevokedAt` tracks credential rotation; login also requires `Expiry > SYSUTCDATETIME()`                                                                                                                                                                                                                                                                                    |
+| `UserRefreshToken`    | `Domain.Entities.RefreshToken`, `Features.Users`            | SHA-256 hash of the refresh token, never the raw token; `RevokedAt` tracks rotation/revocation, rotated on every successful `/api/auth/refresh`                                                                                                                                                                                                                                                    |
+| `UserVerification`    | `Domain.Entities.UserVerification`, `Features.Users`        | Written when a user confirms their email                                                                                                                                                                                                                                                                                                                                                           |
+| `UserProfile`         | `Domain.Entities.UserProfile`, `Features.Users`             | 1:1 with `UserAccount`; holds the user's biography; written via `IUserProfileRepository`, read via `IUserListRepository`'s left joins in both `GetByIdAsync` and `GetAllAsync`                                                                                                                                                                                                                     |
+| `UserAvatar`          | `Domain.Entities.UserAvatar`, `Features.Users`              | Links a `UserProfile` to a `Photo` as its avatar; written via `IUserProfileRepository.SaveAvatarAsync`, read via `IUserListRepository`'s `ValidTo IS NULL` join for the active avatar; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) (`WHERE ValidTo IS NULL`) enforces at most one active avatar per profile                    |
+| `UserFollow`          | `Features.Users`                                            | One user following another; the `(UserAccountID, FollowingID)` index is unique and `CannotFollowOwnAccount` blocks self-follows; written via `IUserFollowRepository`, counted in `IUserListRepository`'s queries, and listed via `IUserListRepository.GetFollowingAsync`; an account's rows are removed in both directions by `DapperUserStore.DeleteAsync`                                        |
+| `BreweryPost`         | `Domain.Entities.BreweryPost`, `Features.Breweries`         | A user-submitted brewery listing                                                                                                                                                                                                                                                                                                                                                                   |
+| `BreweryPostLocation` | `Domain.Entities.BreweryPostLocation`, `Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                                          |
+| `City`                | `Domain.Entities.City`, `Features.Locations`                | Referenced by `BreweryPostLocation.CityID`; `CityName` and `StateProvinceID` together are unique; written via `ILocationRepository`, read via `ILocationRepository` and `IBreweryRepository`'s location joins, currently written only by `Database.Promotion`                                                                                                                                           |
+| `StateProvince`       | `Domain.Entities.StateProvince`, `Features.Locations`       | Referenced by `City.StateProvinceID`; created on demand by `ILocationRepository.GetStateProvinceIdAsync`/`CreateStateProvinceAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                |
 | `Country`             | `Domain.Entities.Country`, `Features.Locations`             | Referenced by `StateProvince.CountryID`; created on demand by `ILocationRepository.GetCountryIdAsync`/`CreateCountryAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                         |
 | `Photo`               | `Domain.Entities.Photo`, `Features.PhotoUpload`             | Written via `IPhotoUploadRepository.CreateAsync`, sent as an `UploadPhotoCommand` from other features' handlers; `Hyperlink` holds the object key within the bucket, which readers sign into a time-limited URL via `IFileStorageProvider.GetPresignedUrl`; the active avatar's row is also read via `IUserListRepository`'s `Media.Photo` join; seeded as a generated avatar for each seeded user |
-| `UserCoverPhoto`      | `Domain.Entities.UserCoverPhoto`, `Features.Users`          | Links a `UserProfile` to a `Photo` as its cover photo; written via `IUserProfileRepository`, read via `UserDtoMapper`'s profile mapping; a filtered unique index (`WHERE ValidTo IS NULL`) enforces at most one active cover photo per profile, mirroring `UserAvatar` |
+| `UserCoverPhoto`      | `Domain.Entities.UserCoverPhoto`, `Features.Users`          | Links a `UserProfile` to a `Photo` as its cover photo; written via `IUserProfileRepository`, read via `UserDtoMapper`'s profile mapping; a filtered unique index (`WHERE ValidTo IS NULL`) enforces at most one active cover photo per profile, mirroring `UserAvatar`                                                                                                                             |
 
 ### Tables defined in the schema but not yet wired to a feature slice
 
@@ -118,14 +121,19 @@ project against the target database and applies the difference.
 
 ## Data seeding
 
-`Database.Seed` populates a target database from data produced by the C++
-pipeline (see [Pipeline README](../../pipeline/)): countries,
-state/provinces, and cities (created on demand while resolving each brewery's
-location), user accounts with a generated avatar `Photo` for each one
-(`UploadAvatarCommand`), and brewery posts with locations. It doesn't call
-every feature slice that has a write path: `BreweryPostComment`,
-`BreweryPostRating` and `BreweryPostLike`, for example, have no repository or
-seed data yet (see
+`Database.Promotion` populates the app database by promoting rows that
+`Database.Pipeline.Orchestration` generated into its own staging database (see
+[Pipeline README](../../pipeline/) and its
+[Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)):
+countries, state/provinces, and cities (created on demand while resolving each
+brewery's location), user accounts with a generated avatar `Photo` for each one,
+and brewery posts with locations. It calls `Features.*` repositories and
+services (`UserManager<ApplicationUser>`, `IUserProfileRepository`,
+`ILocationRepository`, `IBreweryRepository`, `IFileStorageProvider`) directly
+rather than through MediatR, since the staging data is already machine-generated
+and doesn't need re-validating against user-input rules. It doesn't call every
+feature slice that has a write path: `BreweryPostComment`, `BreweryPostRating`
+and `BreweryPostLike`, for example, have no repository or seed data yet (see
 [Tables defined in the schema but not yet wired to a feature slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
 
 ## Database error handling

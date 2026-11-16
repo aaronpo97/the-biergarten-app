@@ -141,13 +141,17 @@ FluentValidation validators, Dapper repository, and DTOs end to end.
 _Read more: [Database](docs-site/src/content/docs/web/database.md) ·
 [Schema diagrams](docs-site/src/content/docs/web/diagrams/database-schema.md)_
 
-- SQL Server 2025, schema declared in the SQL Database Project at
-  `web/backend/Database/Database.Schema/` (one `.sql` file per table). Deployment publishes a
-  `.dacpac` with `sqlpackage`, which diffs against the target — **there is no migration history**:
-  edit the table file to the desired end state.
+- SQL Server 2025, schema declared in the SQL Database Projects at
+  `web/backend/Database/Schema/Database.Schema.Application/` (the app DB) and
+  `web/backend/Database/Schema/Database.Schema.Generation/` (the pipeline's staging DB), one
+  `.sql` file per table. Deployment publishes a `.dacpac` with `sqlpackage`, which diffs against
+  the target — **there is no migration history**: edit the table file to the desired end state.
 - Tables are schema-qualified in code (`Auth.UserAccount`), never `dbo`.
-- Seed data comes from `Database.Seed`, consuming the C++ pipeline's SQLite output. Several tables
-  are schema-only with no repository or seed path yet; the Database doc maps which.
+- Seed data comes from the pipeline (`Database/Pipeline/Database.Pipeline.Generation`) and is
+  loaded into the app DB by the `Load.*` stored procedures
+  (`Database/Schema/Database.Schema.ApplicationStaging/`), run by
+  `Database/Pipeline/Database.Pipeline.TransformLoad`. Several tables are schema-only with no
+  repository or seed path yet; the Database doc maps which.
 
 ## Frontend architecture
 

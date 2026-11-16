@@ -1,6 +1,8 @@
 ---
 title: "Architecture"
-description: "System architecture of The Biergarten App: backend vertical slices, frontend, security, database, and deployment."
+description:
+  "System architecture of The Biergarten App: backend vertical slices, frontend,
+  security, database, and deployment."
 ---
 
 This document describes the architecture of The Biergarten App.
@@ -25,7 +27,8 @@ For visual representations, see:
 - [Vertical Slice](../../web/diagrams/vertical-slice/) - host wiring and project
   reference diagrams
 - [Deployment](../../web/diagrams/deployment/) - Docker deployment diagram
-- [Database Schema](../../web/diagrams/database-schema/) - database relationships
+- [Database Schema](../../web/diagrams/database-schema/) - database
+  relationships
 
 Authentication workflow diagrams, one per flow, under
 [`diagrams/auth/`](diagrams/auth/):
@@ -364,8 +367,8 @@ method that registers its repository and slice-internal services
 - Application focuses on orchestration; the database enforces integrity via
   keys, `CHECK` constraints, and cascades
 
-See [Database](../../web/database/) for the schema and the app's SQL error-handling
-approach in more detail.
+See [Database](../../web/database/) for the schema and the app's SQL
+error-handling approach in more detail.
 
 ## Frontend architecture
 
@@ -536,18 +539,21 @@ an edit to the relevant file.
 
 **Purpose**: Populate development/test databases with realistic data
 
-**Implementation**: `Database.Seed` project, using data produced by the C++
-pipeline under `tooling/pipeline/` (see
-[Pipeline README](../../pipeline/))
+**Implementation**: `Database.Promotion` promotes data `Database.Pipeline.Orchestration` generated
+into its own staging database (a second database on the same SQL Server
+instance) into the app schema, calling `Features.*` repositories and services
+directly rather than through MediatR (see [Pipeline README](../../pipeline/) and
+its
+[Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema))
 
 **Seed Data**:
 
 - Countries, state/provinces, and cities (via `Features.Locations`'
   `ILocationRepository`, which creates `Country`/`StateProvince` rows on demand
   while resolving a city)
-- User accounts (via `Features.Users`' repository)
-- Generated avatar photos for each seeded user, sent as an `UploadAvatarCommand`
-  (via `Features.PhotoUpload`'s `IPhotoUploadRepository`)
+- User accounts (via `Features.Users`' `UserManager<ApplicationUser>`)
+- Generated avatar photos for each seeded user (via `Features.PhotoUpload`'s
+  `IFileStorageProvider`/`IPhotoUploadRepository`)
 - Brewery posts with locations (via `Features.Breweries`' repository)
 
 Tables that exist in the schema but have no repository yet (`BeerStyle`,
@@ -561,15 +567,18 @@ either.
 
 **Container Structure**:
 
-| Container         | Purpose                                                      |
-| ----------------- | ------------------------------------------------------------ |
-| `sqlserver`       | SQL Server 2025                                              |
-| `database.schema` | Schema publisher (SQL Database Project via `sqlpackage`)     |
-| `database.seed`   | Data seeder                                                  |
-| `api.core`        | ASP.NET Core Web API                                         |
-| `frontend`        | React Router website (SSR)                                   |
-| `mailpit`         | Local dev/test SMTP server + web UI (not used in production) |
-| `seaweedfs`       | S3-compatible object storage for uploaded photos             |
+| Container                   | Purpose                                                                |
+| --------------------------- | ---------------------------------------------------------------------- |
+| `sqlserver`                 | SQL Server 2025                                                        |
+| `database.schema`           | Schema publisher (SQL Database Project via `sqlpackage`)               |
+| `database.schema.generation`  | Pipeline staging schema publisher (SQL Database Project)               |
+| `database.pipeline`         | Pipeline generator, `--mocked --truncate` locally                      |
+| `database.pipeline.restore` | Production only: restores a baked-in backup instead of generating live |
+| `database.seed`             | Promotes the pipeline's staging data into the app schema               |
+| `api.core`                  | ASP.NET Core Web API                                                   |
+| `frontend`                  | React Router website (SSR)                                             |
+| `mailpit`                   | Local dev/test SMTP server + web UI (not used in production)           |
+| `seaweedfs`                 | S3-compatible object storage for uploaded photos                       |
 
 **Environments**:
 
@@ -587,8 +596,7 @@ For details, see [Docker Guide](../../web/docker/).
 - **SQL Server**: Validates database connectivity
 - **API**: `Program.cs` calls `app.MapHealthChecks("/health")` with no
   `IHealthCheck` implementations registered, so it always reports healthy
-  without actually checking the database, S3 storage, or any other
-  dependency
+  without actually checking the database, S3 storage, or any other dependency
 
 **Configuration**:
 

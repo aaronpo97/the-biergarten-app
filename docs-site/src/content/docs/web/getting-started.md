@@ -150,7 +150,7 @@ dotnet build Database/Database.Schema/Database.Schema.sqlproj
 sqlpackage /Action:Publish \
   /SourceFile:Database/Database.Schema/bin/Debug/Database.Schema.dacpac \
   /TargetConnectionString:"$DB_CONNECTION_STRING"
-dotnet run --project Database/Database.Seed/Database.Seed.csproj
+dotnet run --project Database/Promotion/Database.Promotion/Database.Promotion.csproj
 ```
 
 ### 3. Start the API

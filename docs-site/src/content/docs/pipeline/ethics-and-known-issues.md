@@ -1,7 +1,7 @@
 ---
 title: Pipeline ethics, bias, and known issues
 description: "Ethics, bias, and known-issue disclosures for the pipeline's AI-generated fixture data."
-lastUpdated: 2026-08-31
+lastUpdated: 2026-11-14
 tags:
   - pipeline
   - ethics
@@ -14,7 +14,16 @@ This document covers the ethical context of the Biergarten Pipeline's output,
 the model's biases, and known issues including hallucinated brewing science and
 low-resource language failures.
 
-> All testing described below used `google_gemma-4-E4B-it-Q6_K.gguf`.
+> All testing described below used `google_gemma-4-E4B-it-Q6_K.gguf`, served
+> locally via llama.cpp through the pipeline's earlier C++ implementation. The
+> current implementation
+> ([web/backend/Database/Pipeline/Database.Pipeline.Orchestration/](../../pipeline/)) has no local-model
+> backend — it talks to OpenAI's API or any OpenAI-compatible endpoint
+> (Ollama, llama-server, LM Studio, vLLM) over HTTP, and hasn't been
+> separately re-audited for the same hallucination patterns. Treat the
+> specific examples below as evidence that this class of failure occurs in
+> small/instruction-tuned models generally — the footnoted research agrees —
+> not as a claim about any particular model or backend in use today.
 
 ## Table of contents
 
@@ -105,8 +114,9 @@ generated descriptions.
 
 ## Names-by-country dataset
 
-`tooling/pipeline/forenames-by-country.json` and `surnames-by-country.json`
-(used to sample a `Name` per ISO 3166-1 country code for user generation) are
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/forenames-by-country.json` and
+`surnames-by-country.json` (used to sample a `SampledName` per ISO 3166-1
+country code for user generation) are
 vendored verbatim, unmodified, from
 [sigpwned/popular-names-by-country-dataset](https://github.com/sigpwned/popular-names-by-country-dataset)
 (the `common-forenames-by-country.json` / `common-surnames-by-country.json`
@@ -115,16 +125,18 @@ forename/surname lists are pulled from Wikipedia's "Lists of most common
 surnames" and "List of most popular given names" as of the week of 2023-07-08;
 see that project's README for full provenance. Names are not LLM-generated; this
 is curated fixture data per roadmap.md §2. Per-forename gender from the source
-data is preserved through to the sampled `Name` (rather than discarded during
-loading) so it's available for gender-aware persona/bio generation later.
+data is preserved through to the sampled `SampledName` (rather than discarded
+during loading) so it's available for gender-aware persona/bio generation
+later.
 
 The full multinational dataset is kept as-is (106 countries for forenames, 75
 for surnames) rather than trimmed to `locations.json`'s current country list, so
-it doesn't need re-sourcing if more countries are added later. `SampleName()` (a
-free helper in `generate_users.cc`) returns no result for a country present in
-neither file; of the countries in `locations.json`, that's currently `KE`, `SE`,
-`SG`, `TH`, `VN`, and `ZA`; `GenerateUsers` skips cities in those countries the
-same way brewery generation skips cities whose enrichment lookup fails.
+it doesn't need re-sourcing if more countries are added later. `NameSampler.Sample()`
+(a free function in `CuratedData/NameSampler.cs`) returns no result for a
+country present in neither file; of the countries in `locations.json`, that's
+currently `KE`, `SE`, `SG`, `TH`, `VN`, and `ZA`; user generation skips cities
+in those countries the same way brewery generation skips cities whose
+enrichment lookup fails.
 
 ---
 
@@ -290,30 +302,33 @@ Output sample: [./french-cities.example](../../pipeline/french-cities.example)
   back to English.
 - **Upstream sanitization:** strip known low-resource language codes from the
   `locations.json` payload before generation.
-- **Downstream flagging:** add a `description_local_confidence` column to the
-  SQLite schema so downstream applications can filter or flag potentially
-  hallucinated text by language tier.
+- **Downstream flagging:** add a `DescriptionLocalConfidence` column to
+  `Generated.Brewery` so downstream applications can filter or flag
+  potentially hallucinated text by language tier.
 
 ### Synthetic coordinates
 
-Each brewery and user address carries a longitude/latitude pair, sampled
-uniformly at random within a 5 km disc centred on the city's curated
-`latitude`/`longitude` from `locations.json`.
+Each brewery carries a longitude/latitude pair, sampled uniformly at random
+within a 5 km disc centred on the city's curated `Latitude`/`Longitude` from
+`locations.json` (`CoordinateJitter.WithinRange()`). Users carry no
+coordinate pair at all — only a reference to the sampled `Reference.City`
+row. This is a change from the pipeline's earlier implementation, which gave
+every user a jittered coordinate pair too; `Generated.User` has no
+longitude/latitude columns to store one in.
 
-The coordinate pair itself is **plausible by construction**, always falling
-within the city's vicinity, but does not correspond to a real business or
-resident, and should not be treated as accurate geocoding data. This is
+The brewery coordinate pair itself is **plausible by construction**, always
+falling within the city's vicinity, but does not correspond to a real
+business, and should not be treated as accurate geocoding data. This is
 consistent with the rest of the dataset: fixture data for a proof-of-concept,
 not a source of truth.
 
-For brewery addresses specifically (not user addresses, which carry no street
-address at all), `address_line1`/`postal_code` _are_ looked up from a real
-address registry — `NominatimAddressService` reverse-geocodes the synthetic
-coordinate pair against the live OpenStreetMap/Nominatim database, so the street
-address is a genuine nearby address, just not the address of an actual brewery.
-This lookup only happens for non-`--mocked` runs; `--mocked` runs use
-`MockAddressService`'s fixed placeholder address instead, which is not looked up
-from any real registry.
+For brewery addresses specifically, `AddressLine1`/`PostalCode` _are_ looked
+up from a real address registry — `NominatimAddressService` reverse-geocodes
+the synthetic coordinate pair against the live OpenStreetMap/Nominatim
+database, so the street address is a genuine nearby address, just not the
+address of an actual brewery. This lookup only happens for non-`--mocked`
+runs; `--mocked` runs use `MockAddressService`'s fixed placeholder address
+instead, which is not looked up from any real registry.
 
 ---
 

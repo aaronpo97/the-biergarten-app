@@ -30,7 +30,7 @@ determine whether it invalidates any factual claim in `docs-site/src/content/doc
      `docs-site/src/content/docs/web/database.md`,
      `docs-site/src/content/docs/web/diagrams/database-schema/*.mmd` (pick the matching
      schema: beer, brewery, identity, location, media)
-   - Host wiring / DI registration (`API/**Program.cs`, `Database.Seed/**Program.cs`) →
+   - Host wiring / DI registration (`API/**Program.cs`, `Database/Pipeline/**Program.cs`) →
      `docs-site/src/content/docs/web/diagrams/vertical-slice/host-wiring.mmd`
    - New project references between `Features.*`/`Shared.*`/`Domain.*` projects (new
      `.csproj` `<ProjectReference>`) →

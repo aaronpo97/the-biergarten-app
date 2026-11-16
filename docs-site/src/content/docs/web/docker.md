@@ -1,6 +1,8 @@
 ---
 title: Docker deployment, configuration, and troubleshooting
-description: "Docker Compose environments, deployment topology, and troubleshooting for The Biergarten App."
+description:
+  "Docker Compose environments, deployment topology, and troubleshooting for The
+  Biergarten App."
 lastUpdated: 2026-11-08
 tags:
   - docker
@@ -17,12 +19,15 @@ The project uses Docker Compose to orchestrate multiple services:
 
 - SQL Server 2025 database
 - Database schema publisher (SQL Database Project via `sqlpackage`)
-- Database seeder
+- Pipeline staging schema publisher and generator (mocked locally; a baked-in
+  backup restore in production)
+- Database seeder (promotes the pipeline's staging data into the app schema)
 - .NET API
 - React Router website (SSR frontend)
 - Test runners
 
-See the [deployment diagram](../../web/diagrams/deployment/) for visual representation.
+See the [deployment diagram](../../web/diagrams/deployment/) for visual
+representation.
 
 ## Docker Compose environments
 
@@ -43,9 +48,11 @@ See the [deployment diagram](../../web/diagrams/deployment/) for visual represen
 **Services**:
 
 ```yaml
-sqlserver           # SQL Server 2025 (port 1434)
-database.schema     # Schema publish (sqlpackage)
-database.seed      # Seed initial data
+sqlserver                   # SQL Server 2025 (port 1434)
+database.schema             # Schema publish (sqlpackage)
+database.schema.generation  # Pipeline staging schema publish (sqlpackage)
+database.pipeline          # Pipeline generation (--mocked --truncate)
+database.seed              # Promotes pipeline staging data into the app schema
 api.core           # Web API (ports 8080, 8081)
 frontend           # React Router website (port 3000)
 mailpit            # Local dev SMTP server + UI (port 8025)
@@ -95,9 +102,11 @@ docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v
 **Services**:
 
 ```yaml
-sqlserver           # Test database
-database.schema     # Fresh schema
-database.seed      # Test data
+sqlserver                   # Test database
+database.schema             # Fresh schema
+database.schema.generation  # Pipeline staging schema publish (sqlpackage)
+database.pipeline          # Pipeline generation (--mocked --truncate)
+database.seed              # Promotes pipeline staging data into the app schema
 seaweedfs          # S3-compatible object storage
 api.specs          # Reqnroll BDD tests
 unit.tests         # All Features.*.Tests and Shared.*.Tests unit test projects
@@ -220,13 +229,13 @@ echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-username> --password-stdi
 #### Deploying with Ansible
 
 The `ansible/` directory at the repository root automates this on the VPS: it
-logs in to GHCR from a Vault-stored token, pulls the four images for a
-required `-e image_tag=...`, templates `.env.prod`, runs the schema migration on
-every deploy, and brings the stack up. The first deploy additionally creates the
+logs in to GHCR from a Vault-stored token, pulls the four images for a required
+`-e image_tag=...`, templates `.env.prod`, runs the schema migration on every
+deploy, and brings the stack up. The first deploy additionally creates the
 volumes and runs the seed job, only when `biergarten_init=true` and
-`confirm_seed=true` are both passed. See
-[Ansible deployment](../ansible/) for usage, rollback and risks. The commands in the sections below are the
-equivalent manual steps.
+`confirm_seed=true` are both passed. See [Ansible deployment](../ansible/) for
+usage, rollback and risks. The commands in the sections below are the equivalent
+manual steps.
 
 #### Migrating production (`docker-compose.prod.migrate.yaml`)
 
@@ -283,13 +292,25 @@ docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml ps
 
 #### Seeding production (`docker-compose.prod.seed.yaml`)
 
-`database.seed` lives in its own compose file, run on demand once the prod stack
-is up, `sqlserver` is healthy, and the schema is migrated:
+Production never runs the pipeline's generator live. Instead,
+`database.pipeline.restore` restores a pre-built backup of the pipeline staging
+database (`database-pipeline-restore`, built by the `publish-pipeline-restore` CI
+job in `.github/workflows/publish.yml`) into the staging database, and
+`database.seed`
+depends on that completing before it promotes the restored data into the app
+schema:
 
 ```bash
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
   run --rm database.seed
 ```
+
+`database.seed`'s `depends_on` on `database.pipeline.restore` means this one
+command runs both; `database.pipeline.restore` writes into the
+`biergartendata-prod` volume it shares with the long-running `sqlserver`
+container (mounted at `/var/opt/mssql` in both), running as that image's own
+`mssql` service account (UID/GID 10001) so the backup file it writes is readable
+by the engine process restoring it.
 
 The job runs as the `biergarten-prod-seed` Compose project and attaches to the
 external `biergarten-prodnet` network, which the main prod stack creates, so it
@@ -317,6 +338,7 @@ docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml 
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
   run --rm database.schema
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml pull
+# database.seed depends on database.pipeline.restore, so this one command runs both.
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
   run --rm database.seed
 
@@ -345,11 +367,14 @@ A `DB_PASSWORD` containing `$` is interpolated by Compose; double the character
 
 #### Production data
 
-A production deployment seeded this way serves the AI-generated fixture data
-produced by the pipeline. Per
-[Pipeline ethics, bias, and known issues](../../pipeline/ethics-and-known-issues/),
-anyone interacting with an application seeded from it has to be told upfront
-that the content is AI-generated.
+A production deployment seeded this way serves the fixture data produced by the
+pipeline. The `database-pipeline-restore` image is currently built from a `--mocked`
+run (fixed phrase catalogs, no model, no network — see
+[Fixture strategy](../../pipeline/#fixture-strategy)), not a real LLM-generated
+one; if that changes, revisit
+[Pipeline ethics, bias, and known issues](../../pipeline/ethics-and-known-issues/)
+for whether the AI-generated-content disclosure still applies to a deployment
+seeded from a baked-in, non-generated backup.
 
 The website meets that obligation with `AiDisclosureDialog`
 (`web/frontend/app/features/home/components/interactive/AiDisclosureDialog/AiDisclosureDialog.tsx`),
@@ -371,9 +396,11 @@ ethics documentation.
 **Services**:
 
 ```yaml
-sqlserver           # SQL Server 2025 (port 1434)
-database.schema     # Schema publish (sqlpackage)
-database.seed      # Seed initial data
+sqlserver                   # SQL Server 2025 (port 1434)
+database.schema             # Schema publish (sqlpackage)
+database.schema.generation  # Pipeline staging schema publish (sqlpackage)
+database.pipeline          # Pipeline generation (--mocked --truncate)
+database.seed              # Promotes pipeline staging data into the app schema
 seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
 ```
 
@@ -393,9 +420,11 @@ mail capture still run in containers
 **Services**:
 
 ```yaml
-sqlserver           # SQL Server 2025 (port 1433)
-database.schema     # Schema publish (sqlpackage)
-database.seed      # Seed initial data
+sqlserver                   # SQL Server 2025 (port 1433)
+database.schema             # Schema publish (sqlpackage)
+database.schema.generation  # Pipeline staging schema publish (sqlpackage)
+database.pipeline          # Pipeline generation (--mocked --truncate)
+database.seed              # Promotes pipeline staging data into the app schema
 mailpit            # Local dev SMTP server + UI (port 8025)
 seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
 ```
@@ -417,7 +446,10 @@ Docker Compose manages startup order using health checks:
 ```mermaid
 graph TD
     A[sqlserver: health check passes] --> B[database.schema: completes successfully]
+    A --> F[database.schema.generation: completes successfully]
+    F --> G[database.pipeline: completes successfully]
     B --> C[database.seed: completes successfully]
+    G --> C
     C --> D[api.core / tests: start when ready]
     E[seaweedfs: container started] --> D
 ```
@@ -473,7 +505,8 @@ api.core:
 
 - `biergartendata-prod` - Database files, external; survives `down -v`
 - `seaweedfsdata-prod` - SeaweedFS object storage, external; survives `down -v`
-- `dataprotection-prod` - ASP.NET DataProtection key ring for `api.core`, external; survives `down -v`
+- `dataprotection-prod` - ASP.NET DataProtection key ring for `api.core`,
+  external; survives `down -v`
 
 See [Production data volumes](#production-data-volumes).
 
@@ -490,17 +523,18 @@ Test results are written to host filesystem for CI/CD integration.
 
 ### Production data volumes
 
-`biergartendata-prod`, `seaweedfsdata-prod` and `dataprotection-prod` are declared `external: true`.
-Compose removes only the volumes it owns, so `docker compose down -v` tears the
-stack down and leaves the database and the uploaded photos in place. Deleting
-them takes an explicit `docker volume rm`.
+`biergartendata-prod`, `seaweedfsdata-prod` and `dataprotection-prod` are
+declared `external: true`. Compose removes only the volumes it owns, so
+`docker compose down -v` tears the stack down and leaves the database and the
+uploaded photos in place. Deleting them takes an explicit `docker volume rm`.
 
 The trade-off is that Compose creates neither one, and `up` fails with a clear
 error until all three exist, hence the `docker volume create` step in
 [Deploy Production](#3-production-docker-composeprodyaml). External volumes also
 carry their literal name rather than a `<project>_` prefix, so
 `docker volume ls` shows `biergartendata-prod`, `seaweedfsdata-prod` and
-`dataprotection-prod` unprefixed, unlike the `web_`-prefixed volumes of the dev and test stacks.
+`dataprotection-prod` unprefixed, unlike the `web_`-prefixed volumes of the dev
+and test stacks.
 
 Both live under `/var/lib/docker/volumes`. To put them on a specific disk, point
 the daemon's `data-root` at it in `/etc/docker/daemon.json`, or mount the disk
@@ -572,7 +606,8 @@ environment:
   SEAWEEDFS_BUCKET: "${SEAWEEDFS_BUCKET}"
 ```
 
-For complete list, see [Environment Variables](../../web/environment-variables/).
+For complete list, see
+[Environment Variables](../../web/environment-variables/).
 
 ## Common commands
 

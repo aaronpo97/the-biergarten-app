@@ -1,19 +1,23 @@
 ---
-title: Biergarten Pipeline — C++ CLI for generating seed data
-description: "Setup, usage, and architecture overview for the C++ seed-data generation pipeline."
-lastUpdated: 2026-09-02
+title: Biergarten Pipeline — .NET CLI for generating seed data
+description:
+  "Setup, usage, and architecture overview for the .NET seed-data generation
+  pipeline."
+lastUpdated: 2026-11-14
 tags:
   - pipeline
-  - cpp
+  - csharp
+  - dotnet
   - llm
   - seed-data
-  - docker
 ---
 
-A C++20 command-line pipeline that samples city records from local JSON,
+A .NET 10 command-line pipeline that samples city records from local JSON,
 enriches each with Wikipedia context, and generates bilingual brewery names and
-descriptions plus locale-grounded user profiles via a local GGUF model or a
-deterministic mock.
+descriptions plus locale-grounded user profiles via OpenAI, a local
+OpenAI-compatible endpoint (Ollama, llama-server, LM Studio, vLLM), or a
+deterministic mock. It writes straight into the same SQL Server database the
+rest of the app uses, under its own `Generated`/`Reference`/`Metadata` schemas.
 
 > **This pipeline produces AI-generated data.** It is not a source of truth for
 > brewing techniques, cultural representation, or local-language accuracy. See
@@ -27,16 +31,14 @@ deterministic mock.
 - [How it fits the main app](#how-it-fits-the-main-app)
 - [Quick start](#quick-start)
   - [Build](#build)
-  - [Model](#model)
   - [Run](#run)
-- [Docker / RunPod](#docker--runpod)
+- [Docker](#docker)
 - [Architecture](#architecture)
-  - [Pipeline Stages](#pipeline-stages)
-  - [Key Components](#key-components)
-  - [Runtime Behaviour](#runtime-behaviour)
+  - [Pipeline stages](#pipeline-stages)
+  - [Key components](#key-components)
+  - [Runtime behaviour](#runtime-behaviour)
 - [Generated output](#generated-output)
 - [Tech stack](#tech-stack)
-- [Tested hardware](#tested-hardware)
 - [Fixture strategy](#fixture-strategy)
 - [Repo layout](#repo-layout)
 - [Code tour](#code-tour)
@@ -46,9 +48,11 @@ deterministic mock.
 
 ## How it fits the main app
 
-The pipeline is a data ingestion layer. It sits outside the web app runtime and
-produces seed records the app imports at startup or during a dedicated seed
-step.
+The pipeline is a data ingestion layer. It sits outside the web app's request
+path and writes seed records into the same SQL Server database, under schemas
+(`Generated`, `Reference`, `Metadata`) that are separate from the app's own
+schema (`Auth`, `Brewery`, `Beer`, and so on — see
+[Database](../../web/database/)).
 
 | Planned app area                 | Pipeline contribution                                                                             |
 | -------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -58,174 +62,95 @@ step.
 | Geospatial brewery experiences   | Latitude, longitude, and country-level metadata                                                   |
 | User accounts and profiles       | Locale-grounded names, bios, and an auth-ready email/date-of-birth pair for seeding real accounts |
 
+**`Generated.Brewery`/`Generated.User` rows are promoted into the app's own
+schema** (`Brewery.BreweryPost`, `Auth.UserAccount`, and so on) by
+`Database.Promotion` — see [Next steps](#next-steps). Beer, check-in, rating, and
+follow promotion are still unbuilt, since the pipeline doesn't generate those
+entities yet.
+
 ---
 
 ## Quick start
 
 ### Build
 
-Requirements: C++20 compiler, CMake 3.31+, OpenSSL, Boost (JSON and
-ProgramOptions). SQLite is fetched from the upstream amalgamation, so no system
-SQLite package is required.
+Requirements: .NET 10 SDK. There's no model to download for `--mocked` runs, and
+no local inference toolchain to build (no CMake, no GPU libraries) — every
+backend talks to a chat endpoint over HTTP rather than running inference
+in-process.
 
 ```bash
-cmake -S . -B build
-cmake --build build
+dotnet build Database/Pipeline/Database.Pipeline.Orchestration/Database.Pipeline.Orchestration.csproj
 ```
 
-CMake automatically detects whether a compatible llama.cpp installation is
-present on the system (`libllama`, `libggml`, `libggml-base`, and `llama.h`
-visible on the default search paths). If found, it links against those libraries
-and skips the FetchContent build. If not found, it fetches and builds llama.cpp
-from source at tag `b9012`. No additional flags are required in either case.
-
-Metal is enabled automatically on Apple Silicon. CUDA or HIP/ROCm is detected
-automatically on Linux when the relevant toolkit is present.
-
-### Model
-
-> Skip this step if you only need `--mocked`.
+Before running against a real backend (`--openai`/`--ollama`), the pipeline's
+own schema needs to be published to the target database — it's a separate SQL
+Database Project (`Database.Schema.Generation`), published with `sqlpackage` the
+same way as the main app schema (see [Database](../../web/database/)):
 
 ```bash
-mkdir -p models
-curl -L \
-  -o models/google_gemma-4-E4B-it-Q6_K.gguf \
-  https://huggingface.co/bartowski/google_gemma-4-E4B-it-GGUF/resolve/main/google_gemma-4-E4B-it-Q6_K.gguf?download=true
+dotnet build Database/Schema/Database.Schema.Generation/Database.Schema.Generation.sqlproj
+dotnet tool install --global microsoft.sqlpackage
+sqlpackage /Action:Publish \
+  /SourceFile:Database/Schema/Database.Schema.Generation/bin/Debug/Database.Schema.Generation.dacpac \
+  /TargetConnectionString:"Server=localhost;Database=<DB_NAME>;User Id=<DB_USER>;Password=<DB_PASSWORD>;Encrypt=true;TrustServerCertificate=true"
 ```
 
 ### Run
 
-Run from `build/` so the copied `locations.json` and `prompts/` are available.
-Each run writes a fresh dated SQLite file such as
-`biergarten_seed_2026-04-19T15-30-45.123456Z.sqlite` into the working directory.
+Run from `Database/Pipeline/Database.Pipeline.Orchestration/` (or pass `--prompt-dir`/fixture paths
+explicitly) so `locations.json`, `personas.json`, `forenames-by-country.json`,
+`surnames-by-country.json`, `beer-styles.json`, and `prompts/` resolve relative
+to the working directory.
 
 ```bash
-./biergarten-pipeline --mocked
+dotnet run --project Database/Pipeline/Database.Pipeline.Orchestration -- --mocked
 
-./biergarten-pipeline \
-  --model ../models/google_gemma-4-E4B-it-Q6_K.gguf \
-  --prompt-dir prompts \
-  --location-count 25 \
-  --temperature 1.0 --top-p 0.95 --top-k 64 --n-ctx 8192 --seed -1
+dotnet run --project Database/Pipeline/Database.Pipeline.Orchestration -- \
+  --ollama --model llama3.1 --location-count 25 --temperature 1.0 --top-p 0.95
+
+dotnet run --project Database/Pipeline/Database.Pipeline.Orchestration -- \
+  --openai --model gpt-4o-mini --location-count 25
 ```
 
 #### CLI flags
 
-| Flag               | Purpose                                                                                                          |
-| ------------------ | ---------------------------------------------------------------------------------------------------------------- |
-| `--mocked`         | Deterministic mock generator, no model required.                                                                 |
-| `--model, -m`      | Path to a GGUF file. Selects the local Llama.cpp generator.                                                      |
-| `--openai`         | Use the OpenAI API (Chat Completions) for brewery/user data. Requires the `OPENAI_API_KEY` environment variable. |
-| `--openai-model`   | OpenAI model ID used when `--openai` is set. Default: `gpt-4o-mini`.                                             |
-| `--prompt-dir`     | Directory containing prompt files (for example, `BREWERY_GENERATION.md`). Required unless `--mocked` is set.     |
-| `--output, -o`     | Directory for generated SQLite artifacts. Default: `output`.                                                     |
-| `--log-path`       | Path for application logs. Default: `pipeline.log`.                                                              |
-| `--location-count` | Number of cities to sample from `locations.json` per run. Default: `10`.                                         |
-| `--temperature`    | Sampling temperature. Default: `1.0`.                                                                            |
-| `--top-p`          | Nucleus sampling. Default: `0.95`.                                                                               |
-| `--top-k`          | Top-k sampling. Default: `64`.                                                                                   |
-| `--n-ctx`          | Context window size. Default: `8192`.                                                                            |
-| `--seed`           | Random seed. Default: `-1` (random at runtime).                                                                  |
-| `--n-gpu-layers`   | Number of model layers to offload to GPU. Default: `0`.                                                          |
-| `--help, -h`       | Print usage and exit.                                                                                            |
+| Flag                  | Purpose                                                                                                                            |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `--mocked`            | Generate from fixed phrase catalogs. No model, no network.                                                                         |
+| `--openai`            | Generate via the OpenAI API. Requires the `OPENAI_API_KEY` environment variable.                                                   |
+| `--ollama`            | Generate via a local OpenAI-compatible endpoint (Ollama, llama-server, LM Studio, vLLM). No API key needed.                        |
+| `--model, -m`         | Model id, for example `gpt-4o-mini` or `llama3.1`. Default: `gpt-4o-mini`.                                                         |
+| `--base-url`          | Overrides the backend's default endpoint, to reach llama-server, LM Studio, or vLLM instead of Ollama's default.                   |
+| `--prompt-dir`        | Directory holding the named prompt files. Required unless `--mocked` is set. Default: `prompts`.                                   |
+| `--location-count`    | How many cities to sample. One brewery and one user are generated per city. Default: `10`.                                         |
+| `--seed`              | Seeds every random choice, making the run reproducible. Omit for a different sample each time.                                     |
+| `--temperature`       | Sampling temperature. Higher is more random. Default: `1.0`.                                                                       |
+| `--top-p`             | Nucleus sampling cutoff in (0, 1]. Default: `0.95`.                                                                                |
+| `--truncate`          | Clear the `Generated`/`Metadata` tables before writing. Off by default so an accidental run can't discard an expensive generation. |
+| `--connection-string` | Pipeline database connection string. Falls back to `DB_CONNECTION_STRING`, then to `DB_SERVER`/`DB_NAME`/`DB_USER`/`DB_PASSWORD`.  |
 
-`--mocked`, `--model`, and `--openai` are mutually exclusive. Omitting all three
-exits with an error before the pipeline starts. Sampling flags are ignored
-unless `--model` is set (Llama).
-
-The post-build step copies `prompts/` into `build/prompts/`. Rebuild after
-editing any prompt file.
+`--mocked`, `--openai`, and `--ollama` are mutually exclusive; exactly one must
+be given. `--openai`'s default endpoint is `https://api.openai.com/v1`;
+`--ollama`'s is `http://localhost:11434/v1`; `--base-url` overrides either.
 
 ---
 
-## Docker / RunPod
+## Docker
 
-The `tooling/pipeline/runpod/` directory contains a GPU-ready container
-configuration for running the pipeline on RunPod or any Docker host with an
-NVIDIA GPU.
+`Database/Pipeline/Database.Pipeline.Orchestration/Dockerfile` builds and runs the generator CLI (a
+plain two-stage `dotnet publish` → `dotnet runtime` image, entrypoint
+`dotnet biergarten-pipeline.dll`).
+`Database/Schema/Database.Schema.Generation/Dockerfile` builds and publishes the schema
+dacpac, mirroring `Database.Schema`'s own Dockerfile/`publish.sh` pattern
+exactly (`sqlpackage /Action:Publish` against `DB_SERVER`/`DB_NAME`/`DB_USER`/
+`DB_PASSWORD`).
 
-### How it works
-
-The container uses a two-stage build. The builder stage installs CMake/Ninja,
-clones the matching llama.cpp release tag for its headers only (installed into
-`/usr/local/include`), and copies prebuilt shared libraries (`libllama`,
-`libggml`, and CUDA/CPU backend plugins) from
-`ghcr.io/ggml-org/llama.cpp:full-cuda` into `/usr/local/lib`. With both headers
-and libraries present, CMake's system-library detection (see [Build](#build)
-above) finds them and skips the FetchContent source build, keeping image build
-times short.
-
-The runtime stage copies the compiled binary, the same prebuilt shared
-libraries, and config/prompt assets into a slim CUDA runtime image. It sets
-`LD_LIBRARY_PATH=/usr/local/lib:$LD_LIBRARY_PATH` so the dynamic linker resolves
-`libllama`/`libggml` at startup, and also co-locates `libggml-cuda.so` and the
-CPU backend plugins next to the binary for `ggml_backend_load_all()`'s `dlopen`
-scan.
-
-### Build the image
-
-Run from the `tooling/pipeline/` directory (the CMake project root), not from
-inside `runpod/`, so the `COPY . .` step picks up the full project context.
-
-```bash
-docker build -t biergarten-pipeline:latest -f runpod/Dockerfile .
-```
-
-To monitor the full build output and confirm CMake selects the system llama.cpp:
-
-```bash
-docker build \
-  --progress=plain \
-  --no-cache \
-  -t biergarten-pipeline:latest \
-  -f runpod/Dockerfile \
-  . 2>&1 | tee build.log
-```
-
-Look for `[biergarten] Found system llama.cpp — skipping FetchContent` in the
-output to confirm the fast path was taken.
-
-### Run the container
-
-The container always runs the model-backed path; there is no `--mocked`
-container mode (use a native build for that; see [Quick start](#quick-start)).
-The entrypoint, `runpod/start.sh`, downloads the GGUF model automatically if it
-is not already present at the configured path.
-
-```bash
-docker run --rm \
-  --runtime=nvidia \
-  -v "$PWD/models:/workspace/models" \
-  -v "$PWD/output:/workspace/output" \
-  -v "$PWD/logs:/workspace/logs" \
-  biergarten-pipeline:latest
-```
-
-By default this downloads `google_gemma-4-E4B-it-Q6_K.gguf` to `./models/` on
-first run if it isn't already there. To use a pre-downloaded model, place it at
-that path first; see [Model](#model).
-
-#### Environment variables
-
-| Variable                                                                                                | Purpose                                                                        |
-| ------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
-| `BIERGARTEN_MODEL_PATH`                                                                                 | GGUF model path. Default: `/workspace/models/google_gemma-4-E4B-it-Q6_K.gguf`. |
-| `BIERGARTEN_OUTPUT_DIR`                                                                                 | SQLite output directory. Default: `/workspace/output`.                         |
-| `BIERGARTEN_LOG_PATH`                                                                                   | Log file path. Default: `/workspace/logs/pipeline.log`.                        |
-| `BIERGARTEN_GL_LAYERS`                                                                                  | GPU layers to offload (`--n-gpu-layers`). Default: `40`.                       |
-| `BIERGARTEN_TEMPERATURE`, `BIERGARTEN_TOP_P`, `BIERGARTEN_TOP_K`, `BIERGARTEN_N_CTX`, `BIERGARTEN_SEED` | Optional sampling overrides, unset by default (binary defaults apply).         |
-| `BIERGARTEN_EXTRA_ARGS`                                                                                 | Additional raw CLI args appended verbatim.                                     |
-
-`--prompt-dir` is hardcoded to `/app/prompts` inside the container and is not
-configurable via environment variable.
-
-### RunPod deployment
-
-Use a GPU pod template. Mount persistent storage for `/workspace/models`,
-`/workspace/output`, and `/workspace/logs`. See
-`tooling/pipeline/runpod/pod-template.yaml` for a starter template; set the
-environment variables listed in [Environment variables](#environment-variables)
-to match your run.
+**Neither is wired into `docker-compose.dev.yaml` or `docker-compose.test.yaml`
+yet** — both are standalone images today, run with `docker build`/`docker run`
+against the same `DB_*` environment variables the rest of the compose stack
+uses. There's no GPU/RunPod story here: none of the three backends run inference
+in-process, so there's nothing to containerize with CUDA or a bundled model.
 
 ---
 
@@ -233,229 +158,184 @@ to match your run.
 
 ### Pipeline stages
 
-| Stage              | Implementation                                                                                                                                                                                                                                                                                                                                                 |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Load               | `ICuratedDataService` (`CuratedJsonDataService`) reads `locations.json`, `personas.json`, `forenames-by-country.json`, and `surnames-by-country.json` (paths supplied via a `CuratedDataFilePaths` DTO at construction) into typed records, caching each after its first load. `--mocked` runs use `MockCuratedDataService`'s fixed in-memory dataset instead. |
-| Sample             | `BiergartenPipelineOrchestrator::QueryCitiesWithCountries()` samples `--location-count` locations per run (default `10`).                                                                                                                                                                                                                                      |
-| Enrich             | `WikipediaEnrichmentService` fetches brewing and beer-related context. Keeps going when a lookup fails. `--mocked` runs use `MockEnrichmentService` instead and skip Wikipedia entirely.                                                                                                                                                                       |
-| Generate Users     | `GenerateUsers()` samples a persona and a forename/surname pair per enriched city (skipping countries with no name data), then `MockGenerator` or `LlamaGenerator` produces a username, bio, and activity weight around the sampled name.                                                                                                                      |
-| Generate Breweries | `MockGenerator`, `LlamaGenerator`, or `OpenAIGenerator` produces brewery names and descriptions in English and the local language, then `IAddressService::ReverseGeocode()` resolves a street address for the brewery's jittered coordinates.                                                                                                                  |
-| Store              | `SqliteExportService` writes each successful user and brewery into a fresh dated `.sqlite` database with normalized `cities`, `breweries`, `brewery_addresses`, `users`, and `user_addresses` tables.                                                                                                                                                          |
-| Log                | `spdlog` writes results and warnings to the console.                                                                                                                                                                                                                                                                                                           |
+| Stage              | Implementation                                                                                                                                                                                                                                                                     |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Load               | `ICuratedDataService` (`CuratedJsonDataService`) reads `locations.json`, `personas.json`, `forenames-by-country.json`, `surnames-by-country.json`, and `beer-styles.json` (paths supplied via a `CuratedDataFilePaths` DTO) into typed records, caching each after its first load. |
+| Sample             | `PipelineOrchestrator.SampleCities()` samples `--location-count` locations per run (default `10`), picking and removing from a shuffled copy of the curated list.                                                                                                                  |
+| Enrich             | `WikipediaEnrichmentService` fetches brewing and beer-related context. Keeps going when a lookup fails. `--mocked` runs use `MockEnrichmentService` instead and skip Wikipedia entirely.                                                                                           |
+| Generate users     | Samples a persona and a forename/surname pair per enriched city (skipping countries with no name data), then `ChatClientDataGenerator` or `MockDataGenerator` produces a username, bio, and activity weight around the sampled name.                                               |
+| Generate breweries | `ChatClientDataGenerator`/`MockDataGenerator` produces brewery names and descriptions in English and the local language, then `IAddressService.ReverseGeocodeAsync()` resolves a street address for the brewery's jittered coordinates.                                            |
+| Store              | `SqlServerExportService` writes each successful user and brewery straight into `Generated.User`/`Generated.Brewery`, tracking a `Metadata.GenerationBatch` row per entity type per run.                                                                                            |
+| Log                | `Microsoft.Extensions.Logging`'s simple console provider writes results and warnings to the console.                                                                                                                                                                               |
 
 If name sampling, enrichment, or generation fails for a city, that city is
-skipped and the pipeline continues. `GenerateUsers()` runs before
-`GenerateBreweries()` in `BiergartenPipelineOrchestrator::Run()`.
+skipped and the pipeline continues. Users are generated and exported before
+breweries, inside `PipelineOrchestrator.RunAsync()`.
 
 ### Key components
 
-| Component                    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.cc`                | Argument parsing and the Boost.DI composition root.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `CuratedJsonDataService`     | Implements `ICuratedDataService`; takes a `CuratedDataFilePaths` DTO (locations/personas/forenames/surnames paths) in its constructor, parses and validates curated location, persona, and forename/surname JSON, and memoizes each result after its first load on a given instance. `MockCuratedDataService` is the in-memory substitute (4 fixed locations, 3 personas, and name data for `US`/`DE`/`FR`/`BE`) used in `--mocked` runs.                                                                                                                                                                             |
-| `WikipediaEnrichmentService` | Queries Wikipedia extracts, caches results, and returns empty context on failure. `MockEnrichmentService` is the no-op substitute used in `--mocked` runs.                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `LlamaGenerator`             | Formats prompts for Gemma 4, validates JSON output for both `GenerateBrewery` and `GenerateUser`, and retries malformed responses up to three times with corrective feedback in the retry prompt. The token budget is fixed across attempts; it is not raised automatically on truncation.                                                                                                                                                                                                                                                                                                                            |
-| `MockGenerator`              | Uses stable hash-based output so the same city/persona/name input always produces the same brewery or user.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `NominatimAddressService`    | Reverse-geocodes each brewery's jittered coordinates into a street address (`address_line1`, `postal_code`) via the public [Nominatim API](https://nominatim.openstreetmap.org), respecting its one-request-per-second usage policy. Falls back to a placeholder `address_line1` ("Address unavailable") and empty `postal_code` when the lookup fails or returns no usable street address. `MockAddressService` is the no-network substitute (`"123 Mock Street"`, `"00000"`) used in `--mocked` runs. Only breweries get a resolved street address; generated users carry a coordinate pair with no address fields. |
-| `SqliteExportService`        | Creates a dated SQLite file per run and persists each successful user and brewery into normalized tables.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
-| Brewery/user payloads        | Brewery payloads include English and local-language name and description fields. User payloads carry a sampled first/last name and gender, an LLM-generated username/bio/activity weight, and a programmatically generated (not LLM-authored) unique email and date of birth.                                                                                                                                                                                                                                                                                                                                         |
+| Component                    | Description                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Program.cs`                 | Argument parsing (`System.CommandLine`) and the `Microsoft.Extensions.DependencyInjection` composition root.                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| `PipelineOrchestrator`       | Samples cities, runs enrichment, drives user and brewery generation, and wraps each entity type's run in a `Metadata.GenerationBatch` that's marked `Running` → `Completed`, or `Failed` with the exception message recorded if generation throws.                                                                                                                                                                                                                                                                                                            |
+| `CuratedJsonDataService`     | Implements `ICuratedDataService`; takes a `CuratedDataFilePaths` DTO (locations/personas/forenames/surnames/beer-styles paths) in its constructor and memoizes each `Load*()` result after its first call. There is no in-memory substitute — `--mocked` runs still read these JSON files from disk.                                                                                                                                                                                                                                                          |
+| `WikipediaEnrichmentService` | Queries Wikipedia extracts, caches results per query string, and returns an empty string on failure. `MockEnrichmentService` is the no-op substitute used in `--mocked` runs.                                                                                                                                                                                                                                                                                                                                                                                 |
+| `ChatClientDataGenerator`    | Talks to any `Microsoft.Extensions.AI.IChatClient` — the same code path for `--openai` and `--ollama`. Requests schema-constrained JSON (`ChatResponseFormat.ForJsonSchema`) for both `GenerateBreweryAsync` and `GenerateUserAsync`, and retries malformed responses up to three times with the validation error replayed as corrective feedback.                                                                                                                                                                                                            |
+| `MockDataGenerator`          | Uses stable FNV-hash-based output so the same city/persona/name input always produces the same brewery or user.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `NominatimAddressService`    | Reverse-geocodes each brewery's jittered coordinates into a street address (`AddressLine1`, `PostalCode`) via the public [Nominatim API](https://nominatim.openstreetmap.org), sharing a one-request-per-second rate limiter with `WikipediaEnrichmentService`. Falls back to a placeholder `AddressLine1` ("Address unavailable") and empty `PostalCode` when the lookup fails. `MockAddressService` is the no-network substitute used in `--mocked` runs. Only breweries get a resolved street address; users carry only a `CityID`, no coordinates at all. |
+| `SqlServerExportService`     | Writes each successful user and brewery into `Generated.User`/`Generated.Brewery`, upserts curated styles into `Reference.BeerStyle` once per run, and manages `Metadata.GenerationBatch`/`Metadata.GenerationBatchStatus` bookkeeping.                                                                                                                                                                                                                                                                                                                       |
+| Brewery/user payloads        | Brewery payloads include English and local-language name and description fields, plus the resolved address and jittered coordinates. User payloads carry a sampled first/last name and gender, an LLM-generated username/bio/activity weight, and a programmatically generated (not LLM-authored) unique email and date of birth. Every row also carries the generation batch id, model name, and prompt version it was produced with.                                                                                                                        |
 
 ### Runtime behaviour
 
-| Component / behavior                       | Details                                                                                                                                                                                                                                                                                                                                                                      |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `WikipediaEnrichmentService`               | Fetches two Wikipedia extracts per city: a generic "brewing" extract and a "beer in `{country}`" extract. It does not currently query a city- or region-specific page. Each query string is cached after its first successful (or empty) lookup.                                                                                                                             |
-| `GetLocationContext()`                     | Returns an empty string when the web client is unavailable or when lookup/parsing fails.                                                                                                                                                                                                                                                                                     |
-| `LlamaGenerator`                           | Validates model output as structured JSON. On validation failure it retries up to three times, replaying the previous error message in the next prompt so the model can self-correct. All runs to date have produced valid output on the first pass; the retry path is kept for resilience.                                                                                  |
-| `MockGenerator`                            | Uses stable hashes for repeatable output in demos and Storybook runs.                                                                                                                                                                                                                                                                                                        |
-| `NominatimAddressService.ReverseGeocode()` | Sleeps one second after every request to respect Nominatim's usage policy, and returns `std::nullopt` (logged as a warning, not a skipped city) if the request fails, the response has no `address` object, or neither `house_number` nor `road` is present — the brewery is still generated and exported, just with a placeholder address.                                  |
-| `CuratedJsonDataService`                   | Memoizes each of `LoadLocations()`, `LoadPersonas()`, `LoadForenamesByCountry()`, and `LoadSurnamesByCountry()` independently the first time each is called, since `BiergartenPipelineOrchestrator` owns a single `ICuratedDataService` instance for the whole run; later calls return the cached result instead of re-parsing.                                              |
-| `GenerateUsers()`                          | Samples a forename/surname pair per city via `SampleName()`, keyed by the city's ISO 3166-1 code. Countries present in `locations.json` but absent from either name fixture (currently `KE`, `SE`, `SG`, `TH`, `VN`, `ZA`) are skipped, the same way a failed enrichment or generation call skips a city; see ethics-and-known-issues.md's Names-by-Country Dataset section. |
-
-### Process flow - activity diagram
-
-See [Activity diagram](../pipeline/diagrams/current/activity/).
-
-### Architectural overview - class diagram
-
-See [Class diagram](../pipeline/diagrams/current/class/).
+| Component / behavior                            | Details                                                                                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WikipediaEnrichmentService`                    | Fetches two Wikipedia extracts per city: a generic "brewing" extract and a "beer in `{country}`" extract. It does not currently query a city- or region-specific page. Each query string is cached after its first successful (or empty) lookup.                                                                                                                                                        |
+| `GetLocationContextAsync()`                     | Returns an empty string when the request fails or parsing fails; never throws out of the orchestrator's try/catch.                                                                                                                                                                                                                                                                                      |
+| `ChatClientDataGenerator`                       | Validates model output as structured JSON (`GenerationValidation.ValidateBrewery`/`ValidateUser`). On validation failure it retries up to three times, replaying the previous error message in the next prompt so the model can self-correct.                                                                                                                                                           |
+| `MockDataGenerator`                             | Uses stable hashes for repeatable output in demos and Storybook-style runs.                                                                                                                                                                                                                                                                                                                             |
+| `NominatimAddressService.ReverseGeocodeAsync()` | Shares a single `RateLimitingHandler` (one request per second) with `WikipediaEnrichmentService` via the `"rate-limited"` named `HttpClient` — the same global throttle serializes both kinds of lookup. Returns `null` (logged as a warning, not a skipped city) on failure or when no usable street address is present; the brewery is still generated and exported, just with a placeholder address. |
+| `CuratedJsonDataService`                        | Memoizes each of `LoadCities()`, `LoadPersonas()`, `LoadForenamesByCountry()`, `LoadSurnamesByCountry()`, and `LoadBeerStyles()` independently the first time each is called, since `PipelineOrchestrator` owns a single `ICuratedDataService` instance for the whole run.                                                                                                                              |
+| User generation                                 | Samples a forename/surname pair per city via `NameSampler.Sample()`, keyed by the city's ISO 3166-1 code. Countries present in `locations.json` but absent from either name fixture are skipped, the same way a failed enrichment or generation call skips a city; see [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s Names-by-Country Dataset section.                           |
 
 ---
 
 ## Generated output
 
-Each successful run stores a `BreweryRecord` pair with the source location and a
-`BreweryResult` payload, and a `UserRecord` pair with the source location and a
-`UserResult` payload. The same generated records are also written to a fresh
-SQLite export file named with the current UTC timestamp.
+Each successful run writes a brewery row into `Generated.Brewery` and a user row
+into `Generated.User`, straight into the target SQL Server database — no
+intermediate export file.
 
-| Field               | Meaning                                                                               |
-| ------------------- | ------------------------------------------------------------------------------------- |
-| `name_en`           | Brewery name in English.                                                              |
-| `description_en`    | Brewery description in English.                                                       |
-| `name_local`        | Brewery name in the local language.                                                   |
-| `description_local` | Brewery description in the local language.                                            |
-| `address_line1`     | Street address resolved via reverse geocoding, or a placeholder if resolution failed. |
-| `postal_code`       | Postal code resolved via reverse geocoding, or empty if resolution failed.            |
+| Field                          | Meaning                                                                               |
+| ------------------------------ | ------------------------------------------------------------------------------------- |
+| `NameEn`/`DescriptionEn`       | Brewery name and description in English.                                              |
+| `NameLocal`/`DescriptionLocal` | Brewery name and description in the local language.                                   |
+| `AddressLine1`                 | Street address resolved via reverse geocoding, or a placeholder if resolution failed. |
+| `PostalCode`                   | Postal code resolved via reverse geocoding, or empty if resolution failed.            |
+| `Longitude`/`Latitude`         | Jittered coordinates within 5 km of the city centre.                                  |
 
-| Field             | Meaning                                                                                |
-| ----------------- | -------------------------------------------------------------------------------------- |
-| `first_name`      | Sampled forename, copied from the curated name data (not LLM-invented).                |
-| `last_name`       | Sampled surname, copied from the curated name data (not LLM-invented).                 |
-| `gender`          | Gender associated with the sampled forename in the source dataset.                     |
-| `username`        | LLM-generated handle.                                                                  |
-| `bio`             | LLM-generated short biography.                                                         |
-| `activity_weight` | Relative check-in/activity weight, reserved for a future J-curve activity profile.     |
-| `email`           | Unique `@thebiergarten.app` address, generated programmatically from the sampled name. |
-| `date_of_birth`   | Randomized date of birth (age 19-48), generated programmatically.                      |
+| Field                  | Meaning                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------- |
+| `FirstName`/`LastName` | Sampled forename/surname, copied from the curated name data (not LLM-invented).        |
+| `Gender`               | Gender associated with the sampled forename in the source dataset.                     |
+| `Username`             | LLM-generated handle.                                                                  |
+| `Bio`                  | LLM-generated short biography.                                                         |
+| `ActivityWeight`       | Relative check-in/activity weight, reserved for a future J-curve activity profile.     |
+| `Email`                | Unique `@thebiergarten.app` address, generated programmatically from the sampled name. |
+| `DateOfBirth`          | Randomized date of birth (age 19-48), generated programmatically.                      |
 
-The log dump also includes city, country, state or province, ISO subdivision
-code, latitude, and longitude for each entry.
+Both rows also carry `GenerationBatchID`, `GenerationModel`,
+`GenerationPromptVersion`, and `GeneratedAt`, and both are tied to a `CityID` in
+`Reference.City`. Users carry no coordinate pair at all — only the city
+reference.
 
 ### Consumer data shape
 
-| Field                               | Why it matters                                   |
-| ----------------------------------- | ------------------------------------------------ |
-| `city`, `state_province`, `country` | Human-readable location labels and page headings |
-| `iso3166_1`, `iso3166_2`            | Filtering, regional grouping, locale matching    |
-| `latitude`, `longitude`             | Map pins and nearby brewery views                |
-| `local_languages`                   | Locale-aware copy selection                      |
-| `name_en`, `description_en`         | Default English display content                  |
-| `name_local`, `description_local`   | Local-language display content                   |
+| Field                                  | Why it matters                                     |
+| -------------------------------------- | -------------------------------------------------- |
+| `CityName`, `StateProvince`, `Country` | Human-readable location labels and page headings   |
+| `Iso3166_1`, `Iso3166_2`               | Filtering, regional grouping, locale matching      |
+| `Longitude`, `Latitude`                | Map pins and nearby brewery views (breweries only) |
+| `LocalLanguagesJson`                   | Locale-aware copy selection                        |
+| `NameEn`, `DescriptionEn`              | Default English display content                    |
+| `NameLocal`, `DescriptionLocal`        | Local-language display content                     |
 
 ---
 
 ## Tech stack
 
-- C++20
-- CMake 3.31+
-- Boost.JSON, Boost.ProgramOptions, Boost.DI
-- spdlog
-- cpp-httplib (with OpenSSL)
-- SQLite amalgamation fetched and compiled via CMake FetchContent
-- llama.cpp (auto-detected from system install or fetched via FetchContent)
-- Docker with NVIDIA CUDA 12.6 base image for GPU container builds
-- RunPod for cloud GPU inference
+- .NET 10
+- Dapper and `Microsoft.Data.SqlClient` for data access
+- `Microsoft.Extensions.AI` / `Microsoft.Extensions.AI.OpenAI` — one chat client
+  abstraction for OpenAI and any OpenAI-compatible endpoint (Ollama,
+  llama-server, LM Studio, vLLM)
+- `Microsoft.Extensions.Hosting` for configuration and DI
+- `Microsoft.Extensions.Http` for named/rate-limited `HttpClient`s
+- `System.CommandLine` for argument parsing
+- Spectre.Console for the summary table printed at the end of a run
+- SQL Server, via a `Database.Schema.Generation` SQL Database Project published
+  with `sqlpackage` — the same tooling the main app schema uses (see
+  [Database](../../web/database/))
 
-The build fetches Boost.DI, spdlog, and SQLite via CMake. llama.cpp is fetched
-only when a system installation is not detected. Metal is enabled on Apple
-Silicon; CUDA or HIP/ROCm is detected on Linux when the toolkit is present.
-
-> **Code style:** The code follows the Google C++ Style Guide, except that
-> indentation is 3 spaces instead of Google's 2, and uses C++20 throughout.
-
----
-
-## Tested hardware
-
-### ARM macOS (M1 Pro)
-
-|           |                                   |
-| --------- | --------------------------------- |
-| Host      | MacBook Pro 14" (2021)            |
-| CPU       | Apple M1 Pro (8-core)             |
-| GPU       | Apple M1 Pro (14-core integrated) |
-| Memory    | 16 GB                             |
-| Model     | Gemma 4 E4B                       |
-| Inference | llama.cpp with Metal              |
-
-### x86_64 Linux (NVIDIA RTX 2000)
-
-|           |                                |
-| --------- | ------------------------------ |
-| Host      | ThinkPad P1 Gen 7 (Fedora 43)  |
-| CPU       | Intel Core Ultra 7 155H        |
-| GPU       | NVIDIA RTX 2000 Ada Generation |
-| Memory    | 32 GB                          |
-| Model     | Gemma 4 E4B                    |
-| Inference | llama.cpp with CUDA 12.x       |
-
-### x86_64 Linux (Docker / RunPod, NVIDIA CUDA)
-
-|           |                                             |
-| --------- | ------------------------------------------- |
-| Host      | RunPod GPU pod                              |
-| Base      | nvidia/cuda:12.6.3-devel-ubuntu24.04        |
-| Model     | Gemma 4 E4B Q6_K                            |
-| Inference | llama.cpp prebuilt CUDA backends via dlopen |
+> **Code style:** C# follows csharpier, 4-space indent, 100 columns, same as the
+> rest of `web/backend`.
 
 ---
 
 ## Fixture strategy
 
-- `--mocked` for stable fixtures, repeatable screenshots, and Storybook runs.
-  `MockCuratedDataService` swaps in for `CuratedJsonDataService`, so no fixture
-  files need to be present on disk.
-- `--model` when geographically grounded content matters for demos.
+- `--mocked` for stable fixtures, repeatable screenshots, and Storybook-style
+  runs. `IDataGenerator`, `IEnrichmentService`, and `IAddressService` swap to
+  mock implementations, but `ICuratedDataService` still reads the real JSON
+  fixtures from disk — there's no in-memory substitute for it today.
+- `--openai`/`--ollama` when geographically grounded content matters for demos.
 - Keep `locations.json` structured enough to support discovery and future
   filtering.
-- `personas.json`, `forenames-by-country.json`, and `surnames-by-country.json`
-  are curated/vendored fixture data, not LLM-generated; see
-  ethics-and-known-issues.md's Names-by-Country Dataset section for provenance.
-- Treat SQLite output as seed material for the app's brewery and user domains,
-  not production data.
+- `personas.json`, `forenames-by-country.json`, `surnames-by-country.json`, and
+  `beer-styles.json` are curated/vendored fixture data, not LLM-generated; see
+  [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s
+  Names-by-Country Dataset section for provenance.
+- Treat `Generated`/`Reference` rows as seed material for the app's brewery and
+  user domains, not production data — and note that nothing yet promotes them
+  into the app's own schema (see [Next steps](#next-steps)).
 
 ---
 
 ## Repo layout
 
-| Path                                         | Purpose                                                     |
-| -------------------------------------------- | ----------------------------------------------------------- |
-| `tooling/pipeline/includes/`                 | Public headers and shared models.                           |
-| `tooling/pipeline/src/`                      | Implementation files.                                       |
-| `tooling/pipeline/locations.json`            | Curated city input copied into the build tree.              |
-| `tooling/pipeline/personas.json`             | Curated user persona archetypes copied into the build tree. |
-| `tooling/pipeline/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.    |
-| `tooling/pipeline/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.     |
-| `tooling/pipeline/prompts/`                  | System prompts used by the model-backed path.               |
-| `tooling/pipeline/runpod/`                   | Dockerfile, launcher, and RunPod pod template.              |
-| `docs/pipeline/diagrams/`                    | Architecture and pipeline diagrams.                         |
-| `docs/pipeline/ethics-and-known-issues.md`   | Ethics, bias, hallucination analysis, mitigations.          |
+| Path                                                               | Purpose                                                                  |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/`                          | The generator CLI: models, services, and orchestration.                  |
+| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/locations.json`            | Curated city input, copied to the build output.                          |
+| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/personas.json`             | Curated user persona archetypes, copied to the build output.             |
+| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.                 |
+| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.                  |
+| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/beer-styles.json`          | Curated beer style reference data, copied to the build output.           |
+| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/prompts/`                  | System prompts used by `ChatClientDataGenerator`.                        |
+| `web/backend/Database/Schema/Database.Schema.Generation/`                   | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas. |
+| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration.Tests/`                    | Unit and live-database tests for the pipeline.                           |
+| `docs-site/src/content/docs/pipeline/diagrams/`                    | Architecture and pipeline diagrams.                                      |
+| `docs-site/src/content/docs/pipeline/ethics-and-known-issues.md`   | Ethics, bias, hallucination analysis, mitigations.                       |
 
 ---
 
 ## Code tour
 
-Paths below are relative to `tooling/pipeline/`.
+Paths below are relative to `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/`.
 
-| Path                                    | Purpose                                                                                                                                                     |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/main.cc`                           | Argument parsing and DI composition root.                                                                                                                   |
-| `src/biergarten_pipeline_orchestrator/` | Orchestration, sampling, logging, and export.                                                                                                               |
-| `src/services/curated_data/`            | `CuratedJsonDataService`, the file-backed `ICuratedDataService`, and `MockCuratedDataService`, the in-memory `ICuratedDataService` used in `--mocked` runs. |
-| `src/services/enrichment/wikipedia/`    | Enrichment service and cache.                                                                                                                               |
-| `src/services/sqlite/`                  | SQLite export implementation.                                                                                                                               |
-| `src/data_generation/llama/`            | Local inference, prompt loading, and output validation.                                                                                                     |
-| `src/data_generation/mock/`             | Deterministic fallback.                                                                                                                                     |
-| `runpod/`                               | Container build and runtime launcher.                                                                                                                       |
+| Path             | Purpose                                                                                                          |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Program.cs`     | Argument parsing and DI composition root.                                                                        |
+| `Cli/`           | `PipelineCommand` — flag definitions and `ApplicationOptions` binding.                                           |
+| `Options/`       | `ApplicationOptions`, `GeneratorOptions`, `PipelineOptions`, `GeneratorBackend`.                                 |
+| `Models/`        | Domain records, grouped by entity (`Cities/`, `Breweries/`, `Users/`, `Beers/`).                                 |
+| `CuratedData/`   | `ICuratedDataService`/`CuratedJsonDataService`, and the free-function `NameSampler`.                             |
+| `Enrichment/`    | `IEnrichmentService`/`WikipediaEnrichmentService`/`MockEnrichmentService`, and the shared `RateLimitingHandler`. |
+| `Addresses/`     | `IAddressService`/`NominatimAddressService`/`MockAddressService`.                                                |
+| `Generation/`    | `IDataGenerator`/`ChatClientDataGenerator`/`MockDataGenerator`, and `GenerationValidation`.                      |
+| `Export/`        | `IExportService`/`SqlServerExportService`.                                                                       |
+| `Orchestration/` | `PipelineOrchestrator`, `CoordinateJitter`, `UserIdentity`.                                                      |
 
 ---
 
 ## Next steps
 
-The pipeline currently produces city-aware brewery and user records and dated
-SQLite exports.
+The pipeline currently produces city-aware brewery and user records in its own
+`Generated`/`Reference` schemas.
 
-The next passes add additional fixture types so the app can exercise the full
-brewery and social domains without live data.
+For the detailed engineering breakdown of what's needed to reach the fuller
+architecture — beer/check-in/rating/follow generation, a policy/strategy layer,
+and concurrency — see [Roadmap](../pipeline/roadmap/).
 
-For the detailed engineering breakdown of what's needed to reach the
-architecture in [`diagrams/planned/`](./diagrams/planned/), see
-[Roadmap](../pipeline/roadmap/).
+### Promoting pipeline output into the app's schema
 
-### Testing
-
-- Unit test JSON validation and retry logic against malformed, truncated, and
-  empty model outputs.
-- Integration test the enrichment pipeline with missing context, short context,
-  and fake context inputs.
-- Adversarial context tests: feed plausible but geographically incorrect
-  Wikipedia extracts and verify the model does not silently blend them with
-  training data.
-- Verify bilingual enrichment behaviour when only an English extract is
-  available versus when both extracts are present.
-- Confirm the retry path is reachable when the reasoning block consumes
-  available token budget.
+`Database.Promotion` reads `Generated.Brewery`/`Generated.User`/`Reference.City` from
+the staging database and promotes them into the app's own domain tables
+(`Brewery.BreweryPost`, `Auth.UserAccount`, and so on), calling `Features.*`
+repositories and services directly rather than through MediatR. See
+[Roadmap §10](../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)
+for the details. Beer, check-in, rating, and follow promotion are still unbuilt,
+since the pipeline doesn't generate those entities yet.
 
 ### Beer generation
 

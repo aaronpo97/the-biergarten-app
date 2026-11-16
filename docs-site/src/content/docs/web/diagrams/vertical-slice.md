@@ -9,7 +9,7 @@ compile-time references in one graph is what made the old diagram unreadable.
 
 ## Host wiring
 
-Each host (`API.Core`, `Database.Seed`) decides for itself which `Features.*`
+Each host (`API.Core`, `Database.Promotion`) decides for itself which `Features.*`
 assemblies to register — there's no shared bootstrap. `Database.Schema` doesn't
 wire up any slice; it publishes the schema directly.
 
@@ -51,7 +51,7 @@ see the notes for what else each of those foundation projects pulls in.
   - `Features.Emails` and `Features.PhotoUpload` have no controller — invoked
     only via MediatR commands sent from other slices
   - `Features.Locations` exposes `CityController`, which `API.Core` references
-    and registers; `Database.Seed` additionally sends its `CreateCity`,
+    and registers; `Database.Promotion` additionally sends its `CreateCity`,
     `CreateCountry` and `CreateStateProvince` commands and matching queries
   - `Features.Beers` is scaffolded (project + references only, no source files
     yet)
@@ -90,10 +90,10 @@ see the notes for what else each of those foundation projects pulls in.
 - **Database.Schema**: a SQL Database Project
   - `schema.dbml` + declarative `.sql` files, one per schema object
   - built into a `.dacpac` and published with `sqlpackage`
-  - distinct from `Database.Seed`, which loads data through the feature slices'
+  - distinct from `Database.Promotion`, which loads data through the feature slices'
     own DI extensions
 
-- **Database.Seed**:
+- **Database.Promotion**:
   - calls each slice's `AddFeatures*()` DI extension directly
   - builds its own MediatR registration
 

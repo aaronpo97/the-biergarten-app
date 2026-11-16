@@ -4,287 +4,293 @@ config:
 ---
 
 classDiagram
-    class BiergartenPipelineOrchestrator {
-        -shared_ptr~ILogger~ logger_
-        -unique_ptr~IEnrichmentService~ context_service_
-        -unique_ptr~DataGenerator~ generator_
-        -unique_ptr~IExportService~ exporter_
-        -unique_ptr~ICuratedDataService~ curated_data_service_
-        -unique_ptr~IAddressService~ address_service_
-        -ApplicationOptions application_options_
-        -vector~BreweryRecord~ generated_breweries_
-        -vector~UserRecord~ generated_users_
-        +Run() bool
-        -QueryLocations() vector~City~
-        -GenerateBreweries(cities) void
-        -GenerateUsers(cities) void
-        -LogResults() void
+    class PipelineOrchestrator {
+        -ICuratedDataService curatedData
+        -IEnrichmentService enrichment
+        -IDataGenerator generator
+        -IAddressService addressService
+        -IExportService exporter
+        -ApplicationOptions options
+        -ILogger~PipelineOrchestrator~ logger
+        -TimeProvider timeProvider
+        -Random _random
+        +RunAsync(cancellationToken) Task~PipelineResult~
+        -SampleCities() IReadOnlyList~City~
+        -RunGenerationBatchAsync(entityType, promptVersion, recordsRequested, generate, cancellationToken) Task~(int, int)~
+        -GenerateUsersAsync(cities, metadata, cancellationToken) Task~(int, int)~
+        -GenerateBreweriesAsync(cities, metadata, cancellationToken) Task~(int, int)~
     }
-    note for BiergartenPipelineOrchestrator "GenerateBreweries/GenerateUsers jitter each address via GetRandomCoordsWithinRange(), uniformly within 5km of the city centre. GenerateBreweries additionally reverse-geocodes the jittered coordinates via address_service_."
+    note for PipelineOrchestrator "GenerateUsersAsync/GenerateBreweriesAsync jitter each brewery's address via CoordinateJitter.WithinRange(), uniformly within 5km of the city centre. GenerateBreweriesAsync additionally reverse-geocodes the jittered coordinates via addressService. Users carry no coordinate pair at all."
 
-    class LogLevel {
-        <<enumeration>>
-        Debug
-        Info
-        Warn
-        Error
-    }
-
-    class PipelinePhase {
-        <<enumeration>>
-        Startup
-        Enrichment
-        UserGeneration
-        BreweryAndBeerGeneration
-        CheckinGeneration
-        RatingGeneration
-        FollowGeneration
-        Teardown
+    class PipelineResult {
+        <<record>>
+        +int CitiesSampled
+        +int CitiesEnriched
+        +int BreweriesGenerated
+        +int UsersGenerated
+        +int Skipped
     }
 
-    class LogDTO {
-        <<struct>>
-        +LogLevel level
-        +PipelinePhase phase
-        +string message
+    class CoordinateJitter {
+        <<static>>
+        +WithinRange(centre, distanceKm, random) GeoCoordinates
     }
 
-    class LogEntry {
-        <<struct>>
-        +time_point timestamp
-        +source_location origin
-        +thread::id thread_id
-        +LogLevel level
-        +PipelinePhase phase
-        +string message
-    }
-
-    class ILogger {
-        <<interface>>
-        +Log(payload) void
-        -DoLog(entry)* void
-    }
-
-    class LogProducer {
-        -BoundedChannel~LogEntry~ channel_
-        -DoLog(entry) void
-    }
-
-    class LogDispatcher {
-        -BoundedChannel~LogEntry~ channel_
-        +Run() void
-        -ToSpdlogLevel(level) level_enum
-    }
-
-    class IEnrichmentService {
-        <<interface>>
-        +GetLocationContext(loc) string
-    }
-
-    class MockEnrichmentService {
-        +GetLocationContext(loc) string
-    }
-
-    class WikipediaEnrichmentService {
-        -unique_ptr~WebClient~ client_
-        -unordered_map~string, string~ extract_cache_
-        +GetLocationContext(loc) string
-        -FetchExtract(query) string
-    }
-
-    class WebClient {
-        <<interface>>
-        +Get(url) string
-        +UrlEncode(value) string
-    }
-
-    class HttpWebClient {
-        +Get(url) string
-        +UrlEncode(value) string
-    }
-
-    class DataGenerator {
-        <<interface>>
-        +GenerateBrewery(city) BreweryResult
-        +GenerateUser(city, persona, name) UserResult
-    }
-
-    class MockGenerator {
-        +GenerateBrewery(city) BreweryResult
-        +GenerateUser(city, persona, name) UserResult
-        -DeterministicHash(location) size_t
-        -DeterministicHash(location, persona, name) size_t
-    }
-
-    class LlamaGenerator {
-        -ModelHandle model_
-        -ContextHandle context_
-        -unique_ptr~IPromptFormatter~ prompt_formatter_
-        -unique_ptr~IPromptDirectory~ prompt_directory_
-        -mt19937 rng_
-        +GenerateBrewery(...) BreweryResult
-        +GenerateUser(...) UserResult
-        -Load(model_path) void
-        -Infer(...) string
-        -InferFormatted(...) string
-    }
-
-    class OpenAIGenerator {
-        -string api_key_
-        -string model_
-        -shared_ptr~ILogger~ logger_
-        -unique_ptr~IPromptDirectory~ prompt_directory_
-        -unique_ptr~WebClient~ web_client_
-        +GenerateBrewery(city) BreweryResult
-        +GenerateUser(city, persona, name) UserResult
-        -CallChatCompletionsApi(...) string
-    }
-    note for OpenAIGenerator "Chat Completions with Structured Outputs (json_schema, strict) guarantees schema-valid JSON, replacing llama.cpp's GBNF grammar — no IPromptFormatter needed"
-
-    class IPromptFormatter {
-        <<interface>>
-        +Format(system_prompt, user_prompt) string
-    }
-
-    class Gemma4JinjaPromptFormatter {
-        +Format(system_prompt, user_prompt) string
-    }
-
-    class IPromptDirectory {
-        <<interface>>
-        +Load(key) string
-    }
-
-    class PromptDirectory {
-        -path prompt_dir_
-        -unordered_map~string, string~ cache_
-        +Load(key) string
+    class UserIdentity {
+        <<static>>
+        +BuildEmail(name, usedLocalParts) string
+        +GenerateDateOfBirth(random, today) DateOnly
     }
 
     class ICuratedDataService {
         <<interface>>
-        +LoadLocations() vector~Location~
-        +LoadPersonas() vector~UserPersona~
-        +LoadForenamesByCountry() unordered_map~string, forename_list~
-        +LoadSurnamesByCountry() unordered_map~string, surname_list~
+        +LoadCities() IReadOnlyList~City~
+        +LoadPersonas() IReadOnlyList~UserPersona~
+        +LoadForenamesByCountry() IReadOnlyDictionary
+        +LoadSurnamesByCountry() IReadOnlyDictionary
+        +LoadBeerStyles() IReadOnlyList~BeerStyle~
     }
 
     class CuratedJsonDataService {
-        -CuratedDataFilePaths filepaths_
-        -cache cache_
-        +LoadLocations() vector~Location~
-        +LoadPersonas() vector~UserPersona~
-        +LoadForenamesByCountry() unordered_map~string, forename_list~
-        +LoadSurnamesByCountry() unordered_map~string, surname_list~
+        -CuratedDataFilePaths paths
+        -_cities
+        -_personas
+        -_forenames
+        -_surnames
+        -_beerStyles
+        +LoadCities() IReadOnlyList~City~
+        +LoadPersonas() IReadOnlyList~UserPersona~
+        +LoadForenamesByCountry() IReadOnlyDictionary
+        +LoadSurnamesByCountry() IReadOnlyDictionary
+        +LoadBeerStyles() IReadOnlyList~BeerStyle~
     }
-    note for CuratedJsonDataService "Takes a CuratedDataFilePaths DTO (locations/personas/forenames/surnames paths) once at construction, not per Load* call. Each Load* method memoizes its result in cache_ after its first call."
+    note for CuratedJsonDataService "Takes a CuratedDataFilePaths DTO (locations/personas/forenames/surnames/beer-styles paths) once at construction, not per Load* call. Each Load* method memoizes its result after its first call. No in-memory substitute exists — --mocked runs still read these files from disk."
 
-    class MockCuratedDataService {
-        -vector~Location~ locations_
-        -vector~UserPersona~ personas_
-        -unordered_map~string, forename_list~ forenames_by_country_
-        -unordered_map~string, surname_list~ surnames_by_country_
-        +LoadLocations() vector~Location~
-        +LoadPersonas() vector~UserPersona~
-        +LoadForenamesByCountry() unordered_map~string, forename_list~
-        +LoadSurnamesByCountry() unordered_map~string, surname_list~
+    class NameSampler {
+        <<static>>
+        +Sample(forenamesByCountry, surnamesByCountry, iso31661, random) SampledName?
     }
-    note for MockCuratedDataService "Fixed 4-location/3-persona dataset (US, DE, FR, BE) for --mocked runs"
+
+    class IEnrichmentService {
+        <<interface>>
+        +GetLocationContextAsync(city, cancellationToken) Task~string~
+    }
+
+    class WikipediaEnrichmentService {
+        -IHttpClientFactory httpClientFactory
+        -Dictionary~string, string~ _extractCache
+        +GetLocationContextAsync(city, cancellationToken) Task~string~
+        -FetchExtractAsync(query, cancellationToken) Task~string~
+    }
+
+    class MockEnrichmentService {
+        +GetLocationContextAsync(city, cancellationToken) Task~string~
+    }
+
+    class RateLimitingHandler {
+        -TimeSpan minimumInterval
+        -TimeProvider timeProvider
+        -SemaphoreSlim _gate
+        #SendAsync(request, cancellationToken) Task~HttpResponseMessage~
+    }
+    note for RateLimitingHandler "Registered once as the 'rate-limited' named HttpClient and shared by WikipediaEnrichmentService and NominatimAddressService — one global 1 req/sec budget for both."
+
+    class IDataGenerator {
+        <<interface>>
+        +ModelName string
+        +BreweryPromptVersion string
+        +UserPromptVersion string
+        +GenerateBreweryAsync(city, cancellationToken) Task~GeneratedBrewery~
+        +GenerateUserAsync(city, persona, name, cancellationToken) Task~GeneratedUser~
+    }
+
+    class ChatClientDataGenerator {
+        -IChatClient chatClient
+        -IPromptDirectory prompts
+        -GeneratorOptions options
+        +ModelName string
+        +BreweryPromptVersion string
+        +UserPromptVersion string
+        +GenerateBreweryAsync(city, cancellationToken) Task~GeneratedBrewery~
+        +GenerateUserAsync(city, persona, name, cancellationToken) Task~GeneratedUser~
+        -GenerateAsync~T~(systemPrompt, userPrompt, schema, schemaName, validate, cancellationToken) Task~T~
+        -HashPrompt(prompt) string
+    }
+    note for ChatClientDataGenerator "One implementation serves both --openai and --ollama, since both are OpenAI-compatible chat endpoints behind IChatClient. Requests schema-constrained JSON via ChatResponseFormat.ForJsonSchema — no grammar or chat-template compatibility concern. BreweryPromptVersion/UserPromptVersion self-version as a SHA-256 hash of the prompt file's contents."
+
+    class MockDataGenerator {
+        +ModelName string
+        +BreweryPromptVersion string
+        +UserPromptVersion string
+        +GenerateBreweryAsync(city, cancellationToken) Task~GeneratedBrewery~
+        +GenerateUserAsync(city, persona, name, cancellationToken) Task~GeneratedUser~
+        -DeterministicHash(parts) ulong
+    }
+
+    class GenerationValidation {
+        <<static>>
+        +PrepareRegionContext(regionContext, maxChars) string
+        +ValidateBrewery(raw, out brewery) string?
+        +ValidateUser(raw, out user) string?
+    }
+
+    class IPromptDirectory {
+        <<interface>>
+        +Load(name) string
+    }
+
+    class PromptDirectory {
+        -string _directory
+        -Dictionary~string, string~ _cache
+        +Load(name) string
+    }
 
     class IAddressService {
         <<interface>>
-        +ReverseGeocode(longitude, latitude) optional~AddressLookupResult~
+        +ReverseGeocodeAsync(longitude, latitude, cancellationToken) Task~AddressLookupResult?~
     }
 
     class NominatimAddressService {
-        -unique_ptr~WebClient~ client_
-        -shared_ptr~ILogger~ logger_
-        +ReverseGeocode(longitude, latitude) optional~AddressLookupResult~
+        -IHttpClientFactory httpClientFactory
+        +ReverseGeocodeAsync(longitude, latitude, cancellationToken) Task~AddressLookupResult?~
     }
-    note for NominatimAddressService "Queries the public Nominatim API; sleeps 1s per request per its usage policy; returns nullopt on failure or when no usable street address is found"
+    note for NominatimAddressService "Queries the public Nominatim API over the shared rate-limited HttpClient; returns null on failure or when no usable street address is found."
 
     class MockAddressService {
-        +ReverseGeocode(longitude, latitude) optional~AddressLookupResult~
+        +ReverseGeocodeAsync(longitude, latitude, cancellationToken) Task~AddressLookupResult?~
     }
-    note for MockAddressService "Returns a fixed placeholder address ('123 Mock Street', '00000') for --mocked runs, no network call"
+    note for MockAddressService "Returns a fixed placeholder address ('1 Beispielstrasse', '10115') for --mocked runs, no network call."
 
     class IExportService {
         <<interface>>
-        +Initialize() void
-        +ProcessRecord(brewery) uint64_t
-        +ProcessRecord(user) uint64_t
-        +Finalize() void
+        +InitializeAsync(cancellationToken) Task
+        +ExportBeerStylesAsync(styles, cancellationToken) Task
+        +BeginGenerationBatchAsync(entityType, model, promptVersion, recordsRequested, cancellationToken) Task~Guid~
+        +CompleteGenerationBatchAsync(batchId, generated, accepted, rejected, cancellationToken) Task
+        +FailGenerationBatchAsync(batchId, errorMessage, cancellationToken) Task
+        +ProcessBreweryAsync(record, cancellationToken) Task~int~
+        +ProcessUserAsync(record, cancellationToken) Task~int~
+        +FinalizeAsync(cancellationToken) Task
     }
 
-    class SqliteExportService {
-        -unique_ptr~IDateTimeProvider~ date_time_provider_
-        -string run_timestamp_utc_
-        -path database_path_
-        -SqliteDatabaseHandle db_handle_
-        -SqliteStatementHandle insert_city_stmt_
-        -SqliteStatementHandle insert_brewery_stmt_
-        -SqliteStatementHandle insert_brewery_address_stmt_
-        -SqliteStatementHandle insert_user_stmt_
-        -SqliteStatementHandle insert_user_address_stmt_
-        -bool transaction_open_
-        -unordered_map~string, sqlite3_int64~ city_cache_
-        +Initialize() void
-        +ProcessRecord(brewery) uint64_t
-        +ProcessRecord(user) uint64_t
-        +Finalize() void
-        -InitializeSchema() void
-        -ResolveCityId(city) sqlite3_int64
+    class SqlServerExportService {
+        -Dictionary~CityKey, int~ _cityIds
+        -DbConnection _connection
+        +InitializeAsync(cancellationToken) Task
+        +ExportBeerStylesAsync(styles, cancellationToken) Task
+        +BeginGenerationBatchAsync(...) Task~Guid~
+        +CompleteGenerationBatchAsync(...) Task
+        +FailGenerationBatchAsync(...) Task
+        +ProcessBreweryAsync(record, cancellationToken) Task~int~
+        +ProcessUserAsync(record, cancellationToken) Task~int~
+        +FinalizeAsync(cancellationToken) Task
+        -EnsureGenerationBatchStatusesSeededAsync(cancellationToken) Task
+        -ResolveCityIdAsync(city, transaction, cancellationToken) Task~int~
+        -ClearAsync(cancellationToken) Task
+    }
+    note for SqlServerExportService "Writes directly into Generated/Reference/Metadata on SQL Server — no intermediate file. Opens one transaction per ProcessBreweryAsync/ProcessUserAsync call, not a batched per-phase commit."
+
+    class GenerationMetadata {
+        <<record>>
+        +Guid BatchId
+        +string Model
+        +string PromptVersion
     }
 
-    class IDateTimeProvider {
-        <<interface>>
-        +GetUtcTimestamp() string
+    class City {
+        <<record>>
+        +string CityName
+        +string StateProvince
+        +string Iso31662
+        +string Country
+        +string Iso31661
+        +double Longitude
+        +double Latitude
+        +IReadOnlyList~string~ LocalLanguages
+        +PostalCodeSpec PostalCode
     }
 
-    class SystemDateTimeProvider {
-        +GetUtcTimestamp() string
+    class EnrichedCity {
+        <<record>>
+        +City City
+        +string RegionContext
     }
 
-    BiergartenPipelineOrchestrator *-- ILogger : owns
-    BiergartenPipelineOrchestrator *-- IEnrichmentService : owns
-    BiergartenPipelineOrchestrator *-- DataGenerator : owns
-    BiergartenPipelineOrchestrator *-- IExportService : owns
-    BiergartenPipelineOrchestrator *-- ICuratedDataService : owns
-    BiergartenPipelineOrchestrator *-- IAddressService : owns
+    class BreweryRecord {
+        <<record>>
+        +BreweryAddress Address
+        +GeneratedBrewery Brewery
+        +GenerationMetadata Metadata
+    }
 
-    LogEntry *-- LogLevel
-    LogEntry *-- PipelinePhase
-    LogDTO *-- LogLevel
-    LogDTO *-- PipelinePhase
-    ILogger <|.. LogProducer : implements
-    LogProducer ..> LogEntry : emits
-    LogDispatcher ..> LogEntry : consumes
+    class GeneratedBrewery {
+        <<record>>
+        +string NameEn
+        +string DescriptionEn
+        +string NameLocal
+        +string DescriptionLocal
+    }
+
+    class UserRecord {
+        <<record>>
+        +City City
+        +SampledName Name
+        +GeneratedUser Profile
+        +string Email
+        +DateOnly DateOfBirth
+        +GenerationMetadata Metadata
+    }
+
+    class GeneratedUser {
+        <<record>>
+        +string Username
+        +string Bio
+        +double ActivityWeight
+    }
+
+    class BeerStyle {
+        <<record>>
+        +string StyleName
+        +string Description
+        +string? WikipediaLink
+        +decimal? MinAbv
+        +decimal? MaxAbv
+        +int? MinIbu
+        +int? MaxIbu
+    }
+
+    PipelineOrchestrator *-- ICuratedDataService : owns
+    PipelineOrchestrator *-- IEnrichmentService : owns
+    PipelineOrchestrator *-- IDataGenerator : owns
+    PipelineOrchestrator *-- IAddressService : owns
+    PipelineOrchestrator *-- IExportService : owns
+    PipelineOrchestrator ..> CoordinateJitter : uses
+    PipelineOrchestrator ..> UserIdentity : uses
+    PipelineOrchestrator ..> PipelineResult : returns
+
+    ICuratedDataService <|.. CuratedJsonDataService : implements
+    CuratedJsonDataService ..> NameSampler : uses indirectly via orchestrator
 
     IEnrichmentService <|.. WikipediaEnrichmentService : implements
     IEnrichmentService <|.. MockEnrichmentService : implements
-    WikipediaEnrichmentService *-- WebClient : owns
+    WikipediaEnrichmentService ..> RateLimitingHandler : shares HttpClient with
 
-    WebClient <|.. HttpWebClient : implements
-
-    DataGenerator <|.. MockGenerator : implements
-    DataGenerator <|.. LlamaGenerator : implements
-    DataGenerator <|.. OpenAIGenerator : implements
-
-    LlamaGenerator *-- IPromptFormatter : uses
-    LlamaGenerator *-- IPromptDirectory : uses
-
-    OpenAIGenerator *-- IPromptDirectory : uses
-    OpenAIGenerator *-- WebClient : uses
-
-    IPromptFormatter <|.. Gemma4JinjaPromptFormatter : implements
+    IDataGenerator <|.. ChatClientDataGenerator : implements
+    IDataGenerator <|.. MockDataGenerator : implements
+    ChatClientDataGenerator *-- IPromptDirectory : uses
+    ChatClientDataGenerator ..> GenerationValidation : uses
+    MockDataGenerator ..> GenerationValidation : uses (via orchestrator's validation path)
     IPromptDirectory <|.. PromptDirectory : implements
-
-    ICuratedDataService <|.. CuratedJsonDataService : implements
-    ICuratedDataService <|.. MockCuratedDataService : implements
 
     IAddressService <|.. NominatimAddressService : implements
     IAddressService <|.. MockAddressService : implements
+    NominatimAddressService ..> RateLimitingHandler : shares HttpClient with
 
-    IExportService <|.. SqliteExportService : implements
-    SqliteExportService *-- IDateTimeProvider : owns
-    IDateTimeProvider <|.. SystemDateTimeProvider : implements
+    IExportService <|.. SqlServerExportService : implements
+
+    EnrichedCity *-- City
+    BreweryRecord *-- GeneratedBrewery
+    BreweryRecord *-- GenerationMetadata
+    UserRecord *-- GeneratedUser
+    UserRecord *-- GenerationMetadata
+    UserRecord *-- City

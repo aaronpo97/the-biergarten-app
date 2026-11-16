@@ -1,6 +1,7 @@
 ---
 title: Testing strategy — unit, integration, and Storybook suites
-description: "Testing strategy and how to run the unit, integration, and Storybook suites."
+description:
+  "Testing strategy and how to run the unit, integration, and Storybook suites."
 lastUpdated: 2026-11-03
 tags:
   - testing
@@ -46,9 +47,10 @@ This command:
 
 `wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
 stopped, regardless of which one finishes first. Long-running services
-(`sqlserver`, `seaweedfs`) and the one-shot `database.schema` / `database.seed`
-jobs keep running in the background alongside them and are torn down separately
-(see below); `wait` doesn't touch them.
+(`sqlserver`, `seaweedfs`) and the one-shot `database.schema` /
+`database.schema.generation` / `database.pipeline` / `database.seed` jobs keep
+running in the background alongside them and are torn down separately (see
+below); `wait` doesn't touch them.
 
 ### View test results
 
@@ -254,11 +256,11 @@ pipeline behaviours can be assessed separately without extra tooling.
 The `backend-tests` job converts every `*.cobertura.xml` under `test-results/`
 into one Markdown report using an XSLT 3.0 stylesheet
 (`.github/scripts/cobertura-to-markdown.xsl`, run by Saxon-HE through
-`.github/scripts/cobertura-to-markdown.sh`). The report is appended to the GitHub job summary and
-uploaded as `coverage.md` in the `coverage-report-backend` artifact. It contains
-a summary table per project, a package breakdown, and the lowest-covered
-classes; rows below the threshold (default 50% line coverage) are marked with
-"(low)".
+`.github/scripts/cobertura-to-markdown.sh`). The report is appended to the
+GitHub job summary and uploaded as `coverage.md` in the
+`coverage-report-backend` artifact. It contains a summary table per project, a
+package breakdown, and the lowest-covered classes; rows below the threshold
+(default 50% line coverage) are marked with "(low)".
 
 To render a local report from downloaded artifacts:
 
@@ -267,8 +269,8 @@ To render a local report from downloaded artifacts:
 ```
 
 Set `COVERAGE_THRESHOLD` to change the flag threshold. Java 11 or later is
-required; `cobertura-to-markdown.sh` downloads Saxon-HE from Maven Central and verifies its
-checksum.
+required; `cobertura-to-markdown.sh` downloads Saxon-HE from Maven Central and
+verifies its checksum.
 
 ### Baseline
 
@@ -471,8 +473,9 @@ which paths changed. Two downstream jobs each run only when their output is
 `true`:
 
 - `backend-tests` builds and runs `api.specs` and `unit.tests` (and, as their
-  compose dependencies, `database.schema`/`database.seed`), triggered by changes
-  under `web/backend/**`.
+  compose dependencies, `database.schema`/`database.schema.generation`/
+  `database.pipeline`/`database.seed`), triggered by changes under
+  `web/backend/**`.
 - `frontend-tests` builds and runs `frontend.tests`, triggered by changes under
   `web/frontend/**`.
 
@@ -502,9 +505,10 @@ build artifact (`test-results-backend` or `test-results-frontend`) regardless of
 outcome.
 
 `up -d` + `wait` keeps container teardown independent of any single container's
-exit. In `backend-tests`, the one-shot `database.schema`/ `database.seed`
-containers exit 0 partway through the run; because `wait` blocks on both test
-containers, their early exit doesn't end the run prematurely.
+exit. In `backend-tests`, the one-shot `database.schema`/
+`database.schema.generation`/`database.pipeline`/`database.seed` containers exit 0
+partway through the run; because `wait` blocks on both test containers, their
+early exit doesn't end the run prematurely.
 
 Exit codes:
 
@@ -512,9 +516,9 @@ Exit codes:
 - Non-zero - Test failures occurred
 
 The frontend's Storybook Vitest and Playwright suites run inside the
-`frontend.tests` container (see [Docker Guide](../../web/docker/)), built and run by the
-`frontend-tests` CI job rather than a separate test runner step. To run them
-locally without Docker:
+`frontend.tests` container (see [Docker Guide](../../web/docker/)), built and
+run by the `frontend-tests` CI job rather than a separate test runner step. To
+run them locally without Docker:
 
 ```bash
 cd web/frontend
@@ -593,9 +597,9 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml ps
 ### Port conflicts
 
 `docker-compose.test.yaml` doesn't publish any host ports — `sqlserver` and
-every other test service are reachable only on the isolated `testnet`
-network — so a local port 1433 conflict can't come from this stack. It applies
-to the dev/db-only stacks instead (`docker-compose.dev.yaml` and
+every other test service are reachable only on the isolated `testnet` network —
+so a local port 1433 conflict can't come from this stack. It applies to the
+dev/db-only stacks instead (`docker-compose.dev.yaml` and
 `docker-compose.db.yaml` both bind SQL Server to host port 1434;
 `docker-compose.min.yaml` binds it to 1433): stop other SQL Server instances or
 change the published port there.

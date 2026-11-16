@@ -4,210 +4,205 @@ config:
 ---
 
 flowchart LR
-    Start([start]) --> ParseArgs["Main: ParseArguments(argc, argv)"]
+    Start([start]) --> ParseArgs["Program.cs: root.Parse(args)"]
     ParseArgs --> InvalidArgs{Invalid args?}
-    InvalidArgs -- yes --> LogErr["spdlog::error"] --> Stop1([stop])
-    InvalidArgs -- no --> InitOpenSSL["Main: Init OpenSSL global state and LlamaBackendState"]
-    InitOpenSSL --> BuildDI["Main: Build DI injector"]
-    BuildDI --> InitSqlite["Main: Initialize SqliteExportService<br/>opens SQLite connection; transactions now managed per-phase via batching"]
-    InitSqlite --> LogSetup["Main: create BoundedChannel log_ch, spawn Log Worker thread<br/>drains log_ch for the pipeline lifetime; all workers emit LogEntry via PipelineLogger, never spdlog directly"]
-    LogSetup --> OrchRun["BiergartenPipelineOrchestrator::Run()"]
+    InvalidArgs -- yes --> LogErr["Print error / usage"] --> Stop1([stop])
+    InvalidArgs -- no --> BuildHost["Program.cs: Host.CreateApplicationBuilder()<br/>binds IExportService, ICuratedDataService, IEnrichmentService, IDataGenerator, IAddressService, and the Policy/Strategy interfaces"]
+    BuildHost --> ExpInit["Program.cs: IExportService.InitializeAsync()<br/>opens the SQL Server connection; transactions now batched per-phase rather than per record"]
+    ExpInit --> OrchRun["PipelineOrchestrator.RunAsync()"]
 
-    OrchRun --> PL1["JsonLoader.LoadBeerStyles → EnrichmentService.PreWarmBeerStyleCache"]
-    OrchRun --> PL2["JsonLoader.LoadLocations → EnrichmentService.PreWarmLocationCache"]
-    OrchRun --> PL3["JsonLoader.LoadForenamesByCountry"]
-    OrchRun --> PL4["JsonLoader.LoadSurnamesByCountry"]
-    OrchRun --> PL5["JsonLoader.LoadPersonas"]
-    PL1 & PL2 & PL3 & PL4 & PL5 --> UserPhase["Orchestrator: RunUserPhase(sampled_locations)<br/>each Load* call memoized after first parse; MockCuratedDataService (--mocked) returns a fixed in-memory dataset instead, skipping these JSON files"]
+    OrchRun --> PL1["CuratedJsonDataService.LoadBeerStyles() → EnrichmentService.PreWarmBeerStyleCacheAsync()"]
+    OrchRun --> PL2["CuratedJsonDataService.LoadCities() → EnrichmentService.PreWarmLocationCacheAsync()"]
+    OrchRun --> PL3["CuratedJsonDataService.LoadForenamesByCountry()"]
+    OrchRun --> PL4["CuratedJsonDataService.LoadSurnamesByCountry()"]
+    OrchRun --> PL5["CuratedJsonDataService.LoadPersonas()"]
+    PL1 & PL2 & PL3 & PL4 & PL5 --> UserPhase["PipelineOrchestrator.RunUserPhaseAsync(sampledCities)<br/>each Load* call already memoized after first parse; --mocked still reads these files from disk, there is no in-memory substitute"]
 
-    UserPhase --> UCreate["Create BoundedChannels (loc_ch, exp_ch)"]
+    UserPhase --> UCreate["Create Channel&lt;City&gt; locationChannel, Channel&lt;UserRecord&gt; exportChannel"]
 
     subgraph USERGEN["Phase 0 — User Generation (concurrent)"]
         direction LR
-        subgraph U_PROD["Orchestrator (producer)"]
-            UP1["Loop: send Location → loc_ch"]
-            UP1 --> UP2["Close loc_ch"]
+        subgraph U_PROD["Orchestrator (producer Task)"]
+            UP1["Loop: write City → locationChannel"]
+            UP1 --> UP2["Complete locationChannel"]
         end
-        subgraph U_LLM["LLM Worker"]
-            UL1{"loc_ch has items?"}
-            UL1 -- yes --> UL2["Receive Location"]
-            UL2 --> UL3["GetLocationContextFromCache(location) — guaranteed cache hit from startup"]
-            UL3 --> UL4["IPersonaSelectionStrategy.SelectPersona(personas_palette_) — guaranteed cache hit; returns Persona{style_affinities, abv_range, ibu_preference, checkin_weight}"]
-            UL4 --> UL5["SampleName(forenames_by_country, surnames_by_country, iso3166_1, rng)<br/>deterministic, no LLM; free function; skips the city if either map has no entry for iso3166_1"]
-            UL5 --> UL6["GenerateUser(enriched_city, persona, sampled_name) via DataGenerator<br/>LLM receives EnrichedCity context + persona description + sampled name"]
-            UL6 --> UL7["PipelineLogger.Log(Info, UserGeneration, city, user_id, llm)"]
-            UL7 --> UL8["Send GeneratedUser → exp_ch"]
+        subgraph U_LLM["LLM worker Task"]
+            UL1{"locationChannel has items?"}
+            UL1 -- yes --> UL2["Read City"]
+            UL2 --> UL3["GetLocationContextFromCache(city) — guaranteed cache hit from preload"]
+            UL3 --> UL4["IBeerSelectionStrategy-adjacent persona pick: sample UserPersona from the pre-warmed palette"]
+            UL4 --> UL5["NameSampler.Sample(forenamesByCountry, surnamesByCountry, city.Iso31661, random)<br/>deterministic, no LLM; free function; skips the city if either map has no entry"]
+            UL5 --> UL6["IDataGenerator.GenerateUserAsync(enrichedCity, persona, sampledName)"]
+            UL6 --> UL7["logger.LogInformation(UserGeneration, city, worker: llm)"]
+            UL7 --> UL8["Write UserRecord → exportChannel"]
             UL8 --> UL1
-            UL1 -- no --> UL9["Close exp_ch"]
+            UL1 -- no --> UL9["Complete exportChannel"]
         end
-        subgraph U_SQL["SQLite Worker"]
-            US1["BEGIN TRANSACTION"] --> US2{"exp_ch has items?"}
-            US2 -- yes --> US3["Receive GeneratedUser"]
-            US3 --> US4["ProcessUser(user)"]
-            US4 --> US5["PipelineLogger.Log(Info, UserGeneration, city, user_id, sqlite)"]
-            US5 --> US6["Append → user_pool_"]
+        subgraph U_SQL["SQL worker Task"]
+            US1["Begin batched transaction"] --> US2{"exportChannel has items?"}
+            US2 -- yes --> US3["Read UserRecord"]
+            US3 --> US4["IExportService.ProcessUserAsync(record)"]
+            US4 --> US5["logger.LogInformation(UserGeneration, city, worker: sql)"]
+            US5 --> US6["Append (userId, record) → userPool"]
             US6 --> US7{"Batch size reached?"}
-            US7 -- yes --> US8["COMMIT and BEGIN"] --> US2
+            US7 -- yes --> US8["Commit and begin next batch"] --> US2
             US7 -- no --> US2
-            US2 -- no --> US9["COMMIT (Final)"]
+            US2 -- no --> US9["Commit (final)"]
         end
     end
 
     UCreate --> UP1
-    UP2 -.->|loc_ch| UL1
-    UL9 -.->|exp_ch| US2
-    UL9 & US9 --> UserJoin["Orchestrator: Join LLM Worker, SQLite Worker"]
+    UP2 -.->|locationChannel| UL1
+    UL9 -.->|exportChannel| US2
+    UL9 & US9 --> UserJoin["Orchestrator: await Task.WhenAll(llmWorker, sqlWorker)"]
 
-    UserJoin --> BreweryPhase["Orchestrator: RunBreweryPhase(sampled_locations)"]
-    BreweryPhase --> BCreate["Create BoundedChannels (loc_ch, geo_ch, exp_ch)"]
+    UserJoin --> BreweryPhase["PipelineOrchestrator.RunBreweryAndBeerPhaseAsync(sampledCities)"]
+    BreweryPhase --> BCreate["Create Channel&lt;City&gt; locationChannel, Channel&lt;BreweryRecord&gt; geocodeChannel, Channel&lt;BreweryRecord&gt; exportChannel"]
 
     subgraph BREWGEN["Phase 1a — Brewery Generation (concurrent)"]
         direction LR
-        subgraph B_PROD["Orchestrator (producer)"]
-            BP1["Loop: sample User from user_pool_, pair with Location"]
-            BP1 --> BP2["Send BreweryTask(Location, User) → loc_ch"]
-            BP2 --> BP3["Close loc_ch"]
+        subgraph B_PROD["Orchestrator (producer Task)"]
+            BP1["Loop: sample owner from userPool, pair with City"]
+            BP1 --> BP2["Write BreweryTask(City, OwnerUserId) → locationChannel"]
+            BP2 --> BP3["Complete locationChannel"]
         end
-        subgraph B_LLM["LLM Worker"]
-            BL1{"loc_ch has items?"}
-            BL1 -- yes --> BL2["Receive BreweryTask(Location, User)"]
-            BL2 --> BL3["GetLocationContextFromCache(task.location) — guaranteed cache hit"]
-            BL3 --> BL4["GenerateBrewery(enriched_city, context, task.user) via DataGenerator<br/>KV cache stays warm; brewery linked to sampled owner_user_id"]
-            BL4 --> BL5["PipelineLogger.Log(Info, BreweryGeneration, city, brewery_id, llm)"]
-            BL5 --> BL6["Send GeneratedBrewery → geo_ch"]
+        subgraph B_LLM["LLM worker Task"]
+            BL1{"locationChannel has items?"}
+            BL1 -- yes --> BL2["Read BreweryTask"]
+            BL2 --> BL3["GetLocationContextFromCache(task.City) — guaranteed cache hit"]
+            BL3 --> BL4["IDataGenerator.GenerateBreweryAsync(enrichedCity, context)"]
+            BL4 --> BL5["logger.LogInformation(BreweryGeneration, city, worker: llm)"]
+            BL5 --> BL6["Write BreweryRecord → geocodeChannel"]
             BL6 --> BL1
-            BL1 -- no --> BL7["Close geo_ch"]
+            BL1 -- no --> BL7["Complete geocodeChannel"]
         end
-        subgraph B_GEO["Geocode Worker"]
-            BG1{"geo_ch has items?"}
-            BG1 -- yes --> BG2["Receive GeneratedBrewery"]
-            BG2 --> BG3["AddressService.ReverseGeocode(brewery.longitude, brewery.latitude)<br/>rate-limited independently of LLM throughput — NominatimAddressService sleeps 1s per request; MockAddressService (--mocked) returns a fixed placeholder, no network call"]
+        subgraph B_GEO["Geocode worker Task"]
+            BG1{"geocodeChannel has items?"}
+            BG1 -- yes --> BG2["Read BreweryRecord"]
+            BG2 --> BG3["IAddressService.ReverseGeocodeAsync(longitude, latitude)<br/>rate-limited independently of the LLM worker and of WikipediaEnrichmentService — its own budget, not the shared one from today"]
             BG3 --> BG4{"Address resolved?"}
-            BG4 -- yes --> BG5["Attach resolved AddressLookupResult to brewery"]
-            BG4 -- no --> BG6["Log warning: could not reverse geocode; attach placeholder address_line1, empty postal_code — brewery is never dropped"]
-            BG5 --> BG7["PipelineLogger.Log(Info, BreweryGeneration, city, brewery_id, geocode)"]
+            BG4 -- yes --> BG5["Attach resolved AddressLookupResult"]
+            BG4 -- no --> BG6["Log warning: could not reverse geocode; attach placeholder AddressLine1, empty PostalCode — brewery is never dropped"]
+            BG5 --> BG7["logger.LogInformation(BreweryGeneration, city, worker: geocode)"]
             BG6 --> BG7
-            BG7 --> BG8["Send GeneratedBrewery → exp_ch"]
+            BG7 --> BG8["Write BreweryRecord → exportChannel"]
             BG8 --> BG1
-            BG1 -- no --> BG9["Close exp_ch"]
+            BG1 -- no --> BG9["Complete exportChannel"]
         end
-        subgraph B_SQL["SQLite Worker"]
-            BS1["BEGIN TRANSACTION"] --> BS2{"exp_ch has items?"}
-            BS2 -- yes --> BS3["Receive GeneratedBrewery"]
-            BS3 --> BS4["ProcessBrewery(brewery)"]
-            BS4 --> BS5["PipelineLogger.Log(Info, BreweryGeneration, city, brewery_id, sqlite)"]
-            BS5 --> BS6["Append → brewery_pool_"]
+        subgraph B_SQL["SQL worker Task"]
+            BS1["Begin batched transaction"] --> BS2{"exportChannel has items?"}
+            BS2 -- yes --> BS3["Read BreweryRecord"]
+            BS3 --> BS4["IExportService.ProcessBreweryAsync(record)"]
+            BS4 --> BS5["logger.LogInformation(BreweryGeneration, city, worker: sql)"]
+            BS5 --> BS6["Append (breweryId, record) → breweryPool"]
             BS6 --> BS7{"Batch size reached?"}
-            BS7 -- yes --> BS8["COMMIT and BEGIN"] --> BS2
+            BS7 -- yes --> BS8["Commit and begin next batch"] --> BS2
             BS7 -- no --> BS2
-            BS2 -- no --> BS9["COMMIT (Final)"]
+            BS2 -- no --> BS9["Commit (final)"]
         end
     end
 
     BCreate --> BP1
-    BP3 -.->|loc_ch| BL1
-    BL7 -.->|geo_ch| BG1
-    BG9 -.->|exp_ch| BS2
-    BL7 & BG9 & BS9 --> BrewJoin["Orchestrator: Join LLM Worker, Geocode Worker, SQLite Worker<br/>brewery_pool_ is now fully populated"]
+    BP3 -.->|locationChannel| BL1
+    BL7 -.->|geocodeChannel| BG1
+    BG9 -.->|exportChannel| BS2
+    BL7 & BG9 & BS9 --> BrewJoin["Orchestrator: await Task.WhenAll(llmWorker, geocodeWorker, sqlWorker)<br/>breweryPool is now fully populated"]
 
-    BrewJoin --> BeerPhase["Orchestrator: RunBeerPhase()"]
-    BeerPhase --> BeCreate["Create BoundedChannels (brew_ch, exp_ch)"]
+    BrewJoin --> BeerPhase["PipelineOrchestrator: RunBeerPhaseAsync()"]
+    BeerPhase --> BeCreate["Create Channel&lt;BreweryRecord&gt; breweryChannel, Channel&lt;IReadOnlyList~BeerRecord~&gt; exportChannel"]
 
     subgraph BEERGEN["Phase 1b — Beer Generation (concurrent)"]
         direction LR
-        subgraph BE_PROD["Orchestrator (producer)"]
-            BeP1["Loop: send Breweries → brew_ch"]
-            BeP1 --> BeP2["Close brew_ch"]
+        subgraph BE_PROD["Orchestrator (producer Task)"]
+            BeP1["Loop: write (breweryId, record) → breweryChannel"]
+            BeP1 --> BeP2["Complete breweryChannel"]
         end
-        subgraph BE_LLM["LLM Worker"]
-            BeL1{"brew_ch has items?"}
-            BeL1 -- yes --> BeL2["Receive GeneratedBrewery"]
-            BeL2 --> BeL3["IBeerSelectionStrategy.SelectStyles(brewery, beer_style_palette_)"]
+        subgraph BE_LLM["LLM worker Task"]
+            BeL1{"breweryChannel has items?"}
+            BeL1 -- yes --> BeL2["Read (breweryId, BreweryRecord)"]
+            BeL2 --> BeL3["IBeerSelectionStrategy.SelectStyles(brewery, beerStylePalette, random)"]
             BeL3 --> BeL4{"For each selected BeerStyle"}
-            BeL4 -- remaining --> BeL5["GetStyleContextFromCache(style) — guaranteed cache hit; KV cache stays warm across all beer generations in this phase"]
-            BeL5 --> BeL6["GenerateBeer(brewery, style_context) via DataGenerator"]
-            BeL6 --> BeL7["Attach GeneratedBeer to bundle"] --> BeL4
-            BeL4 -- done --> BeL8["PipelineLogger.Log(Info, BeerGeneration, city, brewery_id, llm)"]
-            BeL8 --> BeL9["Send BeersBundle → exp_ch"]
+            BeL4 -- remaining --> BeL5["GetStyleContextFromCache(style) — guaranteed cache hit"]
+            BeL5 --> BeL6["IDataGenerator.GenerateBeerAsync(breweryId, city, context, style)"]
+            BeL6 --> BeL7["Append BeerRecord to bundle"] --> BeL4
+            BeL4 -- done --> BeL8["logger.LogInformation(BeerGeneration, city, worker: llm)"]
+            BeL8 --> BeL9["Write bundle → exportChannel"]
             BeL9 --> BeL1
-            BeL1 -- no --> BeL10["Close exp_ch"]
+            BeL1 -- no --> BeL10["Complete exportChannel"]
         end
-        subgraph BE_SQL["SQLite Worker"]
-            BeS1["BEGIN TRANSACTION"] --> BeS2{"exp_ch has items?"}
-            BeS2 -- yes --> BeS3["Receive BeersBundle"]
-            BeS3 --> BeS4{"For each beer in bundle"}
-            BeS4 -- remaining --> BeS5["Set beer.brewery_id from bundle"]
-            BeS5 --> BeS6["ProcessBeer(beer)"]
-            BeS6 --> BeS7["Append → beer_pool_"] --> BeS4
-            BeS4 -- done --> BeS8["PipelineLogger.Log(Info, BeerGeneration, city, brewery_id, sqlite)"]
-            BeS8 --> BeS9{"Batch size reached?"}
-            BeS9 -- yes --> BeS10["COMMIT and BEGIN"] --> BeS2
-            BeS9 -- no --> BeS2
-            BeS2 -- no --> BeS11["COMMIT (Final)"]
+        subgraph BE_SQL["SQL worker Task"]
+            BeS1["Begin batched transaction"] --> BeS2{"exportChannel has items?"}
+            BeS2 -- yes --> BeS3["Read bundle"]
+            BeS3 --> BeS4{"For each BeerRecord in bundle"}
+            BeS4 -- remaining --> BeS5["IExportService.ProcessBeerAsync(record)"]
+            BeS5 --> BeS6["Append (beerId, record) → beerPool"] --> BeS4
+            BeS4 -- done --> BeS7["logger.LogInformation(BeerGeneration, city, worker: sql)"]
+            BeS7 --> BeS8{"Batch size reached?"}
+            BeS8 -- yes --> BeS9["Commit and begin next batch"] --> BeS2
+            BeS8 -- no --> BeS2
+            BeS2 -- no --> BeS10["Commit (final)"]
         end
     end
 
     BeCreate --> BeP1
-    BeP2 -.->|brew_ch| BeL1
-    BeL10 -.->|exp_ch| BeS2
-    BeL10 & BeS11 --> BeerJoin["Orchestrator: Join LLM Worker, SQLite Worker<br/>brewery_pool_ and beer_pool_ are now completely populated — Checkin and Follow phases may run in parallel"]
+    BeP2 -.->|breweryChannel| BeL1
+    BeL10 -.->|exportChannel| BeS2
+    BeL10 & BeS10 --> BeerJoin["Orchestrator: await Task.WhenAll(llmWorker, sqlWorker)<br/>breweryPool and beerPool are now completely populated — Checkin and Follow phases may run in parallel"]
 
-    BeerJoin --> CheckinPhase["Orchestrator: RunCheckinPhase()"]
-    BeerJoin --> FollowPhase["Orchestrator: RunFollowPhase()"]
+    BeerJoin --> CheckinPhase["PipelineOrchestrator: RunCheckinPhaseAsync()"]
+    BeerJoin --> FollowPhase["PipelineOrchestrator: RunFollowPhaseAsync()"]
 
     subgraph CHECKIN["Checkin Generation"]
-        CK1["ICheckinDistributionStrategy.AssignActivityWeights(user_pool_)<br/>weights seeded from persona.checkin_weight; J-curve profile emerges from persona distribution"]
-        CK1 --> CK2["BEGIN TRANSACTION"]
-        CK2 --> CK3{"For each GeneratedUser in user_pool_"}
-        CK3 -- remaining --> CK4["CheckinsForUser(user, brewery_pool_.size())"]
+        CK1["ICheckinDistributionStrategy.AssignActivityWeights(userPool)<br/>weights seeded from persona.CheckinWeight; J-curve profile emerges from persona distribution"]
+        CK1 --> CK2["Begin batched transaction"]
+        CK2 --> CK3{"For each UserRecord in userPool"}
+        CK3 -- remaining --> CK4["CheckinsForUser(user, breweryPool.Count)"]
         CK4 --> CK5{"For each checkin index"}
         CK5 -- remaining --> CK6["TimestampFor(user, index)"]
-        CK6 --> CK7["Select brewery from brewery_pool_"]
-        CK7 --> CK8["GenerateCheckin(user, brewery, timestamp) via DataGenerator"]
-        CK8 --> CK9["ProcessCheckin(checkin)"]
-        CK9 --> CK10["PipelineLogger.Log(Info, CheckinGeneration, nullopt, checkin_id, sqlite)"]
-        CK10 --> CK11["Append → checkin_pool_"]
+        CK6 --> CK7["Select brewery from breweryPool"]
+        CK7 --> CK8["IDataGenerator.GenerateCheckinAsync(user, brewery, timestamp)"]
+        CK8 --> CK9["IExportService.ProcessCheckinAsync(record)"]
+        CK9 --> CK10["logger.LogInformation(CheckinGeneration, worker: sql)"]
+        CK10 --> CK11["Append (checkinId, record) → checkinPool"]
         CK11 --> CK12{"Batch size reached?"}
-        CK12 -- yes --> CK13["COMMIT and BEGIN"] --> CK5
+        CK12 -- yes --> CK13["Commit and begin next batch"] --> CK5
         CK12 -- no --> CK5
         CK5 -- done --> CK3
-        CK3 -- done --> CK14["COMMIT (Final)"]
+        CK3 -- done --> CK14["Commit (final)"]
     end
 
     subgraph FOLLOW["Follow Generation"]
-        FL1["IFollowGenerationStrategy.AssignFollowWeights(user_pool_)<br/>RandomFollowStrategy: uniform weights; ActivityWeightedFollowStrategy: derived from user.activity_weight so high-activity users attract more followers"]
-        FL1 --> FL2["BEGIN TRANSACTION"]
-        FL2 --> FL3["IFollowGenerationStrategy.GenerateFollows(user_pool_)<br/>self-follow constraint (follower_id != followed_id) enforced here and at the DB schema level"]
-        FL3 --> FL4{"For each GeneratedFollow"}
-        FL4 -- remaining --> FL5["ProcessFollow(follow)"]
-        FL5 --> FL6["PipelineLogger.Log(Info, FollowGeneration, nullopt, follower_id, sqlite)"]
-        FL6 --> FL7["Append → follow_pool_"]
+        FL1["IFollowGenerationStrategy.AssignFollowWeights(userPool)<br/>RandomFollowStrategy: uniform weights; ActivityWeightedFollowStrategy: derived from user.ActivityWeight so high-activity users attract more followers"]
+        FL1 --> FL2["Begin batched transaction"]
+        FL2 --> FL3["IFollowGenerationStrategy.GenerateFollows(userPool, random)<br/>self-follow constraint (FollowerId != FollowedId) enforced here and at the DB schema level"]
+        FL3 --> FL4{"For each FollowRecord"}
+        FL4 -- remaining --> FL5["IExportService.ProcessFollowAsync(record)"]
+        FL5 --> FL6["logger.LogInformation(FollowGeneration, worker: sql)"]
+        FL6 --> FL7["Append → followPool"]
         FL7 --> FL8{"Batch size reached?"}
-        FL8 -- yes --> FL9["COMMIT and BEGIN"] --> FL4
+        FL8 -- yes --> FL9["Commit and begin next batch"] --> FL4
         FL8 -- no --> FL4
-        FL4 -- done --> FL10["COMMIT (Final)"]
+        FL4 -- done --> FL10["Commit (final)"]
     end
 
     CheckinPhase --> CK1
     FollowPhase --> FL1
-    CK14 & FL10 --> PhaseJoin["Orchestrator: Join CheckinPhase, FollowPhase<br/>checkin_pool_ and follow_pool_ are now fully populated"]
+    CK14 & FL10 --> PhaseJoin["Orchestrator: await Task.WhenAll(checkinPhase, followPhase)<br/>checkinPool and followPool are now fully populated"]
 
-    PhaseJoin --> RatingPhase["Orchestrator: RunRatingPhase()<br/>beer selection biased by user.persona.style_affinities and abv_range; rating skew modulated per persona"]
-    RatingPhase --> RT1["BEGIN TRANSACTION"]
-    RT1 --> RT2{"For each GeneratedCheckin in checkin_pool_"}
-    RT2 -- remaining --> RT3["Match brewery_id, select beer from beer_pool_ (same brewery_id, biased by persona affinities)"]
+    PhaseJoin --> RatingPhase["PipelineOrchestrator: RunRatingPhaseAsync()<br/>beer selection biased by user.Persona.StyleAffinities and AbvRange; rating skew modulated per persona"]
+    RatingPhase --> RT1["Begin batched transaction"]
+    RT1 --> RT2{"For each CheckinRecord in checkinPool"}
+    RT2 -- remaining --> RT3["Match BreweryId, select beer from beerPool (same BreweryId, biased by persona affinities)"]
     RT3 --> RT4{"Beer exists for brewery?"}
-    RT4 -- yes --> RT5["GenerateRating(user, beer, checkin_id) via DataGenerator"]
-    RT5 --> RT6["ProcessRating(rating)"]
-    RT6 --> RT7["PipelineLogger.Log(Info, RatingGeneration, nullopt, rating_id, sqlite)"]
+    RT4 -- yes --> RT5["IDataGenerator.GenerateRatingAsync(user, beer, checkinId)"]
+    RT5 --> RT6["IExportService.ProcessRatingAsync(record)"]
+    RT6 --> RT7["logger.LogInformation(RatingGeneration, worker: sql)"]
     RT7 --> RT8{"Batch size reached?"}
-    RT8 -- yes --> RT9["COMMIT and BEGIN"] --> RT2
+    RT8 -- yes --> RT9["Commit and begin next batch"] --> RT2
     RT8 -- no --> RT2
     RT4 -- no --> RT10["Log warning; skip — brewery has no beers"] --> RT2
-    RT2 -- done --> RT11["COMMIT (Final)"]
+    RT2 -- done --> RT11["Commit (final)"]
 
-    RT11 --> Teardown["Orchestrator: Finalize SqliteExportService — safely closes the DB connection"]
-    Teardown --> CloseLogCh["Orchestrator: close log_ch"]
-    CloseLogCh --> MainDone["Main: spdlog::info 'Pipeline complete in X ms'"]
-    MainDone --> JoinLog["Main: Join Log Worker — drain guarantees no LogEntry is dropped at shutdown"]
-    JoinLog --> Stop2([stop])
+    RT11 --> Teardown["Orchestrator: IExportService.FinalizeAsync() — closes the connection"]
+    Teardown --> MainDone["Program.cs: log 'Pipeline complete in X ms'"]
+    MainDone --> Stop2([stop])

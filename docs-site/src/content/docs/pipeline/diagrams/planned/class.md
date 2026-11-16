@@ -8,12 +8,16 @@ description: "Class diagram of the pipeline's planned, concurrent architecture."
 
 ## Notes
 
-- `Logger`, `PipelineLogger`, and `LogWorker` are referenced only in
-  relationships in the source PlantUML (not given their own class blocks there
-  either) — they appear here as implicit nodes for the same reason.
-- Package grouping from the PlantUML source (`Domain: Models`,
-  `Domain: Application Configuration`, `Domain: Policy`,
-  `Infrastructure: Logging`, `Infrastructure: Pipeline Channel`,
-  `Infrastructure: Data Preloading`, `Infrastructure: Enrichment`,
-  `Infrastructure: Prompting`, `Infrastructure: Data Generation`,
-  `Infrastructure: Data Export`) is preserved as Mermaid `namespace` blocks.
+- There's no bespoke logging namespace here, unlike the equivalent C++
+  design. `Microsoft.Extensions.Logging`'s `ILogger<T>` is already
+  thread-safe and injectable, so none of the custom log-channel/dispatcher
+  infrastructure a hand-rolled logger would need has any reason to exist in
+  this codebase.
+- Likewise there's no bespoke channel namespace: the planned worker-per-phase
+  design uses `System.Threading.Channels.Channel<T>` directly, a BCL type,
+  not something this codebase would author itself.
+- Grouping is preserved as Mermaid `namespace` blocks: `DomainModels`,
+  `DomainApplicationConfiguration`, `DomainPolicy`,
+  `InfrastructureDataPreloading`, `InfrastructureEnrichment`,
+  `InfrastructureGeocoding`, `InfrastructurePrompting`,
+  `InfrastructureDataGeneration`, `InfrastructureDataExport`.

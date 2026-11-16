@@ -1,209 +1,374 @@
 ---
-title: Pipeline roadmap — reaching the planned architecture
-description: "Planned architecture changes for the seed-data pipeline, moving from synchronous to concurrent execution."
-lastUpdated: 2026-09-01
+title: Pipeline roadmap — closing the remaining domain gaps
+description:
+  "Engineering breakdown of what's left to build in the seed-data pipeline:
+  beer/check-in/rating generation, policy/strategy extraction, and concurrency."
+lastUpdated: 2026-11-14
 tags:
   - pipeline
   - roadmap
-  - cpp
+  - csharp
   - concurrency
 ---
 
-Engineering breakdown for closing the gap between the **current** pipeline and
-the **planned** architecture in
-[`diagrams/planned/class.md`](../../pipeline/diagrams/planned/class/) /
-[`diagrams/planned/activity.md`](../../pipeline/diagrams/planned/activity/). Items are
-grouped by layer, roughly by dependency order. For the current implementation,
-see [README](../../pipeline/).
+Engineering breakdown of what's left to build in the seed-data pipeline, grouped
+by layer, roughly in dependency order. The pipeline generates brewery and user
+records today; the gaps below are what stand between that and exercising the
+rest of the app's domains (beers, check-ins, ratings, follows) without live
+data.
 
-The only concurrency today is a log dispatcher thread draining a
-`BoundedChannel<LogEntry>` into spdlog; sampling, enrichment, generation, and
-export run synchronously on the main thread — §6 introduces the planned worker
-threads.
+Everything in the pipeline runs sequentially today: sampling, enrichment,
+generation, and export all happen as plain `async`/`await` calls inside
+`foreach` loops on a single logical thread of execution. §6 covers what
+concurrency would actually buy here and what it would take.
 
 ---
 
-## 1. Domain Models
+## 1. Domain models
 
-`tooling/pipeline/includes/data_model/generated_models.h` and `models.h`.
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Models/`.
 
-- [ ] Add `Completeness` enum (`Full`/`Partial`/`Absent`) and a
-      `LocationContext` struct (`text`, `completeness`, `char_count`); replace
-      `EnrichedCity::region_context` (a plain `string` today) with it.
-- [ ] Add `BeerStyle` (`name`, `description`, `min_abv`, `max_abv`, `min_ibu`,
-      `max_ibu`).
-- [ ] Add `BeerResult`, `CheckinResult`, `RatingResult` payloads.
-- [ ] Add `GenerationMetadata` (`generation_id`, `generated_time`,
-      `context_provided`, `generated_with`).
-- [x] `UserResult` gained `first_name`/`last_name`/`gender`/`activity_weight`
-      (was just `username`/`bio`), copied from the sampled `Name`, not
-      LLM-invented.
-- [x] Added `Name` (`first_name`, `last_name`, `gender`) and `ForenameEntry`
-      (`name`, `gender`). Flatter than planned: no `NamesByCountry` wrapper —
-      `ICuratedDataService` exposes `ForenamesByCountryMap`/
-      `SurnamesByCountryMap` (keyed by ISO 3166-1) directly, and sampling is a
-      free function, `SampleName(forenames, surnames, iso3166_1, rng)`, not a
-      class method.
-- [ ] Extend `GeneratedBrewery` with `brewery_id`, `context_completeness`,
-      `metadata` (currently just `{location, brewery}`).
-- [ ] Add `GeneratedBeer`, `GeneratedCheckin`, `GeneratedRating`,
-      `GeneratedFollow` aggregate structs.
-- [x] Added `UserRecord` (`location`, `user`, `email`, `date_of_birth`), the
-      current stand-in for the planned `GeneratedUser`. `email`/ `date_of_birth`
-      are programmatic (never LLM-authored), for downstream auth-account
-      seeding. Missing `user_id`/`password`/`metadata`; already exported via
-      `ProcessRecord(const UserRecord&)` (§5).
-- [x] Added `UserPersona` (`name`, `description`, `style_affinities`).
+- [x] `GenerationMetadata` (`BatchId`, `Model`, `PromptVersion`) travels with
+      every `BreweryRecord`/`UserRecord` and lands denormalized onto each
+      `Generated.Brewery`/`Generated.User` row, not just on the
+      `Metadata.GenerationBatch` row it points back to.
+- [x] `UserRecord` is
+      `(City, SampledName, GeneratedUser, Email, DateOfBirth,     GenerationMetadata)`
+      — the sampled name and the LLM-authored profile are separate fields;
+      `GeneratedUser` (`Username`, `Bio`, `ActivityWeight`) never carries
+      identity fields, those live on `SampledName` (`FirstName`, `LastName`,
+      `Gender`) instead.
+- [x] `SampledName` and `ForenameEntry` (`Name`, `Gender`) exist;
+      `ICuratedDataService.LoadForenamesByCountry()` / `LoadSurnamesByCountry()`
+      return flat per-country lists keyed by ISO 3166-1, and sampling is the
+      free function `NameSampler.Sample(forenames, surnames, iso31661, random)`,
+      not a service method.
+- [x] `BeerStyle` (`StyleName`, `Description`, `WikipediaLink`, `MinAbv`,
+      `MaxAbv`, `MinIbu`, `MaxIbu`) models curated style reference data and is
+      exported once per run into `Reference.BeerStyle` — see the gap below,
+      nothing generates beers against it yet.
+- [ ] No `Completeness` classification or structured `LocationContext`.
+      `EnrichedCity.RegionContext` is a plain `string`;
+      `GenerationValidation.PrepareRegionContext()` silently truncates long
+      context at a word boundary and passes through an empty string when
+      enrichment failed outright, with no record of which case happened.
+- [ ] No `GeneratedBeer`, `GeneratedCheckin`, `GeneratedRating`, or
+      `GeneratedFollow` — beer, check-in, rating, and follow generation don't
+      exist. `BeerStyle` is the only beer-domain model today, and it's reference
+      data, not something generation output links to.
+- [ ] Nothing captures the database-assigned `BreweryID`/`UserID` after insert.
+      `ProcessBreweryAsync`/`ProcessUserAsync` return it, but
+      `PipelineOrchestrator` discards the result immediately. Beer, check-in,
+      and rating generation will need it to foreign-key back to the brewery or
+      user they decorate.
 
-## 2. Data Preloading
+## 2. Data preloading
 
-`tooling/pipeline/includes/services/curated_data/`, fixture files.
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/CuratedData/`, fixture files.
 
-- [x] Extracted `ICuratedDataService` (not `DataPreloader`); `Load*()` methods
-      take no arguments, return `const&`. `CuratedJsonDataService` (renamed from
-      `JsonLoader`) takes a `CuratedDataFilePaths` DTO at construction and
-      memoizes each `Load*()` result. `MockCuratedDataService` (fixed data for
-      `US`/`DE`/`FR`/`BE`) binds in its place under `--mocked`.
-- [ ] Add `LoadBeerStyles()`. `beer-styles.json` exists and is copied into the
-      Docker image, but no loader reads it and the native CMake build doesn't
-      copy it into `build/` at all.
-- [x] Added `LoadPersonas()` and authored `personas.json`.
-- [x] Added `LoadForenamesByCountry()` / `LoadSurnamesByCountry()` (two methods,
-      not one combined `LoadNamesByCountry()`), parsing vendored CC0 data from
-      `sigpwned/popular-names-by-country-dataset` — see
-      ethics-and-known-issues.md for provenance. Deliberately not pre-paired or
-      filtered to `locations.json`'s countries, to keep per-forename gender and
-      support more countries later without re-sourcing.
+- [x] `ICuratedDataService` (`CuratedJsonDataService`) — `Load*()` methods take
+      no arguments, return memoized `IReadOnlyList<T>`/
+      `IReadOnlyDictionary<...>` results, and are backed by a
+      `CuratedDataFilePaths` DTO bound once at construction.
+- [x] `LoadBeerStyles()` reads `beer-styles.json` into `BeerStyle` records,
+      wired into `Database.Pipeline.Orchestration.csproj`'s copy-to-output items alongside the
+      other fixtures.
+- [x] `LoadPersonas()` / `personas.json`.
+- [x] `LoadForenamesByCountry()` / `LoadSurnamesByCountry()` (two methods, not
+      one combined call), parsing vendored CC0 data — see
+      [ethics-and-known-issues.md](../../pipeline/ethics-and-known-issues/) for
+      provenance. Deliberately not pre-paired or filtered to `locations.json`'s
+      countries, to keep per-forename gender and support more countries later
+      without re-sourcing.
+- [ ] No in-memory substitute for `CuratedJsonDataService`. `--mocked` runs
+      still read the real JSON fixtures from disk; only `IDataGenerator`,
+      `IEnrichmentService`, and `IAddressService` swap to mock implementations.
+      This is fine as long as the fixtures stay small and always ship with the
+      binary, but it means `--mocked` isn't fully offline-safe against a missing
+      or malformed fixture file.
 
-## 3. Policy / Strategy Layer
+## 3. Policy / strategy layer
 
-Entirely new — no `includes/policy/` (or equivalent) exists today.
+Entirely absent — no `Policy`/`Strategy`-shaped folder exists under
+`Database.Pipeline.Orchestration` today. The judgment calls each stage makes are hardcoded
+inline:
 
-- [ ] `ContextStrategy` + `BreweryContextStrategy`/`BeerContextStrategy`. Today
-      `WikipediaEnrichmentService::GetLocationContext` hardcodes a `"brewing"`
-      query and a `"beer in {country}"` query directly.
-- [ ] `SamplingStrategy` + `UniformSamplingStrategy`, replacing the inline
-      `std::ranges::sample(...)` in `QueryCitiesWithCountries()`.
-- [ ] `BeerSelectionStrategy` + `RandomBeerSelectionStrategy` (depends on §1,
-      §2).
-- [ ] `CheckinDistributionStrategy` + `JCurveCheckinStrategy` /
-      `RandomCheckinStrategy` — the "Check-In System" README next step, made
-      concrete.
-- [ ] `FollowGenerationStrategy` + `RandomFollowStrategy` /
-      `ActivityWeightedFollowStrategy`.
+- [ ] `WikipediaEnrichmentService.GetLocationContextAsync` hardcodes a
+      `"brewing"` query and a `"beer in {country}"` query directly; no
+      `ContextStrategy` seam exists to vary this per entity type.
+- [ ] `PipelineOrchestrator.SampleCities()` is an inline pick-and-remove loop
+      over a `List<City>` copy; no `SamplingStrategy` seam exists to swap in
+      weighted or stratified sampling.
+- [ ] No `BeerSelectionStrategy` (depends on §1/§2 beer models existing at all).
+- [ ] No `CheckinDistributionStrategy` — a J-curve activity profile (a small set
+      of users accounts for most check-ins) is the shape the eventual check-in
+      system needs, not a uniform distribution.
+- [ ] No `FollowGenerationStrategy`.
 
-## 4. Data Generation
+## 4. Data generation
 
-`tooling/pipeline/includes/data_generation/`, `src/data_generation/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Generation/`.
 
-- [ ] Extend `DataGenerator` with `GenerateBeer`, `GenerateCheckin`,
-      `GenerateRating` (today: only `GenerateBrewery`/`GenerateUser`).
-- [x] Added `OpenAIGenerator`, a third backend calling the OpenAI Chat
-      Completions API with Structured Outputs (`json_schema`, `strict`) —
-      schema-valid JSON with no `IPromptFormatter`/GBNF grammar needed. Selected
-      via `--openai`/`GeneratorMode::kOpenAI`; landed ahead of §3/§4. Now shown
-      in `diagrams/planned/class.md` alongside `MockGenerator`/`LlamaGenerator`,
-      noting only `GenerateBrewery`/`GenerateUser` are implemented so far.
-- [x] Implemented `LlamaGenerator::GenerateUser` for real (GBNF grammar,
-      `ValidateUserJson`, 3 retries with corrective feedback,
-      `prompts/USER_GENERATION.md`). Signature is
-      `(city, persona, name) : UserResult`, matching the activity diagram.
-- [ ] Implement
-      `MockGenerator::GenerateBeer`/`GenerateCheckin`/`GenerateRating`.
-- [ ] Add `IPromptFormatter::ExpectedArchitecture()` and
-      `LlamaGenerator::ValidateModelArchitecture()` so a mismatched GGUF chat
-      template fails fast instead of degrading silently.
-- [ ] Add prompt templates for beer/checkin/rating, next to
-      `prompts/BREWERY_GENERATION.md`.
+- [x] One `ChatClientDataGenerator` talks to any `Microsoft.Extensions.AI`
+      `IChatClient` — the same code path serves `--openai` and `--ollama`, since
+      both are OpenAI-compatible chat endpoints. Output is schema-constrained
+      JSON via `ChatResponseFormat.ForJsonSchema`, so there is no grammar or
+      chat-template compatibility concern to manage per model.
+- [x] `MockDataGenerator` — deterministic FNV-hash-based output for `--mocked`,
+      no model or network involved.
+- [x] Retry: up to three attempts per call, with the rejected response and the
+      validation error replayed into the conversation as corrective feedback
+      (`GenerationValidation.ValidateBrewery`/`ValidateUser`).
+- [x] `ModelName` and per-entity `BreweryPromptVersion`/`UserPromptVersion` are
+      exposed on `IDataGenerator`. `ChatClientDataGenerator` self-versions each
+      prompt as a SHA-256 hash of the prompt file's contents, so editing a
+      prompt's wording changes the recorded version with no manual bump
+      required.
+- [ ] No `GenerateBeerAsync`/`GenerateCheckinAsync`/`GenerateRatingAsync` on
+      `IDataGenerator` — only `GenerateBreweryAsync`/`GenerateUserAsync` exist.
+- [ ] No prompt templates beyond `prompts/BREWERY_GENERATION.md` and
+      `prompts/USER_GENERATION.md`.
 
-## 5. Export Service
+## 5. Export service
 
-`tooling/pipeline/includes/services/database/`, `src/services/sqlite/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Export/`.
 
-- [x] `IExportService::ProcessRecord(const UserRecord&)` and the `users` table
-      are implemented — every successful user is exported with its resolved
-      `location_id`.
-- [ ] Extend `IExportService` with `ProcessBeer`, `ProcessCheckin`,
-      `ProcessRating`, `ProcessFollow`.
-- [ ] Add `beers`, `checkins`, `ratings`, `follows` tables to
-      `InitializeSchema()` (`cities`/`breweries`/`brewery_addresses`/`users`/
-      `user_addresses` already exist — see `sqlite_statement_helpers.h` for the
-      pattern).
-- [ ] Add a `brewery_cache_` alongside `city_cache_`, and move from one open
-      transaction for the whole run to per-phase batched commits (`BEGIN` /
-      `COMMIT & BEGIN` on a batch threshold), per the planned activity diagram.
+- [x] `IExportService`/`SqlServerExportService` write directly into the
+      `Generated`/`Reference`/`Metadata` schemas on SQL Server — there is no
+      intermediate file; every run writes straight into the same database the
+      rest of the app's schema lives in.
+- [x] One `Metadata.GenerationBatch` row per entity type per run, tracking
+      requested/generated/accepted/rejected counts and a
+      Pending/Running/Completed/Failed status. `PipelineOrchestrator`'s
+      `RunGenerationBatchAsync` helper marks the batch `Failed` (with the
+      exception message recorded) if generation throws before completing,
+      instead of leaving it stuck `Running` forever.
+- [x] `ExportBeerStylesAsync` upserts curated styles once per run, keyed by
+      `StyleName` — safe to call on every run, not just the first.
+- [ ] No `ProcessBeerAsync`/`ProcessCheckinAsync`/`ProcessRatingAsync`/
+      `ProcessFollowAsync`, and no corresponding tables beyond what's listed
+      above.
+- [ ] Each `ProcessBreweryAsync`/`ProcessUserAsync` call opens and commits its
+      own transaction. Fine at today's volumes (tens of records per run); would
+      need batched commits if a run ever generates thousands of rows.
+- [ ] `SqlServerExportService` holds exactly one `DbConnection` for the whole
+      run. That's harmless today because every phase has a single SQL-writing
+      stage active at a time, but it breaks as soon as Checkin and Follow
+      generation run concurrently (§6): two `Task`s can't share one
+      `DbConnection`'s transaction. Needs a small connection pool inside the
+      export service — sized to the peak number of concurrent SQL workers (two,
+      for Checkin+Follow), created via the already-cheap
+      `ISqlConnectionFactory.CreateConnection()` — with each concurrent phase
+      checking out its own pooled connection for the life of its batched
+      transaction and returning it on commit. `_cityIds`
+      (`SqlServerExportService`'s in-memory city-id cache) stays safe under this
+      as long as no two pooled connections resolve city rows at the same time;
+      worth a `ConcurrentDictionary` regardless so that invariant isn't silent.
 
-## 6. Concurrency & Orchestration
+## 6. Concurrency & orchestration
 
-`tooling/pipeline/includes/concurrency/`,
-`src/biergarten_pipeline_orchestrator/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Orchestration/`.
 
-- [ ] `BoundedChannel<T>` exists and is production-tested but only wired to the
-      log channel. Stand up the per-phase producer/consumer channels (`loc_ch`,
-      `exp_ch`, etc.) with a dedicated LLM worker thread and SQLite worker
-      thread each; the brewery phase needs a third, a Geocode Worker between
-      them on its own `geo_ch` (§9).
-- [ ] Rewrite `Run()` from one synchronous pass into phased methods —
-      `RunUserPhase` → `RunBreweryAndBeerPhase` (`RunBeerPhase` sub-step once
-      `brewery_pool_` fills) → `RunCheckinPhase`/`RunFollowPhase` (parallel) →
-      `RunRatingPhase` — backed by `user_pool_`, `brewery_pool_`, `beer_pool_`,
-      `checkin_pool_`, `follow_pool_`.
-- [ ] Structurally join worker threads (e.g. `std::jthread`) before `Run()`
-      returns, per the existing comment in `biergarten_pipeline_orchestrator.h`,
-      so nothing logs to a closed channel during teardown.
+- [ ] Enrichment, user generation, and brewery generation each run as one
+      sequential `foreach` loop in `PipelineOrchestrator.RunAsync` — nothing
+      fans out per-city work concurrently, and user generation fully completes
+      (including every export) before brewery generation starts.
+- [ ] The Wikipedia (two calls per city) and Nominatim (one call per brewery)
+      lookups share a single process-wide `RateLimitingHandler`, gated to one
+      request per second via the `"rate-limited"` named `HttpClient`. That's a
+      strict serialization point regardless of how much of the rest of the
+      pipeline could otherwise run in parallel — the .NET equivalent of standing
+      up a dedicated geocode worker (§9) would be giving reverse geocoding its
+      own rate budget, separate from Wikipedia's.
+- [ ] This is the
+      [Pipes and Filters pattern](https://learn.microsoft.com/en-us/azure/architecture/patterns/pipes-and-filters):
+      an Orchestrator producer, an LLM worker, an optional Geocode worker, and a
+      SQL worker, each a filter connected to the next by a `Channel<T>` pipe.
+      Two of that pattern's standard considerations apply directly here: **error
+      handling** — each filter has to decide whether a failure fails the whole
+      pipeline or gets logged and skipped (today's per-city `try`/`catch` in
+      `GenerateUsersAsync`/`GenerateBreweriesAsync` already does the latter, and
+      that choice needs to carry over per-worker, not just per-city) — and
+      **context and state** — any state a filter loads from outside its own
+      channel (the city-context cache, the export connection) must be safe for
+      whichever other filters touch it concurrently, which is exactly the
+      shared-connection problem in §5.
+- [ ] The pattern fits per-phase, not across the whole run. Inside a phase, the
+      per-record steps are independent, run at very different speeds (LLM slow,
+      SQL fast, geocoding rate-limited), and benefit from swappable filters
+      (`MockDataGenerator` standing in for the real one) — exactly the Pipes and
+      Filters case above. Across phases it doesn't: Follow generation needs the
+      complete `userPool` to build a graph, so it can't stream record-by-record,
+      and this is one process on one machine, so the pattern's cross-machine
+      scaling benefit never applies — only its complexity cost would. Treat it
+      as a hybrid: filters inside a phase, a synchronous barrier between phases,
+      not one pipeline for the whole run.
+- [ ] No shared `IFilter<TIn, TOut>` abstraction exists; the producer/LLM-
+      worker/SQL-worker loops in Phases 0/1a/1b are near-duplicates of each
+      other (bounded-channel read/write, batch-size check, commit). A generic
+      filter runner — reading and writing the channels, enforcing bounded
+      capacity, retrying rate-limited calls with backoff, and applying one error
+      policy (fail the batch vs. log-and-skip) — would replace all three without
+      changing their behavior.
+- [ ] Routing decisions sit inline inside a worker's loop rather than as their
+      own filter stage — `IBeerSelectionStrategy.SelectStyles` runs as a step
+      inside the beer LLM worker, not a filter ahead of it. The orchestrator's
+      job should be wiring filters together, not performing selection logic
+      itself.
+- [ ] `userPool`/`breweryPool`/`beerPool` are mutable lists one phase's SQL
+      worker appends to while a later phase reads — safe only because the
+      `Task.WhenAll` barrier between phases happens to enforce it. Treating each
+      pool as a read-only snapshot handed to the next phase, rather than a
+      mutable list a later phase could in principle still be appending to, would
+      make that invariant explicit instead of relying on the barrier alone.
+- [ ] Retries aren't idempotent: a retried `ProcessBreweryAsync`/
+      `ProcessUserAsync` call has no stable key to upsert on, so retrying after
+      a partial failure can insert a duplicate row. Deriving a deterministic ID
+      from the seed plus a natural key (city + generation order) and upserting
+      on it would make retries safe, once §4's retry logic is ever allowed to
+      retry past the LLM call into the SQL write. Turning Checkin/Rating into
+      full filter pipelines, per-message seeded randomness (the actual fix for
+      the `--seed` best-effort limitation above), and a dead-letter channel for
+      failed geocode lookups are lower-priority variations on the same pattern —
+      worth revisiting if throughput or reproducibility become real
+      requirements, not before.
+- [ ] `PipelineOrchestrator` draws from one `Random _random` instance for the
+      whole run (`Orchestration/PipelineOrchestrator.cs:27-29`), which is not
+      thread-safe for concurrent callers. Once Checkin and Follow generation run
+      as concurrent `Task`s (§6), both draw from `_random`; access needs at
+      least a lock so it doesn't corrupt internal state, but no amount of
+      locking keeps `--seed` byte-reproducible once two workers race for the
+      next draw — the draw order depends on I/O scheduling, not just the seed.
+      Treat `--seed` as best-effort (roughly similar runs) once this lands; it
+      stays a strict reproducibility guarantee only for the fully sequential
+      `--mocked` path.
+- [ ] Checkin and Rating generation call `IDataGenerator.GenerateCheckinAsync`/
+      `GenerateRatingAsync` inline inside a single sequential loop, unlike
+      Users/Breweries/Beers, which split the LLM call onto its own worker `Task`
+      so SQL writes for one record overlap LLM generation for the next. At
+      today's per-run volumes this is fine; it becomes the pipeline's throughput
+      bottleneck if checkin/rating counts ever grow large enough to matter,
+      since every LLM round-trip blocks the next iteration instead of
+      overlapping with export. Giving Checkin and Rating the same
+      producer/LLM-worker/SQL-worker split is the fix, once §6's "suggested
+      build order" reaches that stage.
+- [x] `RunGenerationBatchAsync` already separates "begin the batch", "do the
+      work", and "complete or fail the batch" into one reusable helper — the
+      shape a future concurrent-per-phase run would hang off of, since the batch
+      bookkeeping doesn't care whether `generate` runs one city at a time or
+      fans out.
 
 ## 7. Enrichment
 
-- [ ] Decide whether to restore the city/region-specific Wikipedia query
-      currently commented out in `get_summary.cc` — the §3 `ContextStrategy`
-      work is a natural place to reintroduce it.
-- [ ] Pre-warm caches at startup (`PreWarmBeerStyleCache`,
-      `PreWarmLocationCache`) instead of fetching lazily per record.
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Enrichment/`.
 
-## 8. Fixtures / Build
+- [ ] `WikipediaEnrichmentService` only queries a generic `"brewing"` extract
+      and a `"beer in {country}"` extract — no city- or region-specific query.
+- [ ] No pre-warming. Every lookup happens lazily, the first time a sampled city
+      needs it.
+- [x] Per-query extract caching (a `Dictionary<string, string>` keyed by query
+      string) inside a single `WikipediaEnrichmentService` instance, so
+      `"brewing"` is only ever fetched once per run no matter how many cities
+      are sampled.
 
-- [x] Authored `personas.json`, `forenames-by-country.json`,
-      `surnames-by-country.json` (§2).
-- [ ] Fix the `beer-styles.json` build-tree gap: add it to the "Runtime Assets"
-      `configure_file` step in `CMakeLists.txt`.
+## 8. Fixtures / build
+
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/`, `Database.Pipeline.Orchestration.csproj`.
+
+- [x] `locations.json`, `personas.json`, `forenames-by-country.json`,
+      `surnames-by-country.json`, and `beer-styles.json` all copy to the build
+      output via
+      `<Content Include="..." CopyToOutputDirectory=     "PreserveNewest" />`
+      entries, and transitively into `Database.Pipeline.Orchestration.Tests`'s output through
+      the project reference.
+- [ ] No fixture file yet for any beer/check-in/rating domain data — there's
+      nothing to author here until §1/§3/§4 land the corresponding models and
+      generator calls.
 
 ## 9. Geocoding
 
-`tooling/pipeline/includes/services/address/`, `src/services/address/` — added
-entirely after `diagrams/planned/` was authored; wasn't tracked here until now.
+`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Addresses/`.
 
-- [x] Added `IAddressService`
-      (`ReverseGeocode(lon, lat) :     optional<AddressLookupResult>`),
-      `NominatimAddressService` (public Nominatim API, 1s sleep per request,
-      `nullopt` on failure or no usable address), and `MockAddressService`
-      (fixed placeholder for `--mocked`). Called once per brewery, after
-      `GenerateBrewery` and before export, to resolve
-      `BreweryAddress::address_line1`/`postal_code` — users aren't geocoded.
-      `diagrams/planned/class.md` now models this as an
-      `InfrastructureGeocoding` namespace owned by the orchestrator.
-- [ ] Give the brewery phase its own **Geocode Worker** thread, between the LLM
-      worker and the SQLite worker (`loc_ch` → LLM Worker → `geo_ch` → Geocode
-      Worker → `exp_ch` → SQLite Worker), rather than calling `ReverseGeocode`
-      inline — Nominatim's rate limit is unrelated to inference speed, so
-      coupling them stalls whichever side is slower and needlessly cools the
-      LLM's KV cache. It never skips a record on lookup failure, only attaches a
-      placeholder; shown as its own subgraph (`B_GEO`) in
-      `diagrams/planned/activity.md`. One worker per phase is safe today since
-      `RunUserPhase` joins before `RunBreweryPhase` starts; concurrent phases
-      plus user-geocoding would need a shared rate-limited client instead, since
-      the throttle is global, not per-thread.
+- [x] `IAddressService.ReverseGeocodeAsync(longitude, latitude)`,
+      `NominatimAddressService` (public Nominatim API, over the shared
+      rate-limited `HttpClient`, `null` on failure or no usable address), and
+      `MockAddressService` (fixed placeholder for `--mocked`). Called once per
+      brewery, after `GenerateBreweryAsync` and before export, to resolve
+      `BreweryAddress.AddressLine1`/`PostalCode`. Users are never geocoded —
+      `Generated.User` carries only a `CityID`, no coordinates at all.
+- [ ] Reverse geocoding runs inline in the same sequential brewery loop as
+      generation and export. There's no separate stage, so Nominatim's
+      one-second throttle (shared with Wikipedia, see §6) directly stalls
+      brewery throughput; pulling it into its own stage only pays off once the
+      pipeline has any concurrency to pull it into.
+
+## 10. Promotion / ETL (`Generated`/`Reference` → app schema)
+
+Built: `Database.Promotion` is the promoter. It reads `Generated.User`,
+`Generated.Brewery`, and `Reference.City` from the staging database (a second
+database on the same SQL Server instance, named by `PIPELINE_DB_NAME`) via
+`Database.Promotion/Staging/StagingRepository.cs`, then writes into the app schema by
+calling `Features.Users`/`Features.Locations`/
+`Features.Breweries`/`Features.PhotoUpload` repositories and services directly —
+`UserManager<ApplicationUser>` for account creation (hashing the password
+Database.Promotion generates at promotion time; the staging schema carries no
+password material), `IUserProfileRepository` for the profile and avatar,
+`ILocationRepository` for country/state/city, and `IBreweryRepository` for the
+brewery post. No MediatR: promotion skips the command/validator/ notification
+layer entirely, since the staging data is already machine-generated and doesn't
+need re-validating against user-input rules.
+
+In
+`docker-compose.dev.yaml`/`docker-compose.test.yaml`/`docker-compose.db.yaml`/
+`docker-compose.min.yaml`, `database.pipeline` (running `--mocked --truncate` by
+default, since no LLM backend is configured locally) writes to the staging
+database behind `database.schema.generation`, and `database.seed` depends on both
+`database.schema` and `database.pipeline` completing before it promotes.
+
+Production never runs the generator live. A `publish-pipeline-restore` CI job
+(`.github/workflows/publish.yml`) spins up a throwaway SQL Server, publishes the
+pipeline schema, runs `--mocked --truncate` against it, takes a native
+`BACKUP DATABASE`, and bakes the resulting `.bak` into the
+`database-pipeline-restore` image. `docker-compose.prod.seed.yaml`'s
+`database.pipeline.restore` service (run as the sqlserver image's own `mssql`
+UID/GID, 10001, so the file it writes into the shared `biergartendata-prod`
+volume is readable by the engine restoring it) restores that backup into the
+staging database before `database.seed` promotes it — see
+`Database/Pipeline/Database.Pipeline.Restore/Program.cs`.
+
+- [ ] `Generated.Brewery` → `Brewery.BreweryPost` promotion currently assigns
+      `BreweryPost.PostedByID` round-robin across the registered users
+      (`posterUserIds[i % posterUserIds.Count]`), not by any ownership policy.
+      No `IBreweryOwnershipStrategy` exists yet; the planned shape is
+      `AssignOwner(breweries, promotedUsers, random)`, implemented by
+      `ActivityWeightedOwnershipStrategy`, reusing the same
+      `user.ActivityWeight` field `ActivityWeightedFollowStrategy` reads so
+      high-activity users are more likely to be sampled as an owner — the same
+      bias, applied to ownership instead of in-degree. Exactly one owner per
+      `BreweryPost`; no uniqueness constraint on the user side, so a single
+      highly-active user owning several breweries is expected, not a bug,
+      mirroring how that same user can attract many followers.
+- [ ] Beers, check-ins, ratings, and follows aren't promoted yet — only
+      `Generated.User` and `Generated.Brewery` are, because those are the only
+      entities the pipeline generates today (§1–§9). Extending
+      `StagingRepository`/`BiergartenDataSeeder` to the rest is the natural
+      follow-on once those phases land.
 
 ---
 
 ## Suggested build order
 
-The planned activity diagram's phase notes imply a dependency order:
-
-1. Domain models (§1) and data preloading (§2) — nothing else compiles without
-   these.
-2. Export schema (§5) — so every generation phase has somewhere to land output.
-3. Policy/strategy layer (§3) and generator interface (§4).
-4. Concurrency/orchestration rewrite (§6) — wires §1–§5 into the phased,
-   parallel pipeline the planned diagrams show.
+1. Domain models (§1) and data preloading (§2) for whichever entity comes next
+   (most likely beers) — nothing else compiles without these.
+2. Export schema (§5) for that entity — so generation has somewhere to land
+   output.
+3. Policy/strategy layer (§3) and generator interface (§4) for that entity.
+4. Concurrency/orchestration rewrite (§6) once there's enough per-city work
+   (beers + check-ins + ratings, not just breweries + users) to make fanning it
+   out worthwhile.
 5. Enrichment cache pre-warming and the city/region query decision (§7) — most
-   valuable once phases run concurrently.
+   valuable once phases run concurrently and a slow first lookup can't hide
+   behind sequential work elsewhere.
+6. Extending promotion/ETL (§10) to beers, check-ins, ratings, and follows as
+   those phases land — the user/brewery promotion path already built is the
+   template.

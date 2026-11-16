@@ -4,7 +4,7 @@ sequenceDiagram
     box Development Environment (docker-compose.dev.yaml)
     participant DevDB as SQL Server 2025<br/>Biergarten Database<br/>:1434
     participant DevSchema as Schema (run-once)<br/>Database.Schema
-    participant DevSeed as Seed (run-once)<br/>Database.Seed
+    participant DevSeed as Seed (run-once)<br/>Database.Promotion
     participant DevAPI as API Container<br/>ASP.NET Core 10<br/>:8080 HTTP (8081 published, unused)
     participant DevMailpit as Mailpit<br/>:8025 Web UI / :1025 SMTP
     end
