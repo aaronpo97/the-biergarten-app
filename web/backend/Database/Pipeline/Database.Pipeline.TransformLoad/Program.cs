@@ -30,10 +30,7 @@ if (
 
 await using SqlConnection appConnection = new(appDbConnectionString);
 await appConnection.OpenAsync();
-await appConnection.ExecuteAsync(
-    "EXEC Load.LoadAll;",
-    commandTimeout: 120
-);
+await appConnection.ExecuteAsync("EXEC Load.LoadAll;", commandTimeout: 120);
 
 Console.WriteLine("Loaded staging data into the application database.");
 
