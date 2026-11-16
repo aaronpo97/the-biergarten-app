@@ -29,7 +29,8 @@ public static class SqlConnectionStringHelper
         };
 
     /// <summary>
-    ///     Builds a SQL Server connection string from configuration.
+    ///     Builds a SQL Server connection string from configuration, using <see cref="ConfigurationKeys.DbName" />
+    ///     as the database name.
     /// </summary>
     /// <remarks>
     ///     Returns <c>false</c> if DB_SERVER, DB_NAME, DB_USER, or DB_PASSWORD is unset.
@@ -39,16 +40,35 @@ public static class SqlConnectionStringHelper
     public static bool TryGetStandardDbConnectionString(
         IConfiguration configuration,
         out string connectionString
+    ) =>
+        TryGetStandardDbConnectionString(
+            configuration,
+            ConfigurationKeys.DbName,
+            out connectionString
+        );
+
+    /// <summary>
+    ///     Builds a SQL Server connection string from configuration, using <paramref name="dbNameKey" />
+    ///     as the configuration key to read the database name from.
+    /// </summary>
+    /// <remarks>
+    ///     Returns <c>false</c> if DB_SERVER, <paramref name="dbNameKey" />, DB_USER, or DB_PASSWORD
+    ///     is unset.
+    /// </remarks>
+    /// <param name="configuration">The configuration to read the <c>DB_*</c> values from.</param>
+    /// <param name="dbNameKey">The configuration key holding the database name.</param>
+    /// <param name="connectionString">The resolved connection string, if successful.</param>
+    public static bool TryGetStandardDbConnectionString(
+        IConfiguration configuration,
+        string dbNameKey,
+        out string connectionString
     )
     {
         connectionString = string.Empty;
         try
         {
             SqlConnectionStringBuilder builder = MakeConfiguredConnectionBuilder(configuration);
-            builder.InitialCatalog = ConfigurationHelpers.GetKeyOrThrow(
-                configuration,
-                ConfigurationKeys.DbName
-            );
+            builder.InitialCatalog = ConfigurationHelpers.GetKeyOrThrow(configuration, dbNameKey);
             connectionString = builder.ConnectionString;
             return true;
         }

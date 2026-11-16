@@ -16,6 +16,6 @@
         <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     </ItemGroup>
     <ItemGroup>
-        <ProjectReference Include="..\..\Configuration\Configuration.csproj" />
+        <ProjectReference Include="..\..\..\Configuration\Configuration.csproj" />
     </ItemGroup>
 </Project>
