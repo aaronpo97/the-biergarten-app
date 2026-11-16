@@ -55,7 +55,7 @@ jobs:
 
       - name: Check test container exit codes
         if: always()
-        run: $GITHUB_WORKSPACE/.github/scripts/check-exit-codes.sh test-env-database-schema test-env-database-seed test-env-api-specs test-env-unit-tests
+        run: $GITHUB_WORKSPACE/.github/scripts/check-exit-codes.sh test-env-database-schema test-env-database-schema-generation test-env-database-schema-application-staging test-env-database-pipeline test-env-database-pipeline-transform-load test-env-api-specs test-env-unit-tests
 
       - name: Show service logs on failure
         if: failure()
