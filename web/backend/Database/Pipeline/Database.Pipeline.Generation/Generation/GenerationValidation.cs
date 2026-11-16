@@ -1,0 +1,163 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Text;
+using System.Text.Json;
+using Biergarten.Pipeline.Models.Breweries;
+using Biergarten.Pipeline.Models.Users;
+
+namespace Biergarten.Pipeline.Generation;
+
+public static class GenerationValidation
+{
+    public const int DefaultMaxContextChars = 2000;
+    private const int TruncationGuardDivisor = 2;
+
+    public static string PrepareRegionContext(
+        string regionContext,
+        int maxChars = DefaultMaxContextChars
+    )
+    {
+        string normalized = CondenseWhitespace(regionContext);
+        if (normalized.Length <= maxChars)
+            return normalized;
+        normalized = normalized[..maxChars];
+        int lastSpace = normalized.LastIndexOf(' ');
+        if (lastSpace > maxChars / TruncationGuardDivisor)
+            normalized = normalized[..lastSpace];
+        return normalized + "...";
+    }
+
+    public static string? ValidateBrewery(
+        string raw,
+        [NotNullWhen(true)] out GeneratedBrewery? brewery
+    )
+    {
+        brewery = null;
+        if (TryReadRoot(raw, out JsonElement root, out string? parseError) is false)
+            return parseError;
+        int keyCount = root.EnumerateObject().Count();
+        if (keyCount != 4)
+            return $"JSON object must contain exactly four keys, found {keyCount}";
+        if (ReadRequiredString(root, "name_en", out string nameEn, out string? error) is false)
+            return error;
+        if (
+            ReadRequiredString(root, "description_en", out string descriptionEn, out error) is false
+        )
+            return error;
+        if (ReadRequiredString(root, "name_local", out string nameLocal, out error) is false)
+            return error;
+        if (
+            ReadRequiredString(root, "description_local", out string descriptionLocal, out error)
+            is false
+        )
+            return error;
+        if (HasSchemaPlaceholder(nameEn, descriptionEn, nameLocal, descriptionLocal))
+            return "JSON appears to be a schema placeholder, not content";
+        brewery = new GeneratedBrewery(nameEn, descriptionEn, nameLocal, descriptionLocal);
+        return null;
+    }
+
+    public static string? ValidateUser(string raw, [NotNullWhen(true)] out GeneratedUser? user)
+    {
+        user = null;
+        if (TryReadRoot(raw, out JsonElement root, out string? parseError) is false)
+            return parseError;
+        int keyCount = root.EnumerateObject().Count();
+        if (keyCount != 3)
+            return $"JSON object must contain exactly three keys, found {keyCount}";
+        if (ReadRequiredString(root, "username", out string username, out string? error) is false)
+            return error;
+        if (ReadRequiredString(root, "bio", out string bio, out error) is false)
+            return error;
+        if (
+            root.TryGetProperty("activity_weight", out JsonElement weightElement) is false
+            || weightElement.ValueKind != JsonValueKind.Number
+        )
+            return "Missing or invalid numeric field: activity_weight";
+        double activityWeight = weightElement.GetDouble();
+        if (activityWeight is < 0.0 or > 1.0)
+            return "activity_weight must be between 0 and 1";
+        if (HasSchemaPlaceholder(username, bio))
+            return "JSON appears to be a schema placeholder, not content";
+        user = new GeneratedUser(username, bio, activityWeight);
+        return null;
+    }
+
+    private static bool TryReadRoot(string raw, out JsonElement root, out string? error)
+    {
+        root = default;
+        error = null;
+        int openingBrace = raw.IndexOf('{');
+        if (openingBrace < 0)
+        {
+            error = "JSON parse error: missing opening brace '{'";
+            return false;
+        }
+        try
+        {
+            using JsonDocument document = JsonDocument.Parse(raw[openingBrace..]);
+            if (document.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                error = "JSON root must be an object";
+                return false;
+            }
+            root = document.RootElement.Clone();
+            return true;
+        }
+        catch (JsonException exception)
+        {
+            error = $"JSON parse error: {exception.Message}";
+            return false;
+        }
+    }
+
+    private static bool ReadRequiredString(
+        JsonElement root,
+        string key,
+        out string value,
+        out string? error
+    )
+    {
+        value = string.Empty;
+        if (
+            root.TryGetProperty(key, out JsonElement element) is false
+            || element.ValueKind != JsonValueKind.String
+        )
+        {
+            error = $"Missing or invalid string field: {key}";
+            return false;
+        }
+        value = element.GetString()?.Trim() ?? string.Empty;
+        if (value.Length == 0)
+        {
+            error = $"Field must not be empty: {key}";
+            return false;
+        }
+        error = null;
+        return true;
+    }
+
+    private static bool HasSchemaPlaceholder(params string[] values) =>
+        values.Any(value => string.Equals(value, "string", StringComparison.OrdinalIgnoreCase));
+
+    private static string CondenseWhitespace(string text)
+    {
+        StringBuilder builder = new(text.Length);
+        bool pendingSpace = false;
+        foreach (char character in text)
+        {
+            if (char.IsWhiteSpace(character))
+            {
+                if (builder.Length > 0)
+                    pendingSpace = true;
+                continue;
+            }
+            if (pendingSpace)
+            {
+                builder.Append(' ');
+                pendingSpace = false;
+            }
+            builder.Append(character);
+        }
+        return builder.ToString();
+    }
+}
