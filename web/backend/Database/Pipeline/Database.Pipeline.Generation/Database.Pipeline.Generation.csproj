@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <RootNamespace>Biergarten.Pipeline</RootNamespace>
+        <AssemblyName>biergarten-pipeline</AssemblyName>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Dapper" />
+        <PackageReference Include="idunno.Password.Generator" />
+        <PackageReference Include="Microsoft.Data.SqlClient" />
+        <PackageReference Include="Microsoft.Extensions.AI" />
+        <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <PackageReference Include="Microsoft.Extensions.Http" />
+        <PackageReference Include="SkiaSharp" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+        <PackageReference Include="Spectre.Console" />
+        <PackageReference Include="System.CommandLine" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Reuses ISqlConnectionFactory, DapperRepository, and the DB_* connection-string
+             resolution the rest of the compose stack already follows. -->
+        <ProjectReference Include="..\..\Connection\Database.Connection\Database.Connection.csproj" />
+        <ProjectReference Include="..\..\..\Features\Features.PhotoUpload\Features.PhotoUpload.csproj" />
+        <ProjectReference Include="..\..\..\Shared\Shared.Security\Shared.Security.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Content Include="prompts\**\*.md" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="CuratedData\Json\locations.json" CopyToOutputDirectory="PreserveNewest" />
+        <Content Include="CuratedData\Json\personas.json" CopyToOutputDirectory="PreserveNewest" />
+        <Content
+            Include="CuratedData\Json\forenames-by-country.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+        <Content
+            Include="CuratedData\Json\surnames-by-country.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+        <Content
+            Include="CuratedData\Json\beer-styles.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+    </ItemGroup>
+</Project>
