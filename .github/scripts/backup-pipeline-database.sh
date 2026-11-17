@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Backs up BiergartenPipeline on the throwaway SQL Server and extracts pipeline.bak onto the runner.
+# Usage: backup-pipeline-database.sh   (requires SA_PASSWORD in the environment; run from web/backend)
+set -euo pipefail
+
+docker exec pipeline-transform-load-sqlserver /opt/mssql-tools18/bin/sqlcmd \
+  -S localhost -U sa -P "$SA_PASSWORD" -C -Q \
+  "BACKUP DATABASE BiergartenPipeline TO DISK = '/var/opt/mssql/data/pipeline.bak';"
+docker cp pipeline-transform-load-sqlserver:/var/opt/mssql/data/pipeline.bak \
+  Database/Pipeline/Database.Pipeline.TransformLoad/pipeline.bak
+
+# BACKUP DATABASE leaves the file unreadable outside the mssql service account; the
+# Dockerfile also chmods it, but make it readable here too so later steps in this job
+# (and anyone inspecting the runner's workspace) aren't tripped up by it.
+chmod 644 Database/Pipeline/Database.Pipeline.TransformLoad/pipeline.bak

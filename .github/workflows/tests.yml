@@ -154,8 +154,8 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04
         env:
           ACCEPT_EULA: "Y"
-          SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
-          MSSQL_PID: Developer
+          SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD }}
+          MSSQL_PID: "Express"
         ports:
           - 1433:1433
         options: >-

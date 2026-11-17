@@ -83,11 +83,7 @@ jobs:
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
 
-  # database-pipeline-transform-load bakes in a SQL Server backup of the pipeline staging
-  # database, so production can restore known-good seed data without ever running the (possibly
-  # LLM-backed) generator live. Unlike the matrix above, its Dockerfile's build context has to be
-  # produced first: spin up a throwaway SQL Server, publish the pipeline schema, run the generator
-  # (--mocked, same as dev/test) against it, then back that database up.
+
   publish-pipeline-transform-load:
     runs-on: self-hosted
     env:
@@ -103,49 +99,19 @@ jobs:
 
       - name: Start a throwaway SQL Server
         working-directory: web/backend
-        run: |
-          docker run -d --name pipeline-transform-load-sqlserver \
-            -e ACCEPT_EULA=Y -e MSSQL_SA_PASSWORD="$SA_PASSWORD" -e MSSQL_PID=Developer \
-            -p 14330:1433 \
-            mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04
-          for i in $(seq 1 30); do
-            docker exec pipeline-transform-load-sqlserver /opt/mssql-tools18/bin/sqlcmd \
-              -S localhost -U sa -P "$SA_PASSWORD" -C -Q "SELECT 1" >/dev/null 2>&1 && exit 0
-            sleep 2
-          done
-          echo "sqlserver did not become healthy in time" >&2
-          exit 1
+        run: $GITHUB_WORKSPACE/.github/scripts/start-pipeline-transform-load-sqlserver.sh
 
       - name: Publish the pipeline schema as BiergartenPipeline
         working-directory: web/backend
-        run: |
-          dotnet build Database/Schema/Database.Schema.Generation/Database.Schema.Generation.sqlproj -c Release
-          dotnet tool install --tool-path ./sqlpackage-tool microsoft.sqlpackage
-          ./sqlpackage-tool/sqlpackage /Action:Publish \
-            /SourceFile:Database/Schema/Database.Schema.Generation/bin/Release/Database.Schema.Generation.dacpac \
-            /TargetConnectionString:"Server=localhost,14330;Database=BiergartenPipeline;User Id=sa;Password=${SA_PASSWORD};Encrypt=true;TrustServerCertificate=true" \
-            /p:CreateNewDatabase=true
+        run: $GITHUB_WORKSPACE/.github/scripts/publish-pipeline-generation-schema.sh
 
       - name: Run the mocked pipeline against it
         working-directory: web/backend
-        run: |
-          dotnet publish Database/Pipeline/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj \
-            -c Release -o ./pipeline-publish /p:UseAppHost=false
-          dotnet ./pipeline-publish/biergarten-pipeline.dll --mocked --truncate --skip-avatar-upload \
-            --connection-string "Server=localhost,14330;Database=BiergartenPipeline;User Id=sa;Password=${SA_PASSWORD};Encrypt=true;TrustServerCertificate=true"
+        run: $GITHUB_WORKSPACE/.github/scripts/run-mocked-pipeline-against-staging.sh
 
       - name: Back up BiergartenPipeline and extract pipeline.bak
         working-directory: web/backend
-        run: |
-          docker exec pipeline-transform-load-sqlserver /opt/mssql-tools18/bin/sqlcmd \
-            -S localhost -U sa -P "$SA_PASSWORD" -C -Q \
-            "BACKUP DATABASE BiergartenPipeline TO DISK = '/var/opt/mssql/data/pipeline.bak';"
-          docker cp pipeline-transform-load-sqlserver:/var/opt/mssql/data/pipeline.bak \
-            Database/Pipeline/Database.Pipeline.TransformLoad/pipeline.bak
-          # BACKUP DATABASE leaves the file unreadable outside the mssql service account; the
-          # Dockerfile also chmods it, but make it readable here too so later steps in this job
-          # (and anyone inspecting the runner's workspace) aren't tripped up by it.
-          chmod 644 Database/Pipeline/Database.Pipeline.TransformLoad/pipeline.bak
+        run: $GITHUB_WORKSPACE/.github/scripts/backup-pipeline-database.sh
 
       - name: Stop the throwaway SQL Server
         if: always()
