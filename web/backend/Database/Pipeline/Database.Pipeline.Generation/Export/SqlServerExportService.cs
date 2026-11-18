@@ -169,7 +169,7 @@ public sealed class SqlServerExportService(
         );
         try
         {
-            int cityId = await ResolveCityIdAsync(
+            (int cityId, CityKey? pendingCityKey) = await ResolveCityIdAsync(
                 record.Address.City,
                 transaction,
                 cancellationToken
@@ -209,6 +209,8 @@ public sealed class SqlServerExportService(
                 )
             );
             await transaction.CommitAsync(cancellationToken);
+            if (pendingCityKey is { } key)
+                _cityIds[key] = cityId;
             return breweryId;
         }
         catch
@@ -228,7 +230,11 @@ public sealed class SqlServerExportService(
         );
         try
         {
-            int cityId = await ResolveCityIdAsync(record.City, transaction, cancellationToken);
+            (int cityId, CityKey? pendingCityKey) = await ResolveCityIdAsync(
+                record.City,
+                transaction,
+                cancellationToken
+            );
 
             const string insertUser = """
                 INSERT INTO [Generated].[User]
@@ -270,6 +276,8 @@ public sealed class SqlServerExportService(
                 )
             );
             await transaction.CommitAsync(cancellationToken);
+            if (pendingCityKey is { } key)
+                _cityIds[key] = cityId;
             return userId;
         }
         catch
@@ -312,7 +320,11 @@ public sealed class SqlServerExportService(
         );
     }
 
-    private async Task<int> ResolveCityIdAsync(
+    // Returns the city's id plus, when a new Reference.City row was inserted on the caller's
+    // still-open transaction, the key to cache. The caller must only commit that key into
+    // _cityIds after its transaction commits -- caching it here, before commit, would leave a
+    // stale id behind if the transaction later rolls back and deletes the row.
+    private async Task<(int CityId, CityKey? PendingKey)> ResolveCityIdAsync(
         City city,
         DbTransaction transaction,
         CancellationToken cancellationToken
@@ -320,7 +332,7 @@ public sealed class SqlServerExportService(
     {
         CityKey key = CityKey.From(city);
         if (_cityIds.TryGetValue(key, out int cachedId))
-            return cachedId;
+            return (cachedId, null);
 
         const string insertCity = """
             INSERT INTO [Reference].[City]
@@ -353,8 +365,7 @@ public sealed class SqlServerExportService(
                 cancellationToken: cancellationToken
             )
         );
-        _cityIds[key] = cityId;
-        return cityId;
+        return (cityId, key);
     }
 
     private async Task ClearAsync(CancellationToken cancellationToken)

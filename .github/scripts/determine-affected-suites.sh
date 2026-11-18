@@ -20,7 +20,7 @@ backend="$(echo "$changed" | grep -E '^web/backend/' || true)"
 frontend="$(echo "$changed" | grep -E '^web/frontend/' || true)"
 # Narrower than `backend` on purpose: the pipeline lives in the same solution but
 # has its own job, mirroring how API.Specs is run separately against a live database.
-pipeline="$(echo "$changed" | grep -E '^web/backend/(Database/Tooling|Database/Pipeline/Database\.Pipeline\.Orchestration|Database/Pipeline/Database\.Pipeline\.Orchestration\.Tests|Database/Schema/Database\.Schema\.Generation|Database/Database\.Connection|Configuration)/' || true)"
+pipeline="$(echo "$changed" | grep -E '^web/backend/(Database/Pipeline/Database\.Pipeline\.(Generation|Generation\.Tests|TransformLoad)|Database/Connection/Database\.Connection|Database/Schema/Database\.Schema\.(Generation|ApplicationStaging)|Configuration)/' || true)"
 
 if [ -n "$shared" ]; then
   echo "backend=true" >> "$GITHUB_OUTPUT"

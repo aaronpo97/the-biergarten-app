@@ -44,7 +44,7 @@ public sealed class WikipediaEnrichmentService(
         string url =
             $"{ApiBase}?action=query&titles={Uri.EscapeDataString(query)}"
             + "&prop=extracts&explaintext=1&format=json";
-        string extract = string.Empty;
+        string extract;
         try
         {
             HttpClient client = httpClientFactory.CreateClient(HttpClientNames.RateLimited);
@@ -62,11 +62,14 @@ public sealed class WikipediaEnrichmentService(
                 && cancellationToken.IsCancellationRequested is false
             )
         {
+            // Leave the cache unset on failure -- caching an empty result here would permanently
+            // suppress context for this query after what may be a transient network error.
             logger.LogWarning(
                 "Wikipedia lookup failed for {Query}: {Message}",
                 query,
                 exception.Message
             );
+            return string.Empty;
         }
         _extractCache[query] = extract;
         return extract;

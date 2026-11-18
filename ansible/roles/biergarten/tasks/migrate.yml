@@ -6,3 +6,11 @@
     chdir: "{{ biergarten_deploy_dir }}"
   changed_when: true
   when: not (skip_migrate | bool)
+
+- name: Run database.schema.application-staging (must run after database.schema)
+  ansible.builtin.command:
+    argv: [docker, compose, --env-file, .env.prod, -f, docker-compose.prod.migrate.yaml,
+           run, --rm, database.schema.application-staging]
+    chdir: "{{ biergarten_deploy_dir }}"
+  changed_when: true
+  when: not (skip_migrate | bool)
