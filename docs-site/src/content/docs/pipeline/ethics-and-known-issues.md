@@ -17,7 +17,7 @@ low-resource language failures.
 > All testing described below used `google_gemma-4-E4B-it-Q6_K.gguf`, served
 > locally via llama.cpp through the pipeline's earlier C++ implementation. The
 > current implementation
-> ([web/backend/Database/Pipeline/Database.Pipeline.Orchestration/](../../pipeline/)) has no local-model
+> ([web/backend/Database/Pipeline/Database.Pipeline.Generation/](../../pipeline/)) has no local-model
 > backend — it talks to OpenAI's API or any OpenAI-compatible endpoint
 > (Ollama, llama-server, LM Studio, vLLM) over HTTP, and hasn't been
 > separately re-audited for the same hallucination patterns. Treat the
@@ -114,8 +114,8 @@ generated descriptions.
 
 ## Names-by-country dataset
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/forenames-by-country.json` and
-`surnames-by-country.json` (used to sample a `SampledName` per ISO 3166-1
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/forenames-by-country.json`
+and `surnames-by-country.json` (used to sample a `SampledName` per ISO 3166-1
 country code for user generation) are
 vendored verbatim, unmodified, from
 [sigpwned/popular-names-by-country-dataset](https://github.com/sigpwned/popular-names-by-country-dataset)

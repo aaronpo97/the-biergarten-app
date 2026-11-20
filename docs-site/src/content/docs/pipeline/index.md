@@ -62,11 +62,12 @@ schema (`Auth`, `Brewery`, `Beer`, and so on — see
 | Geospatial brewery experiences   | Latitude, longitude, and country-level metadata                                                   |
 | User accounts and profiles       | Locale-grounded names, bios, and an auth-ready email/date-of-birth pair for seeding real accounts |
 
-**`Generated.Brewery`/`Generated.User` rows are promoted into the app's own
+**`Generated.Brewery`/`Generated.User` rows are loaded into the app's own
 schema** (`Brewery.BreweryPost`, `Auth.UserAccount`, and so on) by
-`Database.Promotion` — see [Next steps](#next-steps). Beer, check-in, rating, and
-follow promotion are still unbuilt, since the pipeline doesn't generate those
-entities yet.
+`Database.Pipeline.TransformLoad`, which runs the `Load.*` stored procedures
+defined in `Database.Schema.ApplicationStaging` — see [Next
+steps](#next-steps). Beer, check-in, rating, and follow loading are still
+unbuilt, since the pipeline doesn't generate those entities yet.
 
 ---
 
@@ -80,7 +81,7 @@ backend talks to a chat endpoint over HTTP rather than running inference
 in-process.
 
 ```bash
-dotnet build Database/Pipeline/Database.Pipeline.Orchestration/Database.Pipeline.Orchestration.csproj
+dotnet build Database/Pipeline/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj
 ```
 
 Before running against a real backend (`--openai`/`--ollama`), the pipeline's
@@ -98,18 +99,18 @@ sqlpackage /Action:Publish \
 
 ### Run
 
-Run from `Database/Pipeline/Database.Pipeline.Orchestration/` (or pass `--prompt-dir`/fixture paths
+Run from `Database/Pipeline/Database.Pipeline.Generation/` (or pass `--prompt-dir`/fixture paths
 explicitly) so `locations.json`, `personas.json`, `forenames-by-country.json`,
 `surnames-by-country.json`, `beer-styles.json`, and `prompts/` resolve relative
 to the working directory.
 
 ```bash
-dotnet run --project Database/Pipeline/Database.Pipeline.Orchestration -- --mocked
+dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- --mocked
 
-dotnet run --project Database/Pipeline/Database.Pipeline.Orchestration -- \
+dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
   --ollama --model llama3.1 --location-count 25 --temperature 1.0 --top-p 0.95
 
-dotnet run --project Database/Pipeline/Database.Pipeline.Orchestration -- \
+dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
   --openai --model gpt-4o-mini --location-count 25
 ```
 
@@ -138,7 +139,7 @@ be given. `--openai`'s default endpoint is `https://api.openai.com/v1`;
 
 ## Docker
 
-`Database/Pipeline/Database.Pipeline.Orchestration/Dockerfile` builds and runs the generator CLI (a
+`Database/Pipeline/Database.Pipeline.Generation/Dockerfile` builds and runs the generator CLI (a
 plain two-stage `dotnet publish` → `dotnet runtime` image, entrypoint
 `dotnet biergarten-pipeline.dll`).
 `Database/Schema/Database.Schema.Generation/Dockerfile` builds and publishes the schema
@@ -276,45 +277,49 @@ reference.
   [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s
   Names-by-Country Dataset section for provenance.
 - Treat `Generated`/`Reference` rows as seed material for the app's brewery and
-  user domains, not production data — and note that nothing yet promotes them
-  into the app's own schema (see [Next steps](#next-steps)).
+  user domains, not production data. `Database.Pipeline.TransformLoad` loads
+  brewery, user, and geography rows into the app's own schema today; beer,
+  check-in, rating, and follow data still has nothing to generate or load (see
+  [Next steps](#next-steps)).
 
 ---
 
 ## Repo layout
 
-| Path                                                               | Purpose                                                                  |
-| ------------------------------------------------------------------ | ------------------------------------------------------------------------ |
-| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/`                          | The generator CLI: models, services, and orchestration.                  |
-| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/locations.json`            | Curated city input, copied to the build output.                          |
-| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/personas.json`             | Curated user persona archetypes, copied to the build output.             |
-| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.                 |
-| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.                  |
-| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/beer-styles.json`          | Curated beer style reference data, copied to the build output.           |
-| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/prompts/`                  | System prompts used by `ChatClientDataGenerator`.                        |
-| `web/backend/Database/Schema/Database.Schema.Generation/`                   | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas. |
-| `web/backend/Database/Pipeline/Database.Pipeline.Orchestration.Tests/`                    | Unit and live-database tests for the pipeline.                           |
-| `docs-site/src/content/docs/pipeline/diagrams/`                    | Architecture and pipeline diagrams.                                      |
-| `docs-site/src/content/docs/pipeline/ethics-and-known-issues.md`   | Ethics, bias, hallucination analysis, mitigations.                       |
+| Path                                                                                     | Purpose                                                                  |
+| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
+| `web/backend/Database/Pipeline/Database.Pipeline.Generation/`                             | The generator CLI: models, services, and orchestration.                 |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/locations.json`         | Curated city input, copied to the build output.                         |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/personas.json`          | Curated user persona archetypes, copied to the build output.            |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.             |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.              |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`       | Curated beer style reference data, copied to the build output.          |
+| `.../Database.Pipeline.Generation/Infrastructure/Generation/prompts/`                     | System prompts used by `ChatClientDataGenerator`.                       |
+| `web/backend/Database/Schema/Database.Schema.Generation/`                                 | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas. |
+| `web/backend/Database/Schema/Database.Schema.ApplicationStaging/`                         | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
+| `web/backend/Database/Pipeline/Database.Pipeline.TransformLoad/`                          | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars). |
+| `web/backend/Database/Pipeline/Database.Pipeline.Generation.Tests/`                       | Unit and live-database tests for the pipeline.                          |
+| `docs-site/src/content/docs/pipeline/diagrams/`                                           | Architecture and pipeline diagrams.                                     |
+| `docs-site/src/content/docs/pipeline/ethics-and-known-issues.md`                          | Ethics, bias, hallucination analysis, mitigations.                      |
 
 ---
 
 ## Code tour
 
-Paths below are relative to `web/backend/Database/Pipeline/Database.Pipeline.Orchestration/`.
+Paths below are relative to `web/backend/Database/Pipeline/Database.Pipeline.Generation/`.
 
-| Path             | Purpose                                                                                                          |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Program.cs`     | Argument parsing and DI composition root.                                                                        |
-| `Cli/`           | `PipelineCommand` — flag definitions and `ApplicationOptions` binding.                                           |
-| `Options/`       | `ApplicationOptions`, `GeneratorOptions`, `PipelineOptions`, `GeneratorBackend`.                                 |
-| `Models/`        | Domain records, grouped by entity (`Cities/`, `Breweries/`, `Users/`, `Beers/`).                                 |
-| `CuratedData/`   | `ICuratedDataService`/`CuratedJsonDataService`, and the free-function `NameSampler`.                             |
-| `Enrichment/`    | `IEnrichmentService`/`WikipediaEnrichmentService`/`MockEnrichmentService`, and the shared `RateLimitingHandler`. |
-| `Addresses/`     | `IAddressService`/`NominatimAddressService`/`MockAddressService`.                                                |
-| `Generation/`    | `IDataGenerator`/`ChatClientDataGenerator`/`MockDataGenerator`, and `GenerationValidation`.                      |
-| `Export/`        | `IExportService`/`SqlServerExportService`.                                                                       |
-| `Orchestration/` | `PipelineOrchestrator`, `CoordinateJitter`, `UserIdentity`.                                                      |
+| Path                       | Purpose                                                                                                          |
+| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Program.cs`               | Argument parsing and DI composition root.                                                                        |
+| `Domain/Models/`           | Domain records, grouped by entity (`Cities/`, `Breweries/`, `Users/`, `Beers/`).                                 |
+| `Infrastructure/Cli/`      | `PipelineCommand` — flag definitions and `ApplicationOptions` binding.                                           |
+| `Infrastructure/Options/`  | `ApplicationOptions`, `GeneratorOptions`, `PipelineOptions`, `GeneratorBackend`.                                 |
+| `Infrastructure/CuratedData/` | `ICuratedDataService`/`CuratedJsonDataService`, and the free-function `NameSampler`.                          |
+| `Infrastructure/Enrichment/`  | `IEnrichmentService`/`WikipediaEnrichmentService`/`MockEnrichmentService`, and the shared `RateLimitingHandler`. |
+| `Infrastructure/Addresses/`  | `IAddressService`/`NominatimAddressService`/`MockAddressService`.                                              |
+| `Infrastructure/Generation/` | `IDataGenerator`/`ChatClientDataGenerator`/`MockDataGenerator`, `GenerationValidation`, and `prompts/`.         |
+| `Infrastructure/Export/`     | `IExportService`/`SqlServerExportService`.                                                                     |
+| `Orchestration/`             | `PipelineOrchestrator`, `CoordinateJitter`, `UserIdentity`.                                                     |
 
 ---
 
@@ -327,15 +332,20 @@ For the detailed engineering breakdown of what's needed to reach the fuller
 architecture — beer/check-in/rating/follow generation, a policy/strategy layer,
 and concurrency — see [Roadmap](../pipeline/roadmap/).
 
-### Promoting pipeline output into the app's schema
+### Loading pipeline output into the app's schema
 
-`Database.Promotion` reads `Generated.Brewery`/`Generated.User`/`Reference.City` from
-the staging database and promotes them into the app's own domain tables
-(`Brewery.BreweryPost`, `Auth.UserAccount`, and so on), calling `Features.*`
-repositories and services directly rather than through MediatR. See
+`Database.Pipeline.TransformLoad` connects to the app database and runs
+`EXEC Load.LoadAll`, a stored procedure defined in
+`Database.Schema.ApplicationStaging` that reads `Generated.Brewery`/
+`Generated.User`/`Reference.City` from the pipeline database through
+cross-database synonyms (`Load.StagingBrewery`, `Load.StagingUser`,
+`Load.StagingCity`) and inserts them straight into the app's own domain
+tables (`Auth.UserAccount`, `Geolocation.*`, `Brewery.BreweryPost`,
+`Brewery.BreweryPostLocation`) with plain T-SQL — there's no MediatR or
+`Features.*` repository involved in this path. See
 [Roadmap §10](../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)
-for the details. Beer, check-in, rating, and follow promotion are still unbuilt,
-since the pipeline doesn't generate those entities yet.
+for the details. Beer, check-in, rating, and follow loading are still
+unbuilt, since the pipeline doesn't generate those entities yet.
 
 ### Beer generation
 

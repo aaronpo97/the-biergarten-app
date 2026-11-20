@@ -26,7 +26,7 @@ concurrency would actually buy here and what it would take.
 
 ## 1. Domain models
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Models/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Domain/Models/`.
 
 - [x] `GenerationMetadata` (`BatchId`, `Model`, `PromptVersion`) travels with
       every `BreweryRecord`/`UserRecord` and lands denormalized onto each
@@ -64,14 +64,14 @@ concurrency would actually buy here and what it would take.
 
 ## 2. Data preloading
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/CuratedData/`, fixture files.
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/`, fixture files.
 
 - [x] `ICuratedDataService` (`CuratedJsonDataService`) — `Load*()` methods take
       no arguments, return memoized `IReadOnlyList<T>`/
       `IReadOnlyDictionary<...>` results, and are backed by a
       `CuratedDataFilePaths` DTO bound once at construction.
 - [x] `LoadBeerStyles()` reads `beer-styles.json` into `BeerStyle` records,
-      wired into `Database.Pipeline.Orchestration.csproj`'s copy-to-output items alongside the
+      wired into `Database.Pipeline.Generation.csproj`'s copy-to-output items alongside the
       other fixtures.
 - [x] `LoadPersonas()` / `personas.json`.
 - [x] `LoadForenamesByCountry()` / `LoadSurnamesByCountry()` (two methods, not
@@ -90,7 +90,7 @@ concurrency would actually buy here and what it would take.
 ## 3. Policy / strategy layer
 
 Entirely absent — no `Policy`/`Strategy`-shaped folder exists under
-`Database.Pipeline.Orchestration` today. The judgment calls each stage makes are hardcoded
+`Database.Pipeline.Generation` today. The judgment calls each stage makes are hardcoded
 inline:
 
 - [ ] `WikipediaEnrichmentService.GetLocationContextAsync` hardcodes a
@@ -107,7 +107,7 @@ inline:
 
 ## 4. Data generation
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Generation/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/Generation/`.
 
 - [x] One `ChatClientDataGenerator` talks to any `Microsoft.Extensions.AI`
       `IChatClient` — the same code path serves `--openai` and `--ollama`, since
@@ -131,7 +131,7 @@ inline:
 
 ## 5. Export service
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Export/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/Export/`.
 
 - [x] `IExportService`/`SqlServerExportService` write directly into the
       `Generated`/`Reference`/`Metadata` schemas on SQL Server — there is no
@@ -167,7 +167,7 @@ inline:
 
 ## 6. Concurrency & orchestration
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Orchestration/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Orchestration/`.
 
 - [ ] Enrichment, user generation, and brewery generation each run as one
       sequential `foreach` loop in `PipelineOrchestrator.RunAsync` — nothing
@@ -260,7 +260,7 @@ inline:
 
 ## 7. Enrichment
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Enrichment/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/Enrichment/`.
 
 - [ ] `WikipediaEnrichmentService` only queries a generic `"brewing"` extract
       and a `"beer in {country}"` extract — no city- or region-specific query.
@@ -273,13 +273,13 @@ inline:
 
 ## 8. Fixtures / build
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/`, `Database.Pipeline.Orchestration.csproj`.
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/`, `Database.Pipeline.Generation.csproj`.
 
 - [x] `locations.json`, `personas.json`, `forenames-by-country.json`,
       `surnames-by-country.json`, and `beer-styles.json` all copy to the build
       output via
       `<Content Include="..." CopyToOutputDirectory=     "PreserveNewest" />`
-      entries, and transitively into `Database.Pipeline.Orchestration.Tests`'s output through
+      entries, and transitively into `Database.Pipeline.Generation.Tests`'s output through
       the project reference.
 - [ ] No fixture file yet for any beer/check-in/rating domain data — there's
       nothing to author here until §1/§3/§4 land the corresponding models and
@@ -287,7 +287,7 @@ inline:
 
 ## 9. Geocoding
 
-`web/backend/Database/Pipeline/Database.Pipeline.Orchestration/Addresses/`.
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/Addresses/`.
 
 - [x] `IAddressService.ReverseGeocodeAsync(longitude, latitude)`,
       `NominatimAddressService` (public Nominatim API, over the shared
@@ -302,57 +302,67 @@ inline:
       brewery throughput; pulling it into its own stage only pays off once the
       pipeline has any concurrency to pull it into.
 
-## 10. Promotion / ETL (`Generated`/`Reference` → app schema)
+## 10. Load / ETL (`Generated`/`Reference` → app schema)
 
-Built: `Database.Promotion` is the promoter. It reads `Generated.User`,
-`Generated.Brewery`, and `Reference.City` from the staging database (a second
-database on the same SQL Server instance, named by `PIPELINE_DB_NAME`) via
-`Database.Promotion/Staging/StagingRepository.cs`, then writes into the app schema by
-calling `Features.Users`/`Features.Locations`/
-`Features.Breweries`/`Features.PhotoUpload` repositories and services directly —
-`UserManager<ApplicationUser>` for account creation (hashing the password
-Database.Promotion generates at promotion time; the staging schema carries no
-password material), `IUserProfileRepository` for the profile and avatar,
-`ILocationRepository` for country/state/city, and `IBreweryRepository` for the
-brewery post. No MediatR: promotion skips the command/validator/ notification
-layer entirely, since the staging data is already machine-generated and doesn't
-need re-validating against user-input rules.
+Built: loading is pure T-SQL, not a C# promoter. `Database.Schema.ApplicationStaging`
+owns a `Load` schema holding cross-database synonyms (`Load.StagingBrewery`,
+`Load.StagingCity`, `Load.StagingUser`) that point at the pipeline database's
+`Generated`/`Reference` tables (`[$(PipelineDbName)].[Generated].[Brewery]`,
+and so on — a second database on the same SQL Server instance, named by
+`PIPELINE_DB_NAME`), plus the `Load.LoadGeography`/`Load.LoadUsers`/
+`Load.LoadBreweries`/`Load.LoadAll` stored procedures that read through those
+synonyms and insert straight into the app schema (`Geolocation.*`,
+`Auth.UserAccount`, `Brewery.BreweryPost`, `Brewery.BreweryPostLocation`) with
+plain SQL — window functions for city/user resolution and round-robin owner
+assignment, `NEWID()` for new keys, `geography::Point()` for coordinates. No
+MediatR, no `Features.*` repository, no command/validator/notification layer:
+the generated data doesn't need re-validating against user-input rules.
+
+`Database.Pipeline.TransformLoad` is the console app that drives this: it
+connects to the app database and runs `EXEC Load.LoadAll` inside one
+transaction. When a `pipeline.bak` file is present (the production path, see
+below) it first restores the pipeline database from that backup, then
+re-uploads each generated user's avatar directly through
+`Features.PhotoUpload.Services.S3FileStorageProvider` (a direct instantiation,
+not DI/MediatR) before running the load.
 
 In
 `docker-compose.dev.yaml`/`docker-compose.test.yaml`/`docker-compose.db.yaml`/
-`docker-compose.min.yaml`, `database.pipeline` (running `--mocked --truncate` by
-default, since no LLM backend is configured locally) writes to the staging
-database behind `database.schema.generation`, and `database.seed` depends on both
-`database.schema` and `database.pipeline` completing before it promotes.
+`docker-compose.min.yaml`, `database.pipeline` (running `--mocked --truncate`
+by default, since no LLM backend is configured locally) writes to the pipeline
+database behind `database.schema.generation`, and
+`database.pipeline.transform-load` depends on both `database.schema.application-staging`
+and `database.pipeline` completing before it loads.
 
-Production never runs the generator live. A `publish-pipeline-restore` CI job
-(`.github/workflows/publish.yml`) spins up a throwaway SQL Server, publishes the
-pipeline schema, runs `--mocked --truncate` against it, takes a native
-`BACKUP DATABASE`, and bakes the resulting `.bak` into the
-`database-pipeline-restore` image. `docker-compose.prod.seed.yaml`'s
-`database.pipeline.restore` service (run as the sqlserver image's own `mssql`
-UID/GID, 10001, so the file it writes into the shared `biergartendata-prod`
-volume is readable by the engine restoring it) restores that backup into the
-staging database before `database.seed` promotes it — see
-`Database/Pipeline/Database.Pipeline.Restore/Program.cs`.
+Production never runs the generator live. The `publish-pipeline-transform-load`
+CI job (`.github/workflows/publish.yml`) spins up a throwaway SQL Server,
+publishes the pipeline schema, runs `--mocked --truncate` against it, takes a
+native `BACKUP DATABASE`, and bakes the resulting `pipeline.bak` into the
+`database-pipeline-transform-load` image. In production,
+`docker-compose.prod.migrate.yaml` publishes `database.schema` and
+`database.schema.application-staging`, then `docker-compose.prod.seed.yaml`'s
+`database.pipeline.transform-load` service (run as the sqlserver image's own
+`mssql` UID/GID, 10001, so the backup file it writes into the shared
+`biergartendata-prod` volume is readable by the engine restoring it) restores
+that baked-in backup into the pipeline database, regenerates avatars into that
+environment's object storage, and loads the result into the app database —
+all inside `Database/Pipeline/Database.Pipeline.TransformLoad/Program.cs`;
+there's no separate restore project.
 
-- [ ] `Generated.Brewery` → `Brewery.BreweryPost` promotion currently assigns
-      `BreweryPost.PostedByID` round-robin across the registered users
-      (`posterUserIds[i % posterUserIds.Count]`), not by any ownership policy.
-      No `IBreweryOwnershipStrategy` exists yet; the planned shape is
-      `AssignOwner(breweries, promotedUsers, random)`, implemented by
-      `ActivityWeightedOwnershipStrategy`, reusing the same
-      `user.ActivityWeight` field `ActivityWeightedFollowStrategy` reads so
-      high-activity users are more likely to be sampled as an owner — the same
-      bias, applied to ownership instead of in-degree. Exactly one owner per
+- [ ] `Generated.Brewery` → `Brewery.BreweryPost` loading currently assigns
+      `BreweryPost.PostedByID` round-robin across the registered users (via a
+      `ROW_NUMBER() ... % @UserCount` join in `Load.LoadBreweries`), not by any
+      ownership policy. No ownership strategy exists yet; a natural shape
+      would weight the assignment by `Generated.User`'s activity data, the
+      same bias `ActivityWeightedFollowStrategy` (§6/§9, once follows are
+      generated) would apply to in-degree instead. Exactly one owner per
       `BreweryPost`; no uniqueness constraint on the user side, so a single
-      highly-active user owning several breweries is expected, not a bug,
-      mirroring how that same user can attract many followers.
-- [ ] Beers, check-ins, ratings, and follows aren't promoted yet — only
-      `Generated.User` and `Generated.Brewery` are, because those are the only
-      entities the pipeline generates today (§1–§9). Extending
-      `StagingRepository`/`BiergartenDataSeeder` to the rest is the natural
-      follow-on once those phases land.
+      highly-active user owning several breweries is expected, not a bug.
+- [ ] Beers, check-ins, ratings, and follows aren't loaded yet — only
+      `Generated.User`, `Generated.Brewery`, and geography are, because those
+      are the only entities the pipeline generates today (§1–§9). Extending
+      `Load.LoadAll` with the matching stored procedures is the natural
+      follow-on once those generation phases land.
 
 ---
 
