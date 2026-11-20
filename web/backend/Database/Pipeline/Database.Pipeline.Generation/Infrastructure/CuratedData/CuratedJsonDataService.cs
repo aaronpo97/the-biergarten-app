@@ -26,6 +26,7 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     {
         if (_cities is not null)
             return _cities;
+
         LocationsFile file =
             Read<LocationsFile>(paths.LocationsPath)
             ?? throw new InvalidDataException(
@@ -60,6 +61,7 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     {
         if (_personas is not null)
             return _personas;
+
         List<PersonaDto> loaded =
             Read<List<PersonaDto>>(paths.PersonasPath)
             ?? throw new InvalidDataException(
@@ -83,6 +85,7 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     {
         if (_forenames is not null)
             return _forenames;
+
         Dictionary<string, List<ForenameRegionDto>> loaded =
             Read<Dictionary<string, List<ForenameRegionDto>>>(paths.ForenamesPath)
             ?? throw new InvalidDataException(
@@ -113,6 +116,7 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     {
         if (_surnames is not null)
             return _surnames;
+
         Dictionary<string, List<SurnameDto>> loaded =
             Read<Dictionary<string, List<SurnameDto>>>(paths.SurnamesPath)
             ?? throw new InvalidDataException(
@@ -140,6 +144,7 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     {
         if (_beerStyles is not null)
             return _beerStyles;
+
         List<BeerStyleDto> loaded =
             Read<List<BeerStyleDto>>(paths.BeerStylesPath)
             ?? throw new InvalidDataException(

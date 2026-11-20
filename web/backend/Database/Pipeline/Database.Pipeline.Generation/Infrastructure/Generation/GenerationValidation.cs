@@ -67,6 +67,7 @@ public static class GenerationValidation
             return error;
         if (HasSchemaPlaceholder(nameEn, descriptionEn, nameLocal, descriptionLocal))
             return "JSON appears to be a schema placeholder, not content";
+
         brewery = new GeneratedBrewery(nameEn, descriptionEn, nameLocal, descriptionLocal);
         return null;
     }
@@ -101,6 +102,7 @@ public static class GenerationValidation
             return "activity_weight must be between 0 and 1";
         if (HasSchemaPlaceholder(username, bio))
             return "JSON appears to be a schema placeholder, not content";
+
         user = new GeneratedUser(username, bio, activityWeight);
         return null;
     }

@@ -132,10 +132,12 @@ public static class PipelineCommand
             return (null, "--mocked, --openai, and --ollama are mutually exclusive");
         if (selected == 0)
             return (null, "exactly one of --mocked, --openai, or --ollama must be specified");
+
         GeneratorBackend backend =
             mocked ? GeneratorBackend.Mock
             : openAi ? GeneratorBackend.OpenAi
             : GeneratorBackend.Ollama;
+
         string? apiKey = null;
         if (backend == GeneratorBackend.OpenAi)
         {
@@ -146,14 +148,17 @@ public static class PipelineCommand
                     $"the {ApiKeyVariable} environment variable must be set when using --openai"
                 );
         }
+
         string promptDirectory =
             parseResult.GetValue(PromptDirectory)
             ?? Path.Combine("Infrastructure", "Generation", "prompts");
         if (backend != GeneratorBackend.Mock && Directory.Exists(promptDirectory) is false)
             return (null, $"--prompt-dir '{promptDirectory}' does not exist");
+
         int locationCount = parseResult.GetValue(LocationCount);
         if (locationCount < 1)
             return (null, "--location-count must be at least 1");
+
         return (
             new ApplicationOptions(
                 new GeneratorOptions(

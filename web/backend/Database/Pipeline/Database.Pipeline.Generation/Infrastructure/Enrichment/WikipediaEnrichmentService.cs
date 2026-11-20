@@ -33,6 +33,7 @@ public sealed class WikipediaEnrichmentService(
             "\n\n",
             new[] { brewingExtract, countryExtract }.Where(extract => extract.Length > 0)
         );
+
         if (combined.Length == 0)
             logger.LogWarning(
                 "No Wikipedia context found for {City} ({Country})",
@@ -49,9 +50,11 @@ public sealed class WikipediaEnrichmentService(
             logger.LogDebug("Wikipedia cache hit for {Query}", query);
             return cached;
         }
+
         string url =
             $"{ApiBase}?action=query&titles={Uri.EscapeDataString(query)}"
             + "&prop=extracts&explaintext=1&format=json";
+
         string extract;
         try
         {
@@ -79,6 +82,7 @@ public sealed class WikipediaEnrichmentService(
             );
             return string.Empty;
         }
+
         _extractCache[query] = extract;
         return extract;
     }
@@ -92,6 +96,7 @@ public sealed class WikipediaEnrichmentService(
             || pages.ValueKind != JsonValueKind.Object
         )
             return string.Empty;
+
         foreach (JsonProperty page in pages.EnumerateObject())
         {
             if (

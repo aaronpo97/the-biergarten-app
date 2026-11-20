@@ -10,9 +10,6 @@ using Microsoft.Extensions.Hosting;
 HostApplicationBuilder builder = Host.CreateApplicationBuilder();
 builder.Configuration.AddEnvironmentVariables();
 
-
-
-
 if (File.Exists("pipeline.bak"))
     await RestorePipelineDatabaseAsync(builder.Configuration);
 else
@@ -36,6 +33,10 @@ Console.WriteLine("Loaded staging data into the application database.");
 
 return;
 
+/// <summary>
+///     Restores the pipeline database from <c>pipeline.bak</c> and re-uploads each generated
+///     user's avatar, since avatar images are not part of the database backup.
+/// </summary>
 static async Task RestorePipelineDatabaseAsync(IConfiguration configuration)
 {
     string targetDatabaseName = ConfigurationHelpers.GetKeyOrThrow(
@@ -76,10 +77,6 @@ static async Task RestorePipelineDatabaseAsync(IConfiguration configuration)
 
     Console.WriteLine($"Restored '{targetDatabaseName}' from {backupPath}.");
 
-    
-    
-    
-    
     SqlConnectionStringBuilder pipelineBuilder = new(masterConnectionString)
     {
         InitialCatalog = targetDatabaseName,

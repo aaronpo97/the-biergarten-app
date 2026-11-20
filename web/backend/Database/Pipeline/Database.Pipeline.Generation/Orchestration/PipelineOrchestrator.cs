@@ -41,6 +41,7 @@ public sealed class PipelineOrchestrator(
     {
         await exporter.InitializeAsync(cancellationToken);
         await exporter.ExportBeerStylesAsync(curatedData.LoadBeerStyles(), cancellationToken);
+
         IReadOnlyList<City> sampled = SampleCities();
         List<EnrichedCity> enriched = [];
         int skipped = 0;
@@ -63,6 +64,7 @@ public sealed class PipelineOrchestrator(
                 );
             }
         }
+
         (int users, int userSkips) = await RunGenerationBatchAsync(
             "User",
             generator.UserPromptVersion,
@@ -78,7 +80,9 @@ public sealed class PipelineOrchestrator(
             metadata => GenerateBreweriesAsync(enriched, metadata, cancellationToken),
             cancellationToken
         );
+
         await exporter.FinalizeAsync(cancellationToken);
+
         PipelineResult result = new(
             sampled.Count,
             enriched.Count,
@@ -86,6 +90,7 @@ public sealed class PipelineOrchestrator(
             users,
             skipped + userSkips + brewerySkips
         );
+
         logger.LogInformation(
             "Generated {Breweries} breweries and {Users} users from {Enriched} of {Sampled} cities "
                 + "({Skipped} skipped)",
@@ -95,6 +100,7 @@ public sealed class PipelineOrchestrator(
             result.CitiesSampled,
             result.Skipped
         );
+
         return result;
     }
 
@@ -114,6 +120,7 @@ public sealed class PipelineOrchestrator(
             cancellationToken
         );
         GenerationMetadata metadata = new(batchId, generator.ModelName, promptVersion);
+
         try
         {
             (int generated, int skipped) = await generate(metadata);
@@ -139,12 +146,14 @@ public sealed class PipelineOrchestrator(
         int count = Math.Min(options.Pipeline.LocationCount, all.Count);
         List<City> pool = [.. all];
         List<City> sampled = new(count);
+
         for (int index = 0; index < count; index++)
         {
             int pick = _random.Next(pool.Count);
             sampled.Add(pool[pick]);
             pool.RemoveAt(pick);
         }
+
         logger.LogInformation(
             "Sampled {Sampled} of {Available} curated cities",
             sampled.Count,
@@ -162,6 +171,7 @@ public sealed class PipelineOrchestrator(
         IReadOnlyList<UserPersona> personas = curatedData.LoadPersonas();
         if (personas.Count == 0)
             throw new InvalidDataException("No personas are available for user generation.");
+
         var forenames = curatedData.LoadForenamesByCountry();
         var surnames = curatedData.LoadSurnamesByCountry();
         HashSet<string> usedEmailLocalParts = [];
@@ -169,6 +179,7 @@ public sealed class PipelineOrchestrator(
         DateOnly today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         int generated = 0;
         int skipped = 0;
+
         foreach (EnrichedCity city in cities)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -189,7 +200,9 @@ public sealed class PipelineOrchestrator(
                 );
                 continue;
             }
+
             UserPersona persona = personas[_random.Next(personas.Count)];
+
             try
             {
                 GeneratedUser profile = await generator.GenerateUserAsync(
@@ -231,6 +244,7 @@ public sealed class PipelineOrchestrator(
                 );
             }
         }
+
         return (generated, skipped);
     }
 
@@ -242,6 +256,7 @@ public sealed class PipelineOrchestrator(
     {
         int generated = 0;
         int skipped = 0;
+
         foreach (EnrichedCity city in cities)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -269,6 +284,7 @@ public sealed class PipelineOrchestrator(
                         coordinates.Latitude,
                         coordinates.Longitude
                     );
+
                 BreweryRecord record = new(
                     new BreweryAddress(
                         city.City,
@@ -294,6 +310,7 @@ public sealed class PipelineOrchestrator(
                 );
             }
         }
+
         return (generated, skipped);
     }
 }

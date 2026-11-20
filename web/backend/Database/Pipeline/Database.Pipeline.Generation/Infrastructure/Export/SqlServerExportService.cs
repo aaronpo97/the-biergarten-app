@@ -52,6 +52,7 @@ public sealed class SqlServerExportService(
         await EnsureGenerationBatchStatusesSeededAsync(cancellationToken);
         if (truncateBeforeRun is false)
             return;
+
         logger.LogInformation("Clearing generated and reference data before this run");
         await ClearAsync(cancellationToken);
         _cityIds.Clear();

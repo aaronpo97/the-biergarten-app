@@ -31,6 +31,7 @@ public sealed class NominatimAddressService(
             + $"&lat={latitude.ToString(CultureInfo.InvariantCulture)}"
             + $"&lon={longitude.ToString(CultureInfo.InvariantCulture)}"
             + "&zoom=18&addressdetails=1";
+
         try
         {
             HttpClient client = httpClientFactory.CreateClient(HttpClientNames.RateLimited);
@@ -81,6 +82,7 @@ public sealed class NominatimAddressService(
             );
             return null;
         }
+
         string houseNumber = ReadString(address, "house_number");
         string road = ReadString(address, "road");
         string postalCode = ReadString(address, "postcode");
@@ -91,6 +93,7 @@ public sealed class NominatimAddressService(
             (_, 0) => houseNumber,
             _ => $"{houseNumber} {road}",
         };
+
         if (addressLine1.Length == 0)
         {
             logger.LogWarning(

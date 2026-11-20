@@ -142,6 +142,7 @@ public sealed class ChatClientDataGenerator(
             new(ChatRole.User, userPrompt),
         ];
         StringBuilder failures = new();
+
         for (int attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -154,6 +155,7 @@ public sealed class ChatClientDataGenerator(
             string? error = validate(raw, out T? value);
             if (error is null && value is not null)
                 return value;
+
             logger.LogWarning(
                 "Attempt {Attempt} of {MaxAttempts} produced invalid {SchemaName} output: {Error}",
                 attempt,
@@ -164,6 +166,7 @@ public sealed class ChatClientDataGenerator(
             failures.AppendLine($"attempt {attempt}: {error}");
             if (attempt == MaxAttempts)
                 break;
+
             messages.Add(new ChatMessage(ChatRole.Assistant, raw));
             messages.Add(
                 new ChatMessage(
@@ -173,6 +176,7 @@ public sealed class ChatClientDataGenerator(
                 )
             );
         }
+
         throw new InvalidOperationException(
             $"Failed to generate a valid {schemaName} payload after {MaxAttempts} attempts. "
                 + failures.ToString().TrimEnd()

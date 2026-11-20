@@ -114,6 +114,10 @@ internal static class Program
                 .AddRow("Skipped", result.Skipped.ToString())
         );
 
+    /// <summary>
+    ///     Registers logging, export, curated data, and (depending on <paramref name="options" />'s
+    ///     backend) either mocked or real generation/enrichment/address services.
+    /// </summary>
     public static void AddPipelineServices(
         this HostApplicationBuilder builder,
         ApplicationOptions options,
@@ -149,12 +153,10 @@ internal static class Program
         ApplicationOptions options
     )
     {
-        
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(options.Generator);
         builder.Services.AddSingleton(options.Pipeline);
 
-        
         builder.Services.AddSingleton<ISqlConnectionFactory, DefaultSqlConnectionFactory>();
         builder.Services.AddSingleton<IExportService>(provider => new SqlServerExportService(
             provider.GetRequiredService<ISqlConnectionFactory>(),
@@ -162,12 +164,10 @@ internal static class Program
             options.Pipeline.Truncate
         ));
 
-        
         builder.Services.AddSingleton<ICuratedDataService>(_ => new CuratedJsonDataService(
             CuratedDataFilePaths.Default
         ));
 
-        
         builder.Services.AddSingleton<IPasswordInfrastructure, Argon2Infrastructure>();
         builder.Services.AddSingleton<IFileStorageProvider>(provider =>
             options.Pipeline.SkipAvatarUpload
@@ -189,7 +189,6 @@ internal static class Program
         ApplicationOptions options
     )
     {
-        
         builder
             .Services.AddHttpClient(
                 HttpClientNames.RateLimited,
@@ -209,7 +208,6 @@ internal static class Program
             options.Pipeline.PromptDirectory
         ));
 
-        
         builder.Services.AddSingleton(_ =>
         {
             ApiKeyCredential credential = new(options.Generator.ApiKey ?? "not-required");
