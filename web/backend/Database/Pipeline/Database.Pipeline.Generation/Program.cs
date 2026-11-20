@@ -149,12 +149,12 @@ internal static class Program
         ApplicationOptions options
     )
     {
-        // Options
+        
         builder.Services.AddSingleton(options);
         builder.Services.AddSingleton(options.Generator);
         builder.Services.AddSingleton(options.Pipeline);
 
-        // Database + export
+        
         builder.Services.AddSingleton<ISqlConnectionFactory, DefaultSqlConnectionFactory>();
         builder.Services.AddSingleton<IExportService>(provider => new SqlServerExportService(
             provider.GetRequiredService<ISqlConnectionFactory>(),
@@ -162,12 +162,12 @@ internal static class Program
             options.Pipeline.Truncate
         ));
 
-        // Curated data
+        
         builder.Services.AddSingleton<ICuratedDataService>(_ => new CuratedJsonDataService(
             CuratedDataFilePaths.Default
         ));
 
-        // Users: passwords, avatars, provisioning
+        
         builder.Services.AddSingleton<IPasswordInfrastructure, Argon2Infrastructure>();
         builder.Services.AddSingleton<IFileStorageProvider>(provider =>
             options.Pipeline.SkipAvatarUpload
@@ -189,7 +189,7 @@ internal static class Program
         ApplicationOptions options
     )
     {
-        // Shared HTTP client, throttled to 1 req/s (Nominatim usage policy)
+        
         builder
             .Services.AddHttpClient(
                 HttpClientNames.RateLimited,
@@ -209,7 +209,7 @@ internal static class Program
             options.Pipeline.PromptDirectory
         ));
 
-        // LLM chat client (OpenAI-compatible endpoint)
+        
         builder.Services.AddSingleton(_ =>
         {
             ApiKeyCredential credential = new(options.Generator.ApiKey ?? "not-required");

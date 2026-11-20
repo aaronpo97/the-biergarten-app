@@ -11,7 +11,7 @@ public sealed class PromptDirectory : IPromptDirectory
     {
         if (Directory.Exists(directory) is false)
             throw new DirectoryNotFoundException($"Prompt directory not found: '{directory}'");
-        this._directory = directory;
+        _directory = directory;
     }
 
     public string Load(string name)

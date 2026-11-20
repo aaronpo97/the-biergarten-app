@@ -20,15 +20,15 @@ public class PipelineOrchestratorTests
 {
     private static City CityIn(string name, string iso3166_1 = "CA") =>
         new(
-            CityName: name,
-            StateProvince: "Quebec",
-            Iso31662: "CA-QC",
-            Country: "Canada",
-            Iso31661: iso3166_1,
-            Longitude: -73.5673,
-            Latitude: 45.5017,
-            LocalLanguages: ["fr"],
-            PostalCode: PostalCodeSpec.Empty
+            name,
+            "Quebec",
+            "CA-QC",
+            "Canada",
+            iso3166_1,
+            -73.5673,
+            45.5017,
+            ["fr"],
+            PostalCodeSpec.Empty
         );
 
     private static Mock<ICuratedDataService> CuratedData(params City[] cities)
@@ -54,7 +54,7 @@ public class PipelineOrchestratorTests
     private static ApplicationOptions OptionsFor(int locationCount, int? seed = 7) =>
         new(
             new GeneratorOptions(GeneratorBackend.Mock, "mock", null, null, 1.0f, 0.95f),
-            new PipelineOptions("prompts", locationCount, seed, Truncate: true)
+            new PipelineOptions("prompts", locationCount, seed, true)
         );
 
     private static Mock<IUserAccountProvisioner> UserAccountProvisioner()
@@ -191,7 +191,7 @@ public class PipelineOrchestratorTests
             CuratedData(CityIn("Montréal"), CityIn("Quebec City")),
             exporter,
             OptionsFor(2),
-            enrichment: enrichment.Object
+            enrichment.Object
         );
 
         PipelineResult result = await orchestrator.RunAsync(TestContext.Current.CancellationToken);
@@ -231,7 +231,7 @@ public class PipelineOrchestratorTests
     {
         Mock<IExportService> exporter = new();
         PipelineOrchestrator orchestrator = Build(
-            CuratedData(CityIn("Reykjavík", iso3166_1: "IS")),
+            CuratedData(CityIn("Reykjavík", "IS")),
             exporter,
             OptionsFor(1)
         );
@@ -472,7 +472,7 @@ public class PipelineOrchestratorTests
             PipelineOrchestrator orchestrator = Build(
                 CuratedData(cities),
                 exporter,
-                OptionsFor(locationCount: 5, seed: 1234)
+                OptionsFor(5, 1234)
             );
 
             await orchestrator.RunAsync(TestContext.Current.CancellationToken);

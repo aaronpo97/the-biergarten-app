@@ -10,9 +10,9 @@ using Microsoft.Extensions.Hosting;
 HostApplicationBuilder builder = Host.CreateApplicationBuilder();
 builder.Configuration.AddEnvironmentVariables();
 
-// pipeline.bak is only baked into the image the publish-pipeline-transform-load CI job builds (prod).
-// Dev/test/min generate BiergartenPipeline live instead, so there's nothing to restore -- this
-// program just runs the Load.LoadAll step below against it.
+
+
+
 if (File.Exists("pipeline.bak"))
     await RestorePipelineDatabaseAsync(builder.Configuration);
 else
@@ -48,7 +48,7 @@ static async Task RestorePipelineDatabaseAsync(IConfiguration configuration)
     string dataDirectory = configuration["PIPELINE_BAK_DATA_DIRECTORY"] ?? "/var/opt/mssql/data";
 
     Directory.CreateDirectory(Path.GetDirectoryName(backupPath)!);
-    File.Copy("pipeline.bak", backupPath, overwrite: true);
+    File.Copy("pipeline.bak", backupPath, true);
 
     if (
         !SqlConnectionStringHelper.TryGetMasterConnectionString(
@@ -76,10 +76,10 @@ static async Task RestorePipelineDatabaseAsync(IConfiguration configuration)
 
     Console.WriteLine($"Restored '{targetDatabaseName}' from {backupPath}.");
 
-    // The backed-up staging database carries each user's avatar key, but not the PNG bytes:
-    // those only ever existed in the SeaweedFS instance the pipeline ran against when the backup
-    // was produced. Regenerate them deterministically (AvatarGenerator seeds from the user's GUID)
-    // and upload to this environment's object storage.
+    
+    
+    
+    
     SqlConnectionStringBuilder pipelineBuilder = new(masterConnectionString)
     {
         InitialCatalog = targetDatabaseName,

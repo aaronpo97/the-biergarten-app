@@ -15,7 +15,7 @@ public static class AvatarGenerator
         bitmap.Erase(color);
 
         using SKImage image = SKImage.FromBitmap(bitmap);
-        using SKData data = image.Encode(SKEncodedImageFormat.Png, quality: 100);
+        using SKData data = image.Encode(SKEncodedImageFormat.Png, 100);
 
         return data.ToArray();
     }

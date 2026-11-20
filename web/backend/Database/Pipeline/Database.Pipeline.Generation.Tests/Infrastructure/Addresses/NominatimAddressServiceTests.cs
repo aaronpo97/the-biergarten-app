@@ -1,5 +1,7 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Biergarten.Pipeline.Infrastructure.Addresses;
+using Biergarten.Pipeline.Infrastructure.Enrichment;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Biergarten.Pipeline.Tests.Infrastructure.Addresses;
@@ -38,11 +40,7 @@ public class NominatimAddressServiceTests
         await Create(handler)
             .ReverseGeocodeAsync(-73.5673, 45.5017, TestContext.Current.CancellationToken);
 
-        handler
-            .Requests[0]
-            .Headers.UserAgent.ToString()
-            .Should()
-            .Be(global::Biergarten.Pipeline.Infrastructure.Enrichment.HttpClientNames.UserAgent);
+        handler.Requests[0].Headers.UserAgent.ToString().Should().Be(HttpClientNames.UserAgent);
     }
 
     [Theory]
@@ -123,7 +121,7 @@ public class NominatimAddressServiceTests
             """{"address":{"road":"Rue"}}"""
         );
 
-        Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+        Thread.CurrentThread.CurrentCulture = new CultureInfo("de-DE");
 
         await Create(handler)
             .ReverseGeocodeAsync(-73.5673, 45.5017, TestContext.Current.CancellationToken);

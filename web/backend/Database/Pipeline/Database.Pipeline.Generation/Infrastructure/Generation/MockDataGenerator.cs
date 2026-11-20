@@ -7,10 +7,6 @@ namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 public sealed class MockDataGenerator : IDataGenerator
 {
-    public string ModelName => "mock";
-    public string BreweryPromptVersion => "mock";
-    public string UserPromptVersion => "mock";
-
     private const ulong FnvOffsetBasis = 14695981039346656037;
     private const ulong FnvPrime = 1099511628211;
     private const ulong NounHashStride = 7;
@@ -123,6 +119,9 @@ public sealed class MockDataGenerator : IDataGenerator
         "Always ready to trade recommendations for underrated local breweries.",
         "Keeping a running list of must-try collab releases and tap takeovers.",
     ];
+    public string ModelName => "mock";
+    public string BreweryPromptVersion => "mock";
+    public string UserPromptVersion => "mock";
 
     public Task<GeneratedBrewery> GenerateBreweryAsync(
         EnrichedCity city,

@@ -4,11 +4,6 @@ using Shared.Security;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
-/// <summary>
-///     Mints the app-side identity (user account id, avatar photo id and key, password hash) for a
-///     generated user at generation time, so the staging row already carries everything the SQL
-///     ETL needs to promote it verbatim.
-/// </summary>
 public sealed class UserAccountProvisioner(
     IPasswordInfrastructure passwordInfrastructure,
     IFileStorageProvider fileStorageProvider

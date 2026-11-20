@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AwesomeAssertions;
 using Biergarten.Pipeline.Domain.Models.Cities;
 using Biergarten.Pipeline.Infrastructure.Enrichment;
@@ -8,15 +9,15 @@ namespace Biergarten.Pipeline.Tests.Infrastructure.Enrichment;
 public class WikipediaEnrichmentServiceTests
 {
     private static readonly City Montreal = new(
-        CityName: "Montréal",
-        StateProvince: "Quebec",
-        Iso31662: "CA-QC",
-        Country: "Canada",
-        Iso31661: "CA",
-        Longitude: -73.5673,
-        Latitude: 45.5017,
-        LocalLanguages: ["fr"],
-        PostalCode: PostalCodeSpec.Empty
+        "Montréal",
+        "Quebec",
+        "CA-QC",
+        "Canada",
+        "CA",
+        -73.5673,
+        45.5017,
+        ["fr"],
+        PostalCodeSpec.Empty
     );
 
     private static readonly City Brussels = Montreal with
@@ -27,7 +28,7 @@ public class WikipediaEnrichmentServiceTests
     };
 
     private static string PageJson(string extract) =>
-        System.Text.Json.JsonSerializer.Serialize(
+        JsonSerializer.Serialize(
             new
             {
                 query = new

@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text;
+using Biergarten.Pipeline.Infrastructure.Enrichment;
 
 namespace Biergarten.Pipeline.Tests;
 
@@ -16,7 +18,7 @@ public sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponse
     ) =>
         new(_ => new HttpResponseMessage(status)
         {
-            Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json"),
+            Content = new StringContent(json, Encoding.UTF8, "application/json"),
         });
 
     public static StubHttpMessageHandler ReturningSequence(params string[] bodies)
@@ -30,7 +32,7 @@ public sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponse
 
             return new HttpResponseMessage(HttpStatusCode.OK)
             {
-                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
+                Content = new StringContent(body, Encoding.UTF8, "application/json"),
             };
         });
     }
@@ -47,10 +49,7 @@ public sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponse
     public IHttpClientFactory AsFactory()
     {
         HttpClient client = new(this);
-        client.DefaultRequestHeaders.Add(
-            "User-Agent",
-            global::Biergarten.Pipeline.Infrastructure.Enrichment.HttpClientNames.UserAgent
-        );
+        client.DefaultRequestHeaders.Add("User-Agent", HttpClientNames.UserAgent);
 
         return new SingleClientFactory(client);
     }

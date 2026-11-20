@@ -7,20 +7,6 @@ namespace Biergarten.Pipeline.Tests.Infrastructure.Enrichment;
 
 public class RateLimitingHandlerTests
 {
-    private sealed class CountingHandler : HttpMessageHandler
-    {
-        public int Calls { get; private set; }
-
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken
-        )
-        {
-            Calls++;
-            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
-        }
-    }
-
     [Fact]
     public async Task SendAsync_LetsTheFirstRequestThroughImmediately()
     {
@@ -72,5 +58,19 @@ public class RateLimitingHandlerTests
         await client.GetAsync("https://example.test/two", TestContext.Current.CancellationToken);
 
         inner.Calls.Should().Be(2);
+    }
+
+    private sealed class CountingHandler : HttpMessageHandler
+    {
+        public int Calls { get; private set; }
+
+        protected override Task<HttpResponseMessage> SendAsync(
+            HttpRequestMessage request,
+            CancellationToken cancellationToken
+        )
+        {
+            Calls++;
+            return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK));
+        }
     }
 }

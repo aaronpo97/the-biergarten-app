@@ -168,8 +168,8 @@ public sealed class ChatClientDataGenerator(
         );
     }
 
-    private delegate string? Validator<T>(string raw, out T? value);
-
     private static string HashPrompt(string prompt) =>
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(prompt)))[..12];
+
+    private delegate string? Validator<T>(string raw, out T? value);
 }

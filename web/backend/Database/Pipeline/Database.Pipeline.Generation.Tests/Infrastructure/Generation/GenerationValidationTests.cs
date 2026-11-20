@@ -184,7 +184,7 @@ public class GenerationValidationTests
     {
         string context = string.Join(' ', Enumerable.Repeat("brewing", 50));
 
-        string result = GenerationValidation.PrepareRegionContext(context, maxChars: 40);
+        string result = GenerationValidation.PrepareRegionContext(context, 40);
 
         result.Should().EndWith("...");
         result.Should().NotContain("brewin...");

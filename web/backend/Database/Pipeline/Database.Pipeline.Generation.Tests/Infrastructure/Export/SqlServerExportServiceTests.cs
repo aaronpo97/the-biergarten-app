@@ -15,27 +15,27 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
     : IClassFixture<PipelineDatabaseFixture>
 {
     private static readonly City Montreal = new(
-        CityName: "Montréal",
-        StateProvince: "Quebec",
-        Iso31662: "CA-QC",
-        Country: "Canada",
-        Iso31661: "CA",
-        Longitude: -73.5673,
-        Latitude: 45.5017,
-        LocalLanguages: ["fr", "en"],
-        PostalCode: new PostalCodeSpec(@"^[A-Z]\d[A-Z] ?\d[A-Z]\d$", ["^H\\d[A-Z]"], ["H2X 1Y4"])
+        "Montréal",
+        "Quebec",
+        "CA-QC",
+        "Canada",
+        "CA",
+        -73.5673,
+        45.5017,
+        ["fr", "en"],
+        new PostalCodeSpec(@"^[A-Z]\d[A-Z] ?\d[A-Z]\d$", ["^H\\d[A-Z]"], ["H2X 1Y4"])
     );
 
     private static readonly City Brussels = new(
-        CityName: "Brussels",
-        StateProvince: "Brussels-Capital",
-        Iso31662: "BE-BRU",
-        Country: "Belgium",
-        Iso31661: "BE",
-        Longitude: 4.3517,
-        Latitude: 50.8503,
-        LocalLanguages: ["nl", "fr"],
-        PostalCode: new PostalCodeSpec(@"^\d{4}$", ["^1\\d{3}$"], ["1000"])
+        "Brussels",
+        "Brussels-Capital",
+        "BE-BRU",
+        "Belgium",
+        "BE",
+        4.3517,
+        50.8503,
+        ["nl", "fr"],
+        new PostalCodeSpec(@"^\d{4}$", ["^1\\d{3}$"], ["1000"])
     );
 
     private SqlServerExportService CreateService(bool truncate = true) =>
@@ -367,9 +367,9 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
 
         await service.CompleteGenerationBatchAsync(
             batchId,
-            recordsGenerated: 5,
-            recordsAccepted: 4,
-            recordsRejected: 1,
+            5,
+            4,
+            1,
             TestContext.Current.CancellationToken
         );
 

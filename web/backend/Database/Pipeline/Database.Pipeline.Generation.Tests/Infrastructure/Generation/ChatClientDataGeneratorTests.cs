@@ -22,17 +22,17 @@ public class ChatClientDataGeneratorTests
 
     private static readonly EnrichedCity Montreal = new(
         new City(
-            CityName: "Montréal",
-            StateProvince: "Quebec",
-            Iso31662: "CA-QC",
-            Country: "Canada",
-            Iso31661: "CA",
-            Longitude: -73.5673,
-            Latitude: 45.5017,
-            LocalLanguages: ["fr", "en"],
-            PostalCode: PostalCodeSpec.Empty
+            "Montréal",
+            "Quebec",
+            "CA-QC",
+            "Canada",
+            "CA",
+            -73.5673,
+            45.5017,
+            ["fr", "en"],
+            PostalCodeSpec.Empty
         ),
-        RegionContext: "Brewing   is old.\n\nQuebec brews a lot."
+        "Brewing   is old.\n\nQuebec brews a lot."
     );
 
     private static readonly UserPersona Persona = new(
@@ -42,45 +42,6 @@ public class ChatClientDataGeneratorTests
     );
 
     private static readonly SampledName SampledName = new("Marie", "Tremblay", "F");
-
-    private sealed class StubChatClient(params string[] responses) : IChatClient
-    {
-        private int index;
-
-        public List<IList<ChatMessage>> Conversations { get; } = [];
-
-        public List<ChatOptions?> OptionsSeen { get; } = [];
-
-        public Task<ChatResponse> GetResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default
-        )
-        {
-            Conversations.Add([.. messages]);
-            OptionsSeen.Add(options);
-
-            string body = responses[Math.Min(index, responses.Length - 1)];
-            index++;
-
-            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, body)));
-        }
-
-        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
-            IEnumerable<ChatMessage> messages,
-            ChatOptions? options = null,
-            CancellationToken cancellationToken = default
-        ) => throw new NotSupportedException();
-
-        public object? GetService(Type serviceType, object? serviceKey = null) => null;
-
-        public void Dispose() { }
-    }
-
-    private sealed class StubPromptDirectory : IPromptDirectory
-    {
-        public string Load(string name) => $"SYSTEM PROMPT FOR {name}";
-    }
 
     private static ChatClientDataGenerator Create(StubChatClient client) =>
         new(
@@ -215,5 +176,44 @@ public class ChatClientDataGeneratorTests
 
         brewery.NameEn.Should().Be("Harbourwall Brewing");
         client.Conversations.Should().HaveCount(1);
+    }
+
+    private sealed class StubChatClient(params string[] responses) : IChatClient
+    {
+        private int index;
+
+        public List<IList<ChatMessage>> Conversations { get; } = [];
+
+        public List<ChatOptions?> OptionsSeen { get; } = [];
+
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default
+        )
+        {
+            Conversations.Add([.. messages]);
+            OptionsSeen.Add(options);
+
+            string body = responses[Math.Min(index, responses.Length - 1)];
+            index++;
+
+            return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, body)));
+        }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    private sealed class StubPromptDirectory : IPromptDirectory
+    {
+        public string Load(string name) => $"SYSTEM PROMPT FOR {name}";
     }
 }
