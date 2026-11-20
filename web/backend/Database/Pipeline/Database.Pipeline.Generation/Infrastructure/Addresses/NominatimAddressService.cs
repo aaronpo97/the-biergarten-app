@@ -5,6 +5,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Addresses;
 
+/// <summary>Reverse geocodes coordinates against the public Nominatim (OpenStreetMap) API.</summary>
 public sealed class NominatimAddressService(
     IHttpClientFactory httpClientFactory,
     ILogger<NominatimAddressService> logger
@@ -12,6 +13,13 @@ public sealed class NominatimAddressService(
 {
     private const string ApiBase = "https://nominatim.openstreetmap.org/reverse";
 
+    /// <remarks>
+    ///     Returns <see langword="null" /> instead of throwing on request failure, malformed
+    ///     responses, or a response with no usable street address; failures are logged as
+    ///     warnings. Requests go through the <see cref="HttpClientNames.RateLimited" /> client to
+    ///     respect Nominatim's usage policy.
+    /// </remarks>
+    /// <inheritdoc />
     public async Task<AddressLookupResult?> ReverseGeocodeAsync(
         double longitude,
         double latitude,

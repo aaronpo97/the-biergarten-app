@@ -6,6 +6,7 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 
+/// <summary>Loads curated reference data from the JSON files at <see cref="CuratedDataFilePaths" />, caching each file's result after first load.</summary>
 public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICuratedDataService
 {
     private static readonly JsonSerializerOptions SerializerOptions = new()
@@ -19,6 +20,8 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     private IReadOnlyList<UserPersona>? _personas;
     private IReadOnlyDictionary<string, IReadOnlyList<string>>? _surnames;
 
+    /// <exception cref="FileNotFoundException">Thrown when the locations file does not exist.</exception>
+    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON object.</exception>
     public IReadOnlyList<City> LoadCities()
     {
         if (_cities is not null)
@@ -51,6 +54,8 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return _cities;
     }
 
+    /// <exception cref="FileNotFoundException">Thrown when the personas file does not exist.</exception>
+    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON array.</exception>
     public IReadOnlyList<UserPersona> LoadPersonas()
     {
         if (_personas is not null)
@@ -71,6 +76,9 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return _personas;
     }
 
+    /// <returns>Forename entries keyed by ISO 3166-1 alpha-2 country code; entries with no usable name text are dropped.</returns>
+    /// <exception cref="FileNotFoundException">Thrown when the forenames file does not exist.</exception>
+    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON object keyed by country code.</exception>
     public IReadOnlyDictionary<string, IReadOnlyList<ForenameEntry>> LoadForenamesByCountry()
     {
         if (_forenames is not null)
@@ -98,6 +106,9 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return _forenames;
     }
 
+    /// <returns>Surnames keyed by ISO 3166-1 alpha-2 country code; entries with no usable name text are dropped.</returns>
+    /// <exception cref="FileNotFoundException">Thrown when the surnames file does not exist.</exception>
+    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON object keyed by country code.</exception>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> LoadSurnamesByCountry()
     {
         if (_surnames is not null)
@@ -123,6 +134,8 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return _surnames;
     }
 
+    /// <exception cref="FileNotFoundException">Thrown when the beer styles file does not exist.</exception>
+    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON array.</exception>
     public IReadOnlyList<BeerStyle> LoadBeerStyles()
     {
         if (_beerStyles is not null)
