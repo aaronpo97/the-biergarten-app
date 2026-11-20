@@ -3,6 +3,7 @@ using Biergarten.Pipeline.Infrastructure.Options;
 
 namespace Biergarten.Pipeline.Infrastructure.Cli;
 
+/// <summary>Defines the pipeline's command-line options and binds a parsed command line to <see cref="ApplicationOptions" />.</summary>
 public static class PipelineCommand
 {
     private const string ApiKeyVariable = "OPENAI_API_KEY";
@@ -92,6 +93,7 @@ public static class PipelineCommand
                 + "no SeaweedFS instance, such as CI.",
         };
 
+    /// <summary>Builds the root command with every option registered, ready to parse <c>args</c>.</summary>
     public static RootCommand Create() =>
         new("Generates Biergarten seed data into the pipeline database.")
         {
@@ -110,6 +112,16 @@ public static class PipelineCommand
             SkipAvatarUpload,
         };
 
+    /// <summary>
+    ///     Validates a parsed command line and converts it to <see cref="ApplicationOptions" />.
+    ///     Exactly one of <see cref="Mocked" />, <see cref="OpenAi" />, or <see cref="Ollama" /> must
+    ///     be set; <see cref="OpenAi" /> additionally requires the <c>OPENAI_API_KEY</c> environment
+    ///     variable.
+    /// </summary>
+    /// <returns>
+    ///     The bound options, or <see langword="null" /> with a human-readable error describing the
+    ///     first validation failure.
+    /// </returns>
     public static (ApplicationOptions? Options, string? Error) Bind(ParseResult parseResult)
     {
         bool mocked = parseResult.GetValue(Mocked);

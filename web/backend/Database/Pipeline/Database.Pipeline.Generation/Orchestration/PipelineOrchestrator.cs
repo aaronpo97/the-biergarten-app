@@ -12,6 +12,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Orchestration;
 
+/// <summary>
+///     Drives one end-to-end pipeline run: sampling cities, enriching them with context, generating
+///     brewery and user content, and exporting the results. City enrichment or generation failures
+///     are logged and the city is skipped rather than failing the run.
+/// </summary>
 public sealed class PipelineOrchestrator(
     ICuratedDataService curatedData,
     IEnrichmentService enrichment,
@@ -30,6 +35,8 @@ public sealed class PipelineOrchestrator(
         : Random.Shared;
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
+    /// <summary>Runs the pipeline to completion, exporting beer styles, generated users, and generated breweries.</summary>
+    /// <returns>Counts of what the run produced and skipped.</returns>
     public async Task<PipelineResult> RunAsync(CancellationToken cancellationToken = default)
     {
         await exporter.InitializeAsync(cancellationToken);
