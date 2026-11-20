@@ -1,4 +1,4 @@
-using Biergarten.Pipeline.Models;
+using Biergarten.Pipeline.Domain.Models;
 
 namespace Biergarten.Pipeline.Orchestration;
 

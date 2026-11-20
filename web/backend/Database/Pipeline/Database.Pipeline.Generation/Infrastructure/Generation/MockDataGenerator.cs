@@ -1,9 +1,9 @@
 using System.Text;
-using Biergarten.Pipeline.Models.Breweries;
-using Biergarten.Pipeline.Models.Cities;
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Breweries;
+using Biergarten.Pipeline.Domain.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.Generation;
+namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 public sealed class MockDataGenerator : IDataGenerator
 {

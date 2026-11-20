@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Models.Users;
+namespace Biergarten.Pipeline.Domain.Models.Users;
 
 public sealed record UserPersona(
     string Name,

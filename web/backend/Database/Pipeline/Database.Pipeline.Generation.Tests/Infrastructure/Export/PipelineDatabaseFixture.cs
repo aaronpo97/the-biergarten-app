@@ -1,7 +1,7 @@
 using Database.Connection;
 using Microsoft.Data.SqlClient;
 
-namespace Biergarten.Pipeline.Tests.Export;
+namespace Biergarten.Pipeline.Tests.Infrastructure.Export;
 
 public sealed class PipelineDatabaseFixture : IAsyncLifetime
 {

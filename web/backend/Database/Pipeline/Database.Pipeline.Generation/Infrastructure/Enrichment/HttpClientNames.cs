@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Enrichment;
+namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
 public static class HttpClientNames
 {

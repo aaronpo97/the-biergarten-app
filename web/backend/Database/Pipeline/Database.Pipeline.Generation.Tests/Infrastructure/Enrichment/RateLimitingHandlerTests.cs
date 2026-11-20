@@ -1,9 +1,9 @@
 using System.Net;
 using AwesomeAssertions;
-using Biergarten.Pipeline.Enrichment;
+using Biergarten.Pipeline.Infrastructure.Enrichment;
 using Microsoft.Extensions.Time.Testing;
 
-namespace Biergarten.Pipeline.Tests.Enrichment;
+namespace Biergarten.Pipeline.Tests.Infrastructure.Enrichment;
 
 public class RateLimitingHandlerTests
 {

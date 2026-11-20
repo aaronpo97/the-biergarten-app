@@ -1,15 +1,15 @@
 using AwesomeAssertions;
-using Biergarten.Pipeline.Export;
-using Biergarten.Pipeline.Models;
-using Biergarten.Pipeline.Models.Beers;
-using Biergarten.Pipeline.Models.Breweries;
-using Biergarten.Pipeline.Models.Cities;
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models;
+using Biergarten.Pipeline.Domain.Models.Beers;
+using Biergarten.Pipeline.Domain.Models.Breweries;
+using Biergarten.Pipeline.Domain.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Users;
+using Biergarten.Pipeline.Infrastructure.Export;
 using Dapper;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Biergarten.Pipeline.Tests.Export;
+namespace Biergarten.Pipeline.Tests.Infrastructure.Export;
 
 public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
     : IClassFixture<PipelineDatabaseFixture>

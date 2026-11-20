@@ -1,8 +1,8 @@
 using AwesomeAssertions;
-using Biergarten.Pipeline.Addresses;
+using Biergarten.Pipeline.Infrastructure.Addresses;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Biergarten.Pipeline.Tests.Addresses;
+namespace Biergarten.Pipeline.Tests.Infrastructure.Addresses;
 
 public class NominatimAddressServiceTests
 {
@@ -42,7 +42,7 @@ public class NominatimAddressServiceTests
             .Requests[0]
             .Headers.UserAgent.ToString()
             .Should()
-            .Be(global::Biergarten.Pipeline.Enrichment.HttpClientNames.UserAgent);
+            .Be(global::Biergarten.Pipeline.Infrastructure.Enrichment.HttpClientNames.UserAgent);
     }
 
     [Theory]

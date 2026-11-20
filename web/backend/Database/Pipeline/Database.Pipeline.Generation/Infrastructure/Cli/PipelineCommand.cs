@@ -1,7 +1,7 @@
 using System.CommandLine;
-using Biergarten.Pipeline.Options;
+using Biergarten.Pipeline.Infrastructure.Options;
 
-namespace Biergarten.Pipeline.Cli;
+namespace Biergarten.Pipeline.Infrastructure.Cli;
 
 public static class PipelineCommand
 {

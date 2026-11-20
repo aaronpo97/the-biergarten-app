@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Biergarten.Pipeline.CuratedData;
-using Biergarten.Pipeline.Models.Beers;
-using Biergarten.Pipeline.Models.Cities;
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Beers;
+using Biergarten.Pipeline.Domain.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Users;
+using Biergarten.Pipeline.Infrastructure.CuratedData;
 
-namespace Biergarten.Pipeline.Tests.CuratedData;
+namespace Biergarten.Pipeline.Tests.Infrastructure.CuratedData;
 
 public class CuratedJsonDataServiceTests
 {

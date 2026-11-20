@@ -1,6 +1,4 @@
-using Biergarten.Pipeline.Models;
-
-namespace Biergarten.Pipeline.Models.Breweries;
+namespace Biergarten.Pipeline.Domain.Models.Breweries;
 
 public sealed record BreweryRecord(
     BreweryAddress Address,

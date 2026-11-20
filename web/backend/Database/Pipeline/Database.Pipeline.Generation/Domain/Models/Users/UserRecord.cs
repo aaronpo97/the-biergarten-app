@@ -1,7 +1,6 @@
-using Biergarten.Pipeline.Models;
-using Biergarten.Pipeline.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Cities;
 
-namespace Biergarten.Pipeline.Models.Users;
+namespace Biergarten.Pipeline.Domain.Models.Users;
 
 public sealed record UserRecord(
     City City,

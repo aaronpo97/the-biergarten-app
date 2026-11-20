@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text.Json;
-using Biergarten.Pipeline.Enrichment;
+using Biergarten.Pipeline.Infrastructure.Enrichment;
 using Microsoft.Extensions.Logging;
 
-namespace Biergarten.Pipeline.Addresses;
+namespace Biergarten.Pipeline.Infrastructure.Addresses;
 
 public sealed class NominatimAddressService(
     IHttpClientFactory httpClientFactory,

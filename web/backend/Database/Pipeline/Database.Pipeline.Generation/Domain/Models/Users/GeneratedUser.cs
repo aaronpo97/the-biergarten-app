@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Biergarten.Pipeline.Models.Users;
+namespace Biergarten.Pipeline.Domain.Models.Users;
 
 public sealed record GeneratedUser(
     [property: JsonPropertyName("username")] [property: JsonPropertyOrder(0)] string Username,

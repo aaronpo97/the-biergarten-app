@@ -1,8 +1,8 @@
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Users;
 using Features.PhotoUpload.Services;
 using Shared.Security;
 
-namespace Biergarten.Pipeline.Generation;
+namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 /// <summary>
 ///     Mints the app-side identity (user account id, avatar photo id and key, password hash) for a

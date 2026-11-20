@@ -1,6 +1,6 @@
-using Biergarten.Pipeline.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Cities;
 
-namespace Biergarten.Pipeline.Models.Breweries;
+namespace Biergarten.Pipeline.Domain.Models.Breweries;
 
 public sealed record BreweryAddress(
     City City,

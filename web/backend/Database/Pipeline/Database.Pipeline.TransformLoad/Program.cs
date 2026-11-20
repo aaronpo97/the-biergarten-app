@@ -1,4 +1,4 @@
-using Biergarten.Pipeline.Generation;
+using Biergarten.Pipeline.Infrastructure.Generation;
 using Configuration;
 using Dapper;
 using Database.Connection;

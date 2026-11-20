@@ -1,6 +1,6 @@
 using System.Globalization;
 using System.Text;
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Orchestration;
 

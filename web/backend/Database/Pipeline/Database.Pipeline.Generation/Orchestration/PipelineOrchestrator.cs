@@ -1,13 +1,13 @@
-using Biergarten.Pipeline.Addresses;
-using Biergarten.Pipeline.CuratedData;
-using Biergarten.Pipeline.Enrichment;
-using Biergarten.Pipeline.Export;
-using Biergarten.Pipeline.Generation;
-using Biergarten.Pipeline.Models;
-using Biergarten.Pipeline.Models.Breweries;
-using Biergarten.Pipeline.Models.Cities;
-using Biergarten.Pipeline.Models.Users;
-using Biergarten.Pipeline.Options;
+using Biergarten.Pipeline.Domain.Models;
+using Biergarten.Pipeline.Domain.Models.Breweries;
+using Biergarten.Pipeline.Domain.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Users;
+using Biergarten.Pipeline.Infrastructure.Addresses;
+using Biergarten.Pipeline.Infrastructure.CuratedData;
+using Biergarten.Pipeline.Infrastructure.Enrichment;
+using Biergarten.Pipeline.Infrastructure.Export;
+using Biergarten.Pipeline.Infrastructure.Generation;
+using Biergarten.Pipeline.Infrastructure.Options;
 using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Orchestration;

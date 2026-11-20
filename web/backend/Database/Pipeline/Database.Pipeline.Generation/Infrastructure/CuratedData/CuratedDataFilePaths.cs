@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.CuratedData;
+namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 
 public sealed record CuratedDataFilePaths(
     string LocationsPath,

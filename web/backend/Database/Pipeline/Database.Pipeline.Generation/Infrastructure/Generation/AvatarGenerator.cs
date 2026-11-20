@@ -1,6 +1,6 @@
 using SkiaSharp;
 
-namespace Biergarten.Pipeline.Generation;
+namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 public static class AvatarGenerator
 {

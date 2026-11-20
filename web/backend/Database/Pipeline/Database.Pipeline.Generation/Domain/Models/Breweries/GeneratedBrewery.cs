@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace Biergarten.Pipeline.Models.Breweries;
+namespace Biergarten.Pipeline.Domain.Models.Breweries;
 
 public sealed record GeneratedBrewery(
     [property: JsonPropertyName("name_en")] [property: JsonPropertyOrder(0)] string NameEn,

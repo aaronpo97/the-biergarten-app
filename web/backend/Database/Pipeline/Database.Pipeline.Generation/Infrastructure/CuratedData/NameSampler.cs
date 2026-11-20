@@ -1,6 +1,6 @@
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.CuratedData;
+namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 
 public static class NameSampler
 {

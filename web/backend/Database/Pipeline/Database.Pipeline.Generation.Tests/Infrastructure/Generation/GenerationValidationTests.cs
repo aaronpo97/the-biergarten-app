@@ -1,7 +1,7 @@
 using AwesomeAssertions;
-using Biergarten.Pipeline.Generation;
+using Biergarten.Pipeline.Infrastructure.Generation;
 
-namespace Biergarten.Pipeline.Tests.Generation;
+namespace Biergarten.Pipeline.Tests.Infrastructure.Generation;
 
 public class GenerationValidationTests
 {

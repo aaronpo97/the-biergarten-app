@@ -49,7 +49,7 @@ public sealed class StubHttpMessageHandler(Func<HttpRequestMessage, HttpResponse
         HttpClient client = new(this);
         client.DefaultRequestHeaders.Add(
             "User-Agent",
-            global::Biergarten.Pipeline.Enrichment.HttpClientNames.UserAgent
+            global::Biergarten.Pipeline.Infrastructure.Enrichment.HttpClientNames.UserAgent
         );
 
         return new SingleClientFactory(client);

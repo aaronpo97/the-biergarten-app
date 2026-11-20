@@ -1,9 +1,9 @@
 using AwesomeAssertions;
-using Biergarten.Pipeline.Enrichment;
-using Biergarten.Pipeline.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Cities;
+using Biergarten.Pipeline.Infrastructure.Enrichment;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Biergarten.Pipeline.Tests.Enrichment;
+namespace Biergarten.Pipeline.Tests.Infrastructure.Enrichment;
 
 public class WikipediaEnrichmentServiceTests
 {

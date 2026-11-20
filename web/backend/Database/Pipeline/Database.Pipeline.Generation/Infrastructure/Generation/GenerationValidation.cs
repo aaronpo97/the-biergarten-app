@@ -1,10 +1,10 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json;
-using Biergarten.Pipeline.Models.Breweries;
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Breweries;
+using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.Generation;
+namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 public static class GenerationValidation
 {

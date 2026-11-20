@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Addresses;
+namespace Biergarten.Pipeline.Infrastructure.Addresses;
 
 public interface IAddressService
 {

@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Models.Beers;
+namespace Biergarten.Pipeline.Domain.Models.Beers;
 
 public sealed record BeerStyle(
     string StyleName,

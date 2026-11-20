@@ -1,6 +1,6 @@
-using Biergarten.Pipeline.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Cities;
 
-namespace Biergarten.Pipeline.Enrichment;
+namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
 public sealed class MockEnrichmentService : IEnrichmentService
 {

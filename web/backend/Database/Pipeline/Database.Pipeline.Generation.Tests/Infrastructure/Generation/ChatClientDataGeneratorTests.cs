@@ -1,13 +1,13 @@
 using AwesomeAssertions;
-using Biergarten.Pipeline.Generation;
-using Biergarten.Pipeline.Models.Breweries;
-using Biergarten.Pipeline.Models.Cities;
-using Biergarten.Pipeline.Models.Users;
-using Biergarten.Pipeline.Options;
+using Biergarten.Pipeline.Domain.Models.Breweries;
+using Biergarten.Pipeline.Domain.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Users;
+using Biergarten.Pipeline.Infrastructure.Generation;
+using Biergarten.Pipeline.Infrastructure.Options;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Logging.Abstractions;
 
-namespace Biergarten.Pipeline.Tests.Generation;
+namespace Biergarten.Pipeline.Tests.Infrastructure.Generation;
 
 public class ChatClientDataGeneratorTests
 {

@@ -1,6 +1,6 @@
 using Features.PhotoUpload.Services;
 
-namespace Biergarten.Pipeline.Generation;
+namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 /// <summary>
 ///     No-op <see cref="IFileStorageProvider" /> used when <c>--skip-avatar-upload</c> is passed,

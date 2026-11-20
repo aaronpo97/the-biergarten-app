@@ -1,8 +1,8 @@
 using System.Text.Json;
-using Biergarten.Pipeline.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Cities;
 using Microsoft.Extensions.Logging;
 
-namespace Biergarten.Pipeline.Enrichment;
+namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
 public sealed class WikipediaEnrichmentService(
     IHttpClientFactory httpClientFactory,

@@ -1,8 +1,8 @@
-using Biergarten.Pipeline.Models.Beers;
-using Biergarten.Pipeline.Models.Breweries;
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Beers;
+using Biergarten.Pipeline.Domain.Models.Breweries;
+using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.Export;
+namespace Biergarten.Pipeline.Infrastructure.Export;
 
 public interface IExportService : IAsyncDisposable
 {

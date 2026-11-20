@@ -1,7 +1,7 @@
 using System.Data;
 using Dapper;
 
-namespace Biergarten.Pipeline.Export;
+namespace Biergarten.Pipeline.Infrastructure.Export;
 
 public static class DapperConfiguration
 {

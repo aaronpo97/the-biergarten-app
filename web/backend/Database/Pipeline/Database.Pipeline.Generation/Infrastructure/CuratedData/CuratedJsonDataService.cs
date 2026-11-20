@@ -1,10 +1,10 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
-using Biergarten.Pipeline.Models.Beers;
-using Biergarten.Pipeline.Models.Cities;
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Beers;
+using Biergarten.Pipeline.Domain.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.CuratedData;
+namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 
 public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICuratedDataService
 {

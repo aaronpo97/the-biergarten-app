@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Options;
+namespace Biergarten.Pipeline.Infrastructure.Options;
 
 public sealed record GeneratorOptions(
     GeneratorBackend Backend,

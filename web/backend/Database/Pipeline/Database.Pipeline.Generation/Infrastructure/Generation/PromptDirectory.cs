@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Generation;
+namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 public sealed class PromptDirectory : IPromptDirectory
 {

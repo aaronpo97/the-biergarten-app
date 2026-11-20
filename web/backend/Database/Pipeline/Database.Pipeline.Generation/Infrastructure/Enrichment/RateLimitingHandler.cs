@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Enrichment;
+namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
 public sealed class RateLimitingHandler(TimeSpan minimumInterval, TimeProvider timeProvider)
     : DelegatingHandler

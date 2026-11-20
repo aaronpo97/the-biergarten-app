@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Models.Cities;
+namespace Biergarten.Pipeline.Domain.Models.Cities;
 
 public sealed record City(
     string CityName,

@@ -1,14 +1,14 @@
 using System.Data.Common;
 using System.Text.Json;
-using Biergarten.Pipeline.Models.Beers;
-using Biergarten.Pipeline.Models.Breweries;
-using Biergarten.Pipeline.Models.Cities;
-using Biergarten.Pipeline.Models.Users;
+using Biergarten.Pipeline.Domain.Models.Beers;
+using Biergarten.Pipeline.Domain.Models.Breweries;
+using Biergarten.Pipeline.Domain.Models.Cities;
+using Biergarten.Pipeline.Domain.Models.Users;
 using Dapper;
 using Database.Connection;
 using Microsoft.Extensions.Logging;
 
-namespace Biergarten.Pipeline.Export;
+namespace Biergarten.Pipeline.Infrastructure.Export;
 
 public sealed class SqlServerExportService(
     ISqlConnectionFactory connectionFactory,

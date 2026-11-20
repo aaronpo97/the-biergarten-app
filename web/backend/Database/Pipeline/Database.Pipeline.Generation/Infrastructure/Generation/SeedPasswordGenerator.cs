@@ -1,6 +1,6 @@
 using idunno.Password;
 
-namespace Biergarten.Pipeline.Generation;
+namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 public static class SeedPasswordGenerator
 {
