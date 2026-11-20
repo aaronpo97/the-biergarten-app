@@ -12,10 +12,10 @@ lists what's real vs. filler, and what backend work closes each gap.
 
 ## Start here: the data already exists, one layer too early
 
-`tooling/pipeline/beer-styles.json` holds all 100 styles with `min_abv`,
+`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json` holds all 100 styles with `min_abv`,
 `max_abv`, `min_ibu`, `max_ibu` and `wikipedia_link`. `Beer.BeerStyle`
-(`05-Beer/01-BeerStyle.sql`) stores `StyleName` and `Description`, so the
-seeder drops the rest on the way in.
+(`Database/Schema/Database.Schema.Application/Tables/Beer/BeerStyle.sql`) stores
+`StyleName` and `Description`, so the seeder drops the rest on the way in.
 
 Widening that table and the insert is the cheapest high-value change in this
 document. On its own it turns the vital statistics, the matchmaker, three of
@@ -66,7 +66,7 @@ once beers are exposed over the API.
 
 | Field                                | Status | Source                                                          | Gap                                                                                                                                                          |
 | ------------------------------------ | ------ | --------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Region names, ISO codes, coordinates | ⚠️     | `tooling/pipeline/locations.json`, via `FILLER_REGION_STATS`    | Real values, but shipped in the client bundle. Wants an endpoint returning regions that actually have listings, with a representative coordinate per region. |
+| Region names, ISO codes, coordinates | ⚠️     | `web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/locations.json`, via `FILLER_REGION_STATS`    | Real values, but shipped in the client bundle. Wants an endpoint returning regions that actually have listings, with a representative coordinate per region. |
 | Style counts per region              | ❌     | Seeded PRNG                                                     | The `GROUP BY` described above.                                                                                                                              |
 | Reader's own region                  | ⚠️     | Browser geolocation, matched to the nearest region by haversine | Works, but matches the _nearest listed region_, not the region the reader is inside. A reverse-geocoding or point-in-polygon endpoint would make it exact.   |
 | Region boundaries                    | ❌     | Circle markers sized by listings                                | A true choropleth needs subdivision GeoJSON, which the app doesn't ship. Markers were chosen so the section works without it.                                |
@@ -171,7 +171,7 @@ flag and its UI note can both come out.
 
 1. Widen `Beer.BeerStyle` with `MinAbv`, `MaxAbv`, `MinIbu`, `MaxIbu` and
    `WikipediaLink`, and carry them through the seeder from
-   `tooling/pipeline/beer-styles.json`. Largest payoff per unit of work.
+   `web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`. Largest payoff per unit of work.
 2. Stand up `Features.Beers`: query, DTO and controller for beer styles
    (list and by-slug), following the `Features.Breweries` slice pattern.
 3. Add `MinSrm`/`MaxSrm` to `BeerStyle`, sourced from a published guideline.
