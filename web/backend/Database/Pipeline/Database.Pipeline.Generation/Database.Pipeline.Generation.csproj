@@ -31,19 +31,28 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Content Include="prompts\**\*.md" CopyToOutputDirectory="PreserveNewest" />
-        <Content Include="CuratedData\Json\locations.json" CopyToOutputDirectory="PreserveNewest" />
-        <Content Include="CuratedData\Json\personas.json" CopyToOutputDirectory="PreserveNewest" />
         <Content
-            Include="CuratedData\Json\forenames-by-country.json"
+            Include="Infrastructure\Generation\prompts\**\*.md"
             CopyToOutputDirectory="PreserveNewest"
         />
         <Content
-            Include="CuratedData\Json\surnames-by-country.json"
+            Include="Infrastructure\CuratedData\Json\locations.json"
             CopyToOutputDirectory="PreserveNewest"
         />
         <Content
-            Include="CuratedData\Json\beer-styles.json"
+            Include="Infrastructure\CuratedData\Json\personas.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+        <Content
+            Include="Infrastructure\CuratedData\Json\forenames-by-country.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+        <Content
+            Include="Infrastructure\CuratedData\Json\surnames-by-country.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+        <Content
+            Include="Infrastructure\CuratedData\Json\beer-styles.json"
             CopyToOutputDirectory="PreserveNewest"
         />
     </ItemGroup>

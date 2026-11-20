@@ -42,7 +42,7 @@ public static class PipelineCommand
         {
             Description =
                 "Directory holding the named prompt files. Required unless --mocked is set.",
-            DefaultValueFactory = _ => "prompts",
+            DefaultValueFactory = _ => Path.Combine("Infrastructure", "Generation", "prompts"),
         };
     public static Option<int> LocationCount { get; } =
         new("--location-count")
@@ -134,7 +134,9 @@ public static class PipelineCommand
                     $"the {ApiKeyVariable} environment variable must be set when using --openai"
                 );
         }
-        string promptDirectory = parseResult.GetValue(PromptDirectory) ?? "prompts";
+        string promptDirectory =
+            parseResult.GetValue(PromptDirectory)
+            ?? Path.Combine("Infrastructure", "Generation", "prompts");
         if (backend != GeneratorBackend.Mock && Directory.Exists(promptDirectory) is false)
             return (null, $"--prompt-dir '{promptDirectory}' does not exist");
         int locationCount = parseResult.GetValue(LocationCount);

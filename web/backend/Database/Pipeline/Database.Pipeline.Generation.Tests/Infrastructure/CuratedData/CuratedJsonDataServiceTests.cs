@@ -14,11 +14,23 @@ public class CuratedJsonDataServiceTests
 
         return new CuratedJsonDataService(
             new CuratedDataFilePaths(
-                Path.Combine(root, "CuratedData", "Json", "locations.json"),
-                Path.Combine(root, "CuratedData", "Json", "personas.json"),
-                Path.Combine(root, "CuratedData", "Json", "forenames-by-country.json"),
-                Path.Combine(root, "CuratedData", "Json", "surnames-by-country.json"),
-                Path.Combine(root, "CuratedData", "Json", "beer-styles.json")
+                Path.Combine(root, "Infrastructure", "CuratedData", "Json", "locations.json"),
+                Path.Combine(root, "Infrastructure", "CuratedData", "Json", "personas.json"),
+                Path.Combine(
+                    root,
+                    "Infrastructure",
+                    "CuratedData",
+                    "Json",
+                    "forenames-by-country.json"
+                ),
+                Path.Combine(
+                    root,
+                    "Infrastructure",
+                    "CuratedData",
+                    "Json",
+                    "surnames-by-country.json"
+                ),
+                Path.Combine(root, "Infrastructure", "CuratedData", "Json", "beer-styles.json")
             )
         );
     }

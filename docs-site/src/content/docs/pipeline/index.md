@@ -122,7 +122,7 @@ dotnet run --project Database/Pipeline/Database.Pipeline.Orchestration -- \
 | `--ollama`            | Generate via a local OpenAI-compatible endpoint (Ollama, llama-server, LM Studio, vLLM). No API key needed.                        |
 | `--model, -m`         | Model id, for example `gpt-4o-mini` or `llama3.1`. Default: `gpt-4o-mini`.                                                         |
 | `--base-url`          | Overrides the backend's default endpoint, to reach llama-server, LM Studio, or vLLM instead of Ollama's default.                   |
-| `--prompt-dir`        | Directory holding the named prompt files. Required unless `--mocked` is set. Default: `prompts`.                                   |
+| `--prompt-dir`        | Directory holding the named prompt files. Required unless `--mocked` is set. Default: `Infrastructure/Generation/prompts`.        |
 | `--location-count`    | How many cities to sample. One brewery and one user are generated per city. Default: `10`.                                         |
 | `--seed`              | Seeds every random choice, making the run reproducible. Omit for a different sample each time.                                     |
 | `--temperature`       | Sampling temperature. Higher is more random. Default: `1.0`.                                                                       |
