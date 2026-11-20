@@ -5,6 +5,10 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
+/// <summary>
+///     Generates brewery and user content deterministically from an FNV-1a hash of the inputs, for
+///     use without a model or network access. The same inputs always produce the same output.
+/// </summary>
 public sealed class MockDataGenerator : IDataGenerator
 {
     private const ulong FnvOffsetBasis = 14695981039346656037;
@@ -119,10 +123,17 @@ public sealed class MockDataGenerator : IDataGenerator
         "Always ready to trade recommendations for underrated local breweries.",
         "Keeping a running list of must-try collab releases and tap takeovers.",
     ];
+
+    /// <inheritdoc />
     public string ModelName => "mock";
+
+    /// <inheritdoc />
     public string BreweryPromptVersion => "mock";
+
+    /// <inheritdoc />
     public string UserPromptVersion => "mock";
 
+    /// <inheritdoc />
     public Task<GeneratedBrewery> GenerateBreweryAsync(
         EnrichedCity city,
         CancellationToken cancellationToken = default
@@ -143,6 +154,7 @@ public sealed class MockDataGenerator : IDataGenerator
         return Task.FromResult(new GeneratedBrewery(name, description, name, description));
     }
 
+    /// <inheritdoc />
     public Task<GeneratedUser> GenerateUserAsync(
         EnrichedCity city,
         UserPersona persona,

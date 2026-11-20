@@ -10,6 +10,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
+/// <summary>
+///     Generates brewery and user content with an <see cref="IChatClient" />, constraining
+///     responses to a JSON schema and retrying with the model's own invalid output fed back as
+///     correction context.
+/// </summary>
 public sealed class ChatClientDataGenerator(
     IChatClient chatClient,
     IPromptDirectory prompts,
@@ -17,6 +22,7 @@ public sealed class ChatClientDataGenerator(
     ILogger<ChatClientDataGenerator> logger
 ) : IDataGenerator
 {
+    /// <summary>Number of generation attempts before <see cref="GenerateAsync{T}" /> gives up and throws.</summary>
     private const int MaxAttempts = 3;
     private static readonly JsonElement BrewerySchema = AIJsonUtilities.CreateJsonSchema(
         typeof(GeneratedBrewery)
@@ -25,13 +31,17 @@ public sealed class ChatClientDataGenerator(
         typeof(GeneratedUser)
     );
 
+    /// <inheritdoc />
     public string ModelName => options.Model;
 
+    /// <inheritdoc />
     public string BreweryPromptVersion =>
         HashPrompt(prompts.Load(PromptDirectory.BreweryGeneration));
 
+    /// <inheritdoc />
     public string UserPromptVersion => HashPrompt(prompts.Load(PromptDirectory.UserGeneration));
 
+    /// <inheritdoc />
     public Task<GeneratedBrewery> GenerateBreweryAsync(
         EnrichedCity city,
         CancellationToken cancellationToken = default
@@ -49,6 +59,7 @@ public sealed class ChatClientDataGenerator(
         );
     }
 
+    /// <inheritdoc />
     public Task<GeneratedUser> GenerateUserAsync(
         EnrichedCity city,
         UserPersona persona,

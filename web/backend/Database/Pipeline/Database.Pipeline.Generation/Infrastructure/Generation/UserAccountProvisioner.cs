@@ -4,11 +4,13 @@ using Shared.Security;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
+/// <summary>Provisions a user account by generating a seed password hash and a procedurally generated avatar image.</summary>
 public sealed class UserAccountProvisioner(
     IPasswordInfrastructure passwordInfrastructure,
     IFileStorageProvider fileStorageProvider
 ) : IUserAccountProvisioner
 {
+    /// <inheritdoc />
     public async Task<ProvisionedUserAccount> ProvisionAsync(
         CancellationToken cancellationToken = default
     )

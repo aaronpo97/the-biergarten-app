@@ -6,11 +6,17 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
+/// <summary>Validates and parses the raw JSON an LLM returns for generated brewery and user content.</summary>
 public static class GenerationValidation
 {
+    /// <summary>Default character budget for <see cref="PrepareRegionContext" />, chosen to keep prompts within model context limits.</summary>
     public const int DefaultMaxContextChars = 2000;
     private const int TruncationGuardDivisor = 2;
 
+    /// <summary>
+    ///     Collapses whitespace in region context text and truncates it to <paramref name="maxChars" />,
+    ///     preferring to cut at the last word boundary rather than mid-word.
+    /// </summary>
     public static string PrepareRegionContext(
         string regionContext,
         int maxChars = DefaultMaxContextChars
@@ -26,6 +32,15 @@ public static class GenerationValidation
         return normalized + "...";
     }
 
+    /// <summary>
+    ///     Parses and validates an LLM's raw response as brewery content. Tolerates leading prose or
+    ///     code fences before the JSON object, but rejects extra/missing keys, empty fields, and
+    ///     unfilled schema placeholders (for example, a literal <c>"string"</c> value).
+    /// </summary>
+    /// <returns>
+    ///     <see langword="null" /> and sets <paramref name="brewery" /> on success; otherwise a
+    ///     description of the validation failure, suitable for feeding back to the model.
+    /// </returns>
     public static string? ValidateBrewery(
         string raw,
         [NotNullWhen(true)] out GeneratedBrewery? brewery
@@ -56,6 +71,14 @@ public static class GenerationValidation
         return null;
     }
 
+    /// <summary>
+    ///     Parses and validates an LLM's raw response as user content, including that
+    ///     <c>activity_weight</c> is numeric and falls within 0 to 1 inclusive.
+    /// </summary>
+    /// <returns>
+    ///     <see langword="null" /> and sets <paramref name="user" /> on success; otherwise a
+    ///     description of the validation failure, suitable for feeding back to the model.
+    /// </returns>
     public static string? ValidateUser(string raw, [NotNullWhen(true)] out GeneratedUser? user)
     {
         user = null;
