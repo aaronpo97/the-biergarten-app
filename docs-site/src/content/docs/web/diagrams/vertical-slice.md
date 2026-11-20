@@ -9,9 +9,13 @@ compile-time references in one graph is what made the old diagram unreadable.
 
 ## Host wiring
 
-Each host (`API.Core`, `Database.Promotion`) decides for itself which `Features.*`
-assemblies to register — there's no shared bootstrap. `Database.Schema` doesn't
-wire up any slice; it publishes the schema directly.
+`API.Core` decides for itself which `Features.*` assemblies to register —
+there's no shared bootstrap. `Database.Pipeline.TransformLoad` isn't a second
+MediatR host: it takes one direct project reference, to
+`Features.PhotoUpload`, to re-upload avatars when restoring from a backup,
+and otherwise just runs a stored procedure over a plain SQL connection. The
+`Database.Schema.*` projects don't wire up any slice either; they publish
+their schemas directly.
 
 ```mermaid file=./vertical-slice/host-wiring.mmd
 
@@ -51,8 +55,8 @@ see the notes for what else each of those foundation projects pulls in.
   - `Features.Emails` and `Features.PhotoUpload` have no controller — invoked
     only via MediatR commands sent from other slices
   - `Features.Locations` exposes `CityController`, which `API.Core` references
-    and registers; `Database.Promotion` additionally sends its `CreateCity`,
-    `CreateCountry` and `CreateStateProvince` commands and matching queries
+    and registers; `Geolocation.*` rows are also written directly by
+    `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)
   - `Features.Beers` is scaffolded (project + references only, no source files
     yet)
 
@@ -87,15 +91,24 @@ see the notes for what else each of those foundation projects pulls in.
   - each slice's own repository issues inline SQL via Dapper against it
   - Replaces the old `Infrastructure.Sql` project
 
-- **Database.Schema**: a SQL Database Project
-  - `schema.dbml` + declarative `.sql` files, one per schema object
-  - built into a `.dacpac` and published with `sqlpackage`
-  - distinct from `Database.Promotion`, which loads data through the feature slices'
-    own DI extensions
+- **Database.Schema.\***: three SQL Database Projects
+  - `Database.Schema.Application`: the app's own schema — `schema.dbml` +
+    declarative `.sql` files, one per schema object, built into a `.dacpac`
+    and published with `sqlpackage`
+  - `Database.Schema.Generation`: the pipeline's own `Generated`/`Reference`/
+    `Metadata` schema, in a separate database
+  - `Database.Schema.ApplicationStaging`: the `Load` schema — cross-database
+    synonyms into the pipeline database, plus the stored procedures that load
+    its rows into `Database.Schema.Application`'s tables
+  - distinct from `Database.Pipeline.TransformLoad`, which runs those load
+    procedures; neither calls into any slice's DI extensions or MediatR
 
-- **Database.Promotion**:
-  - calls each slice's `AddFeatures*()` DI extension directly
-  - builds its own MediatR registration
+- **Database.Pipeline.TransformLoad**:
+  - connects directly to the app database and runs `EXEC Load.LoadAll` — no
+    MediatR, no `Features.*` repository, no DI registration for any slice
+  - the one exception is avatar re-upload during a backup restore, which
+    directly `new`s `Features.PhotoUpload.Services.S3FileStorageProvider`
+    (a project reference, not DI)
 
 - **Omitted from the diagram**:
   - `Domain.Exceptions` (referenced by nearly every project directly, including

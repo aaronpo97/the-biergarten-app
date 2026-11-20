@@ -141,16 +141,43 @@ export SEAWEEDFS_SECRET_ACCESS_KEY="<generated>"
 export SEAWEEDFS_BUCKET="my-bucket"
 ```
 
-### 2. Publish the schema and seed
+### 2. Publish the schemas and load seed data
+
+Three SQL Database Projects to publish: the app schema, the `Load` schema
+(synonyms + load procedures, in the app database), and the pipeline's own
+schema (in a second database). Then run the generator and the loader.
 
 ```bash
 cd web/backend
 dotnet tool install -g microsoft.sqlpackage  # once per machine
-dotnet build Database/Database.Schema/Database.Schema.sqlproj
+export PIPELINE_DB_NAME="BiergartenPipeline"
+PIPELINE_DB_CONNECTION_STRING="Server=localhost,1433;Database=$PIPELINE_DB_NAME;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;"
+
+# App schema
+dotnet build Database/Schema/Database.Schema.Application/Database.Schema.Application.sqlproj
 sqlpackage /Action:Publish \
-  /SourceFile:Database/Database.Schema/bin/Debug/Database.Schema.dacpac \
+  /SourceFile:Database/Schema/Database.Schema.Application/bin/Debug/Database.Schema.Application.dacpac \
   /TargetConnectionString:"$DB_CONNECTION_STRING"
-dotnet run --project Database/Promotion/Database.Promotion/Database.Promotion.csproj
+
+# Load schema (needs PipelineDbName for its cross-database synonyms)
+dotnet build Database/Schema/Database.Schema.ApplicationStaging/Database.Schema.ApplicationStaging.sqlproj
+sqlpackage /Action:Publish \
+  /SourceFile:Database/Schema/Database.Schema.ApplicationStaging/bin/Debug/Database.Schema.ApplicationStaging.dacpac \
+  /TargetConnectionString:"$DB_CONNECTION_STRING" \
+  /Variables:PipelineDbName="$PIPELINE_DB_NAME"
+
+# Pipeline's own schema, in its own database
+dotnet build Database/Schema/Database.Schema.Generation/Database.Schema.Generation.sqlproj
+sqlpackage /Action:Publish \
+  /SourceFile:Database/Schema/Database.Schema.Generation/bin/Debug/Database.Schema.Generation.dacpac \
+  /TargetConnectionString:"$PIPELINE_DB_CONNECTION_STRING"
+
+# Generate seed data into the pipeline database (deterministic, no model or network)
+dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
+  --mocked --truncate --connection-string "$PIPELINE_DB_CONNECTION_STRING"
+
+# Load the generated data into the app database
+dotnet run --project Database/Pipeline/Database.Pipeline.TransformLoad
 ```
 
 ### 3. Start the API

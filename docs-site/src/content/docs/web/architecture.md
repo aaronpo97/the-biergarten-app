@@ -505,16 +505,17 @@ For the table-by-table schema and the custom SQL error code scheme, see
 
 **Process**:
 
-1. Edit the table or schema's `.sql` file under `Database.Schema/Tables/` or
-   `Database.Schema/Schemas/` to reflect the desired end state
+1. Edit the table or schema's `.sql` file under
+   `Database.Schema.Application/Tables/` or
+   `Database.Schema.Application/Schemas/` to reflect the desired end state
 2. Building the project produces a `.dacpac`
-3. `Database.Schema` publishes the `.dacpac` with `sqlpackage`, which diffs it
+3. `database.schema` publishes the `.dacpac` with `sqlpackage`, which diffs it
    against the target database and applies only what differs
 
 **Project Files**:
 
 ```
-Database.Schema/
+Database.Schema.Application/
 ├── Schemas/
 │   ├── Auth.sql
 │   ├── ...
@@ -533,32 +534,45 @@ Database.Schema/
 Each table has its own file, one per schema folder. There is no load order to
 maintain and no migration history to preserve: `sqlpackage` resolves
 dependencies itself from the project's object model, and a schema change is just
-an edit to the relevant file.
+an edit to the relevant file. Two sibling SQL projects follow the same
+pattern for the seed-data pipeline: `Database.Schema.Generation` (the
+pipeline's own `Generated`/`Reference`/`Metadata` schema) and
+`Database.Schema.ApplicationStaging` (the `Load` schema — cross-database
+synonyms into the pipeline database, plus the stored procedures that load its
+rows into this app schema; see [Data seeding](#data-seeding)).
 
 ### Data seeding
 
 **Purpose**: Populate development/test databases with realistic data
 
-**Implementation**: `Database.Promotion` promotes data `Database.Pipeline.Orchestration` generated
-into its own staging database (a second database on the same SQL Server
-instance) into the app schema, calling `Features.*` repositories and services
-directly rather than through MediatR (see [Pipeline README](../../pipeline/) and
-its
-[Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema))
+**Implementation**: `Database.Pipeline.Generation` writes brewery and user
+records into its own database (a second database on the same SQL Server
+instance, under `Generated`/`Reference`/`Metadata` schemas).
+`Database.Pipeline.TransformLoad` then connects to the app database and runs
+`EXEC Load.LoadAll`, a stored procedure in `Database.Schema.ApplicationStaging`
+that reads the pipeline's rows through cross-database synonyms
+(`Load.StagingBrewery`, `Load.StagingUser`, `Load.StagingCity`) and inserts
+them straight into the app schema with plain T-SQL — there's no MediatR or
+`Features.*` repository involved in this path (see
+[Pipeline README](../../pipeline/) and its
+[Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)).
+Avatar photos are the one exception: when restoring from a backup,
+`Database.Pipeline.TransformLoad` re-uploads each generated user's avatar
+directly through `Features.PhotoUpload.Services.S3FileStorageProvider`.
 
 **Seed Data**:
 
-- Countries, state/provinces, and cities (via `Features.Locations`'
-  `ILocationRepository`, which creates `Country`/`StateProvince` rows on demand
-  while resolving a city)
-- User accounts (via `Features.Users`' `UserManager<ApplicationUser>`)
-- Generated avatar photos for each seeded user (via `Features.PhotoUpload`'s
-  `IFileStorageProvider`/`IPhotoUploadRepository`)
-- Brewery posts with locations (via `Features.Breweries`' repository)
+- Countries, state/provinces, and cities (`Load.LoadGeography`/
+  `Load.LoadBreweries` resolve a city by natural key, matching
+  `ILocationRepository.GetCityIdAsync`'s join)
+- User accounts (`Load.LoadUsers`, inserting into `Auth.UserAccount` directly)
+- Generated avatar photos for each seeded user (re-uploaded via
+  `Features.PhotoUpload.Services.S3FileStorageProvider` during backup restore)
+- Brewery posts with locations (`Load.LoadBreweries`)
 
 Tables that exist in the schema but have no repository yet (`BeerStyle`,
 `BeerPost`, `BeerPostPhoto`, `BeerPostComment`, `BreweryPostPhoto`,
-`BreweryPostComment`, `BreweryPostRating`, `BreweryPostLike`) are not seeded
+`BreweryPostComment`, `BreweryPostRating`, `BreweryPostLike`) are not loaded
 either.
 
 ## Deployment architecture
@@ -567,18 +581,18 @@ either.
 
 **Container Structure**:
 
-| Container                   | Purpose                                                                |
-| --------------------------- | ---------------------------------------------------------------------- |
-| `sqlserver`                 | SQL Server 2025                                                        |
-| `database.schema`           | Schema publisher (SQL Database Project via `sqlpackage`)               |
-| `database.schema.generation`  | Pipeline staging schema publisher (SQL Database Project)               |
-| `database.pipeline`         | Pipeline generator, `--mocked --truncate` locally                      |
-| `database.pipeline.restore` | Production only: restores a baked-in backup instead of generating live |
-| `database.seed`             | Promotes the pipeline's staging data into the app schema               |
-| `api.core`                  | ASP.NET Core Web API                                                   |
-| `frontend`                  | React Router website (SSR)                                             |
-| `mailpit`                   | Local dev/test SMTP server + web UI (not used in production)           |
-| `seaweedfs`                 | S3-compatible object storage for uploaded photos                       |
+| Container                               | Purpose                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------ |
+| `sqlserver`                              | SQL Server 2025                                                               |
+| `database.schema`                        | App schema publisher (SQL Database Project via `sqlpackage`)                  |
+| `database.schema.application-staging`    | `Load` schema publisher: synonyms into the pipeline database + load procedures |
+| `database.schema.generation`             | Pipeline's own `Generated`/`Reference`/`Metadata` schema publisher            |
+| `database.pipeline`                      | Pipeline generator, `--mocked --truncate` locally                            |
+| `database.pipeline.transform-load`       | Runs `Load.LoadAll`; in production, first restores a baked-in pipeline backup and re-uploads avatars |
+| `api.core`                               | ASP.NET Core Web API                                                         |
+| `frontend`                               | React Router website (SSR)                                                   |
+| `mailpit`                                | Local dev/test SMTP server + web UI (not used in production)                 |
+| `seaweedfs`                              | S3-compatible object storage for uploaded photos                             |
 
 **Environments**:
 

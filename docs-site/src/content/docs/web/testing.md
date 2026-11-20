@@ -48,9 +48,10 @@ This command:
 `wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
 stopped, regardless of which one finishes first. Long-running services
 (`sqlserver`, `seaweedfs`) and the one-shot `database.schema` /
-`database.schema.generation` / `database.pipeline` / `database.seed` jobs keep
-running in the background alongside them and are torn down separately (see
-below); `wait` doesn't touch them.
+`database.schema.application-staging` / `database.schema.generation` /
+`database.pipeline` / `database.pipeline.transform-load` jobs keep running in
+the background alongside them and are torn down separately (see below);
+`wait` doesn't touch them.
 
 ### View test results
 
@@ -473,8 +474,9 @@ which paths changed. Two downstream jobs each run only when their output is
 `true`:
 
 - `backend-tests` builds and runs `api.specs` and `unit.tests` (and, as their
-  compose dependencies, `database.schema`/`database.schema.generation`/
-  `database.pipeline`/`database.seed`), triggered by changes under
+  compose dependencies, `database.schema`/`database.schema.application-staging`/
+  `database.schema.generation`/`database.pipeline`/
+  `database.pipeline.transform-load`), triggered by changes under
   `web/backend/**`.
 - `frontend-tests` builds and runs `frontend.tests`, triggered by changes under
   `web/frontend/**`.
@@ -506,7 +508,8 @@ outcome.
 
 `up -d` + `wait` keeps container teardown independent of any single container's
 exit. In `backend-tests`, the one-shot `database.schema`/
-`database.schema.generation`/`database.pipeline`/`database.seed` containers exit 0
+`database.schema.application-staging`/`database.schema.generation`/
+`database.pipeline`/`database.pipeline.transform-load` containers exit 0
 partway through the run; because `wait` blocks on both test containers, their
 early exit doesn't end the run prematurely.
 

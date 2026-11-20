@@ -2,27 +2,36 @@ sequenceDiagram
     box Test Environment (docker-compose.test.yaml)
     participant TestDB as SQL Server, isolated instance<br/>Biergarten Test Database<br/>no host port published
     participant TestSeaweedFS as seaweedfs<br/>S3-compatible object storage
-    participant TestSchema as Schema (test)
-    participant TestSeed as Seed (test)<br/>minimal: test.user only
+    participant TestSchema as Schema (test)<br/>database.schema
+    participant TestStaging as Load schema (test)<br/>database.schema.application-staging
+    participant TestGenSchema as Pipeline schema (test)<br/>database.schema.generation
+    participant TestPipeline as Pipeline generator (test)<br/>database.pipeline
+    participant TestLoad as Loader (test)<br/>database.pipeline.transform-load<br/>minimal: test.user only
     participant Specs as API.Specs<br/>Reqnroll + xUnit<br/>(integration tests)
     participant UnitTests as unit.tests<br/>xUnit + Moq<br/>Features.*.Tests, one container
     participant FrontendTests as frontend.tests<br/>Playwright/Vitest
     end
     participant Results as test-results/ (mounted volume)
 
-    TestSchema-->>TestDB: depends_on
-    TestSchema->>TestDB: Publish schema
-    TestSeed-->>TestSchema: depends_on
-    TestSeed-->>TestSeaweedFS: depends_on
-    TestSeed->>TestDB: Seed
+    TestSchema-->>TestDB: depends_on (healthy)
+    TestSchema->>TestDB: Publish app schema
+    TestStaging-->>TestSchema: depends_on (completed)
+    TestStaging->>TestDB: Publish Load schema (synonyms + load procedures)
+    TestGenSchema-->>TestDB: depends_on (healthy)
+    TestGenSchema->>TestDB: Publish pipeline schema (separate database)
+    TestPipeline-->>TestGenSchema: depends_on (completed)
+    TestPipeline-->>TestSeaweedFS: depends_on (started)
+    TestPipeline->>TestDB: Generate mocked brewery/user data (pipeline database)
+    TestLoad-->>TestStaging: depends_on (completed)
+    TestLoad-->>TestPipeline: depends_on (completed)
+    TestLoad->>TestDB: EXEC Load.LoadAll
 
     par Specs
-        Specs-->>TestSeed: depends_on
+        Specs-->>TestLoad: depends_on (completed)
         Specs->>TestDB: Integration test
         Specs->>Results: Export TRX
     and unit.tests
-        UnitTests-->>TestSeed: depends_on
-        UnitTests-->>TestDB: depends_on (startup ordering only, no real connection)
+        UnitTests-->>TestLoad: depends_on (completed)
         UnitTests->>Results: Export TRX, one per slice
     and frontend.tests
         FrontendTests->>Results: Export results

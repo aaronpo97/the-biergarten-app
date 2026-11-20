@@ -114,8 +114,8 @@ Tasks run in this order (`roles/biergarten/tasks/main.yml`):
 | `pull.yml`      | `pull`      | Pulls images for all three compose files                                              |
 | `init.yml`      | `init`      | Only with `biergarten_init`. Creates missing external volumes                         |
 | `up_db.yml`     | `up`        | `up -d --wait sqlserver seaweedfs`                                                    |
-| `migrate.yml`   | `migrate`   | Runs `database.schema`. Skipped by `skip_migrate`                                     |
-| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `database.seed`                                     |
+| `migrate.yml`   | `migrate`   | Runs `database.schema`, then `database.schema.application-staging`. Skipped by `skip_migrate` |
+| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `database.pipeline.transform-load`                   |
 | `up_all.yml`    | `up`        | `up -d --wait` for the full stack                                                     |
 | `post.yml`      | `post`      | Polls `/healthz` (12 tries, 5 s), then prints `compose ps`                            |
 

@@ -5,8 +5,8 @@ config:
 
 flowchart TB
 API["API.Core<br/>(ASP.NET Core Web API)"]
-Seed["Database.Promotion<br/>(console app)"]
-Schema["Database.Schema<br/>(SQL Database Project)"]
+TransformLoad["Database.Pipeline.TransformLoad<br/>(console app)"]
+Schema["Database.Schema.*<br/>(SQL Database Projects)"]
 
 subgraph SLICES["Feature Slices"]
 direction LR
@@ -24,7 +24,4 @@ API -->|AddApplicationPart + MediatR scan| LocationsSlice
 API -->|MediatR scan only| PhotoSlice
 API -->|MediatR scan only| EmailsSlice
 
-Seed -->|AddFeaturesUsers| UsersSlice
-Seed -->|AddFeaturesBreweries| BrewerySlice
-Seed -->|AddFeaturesPhotoUpload| PhotoSlice
-Seed -->|AddFeaturesLocations| LocationsSlice
+TransformLoad -->|direct project reference, S3FileStorageProvider only - no MediatR| PhotoSlice

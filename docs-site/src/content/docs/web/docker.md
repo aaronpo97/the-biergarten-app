@@ -18,10 +18,11 @@ The Biergarten App.
 The project uses Docker Compose to orchestrate multiple services:
 
 - SQL Server 2025 database
-- Database schema publisher (SQL Database Project via `sqlpackage`)
-- Pipeline staging schema publisher and generator (mocked locally; a baked-in
+- App schema publisher (SQL Database Project via `sqlpackage`)
+- `Load` schema publisher (cross-database synonyms + load stored procedures)
+- Pipeline's own schema publisher and generator (mocked locally; a baked-in
   backup restore in production)
-- Database seeder (promotes the pipeline's staging data into the app schema)
+- Loader (runs the `Load` schema's stored procedures against the app schema)
 - .NET API
 - React Router website (SSR frontend)
 - Test runners
@@ -48,11 +49,12 @@ representation.
 **Services**:
 
 ```yaml
-sqlserver                   # SQL Server 2025 (port 1434)
-database.schema             # Schema publish (sqlpackage)
-database.schema.generation  # Pipeline staging schema publish (sqlpackage)
-database.pipeline          # Pipeline generation (--mocked --truncate)
-database.seed              # Promotes pipeline staging data into the app schema
+sqlserver                             # SQL Server 2025 (port 1434)
+database.schema                       # App schema publish (sqlpackage)
+database.schema.application-staging   # Load schema publish (sqlpackage)
+database.schema.generation            # Pipeline's own schema publish (sqlpackage)
+database.pipeline                     # Pipeline generation (--mocked --truncate)
+database.pipeline.transform-load      # Loads the pipeline's output into the app schema
 api.core           # Web API (ports 8080, 8081)
 frontend           # React Router website (port 3000)
 mailpit            # Local dev SMTP server + UI (port 8025)
@@ -102,11 +104,12 @@ docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v
 **Services**:
 
 ```yaml
-sqlserver                   # Test database
-database.schema             # Fresh schema
-database.schema.generation  # Pipeline staging schema publish (sqlpackage)
-database.pipeline          # Pipeline generation (--mocked --truncate)
-database.seed              # Promotes pipeline staging data into the app schema
+sqlserver                             # Test database
+database.schema                       # Fresh app schema
+database.schema.application-staging   # Fresh Load schema
+database.schema.generation            # Fresh pipeline schema
+database.pipeline                     # Pipeline generation (--mocked --truncate)
+database.pipeline.transform-load      # Loads the pipeline's output into the app schema
 seaweedfs          # S3-compatible object storage
 api.specs          # Reqnroll BDD tests
 unit.tests         # All Features.*.Tests and Shared.*.Tests unit test projects
@@ -132,9 +135,10 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
 
 `wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
 stopped, regardless of which one finishes first; `up --abort-on-container-exit`
-isn't used here because the one-shot `database.schema`/`database.seed` jobs and
-`frontend.tests` (no database dependency) can exit before the other test
-containers, which would end the run prematurely. See
+isn't used here because the one-shot `database.schema*`/`database.pipeline`/
+`database.pipeline.transform-load` jobs and `frontend.tests` (no database
+dependency) can exit before the other test containers, which would end the
+run prematurely. See
 [Testing](../../web/testing/#running-tests-with-docker-recommended) for details.
 
 ### 3. Production (`docker-compose.prod.yaml`)
@@ -193,10 +197,15 @@ enforcing distributions such as RHEL, AlmaLinux and Fedora.
 
 #### Publishing images (`.github/workflows/publish.yml`)
 
-`api.core`, `database.schema`, `database.seed` and `frontend` each carry an
-`image:` reference alongside their `build:` section, so the same compose files
-either build locally or pull a published image without edits. The `publish`
-workflow builds and pushes all four to GHCR:
+`api.core`, `database.schema`, `database.schema.application-staging`,
+`database.schema.generation`, `database.pipeline`,
+`database.pipeline.transform-load`, and `frontend` each carry an `image:`
+reference alongside their `build:` section, so the same compose files either
+build locally or pull a published image without edits. The `publish` workflow
+builds and pushes six of these to GHCR from one matrix job;
+`database.pipeline.transform-load` is published separately by the
+`publish-pipeline-transform-load` job, which also bakes a `pipeline.bak`
+backup into its image (see [Production data](#production-data)):
 
 | Trigger            | Tags applied                                                           |
 | ------------------ | ---------------------------------------------------------------------- |
@@ -229,24 +238,30 @@ echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-username> --password-stdi
 #### Deploying with Ansible
 
 The `ansible/` directory at the repository root automates this on the VPS: it
-logs in to GHCR from a Vault-stored token, pulls the four images for a required
-`-e image_tag=...`, templates `.env.prod`, runs the schema migration on every
+logs in to GHCR from a Vault-stored token, pulls the images for a required
+`-e image_tag=...`, templates `.env.prod`, runs both schema migrations
+(`database.schema`, then `database.schema.application-staging`) on every
 deploy, and brings the stack up. The first deploy additionally creates the
-volumes and runs the seed job, only when `biergarten_init=true` and
-`confirm_seed=true` are both passed. See [Ansible deployment](../ansible/) for
-usage, rollback and risks. The commands in the sections below are the equivalent
-manual steps.
+volumes and runs `database.pipeline.transform-load`, only when
+`biergarten_init=true` and `confirm_seed=true` are both passed. See [Ansible
+deployment](../ansible/) for usage, rollback and risks. The commands in the
+sections below are the equivalent manual steps.
 
 #### Migrating production (`docker-compose.prod.migrate.yaml`)
 
-`database.schema` runs as its own standalone, run-once compose file, so an
-operator publishes the schema explicitly, on their own schedule. It attaches to
-the external `biergarten-prodnet` network, which the main prod stack creates,
-and sets `CLEAR_DATABASE=false` so a run never drops the database:
+`database.schema` and `database.schema.application-staging` run as their own
+standalone, run-once compose file, so an operator publishes the schemas
+explicitly, on their own schedule. Both attach to the external
+`biergarten-prodnet` network, which the main prod stack creates, and set
+`CLEAR_DATABASE=false` so a run never drops the database.
+`database.schema.application-staging` must run after `database.schema`, since
+its `Load` schema depends on the app schema already existing:
 
 ```bash
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
   run --rm database.schema
+docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
+  run --rm database.schema.application-staging
 ```
 
 `run` builds the image only when `--build` is passed; omit it to run the
@@ -254,14 +269,14 @@ already-pulled `image:` instead.
 
 `sqlpackage` diffs the project's declared schema against the target database, so
 a re-run applies only what differs. Run this with `sqlserver` already up and
-healthy, and before the seed job.
+healthy, and before `database.pipeline.transform-load`.
 
 #### Restart tolerance
 
 `sqlserver`, `api.core`, `seaweedfs` and `frontend` run under
 `restart: unless-stopped`, so the stack returns on its own after a container
 crash, a Docker daemon restart or a host reboot, provided Docker itself starts
-at boot (`systemctl enable docker`). The schema and seed jobs stay out of the
+at boot (`systemctl enable docker`). The migrate and seed jobs stay out of the
 stack, so a reboot leaves them alone.
 
 The daemon replays restart policies without replaying the `depends_on` graph, so
@@ -293,20 +308,20 @@ docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml ps
 #### Seeding production (`docker-compose.prod.seed.yaml`)
 
 Production never runs the pipeline's generator live. Instead,
-`database.pipeline.restore` restores a pre-built backup of the pipeline staging
-database (`database-pipeline-restore`, built by the `publish-pipeline-restore` CI
-job in `.github/workflows/publish.yml`) into the staging database, and
-`database.seed`
-depends on that completing before it promotes the restored data into the app
-schema:
+`database.pipeline.transform-load` restores a pre-built backup of the
+pipeline database (baked into its own image,
+`database-pipeline-transform-load`, by the `publish-pipeline-transform-load`
+CI job in `.github/workflows/publish.yml`), re-uploads the generated users'
+avatars into object storage, and then runs `EXEC Load.LoadAll` to load the
+restored data into the app schema — all three steps in one container, one
+run:
 
 ```bash
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
-  run --rm database.seed
+  run --rm database.pipeline.transform-load
 ```
 
-`database.seed`'s `depends_on` on `database.pipeline.restore` means this one
-command runs both; `database.pipeline.restore` writes into the
+`database.pipeline.transform-load` writes the restored backup into the
 `biergartendata-prod` volume it shares with the long-running `sqlserver`
 container (mounted at `/var/opt/mssql` in both), running as that image's own
 `mssql` service account (UID/GID 10001) so the backup file it writes is readable
@@ -337,10 +352,11 @@ docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d --
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml pull
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
   run --rm database.schema
+docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
+  run --rm database.schema.application-staging
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml pull
-# database.seed depends on database.pipeline.restore, so this one command runs both.
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
-  run --rm database.seed
+  run --rm database.pipeline.transform-load
 
 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml restart api.core
 ```
@@ -368,10 +384,10 @@ A `DB_PASSWORD` containing `$` is interpolated by Compose; double the character
 #### Production data
 
 A production deployment seeded this way serves the fixture data produced by the
-pipeline. The `database-pipeline-restore` image is currently built from a `--mocked`
-run (fixed phrase catalogs, no model, no network — see
-[Fixture strategy](../../pipeline/#fixture-strategy)), not a real LLM-generated
-one; if that changes, revisit
+pipeline. The `database-pipeline-transform-load` image's baked-in backup is
+currently built from a `--mocked` run (fixed phrase catalogs, no model, no
+network — see [Fixture strategy](../../pipeline/#fixture-strategy)), not a
+real LLM-generated one; if that changes, revisit
 [Pipeline ethics, bias, and known issues](../../pipeline/ethics-and-known-issues/)
 for whether the AI-generated-content disclosure still applies to a deployment
 seeded from a baked-in, non-generated backup.
@@ -396,11 +412,12 @@ ethics documentation.
 **Services**:
 
 ```yaml
-sqlserver                   # SQL Server 2025 (port 1434)
-database.schema             # Schema publish (sqlpackage)
-database.schema.generation  # Pipeline staging schema publish (sqlpackage)
-database.pipeline          # Pipeline generation (--mocked --truncate)
-database.seed              # Promotes pipeline staging data into the app schema
+sqlserver                             # SQL Server 2025 (port 1434)
+database.schema                       # App schema publish (sqlpackage)
+database.schema.application-staging   # Load schema publish (sqlpackage)
+database.schema.generation            # Pipeline's own schema publish (sqlpackage)
+database.pipeline                     # Pipeline generation (--mocked --truncate)
+database.pipeline.transform-load      # Loads the pipeline's output into the app schema
 seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
 ```
 
@@ -420,11 +437,12 @@ mail capture still run in containers
 **Services**:
 
 ```yaml
-sqlserver                   # SQL Server 2025 (port 1433)
-database.schema             # Schema publish (sqlpackage)
-database.schema.generation  # Pipeline staging schema publish (sqlpackage)
-database.pipeline          # Pipeline generation (--mocked --truncate)
-database.seed              # Promotes pipeline staging data into the app schema
+sqlserver                             # SQL Server 2025 (port 1433)
+database.schema                       # App schema publish (sqlpackage)
+database.schema.application-staging   # Load schema publish (sqlpackage)
+database.schema.generation            # Pipeline's own schema publish (sqlpackage)
+database.pipeline                     # Pipeline generation (--mocked --truncate)
+database.pipeline.transform-load      # Loads the pipeline's output into the app schema
 mailpit            # Local dev SMTP server + UI (port 8025)
 seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
 ```
@@ -446,20 +464,23 @@ Docker Compose manages startup order using health checks:
 ```mermaid
 graph TD
     A[sqlserver: health check passes] --> B[database.schema: completes successfully]
+    B --> H[database.schema.application-staging: completes successfully]
     A --> F[database.schema.generation: completes successfully]
     F --> G[database.pipeline: completes successfully]
-    B --> C[database.seed: completes successfully]
+    E[seaweedfs: container started] --> G
+    H --> C[database.pipeline.transform-load: completes successfully]
     G --> C
     C --> D[api.core / tests: start when ready]
-    E[seaweedfs: container started] --> D
+    E --> D
 ```
 
-In development, `api.core` also depends on `seaweedfs`
-(`condition: service_started`, not a health check) alongside `database.seed`.
+In development, `database.pipeline` also depends on `seaweedfs`
+(`condition: service_started`, not a health check), and `api.core` depends on
+`seaweedfs` the same way alongside `database.pipeline.transform-load`.
 
-Production has a shorter chain, because the schema and seed jobs run outside the
-stack: `api.core` waits for `seaweedfs` to pass its health check, and `frontend`
-waits for `api.core` to report healthy. This ordering applies to
+Production has a shorter chain, because the migrate and seed jobs run outside
+the stack: `api.core` waits for `seaweedfs` to pass its health check, and
+`frontend` waits for `api.core` to report healthy. This ordering applies to
 `docker compose up`; see [Restart tolerance](#restart-tolerance) for what
 happens on a host reboot.
 
@@ -483,7 +504,7 @@ healthcheck:
 ```yaml
 api.core:
   depends_on:
-    database.seed:
+    database.pipeline.transform-load:
       condition: service_completed_successfully
 ```
 
@@ -573,7 +594,7 @@ upgrade cannot be reversed, so take a backup first.
    the `sqlcmd` healthcheck to report healthy.
 
 Dev and test volumes can also be recreated from scratch with `down -v`, which
-reruns the schema and seed steps against 2025.
+reruns the schema, pipeline, and load steps against 2025.
 
 ## Networks
 

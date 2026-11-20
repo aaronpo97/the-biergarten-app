@@ -20,13 +20,14 @@ convention. For the vertical-slice code that talks to this schema, see
 
 The schema is split into six SQL Server schemas, one per feature area, defined
 declaratively in a SQL Database Project at
-`web/backend/Database/Database.Schema/`. Each schema has a `CREATE SCHEMA` file
-under `Schemas/` and one file per table under `Tables/<Schema>/`; there is no
-load order to maintain, since `sqlpackage` resolves foreign-key and other object
-dependencies itself rather than running files in a fixed sequence:
+`web/backend/Database/Schema/Database.Schema.Application/`. Each schema has a
+`CREATE SCHEMA` file under `Schemas/` and one file per table under
+`Tables/<Schema>/`; there is no load order to maintain, since `sqlpackage`
+resolves foreign-key and other object dependencies itself rather than running
+files in a fixed sequence:
 
 ```
-Database.Schema
+Database.Schema.Application
   ├── Schemas
   │     ├── Auth.sql
   │     ├── Beer.sql
@@ -58,7 +59,8 @@ feature slice's repository (see
 [Direct SQL via Dapper/ADO.NET](../../web/architecture/#direct-sql-via-dapperadonet)).
 
 A generated DBML copy of the schema (for import into a diagramming tool such as
-dbdiagram.io) lives at `web/backend/Database/Database.Schema/schema.dbml`.
+dbdiagram.io) lives at
+`web/backend/Database/Schema/Database.Schema.Application/schema.dbml`.
 
 All tables use a `UNIQUEIDENTIFIER` primary key defaulting to
 `NEWSEQUENTIALID()`, and most carry a `RowVersion ROWVERSION` column used for
@@ -78,7 +80,7 @@ optimistic concurrency on updates
 | `UserFollow`          | `Features.Users`                                            | One user following another; the `(UserAccountID, FollowingID)` index is unique and `CannotFollowOwnAccount` blocks self-follows; written via `IUserFollowRepository`, counted in `IUserListRepository`'s queries, and listed via `IUserListRepository.GetFollowingAsync`; an account's rows are removed in both directions by `DapperUserStore.DeleteAsync`                                        |
 | `BreweryPost`         | `Domain.Entities.BreweryPost`, `Features.Breweries`         | A user-submitted brewery listing                                                                                                                                                                                                                                                                                                                                                                   |
 | `BreweryPostLocation` | `Domain.Entities.BreweryPostLocation`, `Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                                          |
-| `City`                | `Domain.Entities.City`, `Features.Locations`                | Referenced by `BreweryPostLocation.CityID`; `CityName` and `StateProvinceID` together are unique; written via `ILocationRepository`, read via `ILocationRepository` and `IBreweryRepository`'s location joins, currently written only by `Database.Promotion`                                                                                                                                           |
+| `City`                | `Domain.Entities.City`, `Features.Locations`                | Referenced by `BreweryPostLocation.CityID`; `CityName` and `StateProvinceID` together are unique; read via `ILocationRepository` and `IBreweryRepository`'s location joins, currently written only by `Load.LoadGeography`                                                                                                                                                                             |
 | `StateProvince`       | `Domain.Entities.StateProvince`, `Features.Locations`       | Referenced by `City.StateProvinceID`; created on demand by `ILocationRepository.GetStateProvinceIdAsync`/`CreateStateProvinceAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                |
 | `Country`             | `Domain.Entities.Country`, `Features.Locations`             | Referenced by `StateProvince.CountryID`; created on demand by `ILocationRepository.GetCountryIdAsync`/`CreateCountryAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                         |
 | `Photo`               | `Domain.Entities.Photo`, `Features.PhotoUpload`             | Written via `IPhotoUploadRepository.CreateAsync`, sent as an `UploadPhotoCommand` from other features' handlers; `Hyperlink` holds the object key within the bucket, which readers sign into a time-limited URL via `IFileStorageProvider.GetPresignedUrl`; the active avatar's row is also read via `IUserListRepository`'s `Media.Photo` join; seeded as a generated avatar for each seeded user |
@@ -102,9 +104,9 @@ repository or seed data yet:
 
 ## Managing the schema (SQL Database Project)
 
-The schema is deployed by the `Database.Schema` container, which builds the
-`Database.Schema.sqlproj` project into a `.dacpac` and publishes it with
-`sqlpackage`. `sqlpackage` diffs the project's declared schema against the
+The schema is deployed by the `database.schema` container, which builds the
+`Database.Schema.Application.sqlproj` project into a `.dacpac` and publishes it
+with `sqlpackage`. `sqlpackage` diffs the project's declared schema against the
 target database and applies only what differs, so publishing against a database
 that already matches the project is a no-op.
 
@@ -121,20 +123,27 @@ project against the target database and applies the difference.
 
 ## Data seeding
 
-`Database.Promotion` populates the app database by promoting rows that
-`Database.Pipeline.Orchestration` generated into its own staging database (see
-[Pipeline README](../../pipeline/) and its
+`Database.Pipeline.Generation` writes brewery and user records into its own
+database (a second database on the same SQL Server instance, under
+`Generated`/`Reference`/`Metadata` schemas — see [Pipeline
+README](../../pipeline/)). `Database.Pipeline.TransformLoad` then runs
+`EXEC Load.LoadAll` against the app database (see its
 [Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)):
-countries, state/provinces, and cities (created on demand while resolving each
-brewery's location), user accounts with a generated avatar `Photo` for each one,
-and brewery posts with locations. It calls `Features.*` repositories and
-services (`UserManager<ApplicationUser>`, `IUserProfileRepository`,
-`ILocationRepository`, `IBreweryRepository`, `IFileStorageProvider`) directly
-rather than through MediatR, since the staging data is already machine-generated
-and doesn't need re-validating against user-input rules. It doesn't call every
-feature slice that has a write path: `BreweryPostComment`, `BreweryPostRating`
-and `BreweryPostLike`, for example, have no repository or seed data yet (see
-[Tables defined in the schema but not yet wired to a feature slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
+a chain of `Load.*` stored procedures, defined in
+`Database.Schema.ApplicationStaging`, that read the pipeline's rows through
+cross-database synonyms and insert directly into this schema with plain
+T-SQL — countries, state/provinces, and cities (created on demand while
+resolving each brewery's location), user accounts, and brewery posts with
+locations. There's no MediatR or `Features.*` repository call in this path,
+since the generated data is already machine-generated and doesn't need
+re-validating against user-input rules; the one exception is avatar photos,
+which `Database.Pipeline.TransformLoad` re-uploads directly through
+`Features.PhotoUpload.Services.S3FileStorageProvider` when restoring from a
+backup. The load doesn't cover every feature slice that has a write path:
+`BreweryPostComment`, `BreweryPostRating` and `BreweryPostLike`, for example,
+have no repository or seed data yet (see [Tables defined in the schema but
+not yet wired to a feature
+slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
 
 ## Database error handling
 

@@ -2,14 +2,24 @@ sequenceDiagram
     box Minimal Environment (docker-compose.min.yaml)
     participant MinDB as SQL Server<br/>:1433
     participant MinSeaweedFS as seaweedfs<br/>S3-compatible object storage
-    participant MinSchema as Schema (run-once)
-    participant MinSeed as Seed (run-once)
+    participant MinSchema as Schema (run-once)<br/>database.schema
+    participant MinStaging as Load schema (run-once)<br/>database.schema.application-staging
     participant MinMailpit as Mailpit<br/>:8025 / :1025
+    participant MinGenSchema as Pipeline schema (run-once)<br/>database.schema.generation
+    participant MinPipeline as Pipeline generator (run-once)<br/>database.pipeline
+    participant MinLoad as Loader (run-once)<br/>database.pipeline.transform-load
     end
 
-    MinSchema-->>MinDB: depends_on
-    MinSchema->>MinDB: Publish schema
-    MinSeed-->>MinSchema: depends_on
-    MinSeed-->>MinSeaweedFS: depends_on
-    MinSeed->>MinDB: Seed data
+    MinSchema-->>MinDB: depends_on (healthy)
+    MinSchema->>MinDB: Publish app schema
+    MinStaging-->>MinSchema: depends_on (completed)
+    MinStaging->>MinDB: Publish Load schema (synonyms + load procedures)
+    MinGenSchema-->>MinDB: depends_on (healthy)
+    MinGenSchema->>MinDB: Publish pipeline schema (separate database)
+    MinPipeline-->>MinGenSchema: depends_on (completed)
+    MinPipeline-->>MinSeaweedFS: depends_on (started)
+    MinPipeline->>MinDB: Generate mocked brewery/user data (pipeline database)
+    MinLoad-->>MinStaging: depends_on (completed)
+    MinLoad-->>MinPipeline: depends_on (completed)
+    MinLoad->>MinDB: EXEC Load.LoadAll
     Note over MinDB,MinMailpit: consumed by an externally run API.Core process (not shown)

@@ -181,6 +181,24 @@ CLEAR_DATABASE=true
 - **Usage**: Development and testing environments only
 - **Warning**: Never use in production
 
+### Seed-data pipeline
+
+```bash
+PIPELINE_DB_NAME=BiergartenPipeline
+```
+
+- **Required**: Yes, for `database.schema.application-staging` (needs it as
+  a `PipelineDbName` SQL variable, to create its cross-database synonyms into
+  the pipeline database), `database.schema.generation` and `database.pipeline`
+  (as the `DB_NAME` of the pipeline's own, separate database), and
+  `database.pipeline.transform-load` (only on the backup-restore path, to name
+  the database it restores into)
+- **Effect**: Names the second SQL Server database the seed-data pipeline
+  writes into — separate from the app's own `DB_NAME` database, on the same
+  server
+- **Implementation**: see [Database](../../web/database/#data-seeding) and the
+  [Pipeline README](../../pipeline/)
+
 ### ASP.NET Core configuration
 
 ```bash
@@ -383,6 +401,7 @@ from the template in place; edit them manually if you go that route.
 | `DB_PASSWORD`                 |    ✓    |          |   ✓    |  Yes\*   | SQL password                                                                   |
 | `DB_CONNECTION_STRING`        |    ✓    |          |        |  Yes\*   | Alternative to components                                                      |
 | `DB_TRUST_SERVER_CERTIFICATE` |    ✓    |          |   ✓    |    No    | Defaults to `True`                                                             |
+| `PIPELINE_DB_NAME`             |    ✓    |          |   ✓    |  Yes\*\*\* | Pipeline's own database name, separate from `DB_NAME`                       |
 | `ACCESS_TOKEN_SECRET`         |    ✓    |          |   ✓    |   Yes    | Access token signing                                                           |
 | `REFRESH_TOKEN_SECRET`        |    ✓    |          |   ✓    |   Yes    | Refresh token signing                                                          |
 | `CONFIRMATION_TOKEN_SECRET`   |    ✓    |          |   ✓    |   Yes    | Confirmation token signing                                                     |
@@ -419,6 +438,11 @@ files rather than read from the env file (see
 \*\* Required for Docker, where it's hardcoded in the compose files. Outside
 Docker, `dotnet run` falls back to the `applicationUrl` in
 `launchSettings.json`.
+
+\*\*\* Required by `database.schema.application-staging`,
+`database.schema.generation`, and `database.pipeline`; only needed by
+`database.pipeline.transform-load` on the backup-restore path (production).
+Not used by `api.core` or `database.schema`, which only ever talk to `DB_NAME`.
 
 ## Validation
 

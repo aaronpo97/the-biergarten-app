@@ -2,12 +2,22 @@ sequenceDiagram
     box Database-only Environment (docker-compose.db.yaml)
     participant DbOnlyDB as SQL Server<br/>:1434
     participant DbOnlySeaweedFS as seaweedfs<br/>S3-compatible object storage
-    participant DbOnlySchema as Schema (run-once)
-    participant DbOnlySeed as Seed (run-once)
+    participant DbOnlySchema as Schema (run-once)<br/>database.schema
+    participant DbOnlyStaging as Load schema (run-once)<br/>database.schema.application-staging
+    participant DbOnlyGenSchema as Pipeline schema (run-once)<br/>database.schema.generation
+    participant DbOnlyPipeline as Pipeline generator (run-once)<br/>database.pipeline
+    participant DbOnlyLoad as Loader (run-once)<br/>database.pipeline.transform-load
     end
 
-    DbOnlySchema-->>DbOnlyDB: depends_on
-    DbOnlySchema->>DbOnlyDB: Publish schema
-    DbOnlySeed-->>DbOnlySchema: depends_on
-    DbOnlySeed-->>DbOnlySeaweedFS: depends_on
-    DbOnlySeed->>DbOnlyDB: Seed data
+    DbOnlySchema-->>DbOnlyDB: depends_on (healthy)
+    DbOnlySchema->>DbOnlyDB: Publish app schema
+    DbOnlyStaging-->>DbOnlySchema: depends_on (completed)
+    DbOnlyStaging->>DbOnlyDB: Publish Load schema (synonyms + load procedures)
+    DbOnlyGenSchema-->>DbOnlyDB: depends_on (healthy)
+    DbOnlyGenSchema->>DbOnlyDB: Publish pipeline schema (separate database)
+    DbOnlyPipeline-->>DbOnlyGenSchema: depends_on (completed)
+    DbOnlyPipeline-->>DbOnlySeaweedFS: depends_on (started)
+    DbOnlyPipeline->>DbOnlyDB: Generate mocked brewery/user data (pipeline database)
+    DbOnlyLoad-->>DbOnlyStaging: depends_on (completed)
+    DbOnlyLoad-->>DbOnlyPipeline: depends_on (completed)
+    DbOnlyLoad->>DbOnlyDB: EXEC Load.LoadAll
