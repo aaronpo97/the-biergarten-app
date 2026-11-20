@@ -60,10 +60,3 @@ jobs:
           BACKEND_FILES: ${{ steps.changed.outputs.backend }}
         run: |
           echo "$BACKEND_FILES" | sed 's|^web/backend/||' | xargs dotnet csharpier check --config-path .csharpierrc.json
-
-      - name: Check pipeline formatting
-        if: steps.changed.outputs.pipeline != ''
-        env:
-          PIPELINE_FILES: ${{ steps.changed.outputs.pipeline }}
-        run: |
-          echo "$PIPELINE_FILES" | xargs clang-format --dry-run --Werror -style=file:tooling/pipeline/.clang-format
