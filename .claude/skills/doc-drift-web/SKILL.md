@@ -15,8 +15,7 @@ determine whether it invalidates any factual claim in `docs-site/src/content/doc
 ## Steps
 
 1. Run `git diff -- web/` (or `git diff <base>...<head> -- web/` if a range is given) to
-   see what changed. If the diff also touches `tooling/pipeline/**`, note that it's out of
-   scope here — use the `doc-drift-pipeline` skill for that half.
+   see what changed.
 2. Based on which files changed, identify the relevant doc(s):
    - `web/backend/API/**`, `Features.*/**` (general) →
      `docs-site/src/content/docs/web/architecture.md`

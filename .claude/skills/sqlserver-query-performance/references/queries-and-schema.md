@@ -1,7 +1,7 @@
 # Queries, schema, and index catalog
 
 Snapshot as of 2026-11-08. Re-grep `Features/*/Repository/` and
-`Database/Database.Schema/Tables/` before trusting exact counts or line numbers
+`Database/Schema/Database.Schema.Application/Tables/` before trusting exact counts or line numbers
 on a long-lived investigation — this file is a starting inventory, not a live
 view.
 
@@ -26,7 +26,7 @@ multi-mapping (see §4) on every read method.
 ## 2. Schema layout
 
 ```
-Database/Database.Schema/
+Database/Schema/Database.Schema.Application/
   Schemas/            One file per schema: Auth, Beer, Brewery, Geolocation, Media, Social
   Tables/<Schema>/<Table>.sql   One file per table — columns, constraints, indexes, extended properties
   Views/<Schema>/<View>.sql     One file per view
@@ -36,6 +36,11 @@ Database/Database.Schema/
 No EF Core migrations exist. Schema evolves by editing these `.sql` files
 directly; the `database.schema` docker-compose service deploys the resulting
 DACPAC with `sqlpackage /Action:Publish`.
+
+Two sibling SQL projects at `Database/Schema/Database.Schema.ApplicationStaging/`
+and `Database/Schema/Database.Schema.Generation/` are out of scope for app
+query performance — they belong to the seed-data pipeline's load step, not the
+app's own read/write paths.
 
 Tables present (by schema):
 
@@ -93,11 +98,11 @@ most one active row per key, via `WHERE [ValidTo] IS NULL` or similar):
 
 - `SIDX_BreweryPostLocation_Coordinates` on
   `Brewery.BreweryPostLocation ([Coordinates])`, `USING GEOGRAPHY_GRID`, in
-  `Database/Database.Schema/Tables/Brewery/BreweryPostLocation.sql`
+  `Database/Schema/Database.Schema.Application/Tables/Brewery/BreweryPostLocation.sql`
 
 ## 4. The PR #572 worked example (canonical optimization template)
 
-**Index** (`Database/Database.Schema/Tables/Brewery/BreweryPostRating.sql`):
+**Index** (`Database/Schema/Database.Schema.Application/Tables/Brewery/BreweryPostRating.sql`):
 
 ```sql
 -- At most one active rating per user per post
@@ -113,7 +118,7 @@ CREATE NONCLUSTERED INDEX IX_BreweryPostRating_BreweryPost_Active
 ```
 
 **View**
-(`Database/Database.Schema/Views/Brewery/BreweryPostAverageRating.sql`):
+(`Database/Schema/Database.Schema.Application/Views/Brewery/BreweryPostAverageRating.sql`):
 
 ```sql
 CREATE VIEW [Brewery].[BreweryPostAverageRating]
@@ -153,7 +158,7 @@ field(s).
 | Image         | `mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04`                                      | same                               | same                            |
 | Edition       | `MSSQL_PID: "Express"`                                                                       | same                               | same                            |
 | SA password   | `${DB_PASSWORD}` from `.env.dev`                                                             | `${DB_PASSWORD}` from `.env.test`  | `.env.dev`-derived              |
-| Schema deploy | `database.schema` service, `sqlpackage /Action:Publish` against the `Database.Schema` DACPAC | same                               | same                            |
+| Schema deploy | `database.schema` service, `sqlpackage /Action:Publish` against the `Database.Schema.Application` DACPAC | same                               | same                            |
 
 Manual sqlcmd connection:
 

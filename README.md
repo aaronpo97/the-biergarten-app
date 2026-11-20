@@ -7,13 +7,14 @@ breweries. It provides:
   reissue
 - A searchable database of brewery locations
 - An offline data-generation pipeline that uses large language models (LLMs)
-  via Llama.cpp and Wikipedia to synthesize realistic seed data
+  via OpenAI or a local OpenAI-compatible endpoint, enriched with Wikipedia
+  context, to synthesize realistic seed data
 
 The repository is organized into:
 
-- A .NET backend (Web API + database schema project and seed) under `web/backend/`
+- A .NET backend (Web API + database schema projects, seed-data pipeline) under
+  `web/backend/`
 - A server-rendered React website (React Router + Vite) under `web/frontend/`
-- A C++20 data-generation CLI under `tooling/pipeline/`
 
 Specialized documentation (setup, architecture, docker, testing, diagrams, and
 pipeline notes) lives under `docs-site/`.
@@ -30,7 +31,7 @@ Website + backend (active stack):
 - [Environment Variables](docs-site/src/content/docs/web/environment-variables.md)
 - [Token Validation](docs-site/src/content/docs/web/token-validation.md)
 
-Data generation pipeline (C++):
+Data generation pipeline (.NET CLI):
 
 - [Pipeline Overview](docs-site/src/content/docs/pipeline/index.md)
 - [Ethics & Known Issues](docs-site/src/content/docs/pipeline/ethics-and-known-issues.md)
@@ -44,12 +45,14 @@ Active areas in the repository:
 - Shared Biergarten theme system + Storybook coverage
 - Auth flows and account/email integration (local Mailpit in dev compose)
 - Photo upload to S3-compatible object storage (local SeaweedFS in dev compose)
-- Data generation pipeline with C++ and Llama.cpp
+- .NET data generation pipeline (OpenAI or a local OpenAI-compatible endpoint)
 
 Archived/reference areas:
 
 - `archive/next-js-web-app/` contains an older Next.js frontend retained for
   reference
+- `archive/tooling/pipeline/` contains the retired C++20 seed-data CLI,
+  superseded by the .NET pipeline under `web/backend/Database/Pipeline/`
 
 ## Tech stack
 
@@ -62,7 +65,7 @@ Archived/reference areas:
 - **Infrastructure**: Docker, Docker Compose
 - **Security**: Argon2id password hashing, JSON Web Tokens (JWT) for
   access/refresh/confirmation
-- **Data Pipeline**: C++20, CMake, Boost, libcurl, SQLite, llama.cpp
+- **Data Pipeline**: .NET 10 CLI, OpenAI/local OpenAI-compatible chat endpoints
 
 ## Requirements
 
@@ -71,7 +74,7 @@ Archived/reference areas:
 - Docker Desktop, or an equivalent Docker Engine setup
 
 See [Getting Started](docs-site/src/content/docs/web/getting-started.md) for the full
-prerequisite list, including the pipeline's C++ toolchain.
+prerequisite list.
 
 ## Quick start
 
@@ -123,11 +126,9 @@ npm run test:storybook:playwright
 ```text
 web/
   backend/          .NET API: API.Core (host), Features.* (vertical slices),
-                     Shared.*, Domain.*, Configuration, Database.* projects
+                     Shared.*, Domain.*, Configuration, Database/ (schema
+                     projects + the seed-data pipeline under Database/Pipeline/)
   frontend/         React Router website + Storybook + Playwright/Vitest
-
-tooling/
-  pipeline/         C++20 seed-data generation CLI (CMake)
 
 docs-site/
   src/content/docs/
@@ -136,6 +137,7 @@ docs-site/
 
 archive/
   next-js-web-app/  Older Next.js frontend (reference only)
+  tooling/pipeline/ Retired C++20 seed-data CLI (reference only)
 ```
 
 ## Testing
@@ -149,8 +151,10 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d
 docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
 ```
 
-`up --abort-on-container-exit` is deliberately not used: the one-shot
-`database.schema`/`database.seed` jobs and `frontend.tests` can exit before the
+`up --abort-on-container-exit` is deliberately not used: the one-shot schema-deploy
+and pipeline jobs (`database.schema`, `database.schema.generation`,
+`database.schema.application-staging`, `database.pipeline`,
+`database.pipeline.transform-load`) and `frontend.tests` can exit before the
 other test containers, which would end the run early. See
 [Docker](docs-site/src/content/docs/web/docker.md) for the reasoning.
 

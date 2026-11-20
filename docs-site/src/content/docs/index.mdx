@@ -24,9 +24,8 @@ AI-authored changes are reviewed by a maintainer before merging, same as any
 other contribution.
 
 Staleness checks are partly automated too, to guard against doc-rot: the
-repo's `doc-drift-web` and `doc-drift-pipeline` Claude Code skills
-(`.claude/skills/`) diff recent code changes against these docs and flag
-claims that may need updating.
+repo's `doc-drift-web` Claude Code skill (`.claude/skills/`) diffs recent code
+changes against these docs and flags claims that may need updating.
 
 This is separate from the pipeline's own use of AI to *generate seed data*
 (brewery names, descriptions, user profiles) — see

@@ -2,7 +2,7 @@
 name: sqlserver-query-performance
 description:
   Investigate and improve SQL Server query performance for this app's
-  Dapper/SSDT data layer (Database/Database.Schema, Features/*/Repository) —
+  Dapper/SSDT data layer (Database/Schema/Database.Schema.Application, Features/*/Repository) —
   execution plans, missing or unused indexes, filtered covering indexes,
   aggregating views, and index design, using the docker-only dev/test database.
   Use when asked to speed up a slow query, explain a query plan, add or review a
@@ -13,7 +13,7 @@ description:
 # SQL Server query performance
 
 This backend (`web/backend`) uses Dapper over raw SQL, with schema managed as an
-SSDT database project (`Database/Database.Schema`) deployed via `sqlpackage` —
+SSDT database project (`Database/Schema/Database.Schema.Application`) deployed via `sqlpackage` —
 there are no EF Core migrations. Query performance work here means: read the
 actual execution plan, check the actual index usage, then add or change an
 index, a view, or a repository query.
@@ -109,7 +109,8 @@ workflow below.
    missing or unused indexes.
 4. Decide the fix: a new index (follow the existing naming convention — `IX_`
    for a plain index, `UX_` for a unique index, `SIDX_` for a spatial index,
-   matching the style already in `Database.Schema/Tables/<Schema>/<Table>.sql`),
+   matching the style already in
+   `Database.Schema.Application/Tables/<Schema>/<Table>.sql`),
    a new or updated view, or a repository query rewrite.
 5. Draft the `.sql` and/or repository changes for the user to review. Do not run
    `sqlpackage publish`, or apply any change beyond the local docker dev

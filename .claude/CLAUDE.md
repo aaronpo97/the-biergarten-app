@@ -15,13 +15,15 @@ A full-stack brewery directory/discovery platform, organized as a monorepo:
 | -------------------------- | --------------------------- | ------------------------------------------------------------- |
 | `web/backend/`             | .NET 10 Web API, SQL Server | Vertical-slice architecture with MediatR                      |
 | `web/frontend/`            | React 19 + React Router 8   | SSR enabled via `react-router.config.ts`                      |
-| `tooling/pipeline/`        | C++20 CLI                   | Generates seed data via Wikipedia + an LLM (llama.cpp/OpenAI) |
 | `docs-site/`               | Astro Starlight             | Authoritative architecture/database/docker/testing docs       |
-| `archive/next-js-web-app/` | Next.js                     | Retired frontend, reference only                              |
+| `archive/`                 | Next.js, C++20              | Retired frontend and seed-data CLI, reference only            |
 | `ansible/`                 | Ansible                     | `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS |
 
-After non-trivial changes under `web/` or `tooling/pipeline/`, check whether the docs went stale —
-the `doc-drift-web` and `doc-drift-pipeline` skills automate that check.
+Seed data generation now lives inside `web/backend/Database/Pipeline/` as a .NET CLI (see
+[Database](#database)); the earlier C++20 pipeline is archived at `archive/tooling/pipeline/`.
+
+After non-trivial changes under `web/`, check whether the docs went stale — the `doc-drift-web`
+skill automates that check.
 
 ## Commands
 
@@ -79,22 +81,26 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
 - Always generate env files with `web/generate-env.sh`, never `cp web/.env.example` — the script
   substitutes freshly randomized secrets where the template has placeholders.
 - Results land in `web/test-results/`, not `./test-results/`.
-- `--abort-on-container-exit` is deliberately avoided: the one-shot `database.schema`/
-  `database.seed` jobs exit mid-run and would end the run early.
+- `--abort-on-container-exit` is deliberately avoided: the one-shot `database.schema*`,
+  `database.pipeline`, and `database.pipeline.transform-load` jobs exit mid-run and would end the
+  run early.
 
-### Pipeline (`tooling/pipeline/`)
+### Pipeline (`web/backend/Database/Pipeline/`)
 
 _Read more: [Pipeline — Quick start](docs-site/src/content/docs/pipeline/index.md#quick-start) ·
 [Roadmap](docs-site/src/content/docs/pipeline/roadmap.md)_
 
 ```bash
-cmake -S . -B build && cmake --build build
-cd build && ./biergarten-pipeline --mocked   # deterministic; no model or network
+dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- --mocked  # deterministic; no model or network
+dotnet test --project Database/Pipeline/Database.Pipeline.Generation.Tests/Database.Pipeline.Generation.Tests.csproj
 ```
 
-Needs C++20, CMake 3.31+, OpenSSL, Boost (JSON + ProgramOptions); llama.cpp is auto-detected or
-fetched via FetchContent. Run from `build/` so the copied `locations.json` and `prompts/` resolve,
-and rebuild after editing a prompt. Google C++ style with **3-space** indent (`.clang-format`).
+A .NET 10 CLI, not the archived C++ pipeline (`archive/tooling/pipeline/`). No in-process model
+inference: `--openai`/`--ollama` talk to a chat endpoint over HTTP, so there's no CMake/GPU
+toolchain to build. Run from `Database/Pipeline/Database.Pipeline.Generation/` (or pass
+`--prompt-dir` explicitly) so its curated JSON fixtures and `prompts/` resolve. Writes into the
+pipeline's own `Generated`/`Reference`/`Metadata` schema (`Database.Schema.Generation`); loading
+that into the app DB is a separate step (see [Database](#database)).
 
 ### CI
 
@@ -209,5 +215,6 @@ and `gh api repos/aaronpo97/the-biergarten-app/milestones` give current values.
 `.claude/skills/` holds vendored third-party skills, pinned in `.claude/skills/skills-lock.json` and
 re-fetched by `.claude/fetch_skills.sh` (which documents the `npx skills add` command behind each).
 Repo-specific ones worth knowing: `aspnet-core`, `daisyui`, `react-router-framework-mode`,
-`sqlserver-query-performance`, `dotnet-review`, `cpp-review`, `csharp-documentation`, and the two
-`doc-drift-*` skills.
+`sqlserver-query-performance`, `dotnet-review`, `csharp-documentation`, and `doc-drift-web`.
+`cpp-review` and `doc-drift-pipeline` are archived at `archive/cpp-review/` and
+`archive/doc-drift-pipeline/` along with the C++20 pipeline they covered.
