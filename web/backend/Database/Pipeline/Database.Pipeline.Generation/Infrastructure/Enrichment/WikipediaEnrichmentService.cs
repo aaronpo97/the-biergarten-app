@@ -4,6 +4,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
+/// <summary>
+///     Builds a city's brewing context by combining the Wikipedia extracts for "brewing" and
+///     "beer in {country}".
+/// </summary>
 public sealed class WikipediaEnrichmentService(
     IHttpClientFactory httpClientFactory,
     ILogger<WikipediaEnrichmentService> logger
@@ -11,8 +15,12 @@ public sealed class WikipediaEnrichmentService(
 {
     private const string ApiBase = "https://en.wikipedia.org/w/api.php";
     private const string BrewingQuery = "brewing";
+
+    /// <summary>Per-query extract cache; the "brewing" extract in particular is reused across every city.</summary>
     private readonly Dictionary<string, string> _extractCache = [];
 
+    /// <remarks>Never throws: a failed or empty lookup for either query is logged and contributes nothing.</remarks>
+    /// <inheritdoc />
     public async Task<string> GetLocationContextAsync(
         City city,
         CancellationToken cancellationToken = default

@@ -4,13 +4,20 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Infrastructure.Export;
 
+/// <summary>Persists generated pipeline output to the staging database.</summary>
 public interface IExportService : IAsyncDisposable
 {
+    /// <summary>Opens the underlying connection and prepares the database for a run. Must be called before any other member.</summary>
     Task InitializeAsync(CancellationToken cancellationToken = default);
+
+    /// <summary>Upserts reference beer style data, keyed by style name.</summary>
     Task ExportBeerStylesAsync(
         IReadOnlyList<BeerStyle> styles,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Records the start of a batch of generated records of one entity type.</summary>
+    /// <returns>The new batch's identifier, to pass to <see cref="ProcessBreweryAsync" />/<see cref="ProcessUserAsync" /> records and the completion methods.</returns>
     Task<Guid> BeginGenerationBatchAsync(
         string entityType,
         string model,
@@ -18,6 +25,8 @@ public interface IExportService : IAsyncDisposable
         int recordsRequested,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Marks a batch as completed and records its final counts.</summary>
     Task CompleteGenerationBatchAsync(
         Guid generationBatchId,
         int recordsGenerated,
@@ -25,15 +34,25 @@ public interface IExportService : IAsyncDisposable
         int recordsRejected,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Marks a batch as failed, recording <paramref name="errorMessage" /> against it.</summary>
     Task FailGenerationBatchAsync(
         Guid generationBatchId,
         string errorMessage,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Persists a generated brewery and its address, creating the city reference row if it has not been seen yet in this run.</summary>
+    /// <returns>The new brewery's identifier.</returns>
     Task<int> ProcessBreweryAsync(
         BreweryRecord record,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>Persists a generated and provisioned user, creating the city reference row if it has not been seen yet in this run.</summary>
+    /// <returns>The new user's identifier.</returns>
     Task<int> ProcessUserAsync(UserRecord record, CancellationToken cancellationToken = default);
+
+    /// <summary>Signals that the run has finished successfully, for any end-of-run summary logging.</summary>
     Task FinalizeAsync(CancellationToken cancellationToken = default);
 }

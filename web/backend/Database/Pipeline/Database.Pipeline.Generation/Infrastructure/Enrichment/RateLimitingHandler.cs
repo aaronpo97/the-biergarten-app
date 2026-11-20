@@ -1,5 +1,10 @@
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
+/// <summary>
+///     A <see cref="DelegatingHandler" /> that serializes requests and delays each one so at least
+///     <paramref name="minimumInterval" /> elapses since the previous request started, for use
+///     against rate-limited third-party APIs (Nominatim, Wikipedia).
+/// </summary>
 public sealed class RateLimitingHandler(TimeSpan minimumInterval, TimeProvider timeProvider)
     : DelegatingHandler
 {

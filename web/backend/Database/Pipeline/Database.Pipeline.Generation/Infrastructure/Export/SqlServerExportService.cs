@@ -10,6 +10,15 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Export;
 
+/// <summary>
+///     Exports generated pipeline output to the staging database over a single connection held
+///     open for the lifetime of the run. City reference rows are deduplicated and cached
+///     in-process for the run, since many breweries and users share a city.
+/// </summary>
+/// <param name="truncateBeforeRun">
+///     When <see langword="true" />, <see cref="InitializeAsync" /> deletes all previously
+///     generated and city reference data (but not beer styles) before the run starts.
+/// </param>
 public sealed class SqlServerExportService(
     ISqlConnectionFactory connectionFactory,
     ILogger<SqlServerExportService> logger,
@@ -35,6 +44,7 @@ public sealed class SqlServerExportService(
             $"{nameof(InitializeAsync)} must be called before records are processed."
         );
 
+    /// <inheritdoc />
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
         DapperConfiguration.EnsureRegistered();
@@ -47,6 +57,7 @@ public sealed class SqlServerExportService(
         _cityIds.Clear();
     }
 
+    /// <inheritdoc />
     public async Task ExportBeerStylesAsync(
         IReadOnlyList<BeerStyle> styles,
         CancellationToken cancellationToken = default
@@ -66,6 +77,7 @@ public sealed class SqlServerExportService(
         );
     }
 
+    /// <inheritdoc />
     public async Task<Guid> BeginGenerationBatchAsync(
         string entityType,
         string model,
@@ -99,6 +111,7 @@ public sealed class SqlServerExportService(
         );
     }
 
+    /// <inheritdoc />
     public async Task CompleteGenerationBatchAsync(
         Guid generationBatchId,
         int recordsGenerated,
@@ -132,6 +145,7 @@ public sealed class SqlServerExportService(
         );
     }
 
+    /// <inheritdoc />
     public async Task FailGenerationBatchAsync(
         Guid generationBatchId,
         string errorMessage,
@@ -159,6 +173,7 @@ public sealed class SqlServerExportService(
         );
     }
 
+    /// <inheritdoc />
     public async Task<int> ProcessBreweryAsync(
         BreweryRecord record,
         CancellationToken cancellationToken = default
@@ -220,6 +235,7 @@ public sealed class SqlServerExportService(
         }
     }
 
+    /// <inheritdoc />
     public async Task<int> ProcessUserAsync(
         UserRecord record,
         CancellationToken cancellationToken = default
@@ -287,6 +303,7 @@ public sealed class SqlServerExportService(
         }
     }
 
+    /// <inheritdoc />
     public Task FinalizeAsync(CancellationToken cancellationToken = default)
     {
         logger.LogInformation(
@@ -296,6 +313,7 @@ public sealed class SqlServerExportService(
         return Task.CompletedTask;
     }
 
+    /// <inheritdoc />
     public async ValueTask DisposeAsync()
     {
         if (_connection is not null)
