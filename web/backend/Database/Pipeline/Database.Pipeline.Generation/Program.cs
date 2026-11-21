@@ -189,6 +189,9 @@ internal static class Program
         ApplicationOptions options
     )
     {
+        builder.Services.AddSingleton(
+            new RequestThrottle(TimeSpan.FromSeconds(1), TimeProvider.System)
+        );
         builder
             .Services.AddHttpClient(
                 HttpClientNames.RateLimited,
@@ -198,9 +201,9 @@ internal static class Program
                     client.DefaultRequestHeaders.Add("User-Agent", HttpClientNames.UserAgent);
                 }
             )
-            .AddHttpMessageHandler(() =>
-                new RateLimitingHandler(TimeSpan.FromSeconds(1), TimeProvider.System)
-            );
+            .AddHttpMessageHandler(services => new RateLimitingHandler(
+                services.GetRequiredService<RequestThrottle>()
+            ));
 
         builder.Services.AddSingleton<IEnrichmentService, WikipediaEnrichmentService>();
         builder.Services.AddSingleton<IAddressService, NominatimAddressService>();

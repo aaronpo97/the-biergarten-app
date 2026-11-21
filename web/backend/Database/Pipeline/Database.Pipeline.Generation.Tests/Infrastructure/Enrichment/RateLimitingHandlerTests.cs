@@ -12,7 +12,10 @@ public class RateLimitingHandlerTests
     {
         FakeTimeProvider time = new();
         CountingHandler inner = new();
-        RateLimitingHandler handler = new(TimeSpan.FromSeconds(1), time) { InnerHandler = inner };
+        RateLimitingHandler handler = new(new RequestThrottle(TimeSpan.FromSeconds(1), time))
+        {
+            InnerHandler = inner,
+        };
         using HttpClient client = new(handler);
 
         await client.GetAsync("https://example.test/", TestContext.Current.CancellationToken);
@@ -25,7 +28,10 @@ public class RateLimitingHandlerTests
     {
         FakeTimeProvider time = new();
         CountingHandler inner = new();
-        RateLimitingHandler handler = new(TimeSpan.FromSeconds(1), time) { InnerHandler = inner };
+        RateLimitingHandler handler = new(new RequestThrottle(TimeSpan.FromSeconds(1), time))
+        {
+            InnerHandler = inner,
+        };
         using HttpClient client = new(handler);
 
         await client.GetAsync("https://example.test/one", TestContext.Current.CancellationToken);
@@ -49,7 +55,10 @@ public class RateLimitingHandlerTests
     {
         FakeTimeProvider time = new();
         CountingHandler inner = new();
-        RateLimitingHandler handler = new(TimeSpan.FromSeconds(1), time) { InnerHandler = inner };
+        RateLimitingHandler handler = new(new RequestThrottle(TimeSpan.FromSeconds(1), time))
+        {
+            InnerHandler = inner,
+        };
         using HttpClient client = new(handler);
 
         await client.GetAsync("https://example.test/one", TestContext.Current.CancellationToken);
@@ -58,6 +67,38 @@ public class RateLimitingHandlerTests
         await client.GetAsync("https://example.test/two", TestContext.Current.CancellationToken);
 
         inner.Calls.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task SendAsync_SpacesRequestsAcrossHandlersSharingAThrottle()
+    {
+        // IHttpClientFactory builds a fresh handler on each rebuild; the shared throttle must
+        // still hold the first request through the new handler.
+        FakeTimeProvider time = new();
+        RequestThrottle throttle = new(TimeSpan.FromSeconds(1), time);
+        CountingHandler firstInner = new();
+        CountingHandler secondInner = new();
+        using HttpClient first = new(
+            new RateLimitingHandler(throttle) { InnerHandler = firstInner }
+        );
+        using HttpClient second = new(
+            new RateLimitingHandler(throttle) { InnerHandler = secondInner }
+        );
+
+        await first.GetAsync("https://example.test/one", TestContext.Current.CancellationToken);
+
+        Task<HttpResponseMessage> pending = second.GetAsync(
+            "https://example.test/two",
+            TestContext.Current.CancellationToken
+        );
+
+        pending.IsCompleted.Should().BeFalse();
+        secondInner.Calls.Should().Be(0);
+
+        time.Advance(TimeSpan.FromSeconds(1));
+        await pending;
+
+        secondInner.Calls.Should().Be(1);
     }
 
     private sealed class CountingHandler : HttpMessageHandler
