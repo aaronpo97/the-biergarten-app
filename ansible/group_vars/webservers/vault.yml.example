@@ -11,7 +11,9 @@ vault_access_token_secret: replace-me
 vault_refresh_token_secret: replace-me
 vault_confirmation_token_secret: replace-me
 vault_session_secret: replace-me
+vault_smtp_host: smtp.example.com
 vault_smtp_username: replace-me
 vault_smtp_password: replace-me
+vault_seaweedfs_public_url: https://cdn.example.com
 vault_seaweedfs_access_key_id: replace-me
 vault_seaweedfs_secret_access_key: replace-me

@@ -28,13 +28,15 @@ biergarten_env:
   # restoring the database-pipeline-transform-load image's backup, then loaded into DB_NAME by
   # that same image's Load.LoadAll step.
   PIPELINE_DB_NAME: BiergartenPipeline
+  PIPELINE_BAK_RESTORE_PATH: /var/opt/mssql/backup/pipeline.bak
+  PIPELINE_DATA_DIRECTORY: /var/opt/mssql/data
   DB_USER: sa
   DB_PASSWORD: "{{ vault_db_password }}"
   ACCESS_TOKEN_SECRET: "{{ vault_access_token_secret }}"
   REFRESH_TOKEN_SECRET: "{{ vault_refresh_token_secret }}"
   CONFIRMATION_TOKEN_SECRET: "{{ vault_confirmation_token_secret }}"
   SESSION_SECRET: "{{ vault_session_secret }}"
-  SMTP_HOST: ""                 # REQUIRED: preflight fails while empty
+  SMTP_HOST: "{{ vault_smtp_host }}"
   SMTP_PORT: 587
   SMTP_USERNAME: "{{ vault_smtp_username }}"
   SMTP_PASSWORD: "{{ vault_smtp_password }}"
@@ -43,7 +45,7 @@ biergarten_env:
   SMTP_FROM_NAME: The Biergarten App
   WEBSITE_BASE_URL: https://thebiergarten.app
   SEAWEEDFS_SERVICE_URL: http://seaweedfs:8333
-  SEAWEEDFS_PUBLIC_URL: ""      # REQUIRED: browser-reachable S3 endpoint; the host proxy must route it to seaweedfs:8333
+  SEAWEEDFS_PUBLIC_URL: "{{ vault_seaweedfs_public_url }}"
   SEAWEEDFS_ACCESS_KEY_ID: "{{ vault_seaweedfs_access_key_id }}"
   SEAWEEDFS_SECRET_ACCESS_KEY: "{{ vault_seaweedfs_secret_access_key }}"
   SEAWEEDFS_BUCKET: biergarten
