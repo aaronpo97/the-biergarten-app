@@ -5,5 +5,9 @@ set -euo pipefail
 
 dotnet publish Database/Pipeline/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj \
   -c Release -o ./pipeline-publish /p:UseAppHost=false
-dotnet ./pipeline-publish/biergarten-pipeline.dll --mocked --truncate --skip-avatar-upload \
+
+# The curated JSON fixtures are copied next to the published dll and resolved relative to the
+# working directory, so the dll must be run from inside pipeline-publish/ rather than web/backend.
+cd ./pipeline-publish
+dotnet ./biergarten-pipeline.dll --mocked --truncate --skip-avatar-upload \
   --connection-string "Server=localhost,14330;Database=BiergartenPipeline;User Id=sa;Password=${SA_PASSWORD};Encrypt=true;TrustServerCertificate=true"
