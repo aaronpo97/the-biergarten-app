@@ -23,7 +23,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 - Edit host, port and user in `inventory.ini`.
 - Fill in every secret in `vault.yml` before encrypting.
-- Set `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` in `vars.yml`. Review the other `SMTP_*` values.
+- Set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`. Review the other `SMTP_*` values.
 - Add `--ask-become-pass` if `ansible_user` needs a sudo password.
 - Add `--ask-vault-pass` when `vault.yml` is encrypted.
 
@@ -75,7 +75,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 - Rendered into `.env.prod` by `env.prod.j2`.
 - Mirrors `web/.env.example`. See [Environment Variables](../environment-variables/).
-- `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` ship empty. Preflight fails until both are set.
+- `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` come from `vault_smtp_host` and `vault_seaweedfs_public_url`. Preflight fails while either is empty.
 - `SEAWEEDFS_PUBLIC_URL` must be reachable from browsers. Download URLs are signed against it.
 - The host proxy must route that URL to `seaweedfs:8333`. The `seaweedfs` service publishes no host port.
 
@@ -174,7 +174,7 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 ## Troubleshooting
 
 - `Missing sudo password`: add `--ask-become-pass`.
-- `biergarten_env.X is empty`: set `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` in `vars.yml`.
+- `biergarten_env.X is empty`: set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`.
 - `image_tag is required`: pass `-e image_tag=...`.
 - Changing `vault_db_password` leaves an existing `sa` password unchanged. Recreate the volume or change it inside SQL Server.
 - `docker compose run` takes no `--no-build` on older Compose. The tasks omit it for `run`.
