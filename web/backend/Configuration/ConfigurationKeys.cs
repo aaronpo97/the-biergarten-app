@@ -42,6 +42,8 @@ public static class ConfigurationKeys
     /// </summary>
     public const string PipelineDbName = "PIPELINE_DB_NAME";
     public const string PipelineDbConnectionString = "PIPELINE_DB_CONNECTION_STRING";
+    public const string PipelineBakRestorePath = "PIPELINE_BAK_RESTORE_PATH";
+    public const string PipelineDataDirectory = "PIPELINE_DATA_DIRECTORY";
 
     public const string ClearDatabase = "CLEAR_DATABASE";
 }
