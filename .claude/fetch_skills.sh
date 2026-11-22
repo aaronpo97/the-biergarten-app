@@ -23,3 +23,6 @@ add_skill remix-run/agent-skills --skill react-router-framework-mode
 
 # Astro patterns (docs-site, Starlight-based) — community skill
 add_skill incluud/astro-agent-skills
+
+# ASD-STE100 Simplified Technical English rewriting for agent-facing prose — community skill
+add_skill danyuchn/asd-ste100-skill

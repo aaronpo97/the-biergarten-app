@@ -1,0 +1,67 @@
+---
+paths:
+  - "web/backend/**"
+---
+
+# Backend (`web/backend/`)
+
+_Read more: [Architecture — Backend](docs-site/src/content/docs/web/architecture.md#backend-architecture) ·
+[Vertical-slice diagrams](docs-site/src/content/docs/web/diagrams/vertical-slice.md) ·
+[JWT token validation](docs-site/src/content/docs/web/token-validation.md) ·
+[Getting started — Backend](docs-site/src/content/docs/web/getting-started.md#backend)_
+
+## Commands
+
+```bash
+dotnet test --project Features/Features.Breweries.Tests/Features.Breweries.Tests.csproj  # one slice
+for proj in Features/*.Tests Shared/*.Tests; do dotnet test --project "$proj"; done      # all units
+dotnet test --project API/API.Specs/API.Specs.csproj  # integration; needs live seeded SQL + env
+dotnet tool restore && dotnet csharpier format --config-path .csharpierrc.json .
+```
+
+- The solution is `Biergarten.API.slnx` (XML `.slnx`, not `.sln`).
+- NuGet versions are centrally managed in `Directory.Packages.props`: add a `<PackageVersion>`
+  there and reference it with a bare `<PackageReference Include="..." />`. Transitive pinning is
+  deliberately off.
+- `global.json` pins `dotnet test` to `Microsoft.Testing.Platform`, required for xUnit v3 on
+  .NET 10. Use `--report-trx` / `--report-trx-filename` and
+  `--coverage --coverage-output-format cobertura`; VSTest-style flags and `coverlet.collector` do
+  not work here.
+- C# style is csharpier, 4-space indent, 100 columns (`.csharpierrc.json`).
+
+## Architecture
+
+Vertical-slice: each capability is one project owning its MediatR commands/queries/handlers,
+FluentValidation validators, Dapper repository, and DTOs end to end.
+
+- `API.Core` is a thin host only. Controllers and business logic belong in a slice.
+- No slice references another, with exactly two exceptions: `Features.Users` →
+  `Features.PhotoUpload` (avatar uploads) and `Features.Emails` → `Features.Users` (notification
+  handlers). `Features.Emails` and `Features.PhotoUpload` have no `Controllers/`; other slices
+  reach them via MediatR/DI.
+- One folder per operation under `Commands/<Op>/` or `Queries/<Op>/`: the record, its
+  `IRequestHandler`, and (for commands) a validator. Controllers bind straight to the
+  Command/Query, except authenticated routes that need the caller's id injected from the JWT.
+- Queries return a dedicated `Dto`, never a domain entity. `UserController.GetAuthenticated` is the
+  sole exception.
+- Repositories are raw Dapper/ADO.NET SQL, one per slice, on `DapperRepository`. Optimistic
+  concurrency goes through `UPDATE ... WHERE ... AND RowVersion = @RowVersion`.
+- Repositories throw `Domain.Exceptions` types directly and `API.Core/GlobalException.cs` maps type
+  to status (`ConflictException` 409, `NotFoundException` 404, `SqlException` 503, and so on). A
+  plain `ArgumentException` is unmapped and surfaces as 500.
+- `Shared.Application` holds the MediatR pipeline behaviors, including
+  `UnhandledExceptionLoggingBehavior`, which redacts properties named `password`/`token`.
+- `Features.Beers` is an empty scaffold (not in `Biergarten.API.slnx`, `RootNamespace` still
+  `Features.Breweries`).
+
+## Testing
+
+_Read more: [Testing — Test structure](docs-site/src/content/docs/web/testing.md#test-structure)_
+
+- One unit test project per slice (`Features.*.Tests`), mirroring the slice's `Commands/`/`Queries/`
+  folders with one file per handler plus a `*ValidatorTests.cs` beside any handler whose
+  command/query has a validator. Mock with Moq; no database. `Features.Emails.Tests` puts its
+  notification handlers under `Notifications/`.
+- `API.Specs` holds Reqnroll (Gherkin) integration tests against a live seeded database, with email
+  and file storage mocked via `TestApiFactory`.
+- Assertions use AwesomeAssertions (a FluentAssertions fork).
