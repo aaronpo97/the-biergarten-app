@@ -114,113 +114,112 @@ internal static class Program
                 .AddRow("Skipped", result.Skipped.ToString())
         );
 
-    /// <summary>
-    ///     Registers logging, export, curated data, and (depending on <paramref name="options" />'s
-    ///     backend) either mocked or real generation/enrichment/address services.
-    /// </summary>
-    public static void AddPipelineServices(
-        this HostApplicationBuilder builder,
-        ApplicationOptions options,
-        string? connectionStringOverride
-    )
+    extension(HostApplicationBuilder builder)
     {
-        if (!string.IsNullOrWhiteSpace(connectionStringOverride))
+        /// <summary>
+        ///     Registers logging, export, curated data, and (depending on <paramref name="options" />'s
+        ///     backend) either mocked or real generation/enrichment/address services.
+        /// </summary>
+        private void AddPipelineServices(
+            ApplicationOptions options,
+            string? connectionStringOverride
+        )
         {
-            builder.Configuration.AddInMemoryCollection([
-                new KeyValuePair<string, string?>("DB_CONNECTION_STRING", connectionStringOverride),
-            ]);
+            if (!string.IsNullOrWhiteSpace(connectionStringOverride))
+            {
+                builder.Configuration.AddInMemoryCollection([
+                    new KeyValuePair<string, string?>(
+                        "DB_CONNECTION_STRING",
+                        connectionStringOverride
+                    ),
+                ]);
+            }
+
+            builder.Logging.ClearProviders();
+            builder.Logging.AddSimpleConsole(console =>
+            {
+                console.SingleLine = true;
+                console.TimestampFormat = "HH:mm:ss ";
+            });
+
+            builder.AddCommonServices(options);
+
+            if (options.Generator.Backend == GeneratorBackend.Mock)
+                builder.AddMockedServices();
+            else
+                builder.AddGenerationServices(options);
+
+            builder.Services.AddSingleton<PipelineOrchestrator>();
         }
 
-        builder.Logging.ClearProviders();
-        builder.Logging.AddSimpleConsole(console =>
+        private void AddCommonServices(ApplicationOptions options)
         {
-            console.SingleLine = true;
-            console.TimestampFormat = "HH:mm:ss ";
-        });
+            builder.Services.AddSingleton(options);
+            builder.Services.AddSingleton(options.Generator);
+            builder.Services.AddSingleton(options.Pipeline);
 
-        builder.AddCommonServices(options);
-
-        if (options.Generator.Backend == GeneratorBackend.Mock)
-            builder.AddMockedServices();
-        else
-            builder.AddGenerationServices(options);
-
-        builder.Services.AddSingleton<PipelineOrchestrator>();
-    }
-
-    private static void AddCommonServices(
-        this HostApplicationBuilder builder,
-        ApplicationOptions options
-    )
-    {
-        builder.Services.AddSingleton(options);
-        builder.Services.AddSingleton(options.Generator);
-        builder.Services.AddSingleton(options.Pipeline);
-
-        builder.Services.AddSingleton<ISqlConnectionFactory, DefaultSqlConnectionFactory>();
-        builder.Services.AddSingleton<IExportService>(provider => new SqlServerExportService(
-            provider.GetRequiredService<ISqlConnectionFactory>(),
-            provider.GetRequiredService<ILogger<SqlServerExportService>>(),
-            options.Pipeline.Truncate
-        ));
-
-        builder.Services.AddSingleton<ICuratedDataService>(_ => new CuratedJsonDataService(
-            CuratedDataFilePaths.Default
-        ));
-
-        builder.Services.AddSingleton<IPasswordInfrastructure, Argon2Infrastructure>();
-        builder.Services.AddSingleton<IFileStorageProvider>(provider =>
-            options.Pipeline.SkipAvatarUpload
-                ? new NullFileStorageProvider()
-                : new S3FileStorageProvider(provider.GetRequiredService<IConfiguration>())
-        );
-        builder.Services.AddSingleton<IUserAccountProvisioner, UserAccountProvisioner>();
-    }
-
-    private static void AddMockedServices(this HostApplicationBuilder builder)
-    {
-        builder.Services.AddSingleton<IEnrichmentService, MockEnrichmentService>();
-        builder.Services.AddSingleton<IAddressService, MockAddressService>();
-        builder.Services.AddSingleton<IDataGenerator, MockDataGenerator>();
-    }
-
-    private static void AddGenerationServices(
-        this HostApplicationBuilder builder,
-        ApplicationOptions options
-    )
-    {
-        builder.Services.AddSingleton(
-            new RequestThrottle(TimeSpan.FromSeconds(1), TimeProvider.System)
-        );
-        builder
-            .Services.AddHttpClient(
-                HttpClientNames.RateLimited,
-                client =>
-                {
-                    client.DefaultRequestHeaders.Add("Accept", "application/json");
-                    client.DefaultRequestHeaders.Add("User-Agent", HttpClientNames.UserAgent);
-                }
-            )
-            .AddHttpMessageHandler(services => new RateLimitingHandler(
-                services.GetRequiredService<RequestThrottle>()
+            builder.Services.AddSingleton<ISqlConnectionFactory, DefaultSqlConnectionFactory>();
+            builder.Services.AddSingleton<IExportService>(provider => new SqlServerExportService(
+                provider.GetRequiredService<ISqlConnectionFactory>(),
+                provider.GetRequiredService<ILogger<SqlServerExportService>>(),
+                options.Pipeline.Truncate
             ));
 
-        builder.Services.AddSingleton<IEnrichmentService, WikipediaEnrichmentService>();
-        builder.Services.AddSingleton<IAddressService, NominatimAddressService>();
-        builder.Services.AddSingleton<IPromptDirectory>(_ => new PromptDirectory(
-            options.Pipeline.PromptDirectory
-        ));
+            builder.Services.AddSingleton<ICuratedDataService>(_ => new CuratedJsonDataService(
+                CuratedDataFilePaths.Default
+            ));
 
-        builder.Services.AddSingleton(_ =>
-        {
-            ApiKeyCredential credential = new(options.Generator.ApiKey ?? "not-required");
-            OpenAIClient client = new(
-                credential,
-                new OpenAIClientOptions { Endpoint = options.Generator.ResolvedEndpoint }
+            builder.Services.AddSingleton<IPasswordInfrastructure, Argon2Infrastructure>();
+            builder.Services.AddSingleton<IFileStorageProvider>(provider =>
+                options.Pipeline.SkipAvatarUpload
+                    ? new NullFileStorageProvider()
+                    : new S3FileStorageProvider(provider.GetRequiredService<IConfiguration>())
             );
-            return client.GetChatClient(options.Generator.Model).AsIChatClient();
-        });
+            builder.Services.AddSingleton<IUserAccountProvisioner, UserAccountProvisioner>();
+        }
 
-        builder.Services.AddSingleton<IDataGenerator, ChatClientDataGenerator>();
+        private void AddMockedServices()
+        {
+            builder.Services.AddSingleton<IEnrichmentService, MockEnrichmentService>();
+            builder.Services.AddSingleton<IAddressService, MockAddressService>();
+            builder.Services.AddSingleton<IDataGenerator, MockDataGenerator>();
+        }
+
+        private void AddGenerationServices(ApplicationOptions options)
+        {
+            builder.Services.AddSingleton(
+                new RequestThrottle(TimeSpan.FromSeconds(1), TimeProvider.System)
+            );
+            builder
+                .Services.AddHttpClient(
+                    HttpClientNames.RateLimited,
+                    client =>
+                    {
+                        client.DefaultRequestHeaders.Add("Accept", "application/json");
+                        client.DefaultRequestHeaders.Add("User-Agent", HttpClientNames.UserAgent);
+                    }
+                )
+                .AddHttpMessageHandler(services => new RateLimitingHandler(
+                    services.GetRequiredService<RequestThrottle>()
+                ));
+
+            builder.Services.AddSingleton<IEnrichmentService, WikipediaEnrichmentService>();
+            builder.Services.AddSingleton<IAddressService, NominatimAddressService>();
+            builder.Services.AddSingleton<IPromptDirectory>(_ => new PromptDirectory(
+                options.Pipeline.PromptDirectory
+            ));
+
+            builder.Services.AddSingleton(_ =>
+            {
+                ApiKeyCredential credential = new(options.Generator.ApiKey ?? "not-required");
+                OpenAIClient client = new(
+                    credential,
+                    new OpenAIClientOptions { Endpoint = options.Generator.ResolvedEndpoint }
+                );
+                return client.GetChatClient(options.Generator.Model).AsIChatClient();
+            });
+
+            builder.Services.AddSingleton<IDataGenerator, ChatClientDataGenerator>();
+        }
     }
 }

@@ -17,14 +17,12 @@
         <PackageReference Include="Microsoft.Extensions.Hosting" />
         <PackageReference Include="Microsoft.Extensions.Http" />
         <PackageReference Include="SkiaSharp" />
-        <PackageReference Include="SkiaSharp.NativeAssets.Linux" />
+        <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />
         <PackageReference Include="Spectre.Console" />
         <PackageReference Include="System.CommandLine" />
     </ItemGroup>
 
     <ItemGroup>
-        <!-- Reuses ISqlConnectionFactory, DapperRepository, and the DB_* connection-string
-             resolution the rest of the compose stack already follows. -->
         <ProjectReference Include="..\..\Connection\Database.Connection\Database.Connection.csproj" />
         <ProjectReference Include="..\..\..\Features\Features.PhotoUpload\Features.PhotoUpload.csproj" />
         <ProjectReference Include="..\..\..\Shared\Shared.Security\Shared.Security.csproj" />

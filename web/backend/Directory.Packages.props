@@ -28,8 +28,8 @@
         <PackageVersion Include="Microsoft.SqlServer.Types" Version="160.1000.6" />
         <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
         <PackageVersion Include="NetTopologySuite.IO.SqlServerBytes" Version="2.1.0" />
-        <PackageVersion Include="SkiaSharp" Version="4.151.1" />
-        <PackageVersion Include="SkiaSharp.NativeAssets.Linux" Version="4.151.1" />
+        <PackageVersion Include="SkiaSharp" Version="4.157.0" />
+        <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.157.0" />
         <PackageVersion Include="Spectre.Console" Version="0.57.2" />
         <PackageVersion Include="System.CommandLine" Version="2.0.14" />
         <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.14" />

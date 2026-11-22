@@ -1,4 +1,7 @@
 <Solution>
+    <Folder Name="/DependencyManagement/">
+        <File Path="Directory.Packages.props" />
+    </Folder>
     <Folder Name="/Docker/">
         <File Path="../docker-compose.db.yaml" />
         <File Path="../docker-compose.min.yaml" />

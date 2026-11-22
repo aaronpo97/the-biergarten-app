@@ -17,12 +17,13 @@ public static class NameSampler
     )
     {
         if (
-            forenamesByCountry.TryGetValue(iso31661, out var forenames) is false
-            || surnamesByCountry.TryGetValue(iso31661, out var surnames) is false
+            !forenamesByCountry.TryGetValue(iso31661, out IReadOnlyList<ForenameEntry>? forenames)
+            || !surnamesByCountry.TryGetValue(iso31661, out IReadOnlyList<string>? surnames)
             || forenames.Count == 0
             || surnames.Count == 0
         )
             return null;
+
         ForenameEntry forename = forenames[random.Next(forenames.Count)];
         string surname = surnames[random.Next(surnames.Count)];
         return new SampledName(forename.Name, surname, forename.Gender);

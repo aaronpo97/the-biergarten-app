@@ -65,12 +65,15 @@ public static class UserIdentity
     {
         string decomposed = value.Normalize(NormalizationForm.FormD);
         StringBuilder builder = new(decomposed.Length);
-        foreach (char character in decomposed)
+        foreach (
+            char character in decomposed
+                .Where(character =>
+                    CharUnicodeInfo.GetUnicodeCategory(character) != UnicodeCategory.NonSpacingMark
+                )
+                .Where(char.IsLetterOrDigit)
+        )
         {
-            if (CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.NonSpacingMark)
-                continue;
-            if (char.IsLetterOrDigit(character))
-                builder.Append(char.ToLowerInvariant(character));
+            builder.Append(char.ToLowerInvariant(character));
         }
         return builder.ToString();
     }
