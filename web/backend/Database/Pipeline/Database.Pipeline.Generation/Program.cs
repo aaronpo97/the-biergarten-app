@@ -199,6 +199,7 @@ internal static partial class Program
                         client.DefaultRequestHeaders.Add("User-Agent", HttpClientNames.UserAgent);
                     }
                 )
+                .AddHttpMessageHandler(_ => new RetryHandler(TimeProvider.System))
                 .AddHttpMessageHandler(services => new RateLimitingHandler(
                     services.GetRequiredService<RequestThrottle>()
                 ));
