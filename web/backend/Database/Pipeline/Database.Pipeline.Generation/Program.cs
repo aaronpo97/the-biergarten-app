@@ -21,7 +21,7 @@ using Spectre.Console;
 
 namespace Biergarten.Pipeline;
 
-internal static class Program
+internal static partial class Program
 {
     private const int ExitSuccess = 0;
     private const int ExitFailure = 1;
@@ -78,12 +78,12 @@ internal static class Program
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            logger.LogWarning("Pipeline execution cancelled");
+            LogCancelled(logger);
             return ExitFailure;
         }
         catch (Exception exception)
         {
-            logger.LogError(exception, "Pipeline execution failed");
+            LogFailed(logger, exception);
             return ExitFailure;
         }
     }
@@ -92,8 +92,8 @@ internal static class Program
     {
         bool mocked = options.Generator.Backend == GeneratorBackend.Mock;
 
-        logger.LogInformation(
-            "Backend {Backend} | endpoint {Endpoint} | model {Model} | {Count} locations | seed {Seed}",
+        LogStartupSummary(
+            logger,
             options.Generator.Backend,
             mocked ? "none" : options.Generator.ResolvedEndpoint.ToString(),
             mocked ? "none" : options.Generator.Model,
@@ -222,4 +222,23 @@ internal static class Program
             builder.Services.AddSingleton<IDataGenerator, ChatClientDataGenerator>();
         }
     }
+
+    [LoggerMessage(LogLevel.Warning, "Pipeline execution cancelled")]
+    private static partial void LogCancelled(ILogger logger);
+
+    [LoggerMessage(LogLevel.Error, "Pipeline execution failed")]
+    private static partial void LogFailed(ILogger logger, Exception exception);
+
+    [LoggerMessage(
+        LogLevel.Information,
+        "Backend {Backend} | endpoint {Endpoint} | model {Model} | {Count} locations | seed {Seed}"
+    )]
+    private static partial void LogStartupSummary(
+        ILogger logger,
+        GeneratorBackend backend,
+        string endpoint,
+        string? model,
+        int count,
+        string seed
+    );
 }

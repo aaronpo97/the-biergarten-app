@@ -17,7 +17,7 @@ namespace Biergarten.Pipeline.Orchestration;
 ///     brewery and user content, and exporting the results. City enrichment or generation failures
 ///     are logged and the city is skipped rather than failing the run.
 /// </summary>
-public sealed class PipelineOrchestrator(
+public sealed partial class PipelineOrchestrator(
     ICuratedDataService curatedData,
     IEnrichmentService enrichment,
     IDataGenerator generator,
@@ -56,12 +56,7 @@ public sealed class PipelineOrchestrator(
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 skipped++;
-                logger.LogWarning(
-                    exception,
-                    "Skipping {City} ({Country}): context lookup failed",
-                    city.CityName,
-                    city.Country
-                );
+                LogContextLookupFailed(exception, city.CityName, city.Country);
             }
         }
 
@@ -91,9 +86,7 @@ public sealed class PipelineOrchestrator(
             skipped + userSkips + brewerySkips
         );
 
-        logger.LogInformation(
-            "Generated {Breweries} breweries and {Users} users from {Enriched} of {Sampled} cities "
-                + "({Skipped} skipped)",
+        LogRunSummary(
             result.BreweriesGenerated,
             result.UsersGenerated,
             result.CitiesEnriched,
@@ -154,11 +147,7 @@ public sealed class PipelineOrchestrator(
             pool.RemoveAt(pick);
         }
 
-        logger.LogInformation(
-            "Sampled {Sampled} of {Available} curated cities",
-            sampled.Count,
-            all.Count
-        );
+        LogSampled(sampled.Count, all.Count);
         return sampled;
     }
 
@@ -192,12 +181,7 @@ public sealed class PipelineOrchestrator(
             if (name is null)
             {
                 skipped++;
-                logger.LogWarning(
-                    "Skipping {City} ({Country}): no names available for country {Code}",
-                    city.City.CityName,
-                    city.City.Country,
-                    city.City.Iso31661
-                );
+                LogNoNames(city.City.CityName, city.City.Country, city.City.Iso31661);
                 continue;
             }
 
@@ -232,16 +216,17 @@ public sealed class PipelineOrchestrator(
                 );
                 await exporter.ProcessUserAsync(record, cancellationToken);
                 generated++;
+                LogUserGenerated(
+                    profile.Username,
+                    city.City.CityName,
+                    city.City.Country,
+                    generated
+                );
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 skipped++;
-                logger.LogWarning(
-                    exception,
-                    "Skipping {City} ({Country}): user generation failed",
-                    city.City.CityName,
-                    city.City.Country
-                );
+                LogUserFailed(exception, city.City.CityName, city.City.Country);
             }
         }
 
@@ -277,9 +262,7 @@ public sealed class PipelineOrchestrator(
                     cancellationToken
                 );
                 if (geocoded is null)
-                    logger.LogWarning(
-                        "Could not reverse geocode a brewery in {City} ({Latitude}, {Longitude}); "
-                            + "using a placeholder address",
+                    LogGeocodeMissing(
                         city.City.CityName,
                         coordinates.Latitude,
                         coordinates.Longitude
@@ -298,19 +281,75 @@ public sealed class PipelineOrchestrator(
                 );
                 await exporter.ProcessBreweryAsync(record, cancellationToken);
                 generated++;
+                LogBreweryGenerated(
+                    brewery.NameEn,
+                    city.City.CityName,
+                    city.City.Country,
+                    generated
+                );
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
             {
                 skipped++;
-                logger.LogWarning(
-                    exception,
-                    "Skipping {City} ({Country}): brewery generation failed",
-                    city.City.CityName,
-                    city.City.Country
-                );
+                LogBreweryFailed(exception, city.City.CityName, city.City.Country);
             }
         }
 
         return (generated, skipped);
     }
+
+    [LoggerMessage(LogLevel.Warning, "Skipping {City} ({Country}): context lookup failed")]
+    private partial void LogContextLookupFailed(Exception exception, string city, string country);
+
+    [LoggerMessage(
+        LogLevel.Information,
+        "Generated {Breweries} breweries and {Users} users from {Enriched} of {Sampled} cities "
+            + "({Skipped} skipped)"
+    )]
+    private partial void LogRunSummary(
+        int breweries,
+        int users,
+        int enriched,
+        int sampled,
+        int skipped
+    );
+
+    [LoggerMessage(LogLevel.Information, "Sampled {Sampled} of {Available} curated cities")]
+    private partial void LogSampled(int sampled, int available);
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "Skipping {City} ({Country}): no names available for country {Code}"
+    )]
+    private partial void LogNoNames(string city, string country, string code);
+
+    [LoggerMessage(
+        LogLevel.Information,
+        "Generated user {Username} for {City} ({Country}) [{Count}]"
+    )]
+    private partial void LogUserGenerated(string username, string city, string country, int count);
+
+    [LoggerMessage(LogLevel.Warning, "Skipping {City} ({Country}): user generation failed")]
+    private partial void LogUserFailed(Exception exception, string city, string country);
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "Could not reverse geocode a brewery in {City} ({Latitude}, {Longitude}); "
+            + "using a placeholder address"
+    )]
+    private partial void LogGeocodeMissing(string city, double latitude, double longitude);
+
+    [LoggerMessage(
+        LogLevel.Information,
+        "Generated brewery {Brewery} for {City} ({Country}) [{Count}]"
+    )]
+    private partial void LogBreweryGenerated(
+        string brewery,
+        string city,
+        string country,
+        int count
+    );
+
+    [LoggerMessage(LogLevel.Warning, "Skipping {City} ({Country}): brewery generation failed")]
+    private partial void LogBreweryFailed(Exception exception, string city, string country);
 }

@@ -15,7 +15,7 @@ namespace Biergarten.Pipeline.Infrastructure.Generation;
 ///     responses to a JSON schema and retrying with the model's own invalid output fed back as
 ///     correction context.
 /// </summary>
-public sealed class ChatClientDataGenerator(
+public sealed partial class ChatClientDataGenerator(
     IChatClient chatClient,
     IPromptDirectory prompts,
     GeneratorOptions options,
@@ -156,13 +156,7 @@ public sealed class ChatClientDataGenerator(
             if (error is null && value is not null)
                 return value;
 
-            logger.LogWarning(
-                "Attempt {Attempt} of {MaxAttempts} produced invalid {SchemaName} output: {Error}",
-                attempt,
-                MaxAttempts,
-                schemaName,
-                error
-            );
+            LogInvalidOutput(attempt, MaxAttempts, schemaName, error);
             failures.AppendLine($"attempt {attempt}: {error}");
             if (attempt == MaxAttempts)
                 break;
@@ -187,4 +181,15 @@ public sealed class ChatClientDataGenerator(
         Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(prompt)))[..12];
 
     private delegate string? Validator<T>(string raw, out T? value);
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "Attempt {Attempt} of {MaxAttempts} produced invalid {SchemaName} output: {Error}"
+    )]
+    private partial void LogInvalidOutput(
+        int attempt,
+        int maxAttempts,
+        string schemaName,
+        string? error
+    );
 }

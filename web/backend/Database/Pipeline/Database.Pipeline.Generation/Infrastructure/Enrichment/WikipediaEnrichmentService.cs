@@ -8,7 +8,7 @@ namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 ///     Builds a city's brewing context by combining the Wikipedia extracts for "brewing" and
 ///     "beer in {country}".
 /// </summary>
-public sealed class WikipediaEnrichmentService(
+public sealed partial class WikipediaEnrichmentService(
     IHttpClientFactory httpClientFactory,
     ILogger<WikipediaEnrichmentService> logger
 ) : IEnrichmentService
@@ -35,11 +35,7 @@ public sealed class WikipediaEnrichmentService(
         );
 
         if (combined.Length == 0)
-            logger.LogWarning(
-                "No Wikipedia context found for {City} ({Country})",
-                city.CityName,
-                city.Country
-            );
+            LogNoContext(city.CityName, city.Country);
         return combined;
     }
 
@@ -47,7 +43,7 @@ public sealed class WikipediaEnrichmentService(
     {
         if (_extractCache.TryGetValue(query, out string? cached))
         {
-            logger.LogDebug("Wikipedia cache hit for {Query}", query);
+            LogCacheHit(query);
             return cached;
         }
 
@@ -75,11 +71,7 @@ public sealed class WikipediaEnrichmentService(
         {
             // Leave the cache unset on failure -- caching an empty result here would permanently
             // suppress context for this query after what may be a transient network error.
-            logger.LogWarning(
-                "Wikipedia lookup failed for {Query}: {Message}",
-                query,
-                exception.Message
-            );
+            LogLookupFailed(query, exception.Message);
             return string.Empty;
         }
 
@@ -107,4 +99,13 @@ public sealed class WikipediaEnrichmentService(
         }
         return string.Empty;
     }
+
+    [LoggerMessage(LogLevel.Warning, "No Wikipedia context found for {City} ({Country})")]
+    private partial void LogNoContext(string city, string country);
+
+    [LoggerMessage(LogLevel.Debug, "Wikipedia cache hit for {Query}")]
+    private partial void LogCacheHit(string query);
+
+    [LoggerMessage(LogLevel.Warning, "Wikipedia lookup failed for {Query}: {Message}")]
+    private partial void LogLookupFailed(string query, string message);
 }

@@ -19,7 +19,7 @@ namespace Biergarten.Pipeline.Infrastructure.Export;
 ///     When <see langword="true" />, <see cref="InitializeAsync" /> deletes all previously
 ///     generated and city reference data (but not beer styles) before the run starts.
 /// </param>
-public sealed class SqlServerExportService(
+public sealed partial class SqlServerExportService(
     ISqlConnectionFactory connectionFactory,
     ILogger<SqlServerExportService> logger,
     bool truncateBeforeRun
@@ -53,7 +53,7 @@ public sealed class SqlServerExportService(
         if (truncateBeforeRun is false)
             return;
 
-        logger.LogInformation("Clearing generated and reference data before this run");
+        LogClearing();
         await ClearAsync(cancellationToken);
         _cityIds.Clear();
     }
@@ -307,10 +307,7 @@ public sealed class SqlServerExportService(
     /// <inheritdoc />
     public Task FinalizeAsync(CancellationToken cancellationToken = default)
     {
-        logger.LogInformation(
-            "Export complete: {CityCount} distinct cities written",
-            _cityIds.Count
-        );
+        LogExportComplete(_cityIds.Count);
         return Task.CompletedTask;
     }
 
@@ -415,4 +412,10 @@ public sealed class SqlServerExportService(
     }
 
     private sealed record BatchStatusSeed(int Id, string Name, string Description);
+
+    [LoggerMessage(LogLevel.Information, "Clearing generated and reference data before this run")]
+    private partial void LogClearing();
+
+    [LoggerMessage(LogLevel.Information, "Export complete: {CityCount} distinct cities written")]
+    private partial void LogExportComplete(int cityCount);
 }
