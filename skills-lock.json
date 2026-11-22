@@ -1,59 +1,75 @@
 {
-  "version": 1,
+  "version": 2,
   "skills": {
     "add-integration": {
       "source": "incluud/astro-agent-skills",
+      "commit": "4b4355ecea8ef4f68c9025f3de5a73c27df59310",
       "sourceType": "github",
       "skillPath": "skills/add-integration/SKILL.md",
-      "computedHash": "eaf9247e8132179f1d9dd56cab970c82dd6d18912b682d907521604deececc94"
+      "computedHash": "209cdcbef339fec119c09e64a4ecd8fdaaad74a523924e33b7b103953e6a1aa2"
+    },
+    "asd-ste100": {
+      "source": "danyuchn/asd-ste100-skill",
+      "commit": "65c8ab6ef5fcb3619c8e6daca43e68627f3d7b4a",
+      "sourceType": "github",
+      "skillPath": "SKILL.md",
+      "computedHash": "ad738b544dee6ee62f87440839ff2ec33879c5335c702a7ea0f47a48700c269c"
     },
     "aspnet-core": {
       "source": "openai/skills",
+      "commit": "49f948faa9258a0c61caceaf225e179651397431",
       "sourceType": "github",
       "skillPath": "skills/.curated/aspnet-core/SKILL.md",
-      "computedHash": "8c10311b9afeeeaf0d8db4372322d020fc7e05ccd09f85f806ec8756de9ecc09"
+      "computedHash": "5d43570aa63986051db84919b6b0dfcb8e5d51b7464021f337ef3b00e1acea4d"
     },
     "astro-best-practices": {
       "source": "incluud/astro-agent-skills",
+      "commit": "4b4355ecea8ef4f68c9025f3de5a73c27df59310",
       "sourceType": "github",
       "skillPath": "skills/astro-best-practices/SKILL.md",
-      "computedHash": "353ad7ebffed9a06dab2cb762b28ec6b8fb07abb00cb731b34c9df60315e0e7f"
+      "computedHash": "c1985bff9075848cd7670e72f49e72f06a53a24881580c6e2bf9b010b30527a7"
     },
     "content-collection": {
       "source": "incluud/astro-agent-skills",
+      "commit": "4b4355ecea8ef4f68c9025f3de5a73c27df59310",
       "sourceType": "github",
       "skillPath": "skills/content-collection/SKILL.md",
-      "computedHash": "4c3007d061d108f0758c00ba5a1c98378ae638ef379e1d352259c4188ff049ab"
+      "computedHash": "487695b59504ec046f3ff3b48992ae079b8b5fa3a8d4c8afb831a3a395eefd3b"
     },
     "create-component": {
       "source": "incluud/astro-agent-skills",
+      "commit": "4b4355ecea8ef4f68c9025f3de5a73c27df59310",
       "sourceType": "github",
       "skillPath": "skills/create-component/SKILL.md",
-      "computedHash": "695279ff82aa4d07a1345afcde08f2ad3cf0d0d9903953b89d7141a59ababb51"
+      "computedHash": "dfaeec3b9170c8d5f9c933113a1b458e7f4d3dcfb97be9f63e4730f70fb3fdda"
     },
     "daisyui": {
       "source": "saadeghi/daisyui",
+      "commit": "43bc54e9ea25a0f26d85392c169dae6b9839d6e5",
       "sourceType": "github",
       "skillPath": "skills/daisyui/SKILL.md",
-      "computedHash": "f70b06883160802b5b04db0504647cc140bd38cf7eb941183a38f44a179b27ca"
+      "computedHash": "4dfba5cd295d5ee38d352fc40649eb89b550975d8951a323e3de7922eac467d2"
     },
     "docs-lookup": {
       "source": "incluud/astro-agent-skills",
+      "commit": "4b4355ecea8ef4f68c9025f3de5a73c27df59310",
       "sourceType": "github",
       "skillPath": "skills/docs-lookup/SKILL.md",
-      "computedHash": "83c8e81458ba413089371e4b559e5b1b21f7745cafdb6105b8dc0f294b20b01c"
+      "computedHash": "e9ee5c43cf33cbe6e507890c868e9455ca72516fb1778579c18e4ce1e0d9e564"
     },
     "migrate": {
       "source": "incluud/astro-agent-skills",
+      "commit": "4b4355ecea8ef4f68c9025f3de5a73c27df59310",
       "sourceType": "github",
       "skillPath": "skills/migrate/SKILL.md",
-      "computedHash": "09cf601e2fac99f472e16b6e7fbe84fee58cc906c49f94ca51f1fa23873ba833"
+      "computedHash": "6a1cb4caebd2a6ec0bead45eec2aec455aaff5c34ad94e58d403891e060cb952"
     },
     "react-router-framework-mode": {
       "source": "remix-run/agent-skills",
+      "commit": "33578aae4aa36a90c9f8f602105a1ccb0f4efe45",
       "sourceType": "github",
       "skillPath": "skills/react-router-framework-mode/SKILL.md",
-      "computedHash": "26c5bdac2f686c47eb4c4b48b6cb52401cde1dc833e6d26408ddfb22ea83c5ca"
+      "computedHash": "aee6b24c178c335eb9eb65a8b06a2a0df69bc8a9ecf3a38111e9ca902b7d26d0"
     }
   }
 }
