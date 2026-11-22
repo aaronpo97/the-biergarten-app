@@ -123,7 +123,7 @@ dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
 | `--ollama`            | Generate via a local OpenAI-compatible endpoint (Ollama, llama-server, LM Studio, vLLM). No API key needed.                        |
 | `--model, -m`         | Model id, for example `gpt-4o-mini` or `llama3.1`. Default: `gpt-4o-mini`.                                                         |
 | `--base-url`          | Overrides the backend's default endpoint, to reach llama-server, LM Studio, or vLLM instead of Ollama's default.                   |
-| `--prompt-dir`        | Directory holding the named prompt files. Required unless `--mocked` is set. Default: `Infrastructure/Generation/prompts`.        |
+| `--prompt-dir`        | Directory holding the named prompt files. Required unless `--mocked` is set. Default: `Infrastructure/Generation/prompts`.         |
 | `--location-count`    | How many cities to sample. One brewery and one user are generated per city. Default: `10`.                                         |
 | `--seed`              | Seeds every random choice, making the run reproducible. Omit for a different sample each time.                                     |
 | `--temperature`       | Sampling temperature. Higher is more random. Default: `1.0`.                                                                       |
@@ -134,6 +134,34 @@ dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
 `--mocked`, `--openai`, and `--ollama` are mutually exclusive; exactly one must
 be given. `--openai`'s default endpoint is `https://api.openai.com/v1`;
 `--ollama`'s is `http://localhost:11434/v1`; `--base-url` overrides either.
+
+#### Running against llama.cpp (llama-server)
+
+Install `llama-server` (shipped with llama.cpp) using one of the options from the
+[llama.cpp install guide](https://github.com/ggml-org/llama.cpp/blob/master/docs/install.md):
+
+| Platform        | Command                                                                                                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------- |
+| macOS and Linux | `brew install llama.cpp`                                                                                         |
+| Windows         | `winget install llama.cpp` (Vulkan build)                                                                        |
+| Any             | Download prebuilt binaries from the [releases page](https://github.com/ggml-org/llama.cpp/releases)              |
+| Any             | Docker images, see the [llama.cpp Docker docs](https://github.com/ggml-org/llama.cpp/blob/master/docs/docker.md) |
+| Any             | Build from source, which selects a specific GPU backend such as CUDA (see the llama.cpp build docs)              |
+
+`llama-server` exposes an OpenAI-compatible API under `/v1`. Start it with a GGUF
+model, then point `--ollama` at it with `--base-url`:
+
+```bash
+llama-server -m /path/to/model.gguf --port 8080 -c 8192 -ngl 99
+
+dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
+  --ollama --base-url http://localhost:8080/v1 --model local --location-count 25
+```
+
+- `-ngl 99` offloads all layers to the GPU; drop it for CPU-only runs.
+- `-c` sets the context window; the prompts and JSON output need several thousand tokens.
+- llama-server serves the one model it loaded, so `--model` takes any placeholder value.
+- No API key is needed.
 
 ---
 
@@ -286,21 +314,21 @@ reference.
 
 ## Repo layout
 
-| Path                                                                                     | Purpose                                                                  |
-| ----------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `web/backend/Database/Pipeline/Database.Pipeline.Generation/`                             | The generator CLI: models, services, and orchestration.                 |
-| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/locations.json`         | Curated city input, copied to the build output.                         |
-| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/personas.json`          | Curated user persona archetypes, copied to the build output.            |
-| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.             |
-| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.              |
-| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`       | Curated beer style reference data, copied to the build output.          |
-| `.../Database.Pipeline.Generation/Infrastructure/Generation/prompts/`                     | System prompts used by `ChatClientDataGenerator`.                       |
-| `web/backend/Database/Schema/Database.Schema.Generation/`                                 | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas. |
-| `web/backend/Database/Schema/Database.Schema.ApplicationStaging/`                         | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
-| `web/backend/Database/Pipeline/Database.Pipeline.TransformLoad/`                          | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars). |
-| `web/backend/Database/Pipeline/Database.Pipeline.Generation.Tests/`                       | Unit and live-database tests for the pipeline.                          |
-| `docs-site/src/content/docs/pipeline/diagrams/`                                           | Architecture and pipeline diagrams.                                     |
-| `docs-site/src/content/docs/pipeline/ethics-and-known-issues.md`                          | Ethics, bias, hallucination analysis, mitigations.                      |
+| Path                                                                                         | Purpose                                                                                                                                                               |
+| -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `web/backend/Database/Pipeline/Database.Pipeline.Generation/`                                | The generator CLI: models, services, and orchestration.                                                                                                               |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/locations.json`            | Curated city input, copied to the build output.                                                                                                                       |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/personas.json`             | Curated user persona archetypes, copied to the build output.                                                                                                          |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.                                                                                                              |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.                                                                                                               |
+| `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`          | Curated beer style reference data, copied to the build output.                                                                                                        |
+| `.../Database.Pipeline.Generation/Infrastructure/Generation/prompts/`                        | System prompts used by `ChatClientDataGenerator`.                                                                                                                     |
+| `web/backend/Database/Schema/Database.Schema.Generation/`                                    | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas.                                                                                              |
+| `web/backend/Database/Schema/Database.Schema.ApplicationStaging/`                            | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
+| `web/backend/Database/Pipeline/Database.Pipeline.TransformLoad/`                             | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
+| `web/backend/Database/Pipeline/Database.Pipeline.Generation.Tests/`                          | Unit and live-database tests for the pipeline.                                                                                                                        |
+| `docs-site/src/content/docs/pipeline/diagrams/`                                              | Architecture and pipeline diagrams.                                                                                                                                   |
+| `docs-site/src/content/docs/pipeline/ethics-and-known-issues.md`                             | Ethics, bias, hallucination analysis, mitigations.                                                                                                                    |
 
 ---
 
@@ -308,18 +336,18 @@ reference.
 
 Paths below are relative to `web/backend/Database/Pipeline/Database.Pipeline.Generation/`.
 
-| Path                       | Purpose                                                                                                          |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Program.cs`               | Argument parsing and DI composition root.                                                                        |
-| `Domain/Models/`           | Domain records, grouped by entity (`Cities/`, `Breweries/`, `Users/`, `Beers/`).                                 |
-| `Infrastructure/Cli/`      | `PipelineCommand` — flag definitions and `ApplicationOptions` binding.                                           |
-| `Infrastructure/Options/`  | `ApplicationOptions`, `GeneratorOptions`, `PipelineOptions`, `GeneratorBackend`.                                 |
-| `Infrastructure/CuratedData/` | `ICuratedDataService`/`CuratedJsonDataService`, and the free-function `NameSampler`.                          |
+| Path                          | Purpose                                                                                                          |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `Program.cs`                  | Argument parsing and DI composition root.                                                                        |
+| `Domain/Models/`              | Domain records, grouped by entity (`Cities/`, `Breweries/`, `Users/`, `Beers/`).                                 |
+| `Infrastructure/Cli/`         | `PipelineCommand` — flag definitions and `ApplicationOptions` binding.                                           |
+| `Infrastructure/Options/`     | `ApplicationOptions`, `GeneratorOptions`, `PipelineOptions`, `GeneratorBackend`.                                 |
+| `Infrastructure/CuratedData/` | `ICuratedDataService`/`CuratedJsonDataService`, and the free-function `NameSampler`.                             |
 | `Infrastructure/Enrichment/`  | `IEnrichmentService`/`WikipediaEnrichmentService`/`MockEnrichmentService`, and the shared `RateLimitingHandler`. |
-| `Infrastructure/Addresses/`  | `IAddressService`/`NominatimAddressService`/`MockAddressService`.                                              |
-| `Infrastructure/Generation/` | `IDataGenerator`/`ChatClientDataGenerator`/`MockDataGenerator`, `GenerationValidation`, and `prompts/`.         |
-| `Infrastructure/Export/`     | `IExportService`/`SqlServerExportService`.                                                                     |
-| `Orchestration/`             | `PipelineOrchestrator`, `CoordinateJitter`, `UserIdentity`.                                                     |
+| `Infrastructure/Addresses/`   | `IAddressService`/`NominatimAddressService`/`MockAddressService`.                                                |
+| `Infrastructure/Generation/`  | `IDataGenerator`/`ChatClientDataGenerator`/`MockDataGenerator`, `GenerationValidation`, and `prompts/`.          |
+| `Infrastructure/Export/`      | `IExportService`/`SqlServerExportService`.                                                                       |
+| `Orchestration/`              | `PipelineOrchestrator`, `CoordinateJitter`, `UserIdentity`.                                                      |
 
 ---
 
