@@ -45,8 +45,12 @@ the local language uses non-standard quotation marks (such as guillemets or
 corner brackets), write them as literal Unicode characters rather than escaped
 HTML entities, and do not nest them inside double quotes without escaping.
 
-DO NOT use actual line breaks (\n) inside any string. Keep all descriptions as
-one continuous string each.
+Each description should be split into two to four short paragraphs. Separate
+paragraphs with a blank line, written inside the JSON string as the escape
+sequence \n\n. Never press Enter to insert a raw line break inside a string; the
+JSON must stay valid. Let the paragraph breaks follow the story, for example
+the hook and place, then the brewing and building, then the invitation on its
+own as the final paragraph.
 
 The description_en and description_local must each be between 225 and 300 words.
 Do not pad with repetition or summary, every sentence must earn its place. Be
