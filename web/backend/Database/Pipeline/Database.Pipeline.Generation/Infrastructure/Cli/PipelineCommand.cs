@@ -37,6 +37,9 @@ public static class PipelineCommand
             Description =
                 "Overrides the backend's default endpoint. Use this to reach llama-server, "
                 + "LM Studio, or vLLM.",
+            // System.CommandLine 2.0.14 has no built-in converter for Uri?.
+            CustomParser = result =>
+                result.Tokens.Count == 0 ? null : new Uri(result.Tokens[0].Value, UriKind.Absolute),
         };
     public static Option<string> PromptDirectory { get; } =
         new("--prompt-dir")
