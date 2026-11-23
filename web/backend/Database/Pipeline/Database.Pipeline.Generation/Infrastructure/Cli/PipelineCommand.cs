@@ -55,6 +55,12 @@ public static class PipelineCommand
                 "How many cities to sample. One brewery and one user are generated per city.",
             DefaultValueFactory = _ => 10,
         };
+    public static Option<int> BeersPerBrewery { get; } =
+        new("--beers-per-brewery")
+        {
+            Description = "How many beers to generate for each brewery, each in a different style.",
+            DefaultValueFactory = _ => 3,
+        };
     public static Option<int?> Seed { get; } =
         new("--seed")
         {
@@ -107,6 +113,7 @@ public static class PipelineCommand
             BaseUrl,
             PromptDirectory,
             LocationCount,
+            BeersPerBrewery,
             Seed,
             Temperature,
             TopP,
@@ -162,6 +169,10 @@ public static class PipelineCommand
         if (locationCount < 1)
             return (null, "--location-count must be at least 1");
 
+        int beersPerBrewery = parseResult.GetValue(BeersPerBrewery);
+        if (beersPerBrewery < 1)
+            return (null, "--beers-per-brewery must be at least 1");
+
         return (
             new ApplicationOptions(
                 new GeneratorOptions(
@@ -177,7 +188,8 @@ public static class PipelineCommand
                     locationCount,
                     parseResult.GetValue(Seed),
                     parseResult.GetValue(Truncate),
-                    parseResult.GetValue(SkipAvatarUpload)
+                    parseResult.GetValue(SkipAvatarUpload),
+                    beersPerBrewery
                 )
             ),
             null

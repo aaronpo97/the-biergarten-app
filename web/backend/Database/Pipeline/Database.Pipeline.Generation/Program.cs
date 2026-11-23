@@ -111,6 +111,7 @@ internal static partial class Program
                 .AddRow("Cities enriched", result.CitiesEnriched.ToString())
                 .AddRow("Breweries generated", result.BreweriesGenerated.ToString())
                 .AddRow("Users generated", result.UsersGenerated.ToString())
+                .AddRow("Beers generated", result.BeersGenerated.ToString())
                 .AddRow("Skipped", result.Skipped.ToString())
         );
 

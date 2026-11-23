@@ -1,4 +1,5 @@
 using Biergarten.Pipeline.Domain.Models;
+using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
 using Biergarten.Pipeline.Domain.Models.Cities;
 using Biergarten.Pipeline.Domain.Models.Users;
@@ -40,7 +41,8 @@ public sealed partial class PipelineOrchestrator(
     public async Task<PipelineResult> RunAsync(CancellationToken cancellationToken = default)
     {
         await exporter.InitializeAsync(cancellationToken);
-        await exporter.ExportBeerStylesAsync(curatedData.LoadBeerStyles(), cancellationToken);
+        IReadOnlyList<BeerStyle> beerStyles = curatedData.LoadBeerStyles();
+        await exporter.ExportBeerStylesAsync(beerStyles, cancellationToken);
 
         IReadOnlyList<City> sampled = SampleCities();
         List<EnrichedCity> enriched = [];
@@ -68,11 +70,22 @@ public sealed partial class PipelineOrchestrator(
             cancellationToken
         );
 
+        List<ExportedBrewery> exportedBreweries = [];
         (int breweries, int brewerySkips) = await RunGenerationBatchAsync(
             "Brewery",
             generator.BreweryPromptVersion,
             enriched.Count,
-            metadata => GenerateBreweriesAsync(enriched, metadata, cancellationToken),
+            metadata =>
+                GenerateBreweriesAsync(enriched, exportedBreweries, metadata, cancellationToken),
+            cancellationToken
+        );
+
+        (int beers, int beerSkips) = await RunGenerationBatchAsync(
+            "Beer",
+            generator.BeerPromptVersion,
+            exportedBreweries.Count * options.Pipeline.BeersPerBrewery,
+            metadata =>
+                GenerateBeersAsync(exportedBreweries, beerStyles, metadata, cancellationToken),
             cancellationToken
         );
 
@@ -83,12 +96,14 @@ public sealed partial class PipelineOrchestrator(
             enriched.Count,
             breweries,
             users,
-            skipped + userSkips + brewerySkips
+            beers,
+            skipped + userSkips + brewerySkips + beerSkips
         );
 
         LogRunSummary(
             result.BreweriesGenerated,
             result.UsersGenerated,
+            result.BeersGenerated,
             result.CitiesEnriched,
             result.CitiesSampled,
             result.Skipped
@@ -235,6 +250,7 @@ public sealed partial class PipelineOrchestrator(
 
     private async Task<(int Generated, int Skipped)> GenerateBreweriesAsync(
         IReadOnlyList<EnrichedCity> cities,
+        List<ExportedBrewery> exportedBreweries,
         GenerationMetadata metadata,
         CancellationToken cancellationToken
     )
@@ -279,7 +295,8 @@ public sealed partial class PipelineOrchestrator(
                     brewery,
                     metadata
                 );
-                await exporter.ProcessBreweryAsync(record, cancellationToken);
+                int breweryId = await exporter.ProcessBreweryAsync(record, cancellationToken);
+                exportedBreweries.Add(new ExportedBrewery(breweryId, city, brewery));
                 generated++;
                 LogBreweryGenerated(
                     brewery.NameEn,
@@ -298,17 +315,64 @@ public sealed partial class PipelineOrchestrator(
         return (generated, skipped);
     }
 
+    private async Task<(int Generated, int Skipped)> GenerateBeersAsync(
+        IReadOnlyList<ExportedBrewery> breweries,
+        IReadOnlyList<BeerStyle> styles,
+        GenerationMetadata metadata,
+        CancellationToken cancellationToken
+    )
+    {
+        int generated = 0;
+        int skipped = 0;
+
+        foreach (ExportedBrewery brewery in breweries)
+        {
+            IReadOnlyList<BeerStyle> selected = BeerSelectionStrategy.SelectStyles(
+                styles,
+                options.Pipeline.BeersPerBrewery,
+                _random
+            );
+
+            foreach (BeerStyle style in selected)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                try
+                {
+                    GeneratedBeer beer = await generator.GenerateBeerAsync(
+                        brewery,
+                        style,
+                        cancellationToken
+                    );
+                    await exporter.ProcessBeerAsync(
+                        new BeerRecord(brewery.BreweryId, style, beer, metadata),
+                        cancellationToken
+                    );
+                    generated++;
+                    LogBeerGenerated(beer.Name, style.StyleName, brewery.Brewery.NameEn, generated);
+                }
+                catch (Exception exception) when (exception is not OperationCanceledException)
+                {
+                    skipped++;
+                    LogBeerFailed(exception, style.StyleName, brewery.Brewery.NameEn);
+                }
+            }
+        }
+
+        return (generated, skipped);
+    }
+
     [LoggerMessage(LogLevel.Warning, "Skipping {City} ({Country}): context lookup failed")]
     private partial void LogContextLookupFailed(Exception exception, string city, string country);
 
     [LoggerMessage(
         LogLevel.Information,
-        "Generated {Breweries} breweries and {Users} users from {Enriched} of {Sampled} cities "
-            + "({Skipped} skipped)"
+        "Generated {Breweries} breweries, {Users} users and {Beers} beers from {Enriched} of "
+            + "{Sampled} cities ({Skipped} skipped)"
     )]
     private partial void LogRunSummary(
         int breweries,
         int users,
+        int beers,
         int enriched,
         int sampled,
         int skipped
@@ -352,4 +416,13 @@ public sealed partial class PipelineOrchestrator(
 
     [LoggerMessage(LogLevel.Warning, "Skipping {City} ({Country}): brewery generation failed")]
     private partial void LogBreweryFailed(Exception exception, string city, string country);
+
+    [LoggerMessage(LogLevel.Information, "Generated beer {Beer} ({Style}) for {Brewery} [{Count}]")]
+    private partial void LogBeerGenerated(string beer, string style, string brewery, int count);
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "Skipping a {Style} beer for {Brewery}: beer generation failed"
+    )]
+    private partial void LogBeerFailed(Exception exception, string style, string brewery);
 }

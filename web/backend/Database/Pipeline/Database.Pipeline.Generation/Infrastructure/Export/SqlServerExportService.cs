@@ -237,6 +237,48 @@ public sealed partial class SqlServerExportService(
     }
 
     /// <inheritdoc />
+    public async Task<int> ProcessBeerAsync(
+        BeerRecord record,
+        CancellationToken cancellationToken = default
+    )
+    {
+        const string insertBeer = """
+            INSERT INTO [Generated].[Beer]
+                ([BreweryID], [BeerStyleID], [Name], [Description], [Abv], [Ibu],
+                 [GenerationBatchID], [GenerationModel], [GenerationPromptVersion])
+            OUTPUT INSERTED.[BeerID]
+            SELECT
+                @BreweryId, s.[BeerStyleID], @Name, @Description, @Abv, @Ibu,
+                @GenerationBatchId, @GenerationModel, @GenerationPromptVersion
+            FROM [Reference].[BeerStyle] s
+            WHERE s.[StyleName] = @StyleName;
+            """;
+        int? beerId = await Connection.QuerySingleOrDefaultAsync<int?>(
+            new CommandDefinition(
+                insertBeer,
+                new
+                {
+                    record.BreweryId,
+                    StyleName = record.Style.StyleName,
+                    record.Beer.Name,
+                    record.Beer.Description,
+                    record.Beer.Abv,
+                    record.Beer.Ibu,
+                    GenerationBatchId = record.Metadata.BatchId,
+                    GenerationModel = record.Metadata.Model,
+                    GenerationPromptVersion = record.Metadata.PromptVersion,
+                },
+                cancellationToken: cancellationToken
+            )
+        );
+        return beerId
+            ?? throw new InvalidOperationException(
+                $"Beer '{record.Beer.Name}' was not exported: no Reference.BeerStyle row named "
+                    + $"'{record.Style.StyleName}'."
+            );
+    }
+
+    /// <inheritdoc />
     public async Task<int> ProcessUserAsync(
         UserRecord record,
         CancellationToken cancellationToken = default
@@ -387,10 +429,12 @@ public sealed partial class SqlServerExportService(
     private async Task ClearAsync(CancellationToken cancellationToken)
     {
         const string clear = """
+            DELETE FROM [Generated].[Beer];
             DELETE FROM [Generated].[Brewery];
             DELETE FROM [Generated].[User];
             DELETE FROM [Metadata].[GenerationBatch];
             DELETE FROM [Reference].[City];
+            DBCC CHECKIDENT ('[Generated].[Beer]', RESEED, 0) WITH NO_INFOMSGS;
             DBCC CHECKIDENT ('[Generated].[Brewery]', RESEED, 0) WITH NO_INFOMSGS;
             DBCC CHECKIDENT ('[Generated].[User]', RESEED, 0) WITH NO_INFOMSGS;
             DBCC CHECKIDENT ('[Reference].[City]', RESEED, 0) WITH NO_INFOMSGS;

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
 using System.Text.Json;
+using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
 using Biergarten.Pipeline.Domain.Models.Users;
 
@@ -104,6 +105,80 @@ public static class GenerationValidation
             return "JSON appears to be a schema placeholder, not content";
 
         user = new GeneratedUser(username, bio, activityWeight);
+        return null;
+    }
+
+    /// <summary>Maximum beer name length, matching <c>Generated.Beer.Name</c>.</summary>
+    public const int MaxBeerNameLength = 100;
+
+    /// <summary>Highest ABV percentage the database accepts, matching <c>CK_GeneratedBeerAbv</c>.</summary>
+    public const decimal MaxAbv = 67m;
+
+    /// <summary>Highest IBU the database accepts, matching <c>CK_GeneratedBeerIbu</c>.</summary>
+    public const int MaxIbu = 120;
+    private const int AbvDecimalPlaces = 2;
+
+    /// <summary>
+    ///     Parses and validates an LLM's raw response as beer content, including that <c>abv</c> and
+    ///     <c>ibu</c> are numeric, fit the database limits, and fall inside <paramref name="style" />'s
+    ///     ranges where the style defines them.
+    /// </summary>
+    /// <returns>
+    ///     <see langword="null" /> and sets <paramref name="beer" /> on success; otherwise a
+    ///     description of the validation failure, suitable for feeding back to the model.
+    /// </returns>
+    public static string? ValidateBeer(
+        string raw,
+        BeerStyle style,
+        [NotNullWhen(true)] out GeneratedBeer? beer
+    )
+    {
+        beer = null;
+        if (TryReadRoot(raw, out JsonElement root, out string? parseError) is false)
+            return parseError;
+        int keyCount = root.EnumerateObject().Count();
+        if (keyCount != 4)
+            return $"JSON object must contain exactly four keys, found {keyCount}";
+        if (ReadRequiredString(root, "name", out string name, out string? error) is false)
+            return error;
+        if (name.Length > MaxBeerNameLength)
+            return $"name must be at most {MaxBeerNameLength} characters, found {name.Length}";
+        if (ReadRequiredString(root, "description", out string description, out error) is false)
+            return error;
+        if (
+            root.TryGetProperty("abv", out JsonElement abvElement) is false
+            || abvElement.ValueKind != JsonValueKind.Number
+            || abvElement.TryGetDecimal(out decimal abv) is false
+        )
+            return "Missing or invalid numeric field: abv";
+        if (abv is < 0m or > MaxAbv)
+            return $"abv must be between 0 and {MaxAbv}, found {abv}";
+        if (decimal.Round(abv, AbvDecimalPlaces) != abv)
+            return $"abv must have at most {AbvDecimalPlaces} decimal places, found {abv}";
+        if (
+            style.MinAbv is { } minAbv && abv < minAbv
+            || style.MaxAbv is { } maxAbv && abv > maxAbv
+        )
+            return $"abv {abv} is outside the {style.StyleName} range "
+                + $"{style.MinAbv?.ToString() ?? "any"} to {style.MaxAbv?.ToString() ?? "any"}";
+        if (
+            root.TryGetProperty("ibu", out JsonElement ibuElement) is false
+            || ibuElement.ValueKind != JsonValueKind.Number
+            || ibuElement.TryGetInt32(out int ibu) is false
+        )
+            return "Missing or invalid whole-number field: ibu";
+        if (ibu is < 0 or > MaxIbu)
+            return $"ibu must be between 0 and {MaxIbu}, found {ibu}";
+        if (
+            style.MinIbu is { } minIbu && ibu < minIbu
+            || style.MaxIbu is { } maxIbu && ibu > maxIbu
+        )
+            return $"ibu {ibu} is outside the {style.StyleName} range "
+                + $"{style.MinIbu?.ToString() ?? "any"} to {style.MaxIbu?.ToString() ?? "any"}";
+        if (HasSchemaPlaceholder(name, description))
+            return "JSON appears to be a schema placeholder, not content";
+
+        beer = new GeneratedBeer(name, description, abv, ibu);
         return null;
     }
 

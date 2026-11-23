@@ -123,7 +123,7 @@ project against the target database and applies the difference.
 
 ## Data seeding
 
-`Database.Pipeline.Generation` writes brewery and user records into its own
+`Database.Pipeline.Generation` writes brewery, user, and beer records into its own
 database (a second database on the same SQL Server instance, under
 `Generated`/`Reference`/`Metadata` schemas — see [Pipeline
 README](../../pipeline/)). `Database.Pipeline.TransformLoad` then runs
@@ -134,7 +134,7 @@ a chain of `Load.*` stored procedures, defined in
 cross-database synonyms and insert directly into this schema with plain
 T-SQL — countries, state/provinces, and cities (created on demand while
 resolving each brewery's location), user accounts, and brewery posts with
-locations. There's no MediatR or `Features.*` repository call in this path,
+locations (generated beers stay in the pipeline database; no `Load.*` procedure loads them yet). There's no MediatR or `Features.*` repository call in this path,
 since the generated data is already machine-generated and doesn't need
 re-validating against user-input rules; the one exception is avatar photos,
 which `Database.Pipeline.TransformLoad` re-uploads directly through

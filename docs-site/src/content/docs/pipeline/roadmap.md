@@ -3,7 +3,7 @@ title: Pipeline roadmap — closing the remaining domain gaps
 description:
   "Engineering breakdown of what's left to build in the seed-data pipeline:
   beer/check-in/rating generation, policy/strategy extraction, and concurrency."
-lastUpdated: 2026-11-14
+lastUpdated: 2026-11-22
 tags:
   - pipeline
   - roadmap
@@ -45,22 +45,27 @@ concurrency would actually buy here and what it would take.
       not a service method.
 - [x] `BeerStyle` (`StyleName`, `Description`, `WikipediaLink`, `MinAbv`,
       `MaxAbv`, `MinIbu`, `MaxIbu`) models curated style reference data and is
-      exported once per run into `Reference.BeerStyle` — see the gap below,
-      nothing generates beers against it yet.
+      exported once per run into `Reference.BeerStyle`. Generated beers link to
+      it by style name.
+- [x] `GeneratedBeer` (`Name`, `Description`, `Abv`, `Ibu`) is the LLM payload.
+      `BeerRecord` carries it with its brewery id, `BeerStyle`, and
+      `GenerationMetadata` to the export service. `ExportedBrewery` keeps the
+      database id, city, and generated content of each exported brewery so the
+      beer stage can attach to it.
 - [ ] No `Completeness` classification or structured `LocationContext`.
       `EnrichedCity.RegionContext` is a plain `string`;
       `GenerationValidation.PrepareRegionContext()` silently truncates long
       context at a word boundary and passes through an empty string when
       enrichment failed outright, with no record of which case happened.
-- [ ] No `GeneratedBeer`, `GeneratedCheckin`, `GeneratedRating`, or
-      `GeneratedFollow` — beer, check-in, rating, and follow generation don't
-      exist. `BeerStyle` is the only beer-domain model today, and it's reference
-      data, not something generation output links to.
-- [ ] Nothing captures the database-assigned `BreweryID`/`UserID` after insert.
-      `ProcessBreweryAsync`/`ProcessUserAsync` return it, but
-      `PipelineOrchestrator` discards the result immediately. Beer, check-in,
-      and rating generation will need it to foreign-key back to the brewery or
-      user they decorate.
+- [ ] No `GeneratedCheckin`, `GeneratedRating`, or `GeneratedFollow` — check-in,
+      rating, and follow generation don't exist.
+- [x] `PipelineOrchestrator` keeps the `BreweryID` that `ProcessBreweryAsync`
+      returns, as `ExportedBrewery` entries, so beer generation can
+      foreign-key back to its brewery.
+- [ ] Nothing captures the database-assigned `UserID` after insert.
+      `ProcessUserAsync` returns it, but `PipelineOrchestrator` discards the
+      result immediately. Check-in and rating generation will need it to
+      foreign-key back to the user they decorate.
 
 ## 2. Data preloading
 
@@ -99,7 +104,11 @@ inline:
 - [ ] `PipelineOrchestrator.SampleCities()` is an inline pick-and-remove loop
       over a `List<City>` copy; no `SamplingStrategy` seam exists to swap in
       weighted or stratified sampling.
-- [ ] No `BeerSelectionStrategy` (depends on §1/§2 beer models existing at all).
+- [x] `BeerSelectionStrategy.SelectStyles` picks `--beers-per-brewery` distinct
+      styles per brewery, uniformly at random from the curated styles, using the
+      run's seeded `Random`. It does not yet weight by persona
+      `style_affinities` or by brewery character, because breweries carry no
+      persona.
 - [ ] No `CheckinDistributionStrategy` — a J-curve activity profile (a small set
       of users accounts for most check-ins) is the shape the eventual check-in
       system needs, not a uniform distribution.
@@ -124,10 +133,16 @@ inline:
       prompt as a SHA-256 hash of the prompt file's contents, so editing a
       prompt's wording changes the recorded version with no manual bump
       required.
-- [ ] No `GenerateBeerAsync`/`GenerateCheckinAsync`/`GenerateRatingAsync` on
-      `IDataGenerator` — only `GenerateBreweryAsync`/`GenerateUserAsync` exist.
-- [ ] No prompt templates beyond `prompts/BREWERY_GENERATION.md` and
+- [x] `GenerateBeerAsync` and `BeerPromptVersion` on `IDataGenerator`.
+      `GenerationValidation.ValidateBeer` rejects a payload with a wrong key
+      count, an empty or over-long (100 characters) name, an `abv` outside 0–67
+      or with more than two decimal places, an `ibu` outside 0–120 or not a
+      whole number, and an `abv` or `ibu` outside the style's own range. The
+      error text goes back to the model as corrective feedback.
+- [ ] No `GenerateCheckinAsync`/`GenerateRatingAsync` on `IDataGenerator`.
+- [x] `prompts/BEER_GENERATION.md` joins `prompts/BREWERY_GENERATION.md` and
       `prompts/USER_GENERATION.md`.
+- [ ] No prompt templates for check-ins, ratings, or follows.
 
 ## 5. Export service
 
@@ -145,9 +160,13 @@ inline:
       instead of leaving it stuck `Running` forever.
 - [x] `ExportBeerStylesAsync` upserts curated styles once per run, keyed by
       `StyleName` — safe to call on every run, not just the first.
-- [ ] No `ProcessBeerAsync`/`ProcessCheckinAsync`/`ProcessRatingAsync`/
-      `ProcessFollowAsync`, and no corresponding tables beyond what's listed
-      above.
+- [x] `ProcessBeerAsync` writes `Generated.Beer` (`BreweryID` foreign key to
+      `Generated.Brewery`, `BeerStyleID` foreign key to `Reference.BeerStyle`,
+      `Abv`/`Ibu` check constraints). It resolves the style row by
+      `StyleName` and throws `InvalidOperationException` naming the style if the
+      row does not exist. `--truncate` clears and reseeds the table.
+- [ ] No `ProcessCheckinAsync`/`ProcessRatingAsync`/`ProcessFollowAsync`, and
+      no corresponding tables beyond what's listed above.
 - [ ] Each `ProcessBreweryAsync`/`ProcessUserAsync` call opens and commits its
       own transaction. Fine at today's volumes (tens of records per run); would
       need batched commits if a run ever generates thousands of rows.
@@ -281,9 +300,10 @@ inline:
       `<Content Include="..." CopyToOutputDirectory=     "PreserveNewest" />`
       entries, and transitively into `Database.Pipeline.Generation.Tests`'s output through
       the project reference.
-- [ ] No fixture file yet for any beer/check-in/rating domain data — there's
-      nothing to author here until §1/§3/§4 land the corresponding models and
-      generator calls.
+- [x] Beer generation needs no new fixture: it reads the curated
+      `beer-styles.json`, and `MockDataGenerator` derives each beer from the
+      brewery and style.
+- [ ] No fixture file yet for check-in or rating domain data.
 
 ## 9. Geocoding
 
@@ -358,18 +378,24 @@ there's no separate restore project.
       generated) would apply to in-degree instead. Exactly one owner per
       `BreweryPost`; no uniqueness constraint on the user side, so a single
       highly-active user owning several breweries is expected, not a bug.
-- [ ] Beers, check-ins, ratings, and follows aren't loaded yet — only
-      `Generated.User`, `Generated.Brewery`, and geography are, because those
-      are the only entities the pipeline generates today (§1–§9). Extending
-      `Load.LoadAll` with the matching stored procedures is the natural
-      follow-on once those generation phases land.
+- [ ] Beers aren't loaded yet. `Generated.Beer` is filled, but `Load.LoadAll`
+      has no `LoadBeers` procedure or `StagingBeer` synonym. Three gaps block
+      it: `LoadBreweries` mints each `BreweryPostID` with `NEWID()` and does
+      not store it, so beers have no stable key to join on;
+      `Beer.BeerStyle` has no seed path and holds only a name and description;
+      and no policy picks `PostedByID`.
+- [ ] Check-ins, ratings, and follows aren't loaded, because the pipeline does
+      not generate them yet (§1–§9). Extending `Load.LoadAll` with the matching
+      stored procedures is the natural follow-on once those generation phases
+      land.
 
 ---
 
 ## Suggested build order
 
 1. Domain models (§1) and data preloading (§2) for whichever entity comes next
-   (most likely beers) — nothing else compiles without these.
+   (check-ins or ratings; beers are done) — nothing else compiles without
+   these.
 2. Export schema (§5) for that entity — so generation has somewhere to land
    output.
 3. Policy/strategy layer (§3) and generator interface (§4) for that entity.

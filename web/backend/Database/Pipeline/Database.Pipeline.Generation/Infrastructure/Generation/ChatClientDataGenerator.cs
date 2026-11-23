@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
 using Biergarten.Pipeline.Domain.Models.Cities;
 using Biergarten.Pipeline.Domain.Models.Users;
@@ -27,6 +28,9 @@ public sealed partial class ChatClientDataGenerator(
     private static readonly JsonElement BrewerySchema = AIJsonUtilities.CreateJsonSchema(
         typeof(GeneratedBrewery)
     );
+    private static readonly JsonElement BeerSchema = AIJsonUtilities.CreateJsonSchema(
+        typeof(GeneratedBeer)
+    );
     private static readonly JsonElement UserSchema = AIJsonUtilities.CreateJsonSchema(
         typeof(GeneratedUser)
     );
@@ -40,6 +44,29 @@ public sealed partial class ChatClientDataGenerator(
 
     /// <inheritdoc />
     public string UserPromptVersion => HashPrompt(prompts.Load(PromptDirectory.UserGeneration));
+
+    /// <inheritdoc />
+    public string BeerPromptVersion => HashPrompt(prompts.Load(PromptDirectory.BeerGeneration));
+
+    /// <inheritdoc />
+    public Task<GeneratedBeer> GenerateBeerAsync(
+        ExportedBrewery brewery,
+        BeerStyle style,
+        CancellationToken cancellationToken = default
+    )
+    {
+        string systemPrompt = prompts.Load(PromptDirectory.BeerGeneration);
+        string userPrompt = BuildBeerPrompt(brewery, style);
+        return GenerateAsync<GeneratedBeer>(
+            systemPrompt,
+            userPrompt,
+            BeerSchema,
+            "beer",
+            (string raw, out GeneratedBeer? value) =>
+                GenerationValidation.ValidateBeer(raw, style, out value),
+            cancellationToken
+        );
+    }
 
     /// <inheritdoc />
     public Task<GeneratedBrewery> GenerateBreweryAsync(
@@ -78,6 +105,31 @@ public sealed partial class ChatClientDataGenerator(
             cancellationToken
         );
     }
+
+    private static string BuildBeerPrompt(ExportedBrewery brewery, BeerStyle style) =>
+        $"""
+            ## BREWERY:
+            {brewery.Brewery.NameEn}
+            ## BREWERY DESCRIPTION:
+            {GenerationValidation.PrepareRegionContext(brewery.Brewery.DescriptionEn)}
+            ## CITY:
+            {brewery.City.City.CityName}
+            ## COUNTRY:
+            {brewery.City.City.Country}
+            ## STYLE:
+            {style.StyleName}
+            ## STYLE DESCRIPTION:
+            {style.Description}
+            ## STYLE ABV RANGE:
+            {FormatRange(style.MinAbv, style.MaxAbv)}
+            ## STYLE IBU RANGE:
+            {FormatRange(style.MinIbu, style.MaxIbu)}
+            """;
+
+    private static string FormatRange<T>(T? min, T? max)
+        where T : struct =>
+        $"{(min is { } low ? low.ToString() : "no minimum")} to "
+        + $"{(max is { } high ? high.ToString() : "no maximum")}";
 
     private static string BuildBreweryPrompt(EnrichedCity city)
     {

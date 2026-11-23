@@ -6,6 +6,9 @@ public sealed class PromptDirectory : IPromptDirectory
     /// <summary>Name of the brewery generation prompt, to pass to <see cref="Load" />.</summary>
     public const string BreweryGeneration = "BREWERY_GENERATION";
 
+    /// <summary>Name of the beer generation prompt, to pass to <see cref="Load" />.</summary>
+    public const string BeerGeneration = "BEER_GENERATION";
+
     /// <summary>Name of the user generation prompt, to pass to <see cref="Load" />.</summary>
     public const string UserGeneration = "USER_GENERATION";
     private readonly Dictionary<string, string> _cache = [];

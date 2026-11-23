@@ -328,6 +328,204 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         styleCount.Should().Be(2);
     }
 
+    private static readonly BeerStyle Gose = new(
+        "Gose",
+        "A sour, salty wheat beer.",
+        null,
+        4.2m,
+        4.8m,
+        5,
+        15
+    );
+
+    private static BeerRecord BeerFor(
+        int breweryId,
+        BeerStyle style,
+        string name,
+        GenerationMetadata metadata
+    ) =>
+        new(
+            breweryId,
+            style,
+            new GeneratedBeer(name, "A tart, salty wheat beer.", 4.5m, 8),
+            metadata
+        );
+
+    // Exports the Gose style plus one brewery and returns the brewery id and a beer batch's metadata.
+    private async Task<(int BreweryId, GenerationMetadata BeerMetadata)> SeedBreweryAsync(
+        SqlServerExportService service
+    )
+    {
+        await service.ExportBeerStylesAsync([Gose], TestContext.Current.CancellationToken);
+        GenerationMetadata breweryMetadata = await BeginBatchAsync(
+            service,
+            "Brewery",
+            TestContext.Current.CancellationToken
+        );
+        int breweryId = await service.ProcessBreweryAsync(
+            BreweryIn(Montreal, "Harbourwall Brewing", breweryMetadata),
+            TestContext.Current.CancellationToken
+        );
+        GenerationMetadata beerMetadata = await BeginBatchAsync(
+            service,
+            "Beer",
+            TestContext.Current.CancellationToken
+        );
+        return (breweryId, beerMetadata);
+    }
+
+    [Fact]
+    public async Task ProcessBeerAsync_WritesBeerLinkedToBreweryAndStyle()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        (int breweryId, GenerationMetadata metadata) = await SeedBreweryAsync(service);
+
+        int beerId = await service.ProcessBeerAsync(
+            BeerFor(breweryId, Gose, "Salt Spray Gose", metadata),
+            TestContext.Current.CancellationToken
+        );
+
+        beerId.Should().BePositive();
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        var row = await connection.QuerySingleAsync<(
+            string Name,
+            decimal Abv,
+            int Ibu,
+            int BreweryId,
+            string StyleName
+        )>(
+            """
+            SELECT b.[Name], b.[Abv], b.[Ibu], b.[BreweryID] AS [BreweryId], s.[StyleName]
+            FROM [Generated].[Beer] b
+            JOIN [Reference].[BeerStyle] s ON s.[BeerStyleID] = b.[BeerStyleID]
+            WHERE b.[BeerID] = @beerId;
+            """,
+            new { beerId }
+        );
+
+        row.Name.Should().Be("Salt Spray Gose");
+        row.Abv.Should().Be(4.5m);
+        row.Ibu.Should().Be(8);
+        row.BreweryId.Should().Be(breweryId);
+        row.StyleName.Should().Be("Gose");
+    }
+
+    [Fact]
+    public async Task ProcessBeerAsync_WithUnknownStyle_ThrowsNamingTheStyle()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        (int breweryId, GenerationMetadata metadata) = await SeedBreweryAsync(service);
+        BeerStyle unknown = new("No Such Style", "Not exported.", null, null, null, null, null);
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () =>
+                service.ProcessBeerAsync(
+                    BeerFor(breweryId, unknown, "Orphan Ale", metadata),
+                    TestContext.Current.CancellationToken
+                )
+        );
+
+        exception.Message.Should().Contain("No Such Style").And.Contain("Orphan Ale");
+    }
+
+    [Fact]
+    public async Task ProcessBeerAsync_WithUnknownBrewery_ThrowsAndWritesNothing()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        (_, GenerationMetadata metadata) = await SeedBreweryAsync(service);
+
+        await Assert.ThrowsAsync<SqlException>(() =>
+            service.ProcessBeerAsync(
+                BeerFor(int.MaxValue, Gose, "Orphan Ale", metadata),
+                TestContext.Current.CancellationToken
+            )
+        );
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        int beerCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Generated].[Beer];"
+        );
+        beerCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ProcessBeerAsync_WithOutOfRangeAbv_ThrowsAndWritesNothing()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        (int breweryId, GenerationMetadata metadata) = await SeedBreweryAsync(service);
+        BeerRecord bad = BeerFor(breweryId, Gose, "Too Strong", metadata) with
+        {
+            Beer = new GeneratedBeer("Too Strong", "Over the ABV limit.", 68m, 8),
+        };
+
+        await Assert.ThrowsAsync<SqlException>(() =>
+            service.ProcessBeerAsync(bad, TestContext.Current.CancellationToken)
+        );
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        int beerCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Generated].[Beer];"
+        );
+        beerCount.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task InitializeAsync_WithTruncate_ClearsBeersAndRestartsTheirIds()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using (SqlServerExportService first = CreateService())
+        {
+            await first.InitializeAsync(TestContext.Current.CancellationToken);
+            (int firstBreweryId, GenerationMetadata firstMetadata) = await SeedBreweryAsync(first);
+            await first.ProcessBeerAsync(
+                BeerFor(firstBreweryId, Gose, "First Run Gose", firstMetadata),
+                TestContext.Current.CancellationToken
+            );
+        }
+
+        await using SqlServerExportService second = CreateService();
+        await second.InitializeAsync(TestContext.Current.CancellationToken);
+        (int breweryId, GenerationMetadata metadata) = await SeedBreweryAsync(second);
+        int beerId = await second.ProcessBeerAsync(
+            BeerFor(breweryId, Gose, "Second Run Gose", metadata),
+            TestContext.Current.CancellationToken
+        );
+
+        beerId.Should().Be(1);
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        int beerCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Generated].[Beer];"
+        );
+        beerCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ProcessBeerAsync_BeforeInitialize_Throws()
+    {
+        await using SqlServerExportService service = CreateService();
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            service.ProcessBeerAsync(
+                BeerFor(1, Gose, "Too early", new GenerationMetadata(Guid.NewGuid(), "mock", "v1")),
+                TestContext.Current.CancellationToken
+            )
+        );
+    }
+
     [Fact]
     public async Task BeginAndCompleteGenerationBatchAsync_RoundTripsCountsAndStatus()
     {

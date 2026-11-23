@@ -545,8 +545,8 @@ rows into this app schema; see [Data seeding](#data-seeding)).
 
 **Purpose**: Populate development/test databases with realistic data
 
-**Implementation**: `Database.Pipeline.Generation` writes brewery and user
-records into its own database (a second database on the same SQL Server
+**Implementation**: `Database.Pipeline.Generation` writes brewery, user, and
+beer records into its own database (a second database on the same SQL Server
 instance, under `Generated`/`Reference`/`Metadata` schemas).
 `Database.Pipeline.TransformLoad` then connects to the app database and runs
 `EXEC Load.LoadAll`, a stored procedure in `Database.Schema.ApplicationStaging`

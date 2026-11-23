@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
 using Biergarten.Pipeline.Domain.Models.Cities;
 using Biergarten.Pipeline.Domain.Models.Users;
@@ -176,6 +177,115 @@ public class ChatClientDataGeneratorTests
 
         brewery.NameEn.Should().Be("Harbourwall Brewing");
         client.Conversations.Should().HaveCount(1);
+    }
+
+    private const string ValidBeer = """
+        {"name":"Salt Spray Gose","description":"Tart and briny.","abv":4.5,"ibu":8}
+        """;
+
+    private static readonly BeerStyle Gose = new(
+        "Gose",
+        "A sour, salty wheat beer.",
+        null,
+        4.2m,
+        4.8m,
+        5,
+        15
+    );
+
+    private static readonly ExportedBrewery Harbourwall = new(
+        1,
+        Montreal,
+        new GeneratedBrewery("Harbourwall Brewing", "The fog comes in.", "Brasserie", "La brume.")
+    );
+
+    [Fact]
+    public async Task GenerateBeerAsync_ReturnsTheParsedPayload()
+    {
+        GeneratedBeer beer = await Create(new StubChatClient(ValidBeer))
+            .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+
+        beer.Name.Should().Be("Salt Spray Gose");
+        beer.Abv.Should().Be(4.5m);
+        beer.Ibu.Should().Be(8);
+    }
+
+    [Fact]
+    public async Task GenerateBeerAsync_ComposesThePromptAgainstTheDocumentedHeadings()
+    {
+        StubChatClient client = new(ValidBeer);
+
+        await Create(client)
+            .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+
+        IList<ChatMessage> conversation = client.Conversations[0];
+        conversation[0].Text.Should().Be("SYSTEM PROMPT FOR BEER_GENERATION");
+
+        string userPrompt = conversation[1].Text!;
+        userPrompt.Should().Contain("## BREWERY:").And.Contain("Harbourwall Brewing");
+        userPrompt.Should().Contain("## BREWERY DESCRIPTION:").And.Contain("The fog comes in.");
+        userPrompt.Should().Contain("## CITY:").And.Contain("Montréal");
+        userPrompt.Should().Contain("## COUNTRY:").And.Contain("Canada");
+        userPrompt.Should().Contain("## STYLE:").And.Contain("Gose");
+        userPrompt
+            .Should()
+            .Contain("## STYLE DESCRIPTION:")
+            .And.Contain("A sour, salty wheat beer.");
+        userPrompt.Should().Contain("## STYLE ABV RANGE:").And.Contain("4.2 to 4.8");
+        userPrompt.Should().Contain("## STYLE IBU RANGE:").And.Contain("5 to 15");
+    }
+
+    [Fact]
+    public async Task GenerateBeerAsync_RequestsSchemaConstrainedOutput()
+    {
+        StubChatClient client = new(ValidBeer);
+
+        await Create(client)
+            .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+
+        client.OptionsSeen[0]!.ResponseFormat.Should().BeOfType<ChatResponseFormatJson>();
+    }
+
+    [Fact]
+    public async Task GenerateBeerAsync_WhenAbvIsOutsideTheStyleRange_RetriesWithTheFailureAsFeedback()
+    {
+        StubChatClient client = new(
+            """{"name":"Too Strong","description":"d","abv":9.0,"ibu":8}""",
+            ValidBeer
+        );
+
+        GeneratedBeer beer = await Create(client)
+            .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+
+        beer.Name.Should().Be("Salt Spray Gose");
+        client.Conversations.Should().HaveCount(2);
+        client.Conversations[1][3].Text.Should().Contain("abv 9.0 is outside the Gose range");
+    }
+
+    [Fact]
+    public async Task GenerateBeerAsync_AfterThreeInvalidResponses_Throws()
+    {
+        StubChatClient client = new(
+            """{"name":"Too Bitter","description":"d","abv":4.5,"ibu":90}"""
+        );
+
+        Exception exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Create(client)
+                .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken)
+        );
+
+        client.Conversations.Should().HaveCount(3);
+        exception.Message.Should().Contain("beer").And.Contain("after 3 attempts");
+        exception.Message.Should().Contain("ibu 90 is outside the Gose range");
+    }
+
+    [Fact]
+    public void BeerPromptVersion_ChangesWithThePromptText()
+    {
+        ChatClientDataGenerator generator = Create(new StubChatClient(ValidBeer));
+
+        generator.BeerPromptVersion.Should().HaveLength(12);
+        generator.BeerPromptVersion.Should().NotBe(generator.BreweryPromptVersion);
     }
 
     private sealed class StubChatClient(params string[] responses) : IChatClient

@@ -49,6 +49,12 @@ public interface IExportService : IAsyncDisposable
         CancellationToken cancellationToken = default
     );
 
+    /// <summary>Persists a generated beer against an already exported brewery, resolving its style row by name.</summary>
+    /// <returns>The new beer's identifier.</returns>
+    /// <exception cref="InvalidOperationException">The record's style name has no <c>Reference.BeerStyle</c> row.</exception>
+    /// <remarks>A <see cref="BeerRecord.BreweryId" /> with no matching brewery row fails the foreign key and surfaces as the database's own error.</remarks>
+    Task<int> ProcessBeerAsync(BeerRecord record, CancellationToken cancellationToken = default);
+
     /// <summary>Persists a generated and provisioned user, creating the city reference row if it has not been seen yet in this run.</summary>
     /// <returns>The new user's identifier.</returns>
     Task<int> ProcessUserAsync(UserRecord record, CancellationToken cancellationToken = default);

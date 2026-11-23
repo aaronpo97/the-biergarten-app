@@ -1,4 +1,5 @@
 using System.Text;
+using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
 using Biergarten.Pipeline.Domain.Models.Cities;
 using Biergarten.Pipeline.Domain.Models.Users;
@@ -18,6 +19,9 @@ public sealed class MockDataGenerator : IDataGenerator
     private const ulong BioHashStride = 11;
     private const ulong ActivityWeightHashStride = 17;
     private const ulong ActivityWeightHashRange = 1000;
+    private const ulong AbvHashStride = 19;
+    private const ulong IbuHashStride = 23;
+    private const ulong StrengthHashRange = 1000;
     private static readonly string[] BreweryAdjectives =
     [
         "Craft",
@@ -81,6 +85,30 @@ public sealed class MockDataGenerator : IDataGenerator
         "Locally inspired brewery serving approachable ales with bold hop character.",
         "Destination taproom known for balanced IPAs and cocoa-rich stouts.",
     ];
+    private static readonly string[] BeerPrefixes =
+    [
+        "Harbour",
+        "Lantern",
+        "Ironbark",
+        "Foghorn",
+        "Millrace",
+        "Stonecutter",
+        "Winterfell",
+        "Tidewater",
+        "Cobbler's",
+        "Quarry",
+        "Beacon",
+        "Hearth",
+    ];
+    private static readonly string[] BeerDescriptions =
+    [
+        "Clean and bright, with a dry finish.",
+        "Soft on the palate, finishing with a gentle bitterness.",
+        "Full-bodied, with a slow, warming finish.",
+        "Light and crisp, built for a long afternoon.",
+        "Deep in colour, with a roasted edge.",
+        "Fragrant and lively, with a quick, snappy finish.",
+    ];
     private static readonly string[] Usernames =
     [
         "hopseeker",
@@ -132,6 +160,50 @@ public sealed class MockDataGenerator : IDataGenerator
 
     /// <inheritdoc />
     public string UserPromptVersion => "mock";
+
+    /// <inheritdoc />
+    public string BeerPromptVersion => "mock";
+
+    /// <inheritdoc />
+    /// <exception cref="InvalidOperationException"><paramref name="style" /> has no ABV or IBU range to draw from.</exception>
+    public Task<GeneratedBeer> GenerateBeerAsync(
+        ExportedBrewery brewery,
+        BeerStyle style,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (
+            style
+            is not {
+                MinAbv: { } minAbv,
+                MaxAbv: { } maxAbv,
+                MinIbu: { } minIbu,
+                MaxIbu: { } maxIbu
+            }
+        )
+            throw new InvalidOperationException(
+                $"Cannot generate a mock beer for style '{style.StyleName}': "
+                    + "it needs both ABV and IBU ranges."
+            );
+
+        ulong hash = DeterministicHash(brewery.Brewery.NameEn, style.StyleName);
+        string prefix = Pick(BeerPrefixes, hash);
+        string description = Pick(BeerDescriptions, hash / DescriptionHashStride);
+        decimal abvFraction =
+            (decimal)(hash / AbvHashStride % StrengthHashRange) / StrengthHashRange;
+        decimal ibuFraction =
+            (decimal)(hash / IbuHashStride % StrengthHashRange) / StrengthHashRange;
+        decimal abv = decimal.Round(minAbv + (maxAbv - minAbv) * abvFraction, 2);
+        int ibu = (int)decimal.Round(minIbu + (maxIbu - minIbu) * ibuFraction);
+        return Task.FromResult(
+            new GeneratedBeer(
+                $"{prefix} {style.StyleName}",
+                $"{description} A {style.StyleName} from {brewery.Brewery.NameEn}.",
+                abv,
+                ibu
+            )
+        );
+    }
 
     /// <inheritdoc />
     public Task<GeneratedBrewery> GenerateBreweryAsync(

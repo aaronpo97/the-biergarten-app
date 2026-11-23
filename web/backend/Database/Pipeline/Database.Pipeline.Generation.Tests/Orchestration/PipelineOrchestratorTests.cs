@@ -31,6 +31,14 @@ public class PipelineOrchestratorTests
             PostalCodeSpec.Empty
         );
 
+    private static readonly BeerStyle[] BeerStyles =
+    [
+        new("Gose", "Sour.", null, 4.2m, 4.8m, 5, 15),
+        new("Sahti", "Farmhouse.", null, 7.0m, 8.5m, 0, 15),
+        new("Porter", "Dark.", null, 4.0m, 6.0m, 20, 40),
+        new("Saison", "Spicy.", null, 5.0m, 7.0m, 20, 35),
+    ];
+
     private static Mock<ICuratedDataService> CuratedData(params City[] cities)
     {
         Mock<ICuratedDataService> mock = new();
@@ -46,15 +54,19 @@ public class PipelineOrchestratorTests
             );
         mock.Setup(service => service.LoadSurnamesByCountry())
             .Returns(new Dictionary<string, IReadOnlyList<string>> { ["CA"] = ["Tremblay"] });
-        mock.Setup(service => service.LoadBeerStyles()).Returns([]);
+        mock.Setup(service => service.LoadBeerStyles()).Returns(BeerStyles);
 
         return mock;
     }
 
-    private static ApplicationOptions OptionsFor(int locationCount, int? seed = 7) =>
+    private static ApplicationOptions OptionsFor(
+        int locationCount,
+        int? seed = 7,
+        int beersPerBrewery = 3
+    ) =>
         new(
             new GeneratorOptions(GeneratorBackend.Mock, "mock", null, null, 1.0f, 0.95f),
-            new PipelineOptions("prompts", locationCount, seed, true)
+            new PipelineOptions("prompts", locationCount, seed, true, false, beersPerBrewery)
         );
 
     private static Mock<IUserAccountProvisioner> UserAccountProvisioner()
@@ -286,7 +298,11 @@ public class PipelineOrchestratorTests
         curatedData.Setup(service => service.LoadBeerStyles()).Returns(styles);
 
         Mock<IExportService> exporter = new();
-        PipelineOrchestrator orchestrator = Build(curatedData, exporter, OptionsFor(1));
+        PipelineOrchestrator orchestrator = Build(
+            curatedData,
+            exporter,
+            OptionsFor(1, beersPerBrewery: 1)
+        );
 
         await orchestrator.RunAsync(TestContext.Current.CancellationToken);
 
@@ -344,6 +360,17 @@ public class PipelineOrchestratorTests
         );
         exporter.Verify(
             e =>
+                e.BeginGenerationBatchAsync(
+                    "Beer",
+                    "mock",
+                    "mock",
+                    6,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        exporter.Verify(
+            e =>
                 e.CompleteGenerationBatchAsync(
                     It.IsAny<Guid>(),
                     2,
@@ -352,6 +379,153 @@ public class PipelineOrchestratorTests
                     It.IsAny<CancellationToken>()
                 ),
             Times.Exactly(2)
+        );
+        exporter.Verify(
+            e =>
+                e.CompleteGenerationBatchAsync(
+                    It.IsAny<Guid>(),
+                    6,
+                    6,
+                    0,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_GeneratesTheConfiguredNumberOfBeersPerBrewery()
+    {
+        Mock<IExportService> exporter = new();
+        int nextBreweryId = 100;
+        exporter
+            .Setup(e =>
+                e.ProcessBreweryAsync(It.IsAny<BreweryRecord>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(() => nextBreweryId++);
+        List<BeerRecord> beers = [];
+        exporter
+            .Setup(e => e.ProcessBeerAsync(It.IsAny<BeerRecord>(), It.IsAny<CancellationToken>()))
+            .Callback<BeerRecord, CancellationToken>((record, _) => beers.Add(record))
+            .ReturnsAsync(1);
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal"), CityIn("Quebec City")),
+            exporter,
+            OptionsFor(2, beersPerBrewery: 2)
+        );
+
+        PipelineResult result = await orchestrator.RunAsync(TestContext.Current.CancellationToken);
+
+        result.BeersGenerated.Should().Be(4);
+        result.Skipped.Should().Be(0);
+        beers.Select(record => record.BreweryId).Should().BeEquivalentTo([100, 100, 101, 101]);
+        foreach (IGrouping<int, BeerRecord> group in beers.GroupBy(record => record.BreweryId))
+            group.Select(record => record.Style.StyleName).Should().OnlyHaveUniqueItems();
+        beers.Should().OnlyContain(record => record.Beer.Abv >= record.Style.MinAbv);
+        beers.Should().OnlyContain(record => record.Beer.Abv <= record.Style.MaxAbv);
+        beers.Should().OnlyContain(record => record.Beer.Ibu >= record.Style.MinIbu);
+        beers.Should().OnlyContain(record => record.Beer.Ibu <= record.Style.MaxIbu);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenABeerExportThrows_SkipsThatBeerAndKeepsGoing()
+    {
+        Mock<IExportService> exporter = new();
+        exporter
+            .SetupSequence(e =>
+                e.ProcessBeerAsync(It.IsAny<BeerRecord>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(new InvalidOperationException("constraint violation"))
+            .ReturnsAsync(1)
+            .ReturnsAsync(2);
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal")),
+            exporter,
+            OptionsFor(1)
+        );
+
+        PipelineResult result = await orchestrator.RunAsync(TestContext.Current.CancellationToken);
+
+        result.BeersGenerated.Should().Be(2);
+        result.Skipped.Should().Be(1);
+        exporter.Verify(
+            e =>
+                e.CompleteGenerationBatchAsync(
+                    It.IsAny<Guid>(),
+                    3,
+                    2,
+                    1,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_WithFewerStylesThanBeersPerBrewery_FailsTheBeerBatch()
+    {
+        Guid beerBatchId = Guid.NewGuid();
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e =>
+                e.BeginGenerationBatchAsync(
+                    "Beer",
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<int>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(beerBatchId);
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal")),
+            exporter,
+            OptionsFor(1, beersPerBrewery: 5)
+        );
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () =>
+                orchestrator.RunAsync(TestContext.Current.CancellationToken)
+        );
+
+        exception.Message.Should().Contain("5").And.Contain("4");
+        exporter.Verify(
+            e =>
+                e.FailGenerationBatchAsync(
+                    beerBatchId,
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        exporter.Verify(
+            e => e.ProcessBeerAsync(It.IsAny<BeerRecord>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenNoBreweryIsExported_GeneratesNoBeers()
+    {
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e =>
+                e.ProcessBreweryAsync(It.IsAny<BreweryRecord>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(new InvalidOperationException("constraint violation"));
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal")),
+            exporter,
+            OptionsFor(1)
+        );
+
+        PipelineResult result = await orchestrator.RunAsync(TestContext.Current.CancellationToken);
+
+        result.BreweriesGenerated.Should().Be(0);
+        result.BeersGenerated.Should().Be(0);
+        exporter.Verify(
+            e => e.ProcessBeerAsync(It.IsAny<BeerRecord>(), It.IsAny<CancellationToken>()),
+            Times.Never
         );
     }
 
@@ -392,7 +566,11 @@ public class PipelineOrchestratorTests
             )
             .ReturnsAsync(userBatchId);
 
-        PipelineOrchestrator orchestrator = Build(curatedData, exporter, OptionsFor(1));
+        PipelineOrchestrator orchestrator = Build(
+            curatedData,
+            exporter,
+            OptionsFor(1, beersPerBrewery: 1)
+        );
 
         await Assert.ThrowsAsync<InvalidDataException>(() =>
             orchestrator.RunAsync(TestContext.Current.CancellationToken)
