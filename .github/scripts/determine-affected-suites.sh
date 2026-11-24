@@ -15,7 +15,7 @@ fi
 changed="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA")"
 
 # Inputs shared by every suite force a full run
-shared="$(echo "$changed" | grep -E '^web/docker-compose.*\.yaml$|^web/generate-env\.sh$|^web/package-lock\.json$|^\.github/workflows/tests\.yml$' || true)"
+shared="$(echo "$changed" | grep -E '^web/docker-compose.*\.yaml$|^web/generate-env\.sh$|^\.github/workflows/tests\.yml$' || true)"
 backend="$(echo "$changed" | grep -E '^web/backend/' || true)"
 frontend="$(echo "$changed" | grep -E '^web/frontend/' || true)"
 # Narrower than `backend` on purpose: the pipeline lives in the same solution but

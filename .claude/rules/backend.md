@@ -51,8 +51,7 @@ FluentValidation validators, Dapper repository, and DTOs end to end.
   plain `ArgumentException` is unmapped and surfaces as 500.
 - `Shared.Application` holds the MediatR pipeline behaviors, including
   `UnhandledExceptionLoggingBehavior`, which redacts properties named `password`/`token`.
-- `Features.Beers` is an empty scaffold (not in `Biergarten.API.slnx`, `RootNamespace` still
-  `Features.Breweries`).
+- There is no beers slice yet. `BeerPost` and `BeerStyle` exist only as entities and tables.
 
 ## Testing
 

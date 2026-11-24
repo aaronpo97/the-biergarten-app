@@ -20,10 +20,20 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-SRC = ROOT / "tooling/pipeline/beer-styles.json"
+# The pipeline owns the curated data; this script reads the same files it seeds from.
+CURATED = ROOT / "web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json"
+
+
+def read_curated(name: str):
+    path = CURATED / name
+    if not path.is_file():
+        raise SystemExit(f"generate-beer-style-filler: curated data file not found: {path}")
+    return json.loads(path.read_text())
+
+
 STYLES_OUT = ROOT / "web/frontend/app/features/catalog/utils/filler-beer-styles.ts"
 
-styles = json.loads(SRC.read_text())
+styles = read_curated("beer-styles.json")
 
 
 def slugify(name: str) -> str:
@@ -218,7 +228,7 @@ lines = [
     "//",
     "// Regenerate with scripts/generate-beer-style-filler.py; do not edit by hand.",
     "//",
-    "// Generated from tooling/pipeline/beer-styles.json, which already carries every",
+    "// Generated from pipeline CuratedData/Json/beer-styles.json, which already carries every",
     "// field in the `real` list below. Beer.BeerStyle stores only StyleName and",
     "// Description, so the rest never reaches the API.",
     "//",
@@ -300,12 +310,11 @@ for family in FAMILY_ORDER:
 # Popularity and region figures
 # --------------------------------------------------------------------------
 
-LOCATIONS = ROOT / "tooling/pipeline/locations.json"
 STATS_OUT = ROOT / "web/frontend/app/features/catalog/utils/filler-style-stats.ts"
 
 SEED = 20261024
 
-locations = json.loads(LOCATIONS.read_text())["cities"]
+locations = read_curated("locations.json")["cities"]
 
 
 # Styles that get a heavier hand in the filler draw, so the leaderboards look
@@ -409,8 +418,8 @@ lines = [
     "// Regenerate with scripts/generate-beer-style-filler.py; do not edit by hand.",
     "//",
     "// real        region names, ISO 3166-2 codes and coordinates, from",
-    "//             tooling/pipeline/locations.json",
-    "// real        style names and slugs, from tooling/pipeline/beer-styles.json",
+    "//             pipeline CuratedData/Json/locations.json",
+    "// real        style names and slugs, from pipeline CuratedData/Json/beer-styles.json",
     "// filler      every count, rank and rank change, drawn from a PRNG seeded with",
     f"//             {SEED} so the figures stay stable across builds and Storybook runs",
     "",

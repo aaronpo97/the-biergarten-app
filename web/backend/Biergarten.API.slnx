@@ -8,6 +8,8 @@
         <File Path="../docker-compose.dev.yaml" />
         <File Path="../docker-compose.prod.yaml" />
         <File Path="../docker-compose.test.yaml" />
+        <File Path="../docker-compose.prod.migrate.yaml" />
+        <File Path="../docker-compose.prod.seed.yaml" />
     </Folder>
     <Folder Name="/API/">
         <Project Path="API/API.Core/API.Core.csproj" />
@@ -22,9 +24,9 @@
         <Project Path="Database/Pipeline/Database.Pipeline.TransformLoad/Database.Pipeline.TransformLoad.csproj" />
     </Folder>
     <Folder Name="/Database/Schema/">
-        <Project Path="Database\Schema\Database.Schema.Application\Database.Schema.Application.sqlproj" />
-        <Project Path="Database\Schema\Database.Schema.ApplicationStaging\Database.Schema.ApplicationStaging.sqlproj" />
-        <Project Path="Database\Schema\Database.Schema.Generation\Database.Schema.Generation.sqlproj" />
+        <Project Path="Database/Schema/Database.Schema.Application/Database.Schema.Application.sqlproj" />
+        <Project Path="Database/Schema/Database.Schema.ApplicationStaging/Database.Schema.ApplicationStaging.sqlproj" />
+        <Project Path="Database/Schema/Database.Schema.Generation/Database.Schema.Generation.sqlproj" />
     </Folder>
     <Folder Name="/Domain/">
         <Project Path="Domain/Domain.Entities/Domain.Entities.csproj" />

@@ -481,8 +481,8 @@ which paths changed. Two downstream jobs each run only when their output is
 - `frontend-tests` builds and runs `frontend.tests`, triggered by changes under
   `web/frontend/**`.
 
-Changes to shared inputs - the compose files, `generate-env.sh`, the root
-`web/package-lock.json`, or the workflow file itself - set both outputs to
+Changes to shared inputs - the compose files, `generate-env.sh`, or the
+workflow file itself - set both outputs to
 `true` regardless of what else changed. A final `tests-passed` job always runs
 (even when one or both test jobs were skipped) and fails only if a job that did
 run actually failed; this is the job to mark as a required status check in

@@ -73,8 +73,8 @@ lists what's real vs. filler, and what backend work closes each gap.
 
 ## Cross-cutting: the Beers feature is empty
 
-`Features.Beers` (backend) has a `.csproj` and nothing else: no query
-handlers, no controller, no DTOs. `BeerPost` exists as a domain entity (with
+The backend has no beers slice: no project, no query handlers, no
+controller, no DTOs. `BeerPost` exists as a domain entity (with
 `BrewedById` linking to `BreweryPost`) but nothing exposes it over the API.
 This blocks:
 

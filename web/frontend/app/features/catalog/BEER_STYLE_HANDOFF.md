@@ -29,7 +29,7 @@ The frontend currently reads the same JSON through
 
 ## Cross-cutting: there is no beer style API
 
-`Features.Beers` contains one file, `Features.Beers.csproj`. There is no
+The backend has no beers slice. There is no
 controller, query handler or DTO, so no endpoint serves beer styles or beers.
 Every section below that needs server data is blocked behind standing this
 project up, following the `Features.Breweries` vertical-slice pattern.

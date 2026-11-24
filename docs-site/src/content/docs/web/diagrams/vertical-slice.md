@@ -45,8 +45,6 @@ see the notes for what else each of those foundation projects pulls in.
     `AddApplicationPart` (controllers)
   - `Features.PhotoUpload` and `Features.Emails` scanned for MediatR handlers
     only
-  - `Features.Beers` not referenced by `API.Core` at all (scaffolded, no code
-    yet)
 
 - **Feature slices**: each owns its own controller (where present),
   commands/queries + handlers, validators, and Dapper repository
@@ -57,8 +55,7 @@ see the notes for what else each of those foundation projects pulls in.
   - `Features.Locations` exposes `CityController`, which `API.Core` references
     and registers; `Geolocation.*` rows are also written directly by
     `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)
-  - `Features.Beers` is scaffolded (project + references only, no source files
-    yet)
+  - There is no beers slice yet
 
 - **The exceptions to slice isolation**:
   - `Features.Users` takes a direct project reference to `Features.PhotoUpload`
@@ -84,8 +81,8 @@ see the notes for what else each of those foundation projects pulls in.
   - `BreweryPost`, `BreweryPostLocation`
   - `City`, `StateProvince`, `Country`
   - `BeerPost`, `BeerStyle`, `Photo` (schema tables exist for
-    `BeerPost`/`BeerStyle`; no repository yet since `Features.Beers` has no
-    code)
+    `BeerPost`/`BeerStyle`; no repository yet because there is no beers
+    slice)
 
 - **Database.Connection**: the shared connection-factory project
   - each slice's own repository issues inline SQL via Dapper against it

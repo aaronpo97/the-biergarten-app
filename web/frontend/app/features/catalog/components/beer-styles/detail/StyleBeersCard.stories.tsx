@@ -3,7 +3,7 @@ import { expect, within } from 'storybook/test';
 import StyleBeersCard from './StyleBeersCard';
 import { FILLER_STYLE_BEERS } from '../../../utils/filler-style-detail';
 
-const description = `Beers on the site brewed to this style. The list is placeholder data: Features.Beers exposes no query handler, so nothing joins Beer.BeerPost to Beer.BeerStyle over the API yet.`;
+const description = `Beers on the site brewed to this style. The list is placeholder data: the backend has no beers slice, so nothing joins Beer.BeerPost to Beer.BeerStyle over the API yet.`;
 
 const meta = {
     title: 'Beer Styles/StyleBeersCard',

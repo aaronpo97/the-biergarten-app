@@ -8,7 +8,6 @@ subgraph SLICES["Feature Slices"]
 direction LR
 BrewerySlice["Features.Breweries"]
 LocationsSlice["Features.Locations"]
-BeersSlice["Features.Beers<br>(scaffolded)"]
 PhotoSlice["Features.PhotoUpload"]
 UsersSlice["Features.Users"]
 EmailsSlice["Features.Emails"]
@@ -27,7 +26,6 @@ UsersSlice == project ref, sends UploadPhotoCommand ==> PhotoSlice
 EmailsSlice == project ref, handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification ==> UsersSlice
 BrewerySlice --> FOUNDATION
 LocationsSlice --> FOUNDATION
-BeersSlice --> FOUNDATION
 PhotoSlice --> FOUNDATION
 UsersSlice --> FOUNDATION
 EmailsSlice --> EmailTemplates

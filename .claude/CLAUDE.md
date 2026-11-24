@@ -69,7 +69,7 @@ Before reporting a task complete, run the checks for what changed:
 
 ## Project skills
 
-`.claude/skills/` holds vendored third-party skills, pinned in `.claude/skills/skills-lock.json`
+`.claude/skills/` holds vendored third-party skills, pinned in the root `skills-lock.json`
 and re-fetched by `.claude/fetch_skills.sh`. Repo-specific ones: `aspnet-core`, `daisyui`,
 `react-router-framework-mode`, `sqlserver-query-performance`, `dotnet-review`,
 `csharp-documentation`, `doc-drift-web`. `cpp-review` and `doc-drift-pipeline` are archived under

@@ -15,7 +15,7 @@ what backend work closes each gap.
 | Field                                          | Status | Source                                                    | Gap                                                                                                                                                                   |
 | ---------------------------------------------- | ------ | --------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Signed-in state                                | ✅     | `getOptionalAuth`                                         |                                                                                                                                                                       |
-| Beer list (name, brewery, style, ABV/IBU/SRM)  | ❌     | `FILLER_BEERS`                                            | `Features.Beers` is an empty scaffold - see "Cross-cutting" below.                                                                                                    |
+| Beer list (name, brewery, style, ABV/IBU/SRM)  | ❌     | `FILLER_BEERS`                                            | There is no beers slice yet - see "Cross-cutting" below.                                                                                                              |
 | Style family                                   | ❌     | Derived from `STYLE_PROFILES`, a hand-assembled lookup    | No `Beer.BeerStyle` join carrying a family grouping, and `BeerStyle` itself only stores a name and description.                                                       |
 | ABV/IBU/SRM "typical for the style" ranges     | ❌     | `STYLE_PROFILES`                                          | See the style-range reconciliation note below.                                                                                                                        |
 | Average rating, rating count                   | ❌     | `FILLER_BEERS`                                            | No `BeerPostRating` table.                                                                                                                                            |
@@ -43,9 +43,8 @@ what backend work closes each gap.
 
 ## Cross-cutting: the Beers feature is empty
 
-`Features.Beers` (backend) has a `.csproj` and nothing else: no query handlers,
-no controller, no DTOs. Per CLAUDE.md it is absent from `Biergarten.API.slnx`,
-referenced by nothing, and its `RootNamespace` is still `Features.Breweries`.
+The backend has no beers slice: no project, no query handlers, no controller,
+no DTOs.
 `BeerPost` exists as a domain entity (with `BrewedById` linking to
 `BreweryPost`) but nothing exposes it over the API. This blocks every row in
 both tables above, plus:
@@ -107,7 +106,7 @@ fuller `app/components/ui/` extraction is in scope, not backend work.
 1. Stand up `Features.Beers` end-to-end, following the `Features.Breweries`
    vertical-slice pattern: query handlers, a controller, DTOs for a beer list
    and a single beer read.
-2. Add `Features.Beers` to `Biergarten.API.slnx` and fix its `RootNamespace`.
+2. Add `Features.Beers` and its test project to the solution.
 3. Widen `Beer.BeerStyle` with real ABV/IBU/SRM ranges (ideally sourced the
    same way `web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json` already sources them) - this
    serves both this feature and `feature/beer-styles/prototype` from one table
