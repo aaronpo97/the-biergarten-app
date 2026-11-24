@@ -253,29 +253,44 @@ public sealed partial class SqlServerExportService(
             FROM [Reference].[BeerStyle] s
             WHERE s.[StyleName] = @StyleName;
             """;
-        int? beerId = await Connection.QuerySingleOrDefaultAsync<int?>(
-            new CommandDefinition(
-                insertBeer,
-                new
-                {
-                    record.BreweryId,
-                    StyleName = record.Style.StyleName,
-                    record.Beer.Name,
-                    record.Beer.Description,
-                    record.Beer.Abv,
-                    record.Beer.Ibu,
-                    GenerationBatchId = record.Metadata.BatchId,
-                    GenerationModel = record.Metadata.Model,
-                    GenerationPromptVersion = record.Metadata.PromptVersion,
-                },
-                cancellationToken: cancellationToken
-            )
+        await using DbTransaction transaction = await Connection.BeginTransactionAsync(
+            cancellationToken
         );
-        return beerId
-            ?? throw new InvalidOperationException(
-                $"Beer '{record.Beer.Name}' was not exported: no Reference.BeerStyle row named "
-                    + $"'{record.Style.StyleName}'."
+        try
+        {
+            int? beerId = await Connection.QuerySingleOrDefaultAsync<int?>(
+                new CommandDefinition(
+                    insertBeer,
+                    new
+                    {
+                        record.BreweryId,
+                        StyleName = record.Style.StyleName,
+                        record.Beer.Name,
+                        record.Beer.Description,
+                        record.Beer.Abv,
+                        record.Beer.Ibu,
+                        GenerationBatchId = record.Metadata.BatchId,
+                        GenerationModel = record.Metadata.Model,
+                        GenerationPromptVersion = record.Metadata.PromptVersion,
+                    },
+                    transaction,
+                    cancellationToken: cancellationToken
+                )
             );
+            if (beerId is null)
+                throw new InvalidOperationException(
+                    $"Beer '{record.Beer.Name}' was not exported: no Reference.BeerStyle row "
+                        + $"named '{record.Style.StyleName}'."
+                );
+
+            await transaction.CommitAsync(cancellationToken);
+            return beerId.Value;
+        }
+        catch
+        {
+            await RollbackQuietlyAsync(transaction);
+            throw;
+        }
     }
 
     /// <inheritdoc />

@@ -59,7 +59,7 @@ public static class PipelineCommand
         new("--beers-per-brewery")
         {
             Description = "How many beers to generate for each brewery, each in a different style.",
-            DefaultValueFactory = _ => 3,
+            DefaultValueFactory = _ => PipelineOptions.DefaultBeersPerBrewery,
         };
     public static Option<int?> Seed { get; } =
         new("--seed")

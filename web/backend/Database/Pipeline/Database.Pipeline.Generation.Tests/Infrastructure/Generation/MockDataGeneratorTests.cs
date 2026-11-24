@@ -10,19 +10,16 @@ public class MockDataGeneratorTests
 {
     private static readonly ExportedBrewery Harbourwall = new(
         1,
-        new EnrichedCity(
-            new City(
-                "Montréal",
-                "Quebec",
-                "CA-QC",
-                "Canada",
-                "CA",
-                -73.5673,
-                45.5017,
-                ["fr", "en"],
-                PostalCodeSpec.Empty
-            ),
-            "context"
+        new City(
+            "Montréal",
+            "Quebec",
+            "CA-QC",
+            "Canada",
+            "CA",
+            -73.5673,
+            45.5017,
+            ["fr", "en"],
+            PostalCodeSpec.Empty
         ),
         new GeneratedBrewery("Harbourwall Brewing", "The fog comes in.", "Brasserie", "La brume.")
     );
@@ -54,6 +51,28 @@ public class MockDataGeneratorTests
         );
 
         first.Should().Be(second);
+    }
+
+    [Fact]
+    public async Task GenerateBeerAsync_ForTwoBreweriesWithTheSameName_ReturnsDifferentBeers()
+    {
+        MockDataGenerator generator = new();
+
+        GeneratedBeer first = await generator.GenerateBeerAsync(
+            Harbourwall,
+            Gose,
+            TestContext.Current.CancellationToken
+        );
+        GeneratedBeer second = await generator.GenerateBeerAsync(
+            Harbourwall with
+            {
+                BreweryId = 2,
+            },
+            Gose,
+            TestContext.Current.CancellationToken
+        );
+
+        first.Should().NotBe(second);
     }
 
     [Fact]

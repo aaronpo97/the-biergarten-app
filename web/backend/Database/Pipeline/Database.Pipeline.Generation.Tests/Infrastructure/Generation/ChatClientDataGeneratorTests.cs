@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
@@ -195,7 +196,7 @@ public class ChatClientDataGeneratorTests
 
     private static readonly ExportedBrewery Harbourwall = new(
         1,
-        Montreal,
+        Montreal.City,
         new GeneratedBrewery("Harbourwall Brewing", "The fog comes in.", "Brasserie", "La brume.")
     );
 
@@ -233,6 +234,26 @@ public class ChatClientDataGeneratorTests
             .And.Contain("A sour, salty wheat beer.");
         userPrompt.Should().Contain("## STYLE ABV RANGE:").And.Contain("4.2 to 4.8");
         userPrompt.Should().Contain("## STYLE IBU RANGE:").And.Contain("5 to 15");
+    }
+
+    [Fact]
+    public async Task GenerateBeerAsync_UnderACommaDecimalCulture_StillWritesDotDecimals()
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+        try
+        {
+            StubChatClient client = new(ValidBeer);
+
+            await Create(client)
+                .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+
+            client.Conversations[0][1].Text.Should().Contain("4.2 to 4.8").And.NotContain("4,2");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     [Fact]

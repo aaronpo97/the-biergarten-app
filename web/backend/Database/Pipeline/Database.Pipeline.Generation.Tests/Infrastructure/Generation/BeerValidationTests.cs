@@ -1,3 +1,4 @@
+using System.Globalization;
 using AwesomeAssertions;
 using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Infrastructure.Generation;
@@ -42,6 +43,25 @@ public class BeerValidationTests
 
         error.Should().BeNull();
         beer.Should().Be(new GeneratedBeer("Salt Spray Gose", "Tart and briny.", 4.5m, 8));
+    }
+
+    [Fact]
+    public void ValidateBeer_UnderACommaDecimalCulture_ReportsDotDecimals()
+    {
+        CultureInfo original = CultureInfo.CurrentCulture;
+        CultureInfo.CurrentCulture = new CultureInfo("de-DE");
+        try
+        {
+            string raw = """{"name":"Too Strong","description":"Boozy.","abv":9.5,"ibu":8}""";
+
+            string? error = GenerationValidation.ValidateBeer(raw, Gose, out _);
+
+            error.Should().Contain("9.5").And.Contain("4.2").And.NotContain(",");
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = original;
+        }
     }
 
     [Fact]

@@ -1,9 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
 using Biergarten.Pipeline.Domain.Models.Users;
+using static System.FormattableString;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
@@ -152,15 +154,18 @@ public static class GenerationValidation
         )
             return "Missing or invalid numeric field: abv";
         if (abv is < 0m or > MaxAbv)
-            return $"abv must be between 0 and {MaxAbv}, found {abv}";
+            return Invariant($"abv must be between 0 and {MaxAbv}, found {abv}");
         if (decimal.Round(abv, AbvDecimalPlaces) != abv)
-            return $"abv must have at most {AbvDecimalPlaces} decimal places, found {abv}";
+            return Invariant(
+                $"abv must have at most {AbvDecimalPlaces} decimal places, found {abv}"
+            );
         if (
             style.MinAbv is { } minAbv && abv < minAbv
             || style.MaxAbv is { } maxAbv && abv > maxAbv
         )
-            return $"abv {abv} is outside the {style.StyleName} range "
-                + $"{style.MinAbv?.ToString() ?? "any"} to {style.MaxAbv?.ToString() ?? "any"}";
+            return Invariant(
+                $"abv {abv} is outside the {style.StyleName} range {Bound(style.MinAbv)} to {Bound(style.MaxAbv)}"
+            );
         if (
             root.TryGetProperty("ibu", out JsonElement ibuElement) is false
             || ibuElement.ValueKind != JsonValueKind.Number
@@ -173,14 +178,19 @@ public static class GenerationValidation
             style.MinIbu is { } minIbu && ibu < minIbu
             || style.MaxIbu is { } maxIbu && ibu > maxIbu
         )
-            return $"ibu {ibu} is outside the {style.StyleName} range "
-                + $"{style.MinIbu?.ToString() ?? "any"} to {style.MaxIbu?.ToString() ?? "any"}";
+            return Invariant(
+                $"ibu {ibu} is outside the {style.StyleName} range {Bound(style.MinIbu)} to {Bound(style.MaxIbu)}"
+            );
         if (HasSchemaPlaceholder(name, description))
             return "JSON appears to be a schema placeholder, not content";
 
         beer = new GeneratedBeer(name, description, abv, ibu);
         return null;
     }
+
+    private static string Bound<T>(T? value)
+        where T : struct, IFormattable =>
+        value?.ToString(null, CultureInfo.InvariantCulture) ?? "any";
 
     private static bool TryReadRoot(string raw, out JsonElement root, out string? error)
     {

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -113,9 +114,9 @@ public sealed partial class ChatClientDataGenerator(
             ## BREWERY DESCRIPTION:
             {GenerationValidation.PrepareRegionContext(brewery.Brewery.DescriptionEn)}
             ## CITY:
-            {brewery.City.City.CityName}
+            {brewery.City.CityName}
             ## COUNTRY:
-            {brewery.City.City.Country}
+            {brewery.City.Country}
             ## STYLE:
             {style.StyleName}
             ## STYLE DESCRIPTION:
@@ -126,10 +127,11 @@ public sealed partial class ChatClientDataGenerator(
             {FormatRange(style.MinIbu, style.MaxIbu)}
             """;
 
+    // Invariant culture: a comma decimal separator would corrupt the prompt and the JSON reply.
     private static string FormatRange<T>(T? min, T? max)
-        where T : struct =>
-        $"{(min is { } low ? low.ToString() : "no minimum")} to "
-        + $"{(max is { } high ? high.ToString() : "no maximum")}";
+        where T : struct, IFormattable =>
+        $"{(min is { } low ? low.ToString(null, CultureInfo.InvariantCulture) : "no minimum")} to "
+        + $"{(max is { } high ? high.ToString(null, CultureInfo.InvariantCulture) : "no maximum")}";
 
     private static string BuildBreweryPrompt(EnrichedCity city)
     {

@@ -12,5 +12,9 @@ public sealed record PipelineOptions(
     int? Seed,
     bool Truncate,
     bool SkipAvatarUpload = false,
-    int BeersPerBrewery = 3
-);
+    int BeersPerBrewery = PipelineOptions.DefaultBeersPerBrewery
+)
+{
+    /// <summary>Beers generated per brewery when a run does not set a count. Shared by the CLI default.</summary>
+    public const int DefaultBeersPerBrewery = 3;
+}

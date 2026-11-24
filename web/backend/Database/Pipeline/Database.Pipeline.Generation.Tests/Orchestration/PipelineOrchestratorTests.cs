@@ -1,3 +1,4 @@
+using System.Data.Common;
 using AwesomeAssertions;
 using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
@@ -447,7 +448,8 @@ public class PipelineOrchestratorTests
         PipelineResult result = await orchestrator.RunAsync(TestContext.Current.CancellationToken);
 
         result.BeersGenerated.Should().Be(2);
-        result.Skipped.Should().Be(1);
+        result.BeersSkipped.Should().Be(1);
+        result.Skipped.Should().Be(0);
         exporter.Verify(
             e =>
                 e.CompleteGenerationBatchAsync(
@@ -462,7 +464,37 @@ public class PipelineOrchestratorTests
     }
 
     [Fact]
-    public async Task RunAsync_WithFewerStylesThanBeersPerBrewery_FailsTheBeerBatch()
+    public async Task RunAsync_WithFewerStylesThanBeersPerBrewery_FailsBeforeAnyGeneration()
+    {
+        Mock<IExportService> exporter = new();
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal")),
+            exporter,
+            OptionsFor(1, beersPerBrewery: 5)
+        );
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () =>
+                orchestrator.RunAsync(TestContext.Current.CancellationToken)
+        );
+
+        exception.Message.Should().Contain("5").And.Contain("4");
+        exporter.Verify(e => e.InitializeAsync(It.IsAny<CancellationToken>()), Times.Never);
+        exporter.Verify(
+            e =>
+                e.BeginGenerationBatchAsync(
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<int>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenABeerExportHitsADatabaseError_FailsTheBeerBatch()
     {
         Guid beerBatchId = Guid.NewGuid();
         Mock<IExportService> exporter = new();
@@ -477,18 +509,19 @@ public class PipelineOrchestratorTests
                 )
             )
             .ReturnsAsync(beerBatchId);
+        exporter
+            .Setup(e => e.ProcessBeerAsync(It.IsAny<BeerRecord>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TestDbException("connection lost"));
         PipelineOrchestrator orchestrator = Build(
             CuratedData(CityIn("Montréal")),
             exporter,
-            OptionsFor(1, beersPerBrewery: 5)
+            OptionsFor(1)
         );
 
-        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
-            () =>
-                orchestrator.RunAsync(TestContext.Current.CancellationToken)
+        await Assert.ThrowsAsync<TestDbException>(() =>
+            orchestrator.RunAsync(TestContext.Current.CancellationToken)
         );
 
-        exception.Message.Should().Contain("5").And.Contain("4");
         exporter.Verify(
             e =>
                 e.FailGenerationBatchAsync(
@@ -498,11 +531,51 @@ public class PipelineOrchestratorTests
                 ),
             Times.Once
         );
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenEveryBeerFails_FailsTheBeerBatch()
+    {
+        Guid beerBatchId = Guid.NewGuid();
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e =>
+                e.BeginGenerationBatchAsync(
+                    "Beer",
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<int>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(beerBatchId);
+        exporter
+            .Setup(e => e.ProcessBeerAsync(It.IsAny<BeerRecord>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("no style row"));
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal")),
+            exporter,
+            OptionsFor(1)
+        );
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () =>
+                orchestrator.RunAsync(TestContext.Current.CancellationToken)
+        );
+
+        exception.Message.Should().Contain("all 3");
         exporter.Verify(
-            e => e.ProcessBeerAsync(It.IsAny<BeerRecord>(), It.IsAny<CancellationToken>()),
-            Times.Never
+            e =>
+                e.FailGenerationBatchAsync(
+                    beerBatchId,
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
         );
     }
+
+    private sealed class TestDbException(string message) : DbException(message);
 
     [Fact]
     public async Task RunAsync_WhenNoBreweryIsExported_GeneratesNoBeers()

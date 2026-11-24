@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text;
 using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
@@ -186,7 +187,11 @@ public sealed class MockDataGenerator : IDataGenerator
                     + "it needs both ABV and IBU ranges."
             );
 
-        ulong hash = DeterministicHash(brewery.Brewery.NameEn, style.StyleName);
+        ulong hash = DeterministicHash(
+            brewery.BreweryId.ToString(CultureInfo.InvariantCulture),
+            brewery.Brewery.NameEn,
+            style.StyleName
+        );
         string prefix = Pick(BeerPrefixes, hash);
         string description = Pick(BeerDescriptions, hash / DescriptionHashStride);
         decimal abvFraction =

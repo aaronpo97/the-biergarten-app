@@ -1,3 +1,4 @@
+using System.Data.Common;
 using Biergarten.Pipeline.Domain.Models;
 using Biergarten.Pipeline.Domain.Models.Beers;
 using Biergarten.Pipeline.Domain.Models.Breweries;
@@ -40,8 +41,14 @@ public sealed partial class PipelineOrchestrator(
     /// <returns>Counts of what the run produced and skipped.</returns>
     public async Task<PipelineResult> RunAsync(CancellationToken cancellationToken = default)
     {
-        await exporter.InitializeAsync(cancellationToken);
         IReadOnlyList<BeerStyle> beerStyles = curatedData.LoadBeerStyles();
+        if (beerStyles.Count < options.Pipeline.BeersPerBrewery)
+            throw new InvalidOperationException(
+                $"--beers-per-brewery is {options.Pipeline.BeersPerBrewery}, but only "
+                    + $"{beerStyles.Count} beer styles are available."
+            );
+
+        await exporter.InitializeAsync(cancellationToken);
         await exporter.ExportBeerStylesAsync(beerStyles, cancellationToken);
 
         IReadOnlyList<City> sampled = SampleCities();
@@ -97,7 +104,8 @@ public sealed partial class PipelineOrchestrator(
             breweries,
             users,
             beers,
-            skipped + userSkips + brewerySkips + beerSkips
+            skipped + userSkips + brewerySkips,
+            beerSkips
         );
 
         LogRunSummary(
@@ -106,7 +114,8 @@ public sealed partial class PipelineOrchestrator(
             result.BeersGenerated,
             result.CitiesEnriched,
             result.CitiesSampled,
-            result.Skipped
+            result.Skipped,
+            result.BeersSkipped
         );
 
         return result;
@@ -296,7 +305,7 @@ public sealed partial class PipelineOrchestrator(
                     metadata
                 );
                 int breweryId = await exporter.ProcessBreweryAsync(record, cancellationToken);
-                exportedBreweries.Add(new ExportedBrewery(breweryId, city, brewery));
+                exportedBreweries.Add(new ExportedBrewery(breweryId, city.City, brewery));
                 generated++;
                 LogBreweryGenerated(
                     brewery.NameEn,
@@ -350,13 +359,21 @@ public sealed partial class PipelineOrchestrator(
                     generated++;
                     LogBeerGenerated(beer.Name, style.StyleName, brewery.Brewery.NameEn, generated);
                 }
-                catch (Exception exception) when (exception is not OperationCanceledException)
+                // A database failure affects every later beer, so it ends the run. Other
+                // failures (for example a model reply that fails validation) skip one beer.
+                catch (Exception exception)
+                    when (exception is not (OperationCanceledException or DbException))
                 {
                     skipped++;
                     LogBeerFailed(exception, style.StyleName, brewery.Brewery.NameEn);
                 }
             }
         }
+
+        if (generated == 0 && skipped > 0)
+            throw new InvalidOperationException(
+                $"Beer generation failed for all {skipped} requested beers. See the warnings above."
+            );
 
         return (generated, skipped);
     }
@@ -367,7 +384,7 @@ public sealed partial class PipelineOrchestrator(
     [LoggerMessage(
         LogLevel.Information,
         "Generated {Breweries} breweries, {Users} users and {Beers} beers from {Enriched} of "
-            + "{Sampled} cities ({Skipped} skipped)"
+            + "{Sampled} cities ({Skipped} skipped) and skipped {BeersSkipped} beers"
     )]
     private partial void LogRunSummary(
         int breweries,
@@ -375,7 +392,8 @@ public sealed partial class PipelineOrchestrator(
         int beers,
         int enriched,
         int sampled,
-        int skipped
+        int skipped,
+        int beersSkipped
     );
 
     [LoggerMessage(LogLevel.Information, "Sampled {Sampled} of {Available} curated cities")]
