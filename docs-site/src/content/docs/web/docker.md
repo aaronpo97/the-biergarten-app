@@ -711,14 +711,20 @@ docker system prune -af --volumes
 
 ### Multi-stage build
 
+The API.Core and API.Specs Dockerfiles copy only the build props and the project files before
+`dotnet restore`. The restore layer then stays cached until a project file or a package version
+changes. `COPY --parents` keeps each file's folder path, so the `ProjectReference` paths still
+resolve. It needs the `docker/dockerfile:1` syntax line.
+
 ```dockerfile
+# syntax=docker/dockerfile:1
 # Stage 1: Build
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
-COPY ["Project/Project.csproj", "Project/"]
-RUN dotnet restore
+COPY --parents Directory.Build.props Directory.Packages.props global.json **/*.csproj ./
+RUN dotnet restore "Project/Project.csproj"
 COPY . .
-RUN dotnet build -c Release
+RUN dotnet build "Project/Project.csproj" -c Release
 
 # Stage 2: Runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
