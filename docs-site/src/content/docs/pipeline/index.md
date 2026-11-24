@@ -82,7 +82,7 @@ backend talks to a chat endpoint over HTTP rather than running inference
 in-process.
 
 ```bash
-dotnet build Database/Pipeline/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj
+dotnet build apps/pipeline/src/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj
 ```
 
 Before running against a real backend (`--openai`/`--ollama`), the pipeline's
@@ -91,27 +91,27 @@ Database Project (`Database.Schema.Generation`), published with `sqlpackage` the
 same way as the main app schema (see [Database](../../web/database/)):
 
 ```bash
-dotnet build Database/Schema/Database.Schema.Generation/Database.Schema.Generation.sqlproj
+dotnet build apps/database/Database.Schema.Generation/Database.Schema.Generation.sqlproj
 dotnet tool install --global microsoft.sqlpackage
 sqlpackage /Action:Publish \
-  /SourceFile:Database/Schema/Database.Schema.Generation/bin/Debug/Database.Schema.Generation.dacpac \
+  /SourceFile:apps/database/Database.Schema.Generation/bin/Debug/Database.Schema.Generation.dacpac \
   /TargetConnectionString:"Server=localhost;Database=<DB_NAME>;User Id=<DB_USER>;Password=<DB_PASSWORD>;Encrypt=true;TrustServerCertificate=true"
 ```
 
 ### Run
 
-Run from `Database/Pipeline/Database.Pipeline.Generation/` (or pass `--prompt-dir`/fixture paths
+Run from `apps/pipeline/src/Database.Pipeline.Generation/` (or pass `--prompt-dir`/fixture paths
 explicitly) so `locations.json`, `personas.json`, `forenames-by-country.json`,
 `surnames-by-country.json`, `beer-styles.json`, and `prompts/` resolve relative
 to the working directory.
 
 ```bash
-dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- --mocked
+dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- --mocked
 
-dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
+dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
   --ollama --model llama3.1 --location-count 25 --temperature 1.0 --top-p 0.95
 
-dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
+dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
   --openai --model gpt-4o-mini --location-count 25
 ```
 
@@ -156,7 +156,7 @@ model, then point `--ollama` at it with `--base-url`:
 ```bash
 llama-server -m /path/to/model.gguf --port 8080 -c 8192 -ngl 99
 
-dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
+dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
   --ollama --base-url http://localhost:8080/v1 --model local --location-count 25
 ```
 
@@ -169,10 +169,10 @@ dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
 
 ## Docker
 
-`Database/Pipeline/Database.Pipeline.Generation/Dockerfile` builds and runs the generator CLI (a
+`apps/pipeline/src/Database.Pipeline.Generation/Dockerfile` builds and runs the generator CLI (a
 plain two-stage `dotnet publish` → `dotnet runtime` image, entrypoint
 `dotnet biergarten-pipeline.dll`).
-`Database/Schema/Database.Schema.Generation/Dockerfile` builds and publishes the schema
+`apps/database/Database.Schema.Generation/Dockerfile` builds and publishes the schema
 dacpac, mirroring `Database.Schema`'s own Dockerfile/`publish.sh` pattern
 exactly (`sqlpackage /Action:Publish` against `DB_SERVER`/`DB_NAME`/`DB_USER`/
 `DB_PASSWORD`).
@@ -291,7 +291,7 @@ reference.
   [Database](../../web/database/))
 
 > **Code style:** C# follows csharpier, 4-space indent, 100 columns, same as the
-> rest of `web/backend`.
+> rest of the .NET code.
 
 ---
 
@@ -320,17 +320,17 @@ reference.
 
 | Path                                                                                         | Purpose                                                                                                                                                               |
 | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `web/backend/Database/Pipeline/Database.Pipeline.Generation/`                                | The generator CLI: models, services, and orchestration.                                                                                                               |
+| `apps/pipeline/src/Database.Pipeline.Generation/`                                | The generator CLI: models, services, and orchestration.                                                                                                               |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/locations.json`            | Curated city input, copied to the build output.                                                                                                                       |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/personas.json`             | Curated user persona archetypes, copied to the build output.                                                                                                          |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.                                                                                                              |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.                                                                                                               |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`          | Curated beer style reference data, copied to the build output.                                                                                                        |
 | `.../Database.Pipeline.Generation/Infrastructure/Generation/prompts/`                        | System prompts used by `ChatClientDataGenerator`.                                                                                                                     |
-| `web/backend/Database/Schema/Database.Schema.Generation/`                                    | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas.                                                                                              |
-| `web/backend/Database/Schema/Database.Schema.ApplicationStaging/`                            | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
-| `web/backend/Database/Pipeline/Database.Pipeline.TransformLoad/`                             | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
-| `web/backend/Database/Pipeline/Database.Pipeline.Generation.Tests/`                          | Unit and live-database tests for the pipeline.                                                                                                                        |
+| `apps/database/Database.Schema.Generation/`                                    | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas.                                                                                              |
+| `apps/database/Database.Schema.ApplicationStaging/`                            | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
+| `apps/pipeline/src/Database.Pipeline.TransformLoad/`                             | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
+| `apps/pipeline/tests/Database.Pipeline.Generation.Tests/`                          | Unit and live-database tests for the pipeline.                                                                                                                        |
 | `docs-site/src/content/docs/pipeline/diagrams/`                                              | Architecture and pipeline diagrams.                                                                                                                                   |
 | `docs-site/src/content/docs/pipeline/ethics-and-known-issues.md`                             | Ethics, bias, hallucination analysis, mitigations.                                                                                                                    |
 
@@ -338,7 +338,7 @@ reference.
 
 ## Code tour
 
-Paths below are relative to `web/backend/Database/Pipeline/Database.Pipeline.Generation/`.
+Paths below are relative to `apps/pipeline/src/Database.Pipeline.Generation/`.
 
 | Path                          | Purpose                                                                                                          |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |

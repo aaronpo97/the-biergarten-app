@@ -10,16 +10,18 @@ _Read more: [Architecture — High-level overview](docs-site/src/content/docs/we
 
 Monorepo for a brewery directory/discovery platform:
 
-- `web/backend/`: .NET 10 Web API, SQL Server, vertical slices with MediatR. Solution is
-  `Biergarten.API.slnx`.
+- `apps/api/`: .NET 10 Web API (`src/`, `tests/`), SQL Server, vertical slices with MediatR.
+- `apps/pipeline/`: .NET seed-data CLI and its load step. `apps/database/`: SQL Database Projects.
+- `libs/`: shared .NET projects (`src/`, `tests/`). The root `Biergarten.slnx` holds all .NET
+  projects.
 - `web/frontend/`: React 19 + React Router 8, SSR on.
 - `docs-site/`: Astro Starlight; authoritative architecture/database/docker/testing docs.
 - `archive/`: retired Next.js frontend and C++20 pipeline, reference only.
 - `ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.
 
-Seed data generation is a .NET CLI in `web/backend/Database/Pipeline/`.
+Seed data generation is the .NET CLI in `apps/pipeline/src/Database.Pipeline.Generation/`.
 
-After non-trivial changes under `web/`, run the `doc-drift-web` skill to check for stale docs.
+After non-trivial changes under `apps/`, `libs/` or `web/`, run the `doc-drift-web` skill to check for stale docs.
 
 ## Project instructions override tool defaults
 

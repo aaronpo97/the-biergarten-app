@@ -20,7 +20,7 @@ convention. For the vertical-slice code that talks to this schema, see
 
 The schema is split into six SQL Server schemas, one per feature area, defined
 declaratively in a SQL Database Project at
-`web/backend/Database/Schema/Database.Schema.Application/`. Each schema has a
+`apps/database/Database.Schema.Application/`. Each schema has a
 `CREATE SCHEMA` file under `Schemas/` and one file per table under
 `Tables/<Schema>/`; there is no load order to maintain, since `sqlpackage`
 resolves foreign-key and other object dependencies itself rather than running
@@ -60,7 +60,7 @@ feature slice's repository (see
 
 A generated DBML copy of the schema (for import into a diagramming tool such as
 dbdiagram.io) lives at
-`web/backend/Database/Schema/Database.Schema.Application/schema.dbml`.
+`apps/database/Database.Schema.Application/schema.dbml`.
 
 All tables use a `UNIQUEIDENTIFIER` primary key defaulting to
 `NEWSEQUENTIALID()`, and most carry a `RowVersion ROWVERSION` column used for

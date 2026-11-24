@@ -17,29 +17,29 @@ jobs:
       matrix:
         include:
           - image: api-core
-            context: web/backend
-            dockerfile: web/backend/API/API.Core/Dockerfile
+            context: .
+            dockerfile: apps/api/src/API.Core/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
               APP_UID=1000
           - image: database-schema
-            context: web/backend
-            dockerfile: web/backend/Database/Schema/Database.Schema.Application/Dockerfile
+            context: .
+            dockerfile: apps/database/Database.Schema.Application/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: database-schema-application-staging
-            context: web/backend
-            dockerfile: web/backend/Database/Schema/Database.Schema.ApplicationStaging/Dockerfile
+            context: .
+            dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: database-schema-generation
-            context: web/backend
-            dockerfile: web/backend/Database/Schema/Database.Schema.Generation/Dockerfile
+            context: .
+            dockerfile: apps/database/Database.Schema.Generation/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: database-pipeline
-            context: web/backend
-            dockerfile: web/backend/Database/Pipeline/Database.Pipeline.Generation/Dockerfile
+            context: .
+            dockerfile: apps/pipeline/src/Database.Pipeline.Generation/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: frontend
@@ -98,19 +98,15 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Start a throwaway SQL Server
-        working-directory: web/backend
         run: $GITHUB_WORKSPACE/.github/scripts/start-pipeline-transform-load-sqlserver.sh
 
       - name: Publish the pipeline schema as BiergartenPipeline
-        working-directory: web/backend
         run: $GITHUB_WORKSPACE/.github/scripts/publish-pipeline-generation-schema.sh
 
       - name: Run the mocked pipeline against it
-        working-directory: web/backend
         run: $GITHUB_WORKSPACE/.github/scripts/run-mocked-pipeline-against-staging.sh
 
       - name: Back up BiergartenPipeline and extract pipeline.bak
-        working-directory: web/backend
         run: $GITHUB_WORKSPACE/.github/scripts/backup-pipeline-database.sh
 
       - name: Stop the throwaway SQL Server
@@ -140,8 +136,8 @@ jobs:
       - name: Build and push
         uses: docker/build-push-action@v7
         with:
-          context: web/backend
-          file: web/backend/Database/Pipeline/Database.Pipeline.TransformLoad/Dockerfile
+          context: .
+          file: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
           build-args: |
             BUILD_CONFIGURATION=Release
           push: true

@@ -15,8 +15,8 @@ services:
     # engine process restoring it.
     user: "10001:10001"
     build:
-      context: ./backend
-      dockerfile: Database/Pipeline/Database.Pipeline.TransformLoad/Dockerfile
+      context: ..
+      dockerfile: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
     environment:

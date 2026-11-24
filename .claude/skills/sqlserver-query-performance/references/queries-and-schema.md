@@ -1,23 +1,23 @@
 # Queries, schema, and index catalog
 
-Snapshot as of 2026-11-08. Re-grep `Features/*/Repository/` and
-`Database/Schema/Database.Schema.Application/Tables/` before trusting exact counts or line numbers
+Snapshot as of 2026-11-08. Re-grep `apps/api/src/Features.*/Repository/` and
+`apps/database/Database.Schema.Application/Tables/` before trusting exact counts or line numbers
 on a long-lived investigation — this file is a starting inventory, not a live
 view.
 
-All paths are relative to `web/backend` unless stated otherwise.
+All paths are relative to the repo root unless stated otherwise.
 
 ## 1. Repositories and query methods
 
 | Repository               | File                                                                       | Methods                                                                                                                                                                        |
 | ------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BreweryRepository`      | `Features/Features.Breweries/Repository/BreweryRepository.cs` (710 lines)  | `GetByIdAsync`, `GetPostedByIdAsync`, `GetCountAsync`, `GetAllAsync`, `GetAllLocationsWithinRange`, `GetAllLocations`, `UpdateAsync`, `DeleteAsync`, `CreateAsync`             |
-| `LocationRepository`     | `Features/Features.Locations/Repository/LocationRepository.cs` (193 lines) | `GetCityByIdAsync`, `GetAllCitiesAsync`, `GetCountryIdAsync`, `CreateCountryAsync`, `GetStateProvinceIdAsync`, `CreateStateProvinceAsync`, `GetCityIdAsync`, `CreateCityAsync` |
-| `UserProfileRepository`  | `Features/Features.Users/Repository/UserProfileRepository.cs`              | `CreateProfileAsync`, `GetProfileIdAsync`, `UpdateBiographyAsync`, `UpdateLocationAsync`, `SaveAvatarAsync`, `SaveCoverPhotoAsync`                                             |
-| `UserListRepository`     | `Features/Features.Users/Repository/UserListRepository.cs`                 | `GetByIdAsync`, `GetAllAsync`, `GetFollowingAsync`                                                                                                                             |
-| `UserFollowRepository`   | `Features/Features.Users/Repository/UserFollowRepository.cs`               | `FollowAsync`, `UnfollowAsync`, `IsFollowingAsync`                                                                                                                             |
-| `RefreshTokenRepository` | `Features/Features.Users/Repository/RefreshTokenRepository.cs`             | `GetByTokenAsync`, `AddAsync`, `RotateAsync`                                                                                                                                   |
-| `PhotoUploadRepository`  | `Features/Features.PhotoUpload/Repository/PhotoUploadRepository.cs`        | `CreateAsync`                                                                                                                                                                  |
+| `BreweryRepository`      | `apps/api/src/Features.Breweries/Repository/BreweryRepository.cs` (710 lines)  | `GetByIdAsync`, `GetPostedByIdAsync`, `GetCountAsync`, `GetAllAsync`, `GetAllLocationsWithinRange`, `GetAllLocations`, `UpdateAsync`, `DeleteAsync`, `CreateAsync`             |
+| `LocationRepository`     | `apps/api/src/Features.Locations/Repository/LocationRepository.cs` (193 lines) | `GetCityByIdAsync`, `GetAllCitiesAsync`, `GetCountryIdAsync`, `CreateCountryAsync`, `GetStateProvinceIdAsync`, `CreateStateProvinceAsync`, `GetCityIdAsync`, `CreateCityAsync` |
+| `UserProfileRepository`  | `apps/api/src/Features.Users/Repository/UserProfileRepository.cs`              | `CreateProfileAsync`, `GetProfileIdAsync`, `UpdateBiographyAsync`, `UpdateLocationAsync`, `SaveAvatarAsync`, `SaveCoverPhotoAsync`                                             |
+| `UserListRepository`     | `apps/api/src/Features.Users/Repository/UserListRepository.cs`                 | `GetByIdAsync`, `GetAllAsync`, `GetFollowingAsync`                                                                                                                             |
+| `UserFollowRepository`   | `apps/api/src/Features.Users/Repository/UserFollowRepository.cs`               | `FollowAsync`, `UnfollowAsync`, `IsFollowingAsync`                                                                                                                             |
+| `RefreshTokenRepository` | `apps/api/src/Features.Users/Repository/RefreshTokenRepository.cs`             | `GetByTokenAsync`, `AddAsync`, `RotateAsync`                                                                                                                                   |
+| `PhotoUploadRepository`  | `apps/api/src/Features.PhotoUpload/Repository/PhotoUploadRepository.cs`        | `CreateAsync`                                                                                                                                                                  |
 
 `BreweryRepository` is the hot spot: spatial queries
 (`GetAllLocationsWithinRange`, `GetAllLocations`), and multi-type Dapper
@@ -26,7 +26,7 @@ multi-mapping (see §4) on every read method.
 ## 2. Schema layout
 
 ```
-Database/Schema/Database.Schema.Application/
+apps/database/Database.Schema.Application/
   Schemas/            One file per schema: Auth, Beer, Brewery, Geolocation, Media, Social
   Tables/<Schema>/<Table>.sql   One file per table — columns, constraints, indexes, extended properties
   Views/<Schema>/<View>.sql     One file per view
@@ -37,8 +37,8 @@ No EF Core migrations exist. Schema evolves by editing these `.sql` files
 directly; the `database.schema` docker-compose service deploys the resulting
 DACPAC with `sqlpackage /Action:Publish`.
 
-Two sibling SQL projects at `Database/Schema/Database.Schema.ApplicationStaging/`
-and `Database/Schema/Database.Schema.Generation/` are out of scope for app
+Two sibling SQL projects at `apps/database/Database.Schema.ApplicationStaging/`
+and `apps/database/Database.Schema.Generation/` are out of scope for app
 query performance — they belong to the seed-data pipeline's load step, not the
 app's own read/write paths.
 
@@ -98,11 +98,11 @@ most one active row per key, via `WHERE [ValidTo] IS NULL` or similar):
 
 - `SIDX_BreweryPostLocation_Coordinates` on
   `Brewery.BreweryPostLocation ([Coordinates])`, `USING GEOGRAPHY_GRID`, in
-  `Database/Schema/Database.Schema.Application/Tables/Brewery/BreweryPostLocation.sql`
+  `apps/database/Database.Schema.Application/Tables/Brewery/BreweryPostLocation.sql`
 
 ## 4. The PR #572 worked example (canonical optimization template)
 
-**Index** (`Database/Schema/Database.Schema.Application/Tables/Brewery/BreweryPostRating.sql`):
+**Index** (`apps/database/Database.Schema.Application/Tables/Brewery/BreweryPostRating.sql`):
 
 ```sql
 -- At most one active rating per user per post
@@ -118,7 +118,7 @@ CREATE NONCLUSTERED INDEX IX_BreweryPostRating_BreweryPost_Active
 ```
 
 **View**
-(`Database/Schema/Database.Schema.Application/Views/Brewery/BreweryPostAverageRating.sql`):
+(`apps/database/Database.Schema.Application/Views/Brewery/BreweryPostAverageRating.sql`):
 
 ```sql
 CREATE VIEW [Brewery].[BreweryPostAverageRating]
@@ -132,7 +132,7 @@ GROUP BY r.[BreweryPostID];
 ```
 
 **Repository join**
-(`Features/Features.Breweries/Repository/BreweryRepository.cs`, `GetByIdAsync`):
+(`apps/api/src/Features.Breweries/Repository/BreweryRepository.cs`, `GetByIdAsync`):
 the query `LEFT JOIN`s the view —
 `LEFT JOIN Brewery.BreweryPostAverageRating pr ON pr.BreweryPostID = bp.BreweryPostID`
 — and selects `pr.AverageRating, pr.RatingCount`. Dapper multi-maps six types

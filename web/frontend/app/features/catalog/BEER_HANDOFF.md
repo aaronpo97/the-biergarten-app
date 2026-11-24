@@ -58,7 +58,7 @@ both tables above, plus:
 An unmerged sibling branch, `feature/beer-styles/prototype`, independently built
 a Beer Styles page with its own filler ABV/IBU/SRM range table
 (`utils/filler-beer-styles.ts`), generated from the real pipeline output at
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`. This feature's `STYLE_PROFILES`
+`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`. This feature's `STYLE_PROFILES`
 (`utils/filler-beers.ts`) copies that branch's numbers verbatim for every style
 name that matches, to avoid the two features disagreeing about the same style's
 numbers - but two styles keep this page's own, different numbers instead,
@@ -108,7 +108,7 @@ fuller `app/components/ui/` extraction is in scope, not backend work.
    and a single beer read.
 2. Add `Features.Beers` and its test project to the solution.
 3. Widen `Beer.BeerStyle` with real ABV/IBU/SRM ranges (ideally sourced the
-   same way `web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json` already sources them) - this
+   same way `apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json` already sources them) - this
    serves both this feature and `feature/beer-styles/prototype` from one table
    instead of two independently-invented ones.
 4. `BeerPostRating` table + an aggregate query (average, count, histogram),

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="FluentValidation" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Features.Users\Features.Users.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
+    </ItemGroup>
+</Project>

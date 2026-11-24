@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\libs\src\Domain.Entities\Domain.Entities.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Domain.Exceptions\Domain.Exceptions.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Database.Connection\Database.Connection.csproj" />
+        <ProjectReference Include="..\Features.PhotoUpload\Features.PhotoUpload.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Shared.Contracts\Shared.Contracts.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Shared.Application\Shared.Application.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Shared.Security\Shared.Security.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
+        <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
+    </ItemGroup>
+</Project>

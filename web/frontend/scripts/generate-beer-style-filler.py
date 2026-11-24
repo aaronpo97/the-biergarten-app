@@ -21,7 +21,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
 # The pipeline owns the curated data; this script reads the same files it seeds from.
-CURATED = ROOT / "web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/Json"
+CURATED = ROOT / "apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/CuratedData/Json"
 
 
 def read_curated(name: str):

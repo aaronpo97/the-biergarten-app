@@ -12,8 +12,9 @@ breweries. It provides:
 
 The repository is organized into:
 
-- A .NET backend (Web API + database schema projects, seed-data pipeline) under
-  `web/backend/`
+- A .NET backend under `apps/`: the Web API (`apps/api/`), the seed-data
+  pipeline (`apps/pipeline/`) and the SQL Database Projects (`apps/database/`),
+  with shared .NET projects under `libs/` and one root `Biergarten.slnx`
 - A server-rendered React website (React Router + Vite) under `web/frontend/`
 
 Specialized documentation (setup, architecture, docker, testing, diagrams, and
@@ -52,7 +53,7 @@ Archived/reference areas:
 - `archive/next-js-web-app/` contains an older Next.js frontend retained for
   reference
 - `archive/tooling/pipeline/` contains the retired C++20 seed-data CLI,
-  superseded by the .NET pipeline under `web/backend/Database/Pipeline/`
+  superseded by the .NET pipeline under `apps/pipeline/`
 
 ## Tech stack
 
@@ -124,10 +125,19 @@ npm run test:storybook:playwright
 ## Repository structure
 
 ```text
+Biergarten.slnx     All .NET projects; Directory.*.props and global.json beside it
+
+apps/
+  api/              src/: API.Core (host), Features.* (vertical slices)
+                    tests/: Features.*.Tests, API.Specs
+  pipeline/         src/: seed-data generator + transform-load; tests/
+  database/         SQL Database Projects (Database.Schema.*)
+
+libs/
+  src/              Shared.*, Domain.*, Configuration, Database.Connection
+  tests/            Shared.*.Tests
+
 web/
-  backend/          .NET API: API.Core (host), Features.* (vertical slices),
-                     Shared.*, Domain.*, Configuration, Database/ (schema
-                     projects + the seed-data pipeline under Database/Pipeline/)
   frontend/         React Router website + Storybook + Playwright/Vitest
 
 docs-site/

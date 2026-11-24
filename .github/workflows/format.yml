@@ -50,13 +50,11 @@ jobs:
 
       - name: Restore .NET tools
         if: steps.changed.outputs.backend != ''
-        working-directory: web/backend
         run: dotnet tool restore
 
       - name: Check backend formatting
         if: steps.changed.outputs.backend != ''
-        working-directory: web/backend
         env:
           BACKEND_FILES: ${{ steps.changed.outputs.backend }}
         run: |
-          echo "$BACKEND_FILES" | sed 's|^web/backend/||' | xargs dotnet csharpier check --config-path .csharpierrc.json
+          echo "$BACKEND_FILES" | xargs dotnet csharpier check --config-path .csharpierrc.json

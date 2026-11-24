@@ -32,8 +32,8 @@ services:
       sqlserver:
         condition: service_healthy
     build:
-      context: ./backend
-      dockerfile: Database/Schema/Database.Schema.Application/Dockerfile
+      context: ..
+      dockerfile: apps/database/Database.Schema.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -56,8 +56,8 @@ services:
       database.schema:
         condition: service_completed_successfully
     build:
-      context: ./backend
-      dockerfile: Database/Schema/Database.Schema.ApplicationStaging/Dockerfile
+      context: ..
+      dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -95,8 +95,8 @@ services:
       sqlserver:
         condition: service_healthy
     build:
-      context: ./backend
-      dockerfile: Database/Schema/Database.Schema.Generation/Dockerfile
+      context: ..
+      dockerfile: apps/database/Database.Schema.Generation/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -122,8 +122,8 @@ services:
       seaweedfs:
         condition: service_started
     build:
-      context: ./backend
-      dockerfile: Database/Pipeline/Database.Pipeline.Generation/Dockerfile
+      context: ..
+      dockerfile: apps/pipeline/src/Database.Pipeline.Generation/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -151,8 +151,8 @@ services:
       database.pipeline:
         condition: service_completed_successfully
     build:
-      context: ./backend
-      dockerfile: Database/Pipeline/Database.Pipeline.TransformLoad/Dockerfile
+      context: ..
+      dockerfile: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
     environment:
       DB_SERVER: "${DB_SERVER}"
       DB_NAME: "${DB_NAME}"

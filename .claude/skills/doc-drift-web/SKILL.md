@@ -1,46 +1,46 @@
 ---
 name: doc-drift-web
 description:
-  Checks whether recent changes under web/ have made docs-site/src/content/docs/web/
+  Checks whether recent changes under apps/, libs/ or web/ have made docs-site/src/content/docs/web/
   stale. Use when the user asks to check for doc drift on the web app, before committing
-  changes to web/backend or web/frontend, or when asked "does this need a doc update" for
+  changes to apps/, libs/ or web/frontend, or when asked "does this need a doc update" for
   web/API/frontend work.
 ---
 
 # Doc Drift Check — Web
 
-Given a diff scoped to `web/` (uncommitted changes, a range of commits, or a specific PR),
+Given a diff scoped to `apps/`, `libs/` and `web/` (uncommitted changes, a range of commits, or a specific PR),
 determine whether it invalidates any factual claim in `docs-site/src/content/docs/web/`.
 
 ## Steps
 
-1. Run `git diff -- web/` (or `git diff <base>...<head> -- web/` if a range is given) to
+1. Run `git diff -- apps/ libs/ web/` (or `git diff <base>...<head> -- apps/ libs/ web/` if a range is given) to
    see what changed.
 2. Based on which files changed, identify the relevant doc(s):
-   - `web/backend/API/**`, `Features.*/**` (general) →
+   - `apps/api/src/API.Core/**`, `apps/api/src/Features.*/**` (general) →
      `docs-site/src/content/docs/web/architecture.md`
-   - `web/backend/Features/Features.Users/**/Authentication/**`, identity/token code
+   - `apps/api/src/Features.Users/**/Authentication/**`, identity/token code
      (`ITokenService`, `RefreshToken*`, `ConfirmEmail*`, login/registration handlers) →
      `docs-site/src/content/docs/web/token-validation.md`,
      `docs-site/src/content/docs/web/diagrams/auth/*.mmd` (pick the matching flow: login,
      registration, refresh-token, confirm-user, delete-account,
      update-email/password/profile/username, resend-confirmation, error-handling)
-   - `web/backend/Database/**` (entities, `Database.Migrations/scripts/**`) →
+   - `apps/database/**`, `libs/src/Domain.Entities/**` →
      `docs-site/src/content/docs/web/database.md`,
      `docs-site/src/content/docs/web/diagrams/database-schema/*.mmd` (pick the matching
      schema: beer, brewery, identity, location, media)
-   - Host wiring / DI registration (`API/**Program.cs`, `Database/Pipeline/**Program.cs`) →
+   - Host wiring / DI registration (`apps/api/src/API.Core/**Program.cs`, `apps/pipeline/src/**Program.cs`) →
      `docs-site/src/content/docs/web/diagrams/vertical-slice/host-wiring.mmd`
    - New project references between `Features.*`/`Shared.*`/`Domain.*` projects (new
      `.csproj` `<ProjectReference>`) →
      `docs-site/src/content/docs/web/diagrams/vertical-slice/project-references.mmd`
-   - `web/backend/Dockerfile*`, `web/frontend/Dockerfile*`, compose/deploy config →
+   - `apps/**/Dockerfile`, `.dockerignore`, `web/frontend/Dockerfile*`, compose/deploy config →
      `docs-site/src/content/docs/web/docker.md`,
      `docs-site/src/content/docs/web/diagrams/deployment/*.mmd` (dev, test, minimal,
      db-only, prod), `docs-site/src/content/docs/web/diagrams/deployment.md`
    - `web/.env.example`, `web/.env.test`, appsettings →
      `docs-site/src/content/docs/web/environment-variables.md`
-   - `web/backend/API/API.Specs/**`, test infra/fixtures →
+   - `apps/api/tests/API.Specs/**`, test infra/fixtures →
      `docs-site/src/content/docs/web/testing.md`
    - New backend project setup, dev tooling →
      `docs-site/src/content/docs/web/getting-started.md`

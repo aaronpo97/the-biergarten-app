@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="MailKit" />
+        <PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+        <PackageReference Include="System.Security.Cryptography.Pkcs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Shared.Application\Shared.Application.csproj" />
+        <ProjectReference Include="..\Features.Emails.Templates\Features.Emails.Templates.csproj" />
+        <ProjectReference Include="..\Features.Users\Features.Users.csproj" />
+    </ItemGroup>
+</Project>

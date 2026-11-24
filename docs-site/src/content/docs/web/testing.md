@@ -89,19 +89,18 @@ You can run individual test projects locally without Docker:
 
 Each feature slice has its own test project, covering its command/query
 handlers. Shared cross-cutting code (e.g. MediatR pipeline behaviors) has its
-own test project under `Shared/`:
+own test project under `libs/tests/`. Run these from the repo root:
 
 ```bash
-cd web/backend
-dotnet test --project Features/Features.Users.Tests/Features.Users.Tests.csproj
-dotnet test --project Features/Features.Breweries.Tests/Features.Breweries.Tests.csproj
-dotnet test --project Features/Features.Emails.Tests/Features.Emails.Tests.csproj
-dotnet test --project Features/Features.Locations.Tests/Features.Locations.Tests.csproj
-dotnet test --project Features/Features.PhotoUpload.Tests/Features.PhotoUpload.Tests.csproj
-dotnet test --project Shared/Shared.Application.Tests/Shared.Application.Tests.csproj
+dotnet test --project apps/api/tests/Features.Users.Tests/Features.Users.Tests.csproj
+dotnet test --project apps/api/tests/Features.Breweries.Tests/Features.Breweries.Tests.csproj
+dotnet test --project apps/api/tests/Features.Emails.Tests/Features.Emails.Tests.csproj
+dotnet test --project apps/api/tests/Features.Locations.Tests/Features.Locations.Tests.csproj
+dotnet test --project apps/api/tests/Features.PhotoUpload.Tests/Features.PhotoUpload.Tests.csproj
+dotnet test --project libs/tests/Shared.Application.Tests/Shared.Application.Tests.csproj
 
 # Or run all of them at once via the solution:
-for proj in Features/*.Tests Shared/*.Tests; do dotnet test --project "$proj"; done
+for proj in apps/api/tests/*.Tests libs/tests/*.Tests; do dotnet test --project "$proj"; done
 ```
 
 **Requirements**:
@@ -120,8 +119,8 @@ npm run test:storybook
 ### Integration tests (API.Specs)
 
 ```bash
-cd web/backend
-dotnet test --project API/API.Specs/API.Specs.csproj
+# From the repo root
+dotnet test --project apps/api/tests/API.Specs/API.Specs.csproj
 ```
 
 **Requirements**:
@@ -304,7 +303,7 @@ floor or per-PR diff coverage — is a separate decision.
 - Supports parallel test execution
 - Test projects are self-contained executables (`OutputType=Exe`); each runs
   standalone via `Microsoft.Testing.Platform` rather than through VSTest
-- `web/backend/global.json` pins `dotnet test` to the
+- `global.json` pins `dotnet test` to the
   `Microsoft.Testing.Platform` runner, which .NET 10 SDK requires for `xunit.v3`
   projects — see
   [Testing with `dotnet test`](https://learn.microsoft.com/dotnet/core/testing/unit-testing-with-dotnet-test)
@@ -480,7 +479,8 @@ which paths changed. Two downstream jobs each run only when their output is
   compose dependencies, `database.schema`/`database.schema.application-staging`/
   `database.schema.generation`/`database.pipeline`/
   `database.pipeline.transform-load`), triggered by changes under
-  `web/backend/**`.
+  `apps/api/**`, `apps/pipeline/**`, `apps/database/**`, `libs/**` or the root
+  .NET build files.
 - `frontend-tests` builds and runs `frontend.tests`, triggered by changes under
   `web/frontend/**`.
 

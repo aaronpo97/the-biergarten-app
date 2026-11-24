@@ -9,7 +9,8 @@ tags:
 ---
 
 This guide covers local setup for the Biergarten stack: the .NET backend in
-`web/backend` and the React Router frontend in `web/frontend`.
+`apps/` and `libs/` (one root `Biergarten.slnx`) and the React Router frontend in
+`web/frontend`.
 
 ## Prerequisites
 
@@ -148,42 +149,42 @@ Three SQL Database Projects to publish: the app schema, the `Load` schema
 schema (in a second database). Then run the generator and the loader.
 
 ```bash
-cd web/backend
+# Run from the repo root.
 dotnet tool install -g microsoft.sqlpackage  # once per machine
 export PIPELINE_DB_NAME="BiergartenPipeline"
 PIPELINE_DB_CONNECTION_STRING="Server=localhost,1433;Database=$PIPELINE_DB_NAME;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;"
 
 # App schema
-dotnet build Database/Schema/Database.Schema.Application/Database.Schema.Application.sqlproj
+dotnet build apps/database/Database.Schema.Application/Database.Schema.Application.sqlproj
 sqlpackage /Action:Publish \
-  /SourceFile:Database/Schema/Database.Schema.Application/bin/Debug/Database.Schema.Application.dacpac \
+  /SourceFile:apps/database/Database.Schema.Application/bin/Debug/Database.Schema.Application.dacpac \
   /TargetConnectionString:"$DB_CONNECTION_STRING"
 
 # Load schema (needs PipelineDbName for its cross-database synonyms)
-dotnet build Database/Schema/Database.Schema.ApplicationStaging/Database.Schema.ApplicationStaging.sqlproj
+dotnet build apps/database/Database.Schema.ApplicationStaging/Database.Schema.ApplicationStaging.sqlproj
 sqlpackage /Action:Publish \
-  /SourceFile:Database/Schema/Database.Schema.ApplicationStaging/bin/Debug/Database.Schema.ApplicationStaging.dacpac \
+  /SourceFile:apps/database/Database.Schema.ApplicationStaging/bin/Debug/Database.Schema.ApplicationStaging.dacpac \
   /TargetConnectionString:"$DB_CONNECTION_STRING" \
   /Variables:PipelineDbName="$PIPELINE_DB_NAME"
 
 # Pipeline's own schema, in its own database
-dotnet build Database/Schema/Database.Schema.Generation/Database.Schema.Generation.sqlproj
+dotnet build apps/database/Database.Schema.Generation/Database.Schema.Generation.sqlproj
 sqlpackage /Action:Publish \
-  /SourceFile:Database/Schema/Database.Schema.Generation/bin/Debug/Database.Schema.Generation.dacpac \
+  /SourceFile:apps/database/Database.Schema.Generation/bin/Debug/Database.Schema.Generation.dacpac \
   /TargetConnectionString:"$PIPELINE_DB_CONNECTION_STRING"
 
 # Generate seed data into the pipeline database (deterministic, no model or network)
-dotnet run --project Database/Pipeline/Database.Pipeline.Generation -- \
+dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
   --mocked --truncate --connection-string "$PIPELINE_DB_CONNECTION_STRING"
 
 # Load the generated data into the app database
-dotnet run --project Database/Pipeline/Database.Pipeline.TransformLoad
+dotnet run --project apps/pipeline/src/Database.Pipeline.TransformLoad
 ```
 
 ### 3. Start the API
 
 ```bash
-dotnet run --project API/API.Core/API.Core.csproj
+dotnet run --project apps/api/src/API.Core/API.Core.csproj
 ```
 
 ## Archived frontend

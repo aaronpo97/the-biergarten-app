@@ -12,7 +12,7 @@ add_skill() {
     npx --yes skills add "$@" --agent claude-code --yes
 }
 
-# ASP.NET Core (web/backend) — official openai/skills curated skill
+# ASP.NET Core (apps/api, apps/pipeline, libs) — official openai/skills curated skill
 add_skill openai/skills --skill aspnet-core
 
 # daisyUI components on Tailwind v4 (web/frontend) — official saadeghi skill

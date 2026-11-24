@@ -8,8 +8,8 @@ services:
     image: ghcr.io/aaronpo97/the-biergarten-app/database-schema:${IMAGE_TAG:-latest}
     container_name: prod-env-database-schema
     build:
-      context: ./backend
-      dockerfile: Database/Schema/Database.Schema.Application/Dockerfile
+      context: ..
+      dockerfile: apps/database/Database.Schema.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -31,8 +31,8 @@ services:
     image: ghcr.io/aaronpo97/the-biergarten-app/database-schema-application-staging:${IMAGE_TAG:-latest}
     container_name: prod-env-database-schema-application-staging
     build:
-      context: ./backend
-      dockerfile: Database/Schema/Database.Schema.ApplicationStaging/Dockerfile
+      context: ..
+      dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000

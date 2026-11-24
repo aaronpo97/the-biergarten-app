@@ -1,9 +1,11 @@
 ---
 paths:
-  - "web/backend/**"
+  - "apps/api/**"
+  - "apps/pipeline/**"
+  - "libs/**"
 ---
 
-# Backend (`web/backend/`)
+# Backend (`apps/api/`, `libs/`)
 
 _Read more: [Architecture — Backend](docs-site/src/content/docs/web/architecture.md#backend-architecture) ·
 [Vertical-slice diagrams](docs-site/src/content/docs/web/diagrams/vertical-slice.md) ·
@@ -13,13 +15,13 @@ _Read more: [Architecture — Backend](docs-site/src/content/docs/web/architectu
 ## Commands
 
 ```bash
-dotnet test --project Features/Features.Breweries.Tests/Features.Breweries.Tests.csproj  # one slice
-for proj in Features/*.Tests Shared/*.Tests; do dotnet test --project "$proj"; done      # all units
-dotnet test --project API/API.Specs/API.Specs.csproj  # integration; needs live seeded SQL + env
+dotnet test --project apps/api/tests/Features.Breweries.Tests/Features.Breweries.Tests.csproj  # one slice
+for proj in apps/api/tests/*.Tests libs/tests/*.Tests; do dotnet test --project "$proj"; done  # all units
+dotnet test --project apps/api/tests/API.Specs/API.Specs.csproj  # integration; needs live seeded SQL + env
 dotnet tool restore && dotnet csharpier format --config-path .csharpierrc.json .
 ```
 
-- The solution is `Biergarten.API.slnx` (XML `.slnx`, not `.sln`).
+- The solution is `Biergarten.slnx` (XML `.slnx`, not `.sln`).
 - `Directory.Build.props` sets `net10.0`, Nullable and ImplicitUsings for every `.csproj`. It
   also marks projects named `*.Tests` and `API.Specs` as test projects and adds their shared test
   packages (xUnit v3, AwesomeAssertions, Moq for `*.Tests`). A csproj lists only what is specific

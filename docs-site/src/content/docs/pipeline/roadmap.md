@@ -26,7 +26,7 @@ concurrency would actually buy here and what it would take.
 
 ## 1. Domain models
 
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/Domain/Models/`.
+`apps/pipeline/src/Database.Pipeline.Generation/Domain/Models/`.
 
 - [x] `GenerationMetadata` (`BatchId`, `Model`, `PromptVersion`) travels with
       every `BreweryRecord`/`UserRecord` and lands denormalized onto each
@@ -69,7 +69,7 @@ concurrency would actually buy here and what it would take.
 
 ## 2. Data preloading
 
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/CuratedData/`, fixture files.
+`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/CuratedData/`, fixture files.
 
 - [x] `ICuratedDataService` (`CuratedJsonDataService`) — `Load*()` methods take
       no arguments, return memoized `IReadOnlyList<T>`/
@@ -116,7 +116,7 @@ inline:
 
 ## 4. Data generation
 
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/Generation/`.
+`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/Generation/`.
 
 - [x] One `ChatClientDataGenerator` talks to any `Microsoft.Extensions.AI`
       `IChatClient` — the same code path serves `--openai` and `--ollama`, since
@@ -146,7 +146,7 @@ inline:
 
 ## 5. Export service
 
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/Export/`.
+`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/Export/`.
 
 - [x] `IExportService`/`SqlServerExportService` write directly into the
       `Generated`/`Reference`/`Metadata` schemas on SQL Server — there is no
@@ -186,7 +186,7 @@ inline:
 
 ## 6. Concurrency & orchestration
 
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/Orchestration/`.
+`apps/pipeline/src/Database.Pipeline.Generation/Orchestration/`.
 
 - [ ] Enrichment, user generation, and brewery generation each run as one
       sequential `foreach` loop in `PipelineOrchestrator.RunAsync` — nothing
@@ -279,7 +279,7 @@ inline:
 
 ## 7. Enrichment
 
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/Enrichment/`.
+`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/Enrichment/`.
 
 - [ ] `WikipediaEnrichmentService` only queries a generic `"brewing"` extract
       and a `"beer in {country}"` extract — no city- or region-specific query.
@@ -292,7 +292,7 @@ inline:
 
 ## 8. Fixtures / build
 
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/`, `Database.Pipeline.Generation.csproj`.
+`apps/pipeline/src/Database.Pipeline.Generation/`, `Database.Pipeline.Generation.csproj`.
 
 - [x] `locations.json`, `personas.json`, `forenames-by-country.json`,
       `surnames-by-country.json`, and `beer-styles.json` all copy to the build
@@ -307,7 +307,7 @@ inline:
 
 ## 9. Geocoding
 
-`web/backend/Database/Pipeline/Database.Pipeline.Generation/Infrastructure/Addresses/`.
+`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/Addresses/`.
 
 - [x] `IAddressService.ReverseGeocodeAsync(longitude, latitude)`,
       `NominatimAddressService` (public Nominatim API, over the shared
@@ -366,7 +366,7 @@ native `BACKUP DATABASE`, and bakes the resulting `pipeline.bak` into the
 `biergartendata-prod` volume is readable by the engine restoring it) restores
 that baked-in backup into the pipeline database, regenerates avatars into that
 environment's object storage, and loads the result into the app database —
-all inside `Database/Pipeline/Database.Pipeline.TransformLoad/Program.cs`;
+all inside `apps/pipeline/src/Database.Pipeline.TransformLoad/Program.cs`;
 there's no separate restore project.
 
 - [ ] `Generated.Brewery` → `Brewery.BreweryPost` loading currently assigns
