@@ -5,7 +5,7 @@
     <ModelCollation>1033,CS</ModelCollation>
     <TargetFramework>net10.0</TargetFramework>
     <ProjectGuid>{c1891c8c-fb74-43d1-b82d-f3a41c824393}</ProjectGuid>
-    <RootNamespace>Database.Schema</RootNamespace>
+    <RootNamespace>Database.Schema.ApplicationStaging</RootNamespace>
   </PropertyGroup>
   <ItemGroup>
     <!-- Load's procedures and synonyms deploy into the same physical database as
