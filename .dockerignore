@@ -26,7 +26,6 @@ README.md
 # The .NET images build from the repo root; keep the other apps and tooling out of the context.
 apps/web/
 apps/docs/
-docs-site/
 deploy/
 archive/
 .github/

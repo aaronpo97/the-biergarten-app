@@ -4,7 +4,7 @@
 #   cd ansible
 #   ansible-playbook playbooks/reset.yml --ask-vault-pass -e confirm_wipe=true
 # Then redeploy with -e biergarten_init=true -e confirm_seed=true.
-# See docs-site "Ansible deployment" (Fresh start).
+# See apps/docs "Ansible deployment" (Fresh start).
 - name: Wipe Biergarten stack and data volumes
   hosts: webservers
   become: true

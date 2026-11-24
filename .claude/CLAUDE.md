@@ -2,11 +2,11 @@
 
 Guidance for Claude Code in this repository. It carries what is hard to guess from the tree.
 Area detail loads on demand from `.claude/rules/` (backend, database + pipeline, frontend,
-docker-ci, github-workflow); authoritative docs live under `docs-site/src/content/docs/`.
+docker-ci, github-workflow); authoritative docs live under `apps/docs/src/content/docs/`.
 
 ## Repository overview
 
-_Read more: [Architecture — High-level overview](docs-site/src/content/docs/web/architecture.md#high-level-overview)_
+_Read more: [Architecture — High-level overview](apps/docs/src/content/docs/web/architecture.md#high-level-overview)_
 
 Monorepo for a brewery directory/discovery platform:
 
@@ -15,7 +15,7 @@ Monorepo for a brewery directory/discovery platform:
 - `libs/`: shared .NET projects (`src/`, `tests/`). The root `Biergarten.slnx` holds all .NET
   projects.
 - `apps/web/`: React 19 + React Router 8, SSR on.
-- `docs-site/`: Astro Starlight; authoritative architecture/database/docker/testing docs.
+- `apps/docs/`: Astro Starlight; authoritative architecture/database/docker/testing docs.
 - `archive/`: retired Next.js frontend and C++20 pipeline, reference only.
 - `deploy/compose/`: docker-compose files, the env template and `generate-env.sh`.
 - `deploy/ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.

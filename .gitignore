@@ -23,7 +23,7 @@ scratchpad.txt
 /apps/web/test-results/
 /deploy/compose/test-results/
 /test-results/
-/docs-site/rendered-diagrams/
+/apps/docs/rendered-diagrams/
 
 # misc
 .DS_Store

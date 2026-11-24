@@ -2,7 +2,7 @@
 # Deploy the Biergarten stack from published GHCR images.
 #   cd ansible
 #   ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=sha-<40hex>
-# See docs-site "Ansible deployment" for first deploy, rollback and vault setup.
+# See apps/docs "Ansible deployment" for first deploy, rollback and vault setup.
 - name: Deploy Biergarten
   hosts: webservers
   become: true

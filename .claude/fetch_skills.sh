@@ -21,7 +21,7 @@ add_skill saadeghi/daisyui
 # React Router v8 framework mode (apps/web) — official remix-run skill
 add_skill remix-run/agent-skills --skill react-router-framework-mode
 
-# Astro patterns (docs-site, Starlight-based) — community skill
+# Astro patterns (apps/docs, Starlight-based) — community skill
 add_skill incluud/astro-agent-skills
 
 # ASD-STE100 Simplified Technical English rewriting for agent-facing prose — community skill

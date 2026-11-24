@@ -331,8 +331,8 @@ reference.
 | `apps/database/Database.Schema.ApplicationStaging/`                            | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
 | `apps/pipeline/src/Database.Pipeline.TransformLoad/`                             | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
 | `apps/pipeline/tests/Database.Pipeline.Generation.Tests/`                          | Unit and live-database tests for the pipeline.                                                                                                                        |
-| `docs-site/src/content/docs/pipeline/diagrams/`                                              | Architecture and pipeline diagrams.                                                                                                                                   |
-| `docs-site/src/content/docs/pipeline/ethics-and-known-issues.md`                             | Ethics, bias, hallucination analysis, mitigations.                                                                                                                    |
+| `apps/docs/src/content/docs/pipeline/diagrams/`                                              | Architecture and pipeline diagrams.                                                                                                                                   |
+| `apps/docs/src/content/docs/pipeline/ethics-and-known-issues.md`                             | Ethics, bias, hallucination analysis, mitigations.                                                                                                                    |
 
 ---
 

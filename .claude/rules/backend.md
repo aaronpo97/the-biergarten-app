@@ -7,10 +7,10 @@ paths:
 
 # Backend (`apps/api/`, `libs/`)
 
-_Read more: [Architecture — Backend](docs-site/src/content/docs/web/architecture.md#backend-architecture) ·
-[Vertical-slice diagrams](docs-site/src/content/docs/web/diagrams/vertical-slice.md) ·
-[JWT token validation](docs-site/src/content/docs/web/token-validation.md) ·
-[Getting started — Backend](docs-site/src/content/docs/web/getting-started.md#backend)_
+_Read more: [Architecture — Backend](apps/docs/src/content/docs/web/architecture.md#backend-architecture) ·
+[Vertical-slice diagrams](apps/docs/src/content/docs/web/diagrams/vertical-slice.md) ·
+[JWT token validation](apps/docs/src/content/docs/web/token-validation.md) ·
+[Getting started — Backend](apps/docs/src/content/docs/web/getting-started.md#backend)_
 
 ## Commands
 
@@ -61,7 +61,7 @@ FluentValidation validators, Dapper repository, and DTOs end to end.
 
 ## Testing
 
-_Read more: [Testing — Test structure](docs-site/src/content/docs/web/testing.md#test-structure)_
+_Read more: [Testing — Test structure](apps/docs/src/content/docs/web/testing.md#test-structure)_
 
 - One unit test project per slice (`Features.*.Tests`), mirroring the slice's `Commands/`/`Queries/`
   folders with one file per handler plus a `*ValidatorTests.cs` beside any handler whose
