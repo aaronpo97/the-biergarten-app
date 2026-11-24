@@ -357,6 +357,8 @@ API.Specs/
 │   ├── FollowSteps.cs                  # Step definitions for the follow feature
 │   ├── BrewerySteps.cs                 # Step definitions for the Breweries feature
 │   └── ApiGeneralSteps.cs              # Shared/general step definitions
+├── Registration/
+│   └── SliceRegistrationTests.cs       # Every slice validator and MediatR handler is registered (no database)
 ├── Mocks/
 │   ├── MockEmailDispatcher.cs          # Substitutes Features.Emails' IEmailDispatcher (can be set to fail)
 │   ├── MockEmailProvider.cs            # Substitutes Features.Emails' IEmailProvider

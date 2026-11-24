@@ -21,6 +21,20 @@ namespace API.Core;
 
 internal static class ServiceCollectionExtensions
 {
+    /// <summary>
+    ///     The assemblies scanned for FluentValidation validators and MediatR handlers. One list
+    ///     serves both scans, so a validator added to any slice is registered with its handler.
+    /// </summary>
+    internal static readonly Assembly[] SliceAssemblies =
+    [
+        typeof(Program).Assembly,
+        typeof(BreweryController).Assembly,
+        typeof(AuthController).Assembly,
+        typeof(UploadPhotoCommand).Assembly,
+        typeof(IEmailDispatcher).Assembly,
+        typeof(CityController).Assembly,
+    ];
+
     extension(IServiceCollection services)
     {
         public IServiceCollection AddApiControllers() =>
@@ -48,25 +62,15 @@ internal static class ServiceCollectionExtensions
                 .AddOptions<PerformanceLoggingOptions>()
                 .BindConfiguration(PerformanceLoggingOptions.SectionName);
 
-            Assembly[] sliceAssemblies =
-            [
-                typeof(Program).Assembly,
-                typeof(BreweryController).Assembly,
-                typeof(AuthController).Assembly,
-                typeof(UploadPhotoCommand).Assembly,
-            ];
-
             services.AddOpenApi();
-            foreach (Assembly assembly in sliceAssemblies)
+            foreach (Assembly assembly in SliceAssemblies)
                 services.AddValidatorsFromAssembly(assembly);
 
             services.AddMediatR(cfg =>
             {
-                foreach (Assembly assembly in sliceAssemblies)
+                foreach (Assembly assembly in SliceAssemblies)
                     cfg.RegisterServicesFromAssembly(assembly);
 
-                cfg.RegisterServicesFromAssembly(typeof(IEmailDispatcher).Assembly);
-                cfg.RegisterServicesFromAssembly(typeof(CityController).Assembly);
                 cfg.AddOpenBehavior(typeof(UnhandledExceptionLoggingBehavior<,>));
                 cfg.AddOpenBehavior(typeof(PerformanceLoggingBehavior<,>));
                 cfg.AddOpenBehavior(typeof(ValidationBehavior<,>));
