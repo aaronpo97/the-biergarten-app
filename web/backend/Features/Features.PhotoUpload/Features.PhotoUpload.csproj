@@ -4,19 +4,11 @@
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Features.PhotoUpload.Tests" />
-    </ItemGroup>
-
-    <ItemGroup>
-        <PackageReference Include="AWSSDK.S3" />
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\..\Domain\Domain.Entities\Domain.Entities.csproj" />
         <ProjectReference Include="..\..\Domain\Domain.Exceptions\Domain.Exceptions.csproj" />
         <ProjectReference Include="..\..\Database\Connection\Database.Connection\Database.Connection.csproj" />
-        <ProjectReference Include="..\..\Configuration\Configuration.csproj" />
         <ProjectReference Include="..\..\Shared\Shared.Contracts\Shared.Contracts.csproj" />
         <ProjectReference Include="..\..\Shared\Shared.Application\Shared.Application.csproj" />
+        <ProjectReference Include="..\..\Shared\Shared.Storage\Shared.Storage.csproj" />
     </ItemGroup>
 </Project>

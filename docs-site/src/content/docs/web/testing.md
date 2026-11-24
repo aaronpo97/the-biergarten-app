@@ -214,6 +214,9 @@ The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
   and photo persistence via the mocked storage provider and repository
 - Upload validator: min/max file size bounds, and PNG/JPEG/WebP signature checks
   (including rejection of files with a mismatched or missing signature)
+
+**Shared.Storage.Tests**:
+
 - `S3FileStorageProvider` and `S3RetryPolicy`: retrying transient S3 errors with
   exponential backoff, while non-transient errors (for example access denied)
   are not retried
@@ -358,7 +361,7 @@ API.Specs/
 ├── Mocks/
 │   ├── MockEmailDispatcher.cs          # Substitutes Features.Emails' IEmailDispatcher (can be set to fail)
 │   ├── MockEmailProvider.cs            # Substitutes Features.Emails' IEmailProvider
-│   └── MockFileStorageProvider.cs      # Substitutes Features.PhotoUpload's IFileStorageProvider
+│   └── MockFileStorageProvider.cs      # Substitutes Shared.Storage's IFileStorageProvider
 └── TestApiFactory.cs                   # Test server setup (swaps in the mocks above)
 ```
 

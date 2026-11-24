@@ -1,6 +1,6 @@
 using Domain.Entities;
-using Features.PhotoUpload.Services;
 using Features.Users.Repository;
+using Shared.Storage;
 
 namespace Features.Users.Dtos;
 

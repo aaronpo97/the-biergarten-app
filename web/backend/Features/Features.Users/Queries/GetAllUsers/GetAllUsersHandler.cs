@@ -1,8 +1,8 @@
 using Domain.Entities;
-using Features.PhotoUpload.Services;
 using Features.Users.Dtos;
 using Features.Users.Repository;
 using MediatR;
+using Shared.Storage;
 
 namespace Features.Users.Queries.GetAllUsers;
 

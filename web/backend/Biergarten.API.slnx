@@ -64,5 +64,7 @@
         <Project Path="Shared/Shared.Application/Shared.Application.csproj" />
         <Project Path="Shared/Shared.Application.Tests/Shared.Application.Tests.csproj" />
         <Project Path="Shared/Shared.Security/Shared.Security.csproj" />
+        <Project Path="Shared/Shared.Storage/Shared.Storage.csproj" />
+        <Project Path="Shared/Shared.Storage.Tests/Shared.Storage.Tests.csproj" />
     </Folder>
 </Solution>

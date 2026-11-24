@@ -1,9 +1,8 @@
 using System.Net;
 using Amazon.S3;
 using AwesomeAssertions;
-using Features.PhotoUpload.Services;
 
-namespace Features.PhotoUpload.Tests.Services;
+namespace Shared.Storage.Tests;
 
 public class S3RetryPolicyTests
 {

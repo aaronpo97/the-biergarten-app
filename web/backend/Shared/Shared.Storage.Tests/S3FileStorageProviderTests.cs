@@ -2,10 +2,9 @@ using System.Net;
 using Amazon.S3;
 using Amazon.S3.Model;
 using AwesomeAssertions;
-using Features.PhotoUpload.Services;
 using Moq;
 
-namespace Features.PhotoUpload.Tests.Services;
+namespace Shared.Storage.Tests;
 
 public class S3FileStorageProviderTests
 {

@@ -14,7 +14,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\Connection\Database.Connection\Database.Connection.csproj" />
         <ProjectReference Include="..\Database.Pipeline.Generation\Database.Pipeline.Generation.csproj" />
-        <ProjectReference Include="..\..\..\Features\Features.PhotoUpload\Features.PhotoUpload.csproj" />
+        <ProjectReference Include="..\..\..\Shared\Shared.Storage\Shared.Storage.csproj" />
     </ItemGroup>
 
     <ItemGroup>

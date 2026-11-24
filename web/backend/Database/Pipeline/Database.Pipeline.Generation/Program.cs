@@ -9,7 +9,6 @@ using Biergarten.Pipeline.Infrastructure.Generation;
 using Biergarten.Pipeline.Infrastructure.Options;
 using Biergarten.Pipeline.Orchestration;
 using Database.Connection;
-using Features.PhotoUpload.Services;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenAI;
 using Shared.Security;
+using Shared.Storage;
 using Spectre.Console;
 
 namespace Biergarten.Pipeline;

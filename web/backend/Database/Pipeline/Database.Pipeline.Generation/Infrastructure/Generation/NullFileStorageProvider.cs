@@ -1,4 +1,4 @@
-using Features.PhotoUpload.Services;
+using Shared.Storage;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 

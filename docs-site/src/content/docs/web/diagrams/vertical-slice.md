@@ -104,8 +104,8 @@ see the notes for what else each of those foundation projects pulls in.
   - connects directly to the app database and runs `EXEC Load.LoadAll` — no
     MediatR, no `Features.*` repository, no DI registration for any slice
   - the one exception is avatar re-upload during a backup restore, which
-    directly `new`s `Features.PhotoUpload.Services.S3FileStorageProvider`
-    (a project reference, not DI)
+    directly `new`s `Shared.Storage.S3FileStorageProvider`
+    (a project reference to the shared storage library, not to a slice)
 
 - **Omitted from the diagram**:
   - `Domain.Exceptions` (referenced by nearly every project directly, including

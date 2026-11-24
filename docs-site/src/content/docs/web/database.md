@@ -138,7 +138,7 @@ locations (generated beers stay in the pipeline database; no `Load.*` procedure 
 since the generated data is already machine-generated and doesn't need
 re-validating against user-input rules; the one exception is avatar photos,
 which `Database.Pipeline.TransformLoad` re-uploads directly through
-`Features.PhotoUpload.Services.S3FileStorageProvider` when restoring from a
+`Shared.Storage.S3FileStorageProvider` when restoring from a
 backup. The load doesn't cover every feature slice that has a write path:
 `BreweryPostComment`, `BreweryPostRating` and `BreweryPostLike`, for example,
 have no repository or seed data yet (see [Tables defined in the schema but

@@ -1,10 +1,10 @@
 using Domain.Exceptions;
-using Features.PhotoUpload.Services;
 using Features.Users.Dtos;
 using Features.Users.Identity;
 using Features.Users.Repository;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
+using Shared.Storage;
 
 namespace Features.Users.Queries.GetFollowing;
 

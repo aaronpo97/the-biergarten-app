@@ -1,10 +1,10 @@
 using API.Core;
 using API.Specs.Mocks;
 using Features.Emails.Services;
-using Features.PhotoUpload.Services;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Storage;
 
 namespace API.Specs;
 

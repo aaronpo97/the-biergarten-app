@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Users;
-using Features.PhotoUpload.Services;
 using Shared.Security;
+using Shared.Storage;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 

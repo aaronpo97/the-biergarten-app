@@ -2,9 +2,9 @@ using AwesomeAssertions;
 using Domain.Entities;
 using Features.PhotoUpload.Commands.UploadPhoto;
 using Features.PhotoUpload.Repository;
-using Features.PhotoUpload.Services;
 using Microsoft.AspNetCore.Http;
 using Moq;
+using Shared.Storage;
 
 namespace Features.PhotoUpload.Tests.Commands;
 

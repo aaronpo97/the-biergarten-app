@@ -1,7 +1,7 @@
 using Domain.Entities;
 using Features.PhotoUpload.Repository;
-using Features.PhotoUpload.Services;
 using MediatR;
+using Shared.Storage;
 
 namespace Features.PhotoUpload.Commands.UploadPhoto;
 

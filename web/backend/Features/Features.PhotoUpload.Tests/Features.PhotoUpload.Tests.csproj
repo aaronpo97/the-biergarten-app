@@ -1,9 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
-        <PackageReference Include="AWSSDK.S3" />
-    </ItemGroup>
-
-    <ItemGroup>
         <ProjectReference Include="..\Features.PhotoUpload\Features.PhotoUpload.csproj" />
     </ItemGroup>
 </Project>

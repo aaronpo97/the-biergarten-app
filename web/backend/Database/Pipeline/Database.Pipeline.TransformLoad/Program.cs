@@ -2,10 +2,10 @@ using Biergarten.Pipeline.Infrastructure.Generation;
 using Configuration;
 using Dapper;
 using Database.Connection;
-using Features.PhotoUpload.Services;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
+using Shared.Storage;
 
 internal class Program
 {

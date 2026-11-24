@@ -343,7 +343,7 @@ connects to the app database and runs `EXEC Load.LoadAll` inside one
 transaction. When a `pipeline.bak` file is present (the production path, see
 below) it first restores the pipeline database from that backup, then
 re-uploads each generated user's avatar directly through
-`Features.PhotoUpload.Services.S3FileStorageProvider` (a direct instantiation,
+`Shared.Storage.S3FileStorageProvider` (a direct instantiation,
 not DI/MediatR) before running the load.
 
 In

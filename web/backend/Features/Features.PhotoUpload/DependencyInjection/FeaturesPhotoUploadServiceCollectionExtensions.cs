@@ -1,6 +1,6 @@
 using Features.PhotoUpload.Repository;
-using Features.PhotoUpload.Services;
 using Microsoft.Extensions.DependencyInjection;
+using Shared.Storage;
 
 namespace Features.PhotoUpload.DependencyInjection;
 

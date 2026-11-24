@@ -4,7 +4,9 @@
         <TargetFramework>net10.0</TargetFramework>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <IsTestProject Condition="$(MSBuildProjectName.EndsWith('.Tests')) Or '$(MSBuildProjectName)' == 'API.Specs'">true</IsTestProject>
+        <IsTestProject
+            Condition="$(MSBuildProjectName.EndsWith('.Tests')) Or '$(MSBuildProjectName)' == 'API.Specs'"
+            >true</IsTestProject>
     </PropertyGroup>
 
     <!-- xUnit v3 test projects run on Microsoft.Testing.Platform, so each one is an executable. -->

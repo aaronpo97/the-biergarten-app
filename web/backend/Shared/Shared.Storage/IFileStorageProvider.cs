@@ -1,4 +1,4 @@
-namespace Features.PhotoUpload.Services;
+namespace Shared.Storage;
 
 /// <summary>
 ///     Service for storing and retrieving uploaded files in S3-compatible object storage.

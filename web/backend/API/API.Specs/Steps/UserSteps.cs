@@ -2,7 +2,6 @@ using System.Text.Json;
 using API.Specs.Mocks;
 using AwesomeAssertions;
 using Database.Connection;
-using Features.PhotoUpload.Services;
 using Features.Users.Commands.Profile.UpdateLocation;
 using Features.Users.Commands.Profile.UploadAvatar;
 using Features.Users.Commands.Profile.UploadCoverPhoto;
@@ -12,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
+using Shared.Storage;
 
 namespace API.Specs.Steps;
 

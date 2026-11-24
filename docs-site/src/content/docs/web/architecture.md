@@ -164,7 +164,8 @@ commands sent from other slices, never over HTTP.
 `Features.PhotoUpload` also has no `Controllers/` folder; its
 `UploadPhotoCommand` is sent by other features' handlers (for example, a future
 brewery photo upload command) rather than bound to an HTTP route directly.
-`S3FileStorageProvider` retries transient S3 errors with exponential backoff
+Its storage client, `S3FileStorageProvider` in the shared `Shared.Storage` project,
+retries transient S3 errors with exponential backoff
 (`S3RetryPolicy`, four attempts by default); non-transient errors are not
 retried.
 
@@ -558,7 +559,7 @@ them straight into the app schema with plain T-SQL — there's no MediatR or
 [Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)).
 Avatar photos are the one exception: when restoring from a backup,
 `Database.Pipeline.TransformLoad` re-uploads each generated user's avatar
-directly through `Features.PhotoUpload.Services.S3FileStorageProvider`.
+directly through `Shared.Storage.S3FileStorageProvider`.
 
 **Seed Data**:
 
@@ -567,7 +568,7 @@ directly through `Features.PhotoUpload.Services.S3FileStorageProvider`.
   `ILocationRepository.GetCityIdAsync`'s join)
 - User accounts (`Load.LoadUsers`, inserting into `Auth.UserAccount` directly)
 - Generated avatar photos for each seeded user (re-uploaded via
-  `Features.PhotoUpload.Services.S3FileStorageProvider` during backup restore)
+  `Shared.Storage.S3FileStorageProvider` during backup restore)
 - Brewery posts with locations (`Load.LoadBreweries`)
 
 Tables that exist in the schema but have no repository yet (`BeerStyle`,
