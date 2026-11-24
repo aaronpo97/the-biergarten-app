@@ -2,7 +2,7 @@ name: Format
 
 on:
   pull_request:
-    branches: [main, restructure/staging]
+    branches: [main]
 
 permissions:
   contents: read
