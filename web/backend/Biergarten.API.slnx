@@ -1,6 +1,8 @@
 <Solution>
     <Folder Name="/DependencyManagement/">
+        <File Path="Directory.Build.props" />
         <File Path="Directory.Packages.props" />
+        <File Path=".editorconfig" />
     </Folder>
     <Folder Name="/Docker/">
         <File Path="../docker-compose.db.yaml" />

@@ -7,6 +7,7 @@ WORKDIR /src
 COPY ["Biergarten.API.slnx", "./"]
 # Central package management: every csproj below gets its versions from here.
 COPY ["Directory.Packages.props", "./"]
+COPY ["Directory.Build.props", "./"]
 COPY ["API/API.Core/API.Core.csproj", "API/API.Core/"]
 COPY ["API/API.Specs/API.Specs.csproj", "API/API.Specs/"]
 COPY ["Database/Connection/Database.Connection/Database.Connection.csproj", "Database/Connection/Database.Connection/"]

@@ -20,6 +20,10 @@ dotnet tool restore && dotnet csharpier format --config-path .csharpierrc.json .
 ```
 
 - The solution is `Biergarten.API.slnx` (XML `.slnx`, not `.sln`).
+- `Directory.Build.props` sets `net10.0`, Nullable and ImplicitUsings for every `.csproj`. It
+  also marks projects named `*.Tests` and `API.Specs` as test projects and adds their shared test
+  packages (xUnit v3, AwesomeAssertions, Moq for `*.Tests`). A csproj lists only what is specific
+  to it.
 - NuGet versions are centrally managed in `Directory.Packages.props`: add a `<PackageVersion>`
   there and reference it with a bare `<PackageReference Include="..." />`. Transitive pinning is
   deliberately off.

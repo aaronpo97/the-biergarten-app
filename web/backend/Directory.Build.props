@@ -1,0 +1,30 @@
+<Project>
+    <!-- .sqlproj files (Microsoft.Build.Sql) also import this file; they get none of these settings. -->
+    <PropertyGroup Condition="'$(MSBuildProjectExtension)' == '.csproj'">
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <IsTestProject Condition="$(MSBuildProjectName.EndsWith('.Tests')) Or '$(MSBuildProjectName)' == 'API.Specs'">true</IsTestProject>
+    </PropertyGroup>
+
+    <!-- xUnit v3 test projects run on Microsoft.Testing.Platform, so each one is an executable. -->
+    <PropertyGroup Condition="'$(IsTestProject)' == 'true'">
+        <OutputType>Exe</OutputType>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+        <PackageReference Include="Microsoft.NET.Test.Sdk" />
+        <PackageReference Include="xunit.v3" />
+        <PackageReference Include="xunit.runner.visualstudio" />
+        <PackageReference Include="Microsoft.Testing.Extensions.TrxReport" />
+        <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
+        <PackageReference Include="AwesomeAssertions" />
+        <Using Include="Xunit" />
+    </ItemGroup>
+
+    <!-- Unit test projects mock their dependencies; API.Specs uses in-process fakes instead. -->
+    <ItemGroup Condition="'$(IsTestProject)' == 'true' And $(MSBuildProjectName.EndsWith('.Tests'))">
+        <PackageReference Include="Moq" />
+    </ItemGroup>
+</Project>
