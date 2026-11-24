@@ -11,6 +11,7 @@
     <ItemGroup>
         <PackageReference Include="Dapper" />
         <PackageReference Include="idunno.Password.Generator" />
+        <PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
         <PackageReference Include="Microsoft.Data.SqlClient" />
         <PackageReference Include="Microsoft.Extensions.AI" />
         <PackageReference Include="Microsoft.Extensions.AI.OpenAI" />

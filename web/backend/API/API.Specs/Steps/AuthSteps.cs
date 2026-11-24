@@ -3,6 +3,7 @@ using System.Text.Json;
 using AwesomeAssertions;
 using Configuration;
 using Features.Users.Services;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
@@ -512,7 +513,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -532,7 +533,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -550,7 +551,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -702,7 +703,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -722,7 +723,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -753,7 +754,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Get,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
 
         await SendAndStoreAsync(requestMessage);
@@ -786,7 +787,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -803,7 +804,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
 
         await SendAndStoreAsync(requestMessage);
@@ -852,7 +853,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm?token={Uri.EscapeDataString(token)}"
+            QueryHelpers.AddQueryString("/api/auth/confirm", "token", token)
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -873,7 +874,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm/resend?userId={userId}"
+            QueryHelpers.AddQueryString("/api/auth/confirm/resend", "userId", userId.ToString())
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -891,7 +892,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm/resend?userId={fakeUserId}"
+            QueryHelpers.AddQueryString("/api/auth/confirm/resend", "userId", fakeUserId.ToString())
         );
         if (!string.IsNullOrEmpty(accessToken))
             requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
@@ -906,7 +907,7 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         HttpRequestMessage requestMessage = new(
             HttpMethod.Post,
-            $"/api/auth/confirm/resend?userId={userId}"
+            QueryHelpers.AddQueryString("/api/auth/confirm/resend", "userId", userId.ToString())
         );
 
         await SendAndStoreAsync(requestMessage);

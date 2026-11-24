@@ -20,6 +20,7 @@
     <ItemGroup Label="Database">
         <PackageVersion Include="Dapper" Version="2.1.79" />
         <PackageVersion Include="idunno.Password.Generator" Version="2.0.0" />
+        <PackageVersion Include="Microsoft.AspNetCore.WebUtilities" Version="10.0.15" />
         <PackageVersion Include="Microsoft.Data.SqlClient" Version="7.0.2" />
         <PackageVersion Include="Microsoft.Extensions.AI" Version="10.11.0" />
         <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />

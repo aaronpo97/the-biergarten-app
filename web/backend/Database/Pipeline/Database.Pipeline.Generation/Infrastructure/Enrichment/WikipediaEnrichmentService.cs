@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Biergarten.Pipeline.Domain.Models.Cities;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
@@ -47,9 +48,17 @@ public sealed partial class WikipediaEnrichmentService(
             return cached;
         }
 
-        string url =
-            $"{ApiBase}?action=query&titles={Uri.EscapeDataString(query)}"
-            + "&prop=extracts&explaintext=1&format=json";
+        string url = QueryHelpers.AddQueryString(
+            ApiBase,
+            new Dictionary<string, string?>
+            {
+                ["action"] = "query",
+                ["titles"] = query,
+                ["prop"] = "extracts",
+                ["explaintext"] = "1",
+                ["format"] = "json",
+            }
+        );
 
         string extract;
         try

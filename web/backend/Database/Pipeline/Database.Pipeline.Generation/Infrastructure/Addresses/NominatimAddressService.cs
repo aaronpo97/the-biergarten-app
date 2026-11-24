@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using Biergarten.Pipeline.Infrastructure.Enrichment;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Addresses;
@@ -30,11 +31,17 @@ public sealed partial class NominatimAddressService(
         CancellationToken cancellationToken = default
     )
     {
-        string url =
-            $"{ApiBase}?format=jsonv2"
-            + $"&lat={latitude.ToString(CultureInfo.InvariantCulture)}"
-            + $"&lon={longitude.ToString(CultureInfo.InvariantCulture)}"
-            + "&zoom=18&addressdetails=1";
+        string url = QueryHelpers.AddQueryString(
+            ApiBase,
+            new Dictionary<string, string?>
+            {
+                ["format"] = "jsonv2",
+                ["lat"] = latitude.ToString(CultureInfo.InvariantCulture),
+                ["lon"] = longitude.ToString(CultureInfo.InvariantCulture),
+                ["zoom"] = "18",
+                ["addressdetails"] = "1",
+            }
+        );
 
         try
         {

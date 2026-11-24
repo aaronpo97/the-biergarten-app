@@ -1,5 +1,6 @@
 using Configuration;
 using Features.Emails.Templates.Rendering;
+using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;
 
 namespace Features.Emails.Services;
@@ -30,7 +31,11 @@ public class EmailDispatcher(
         string confirmationToken
     )
     {
-        string confirmationLink = $"{WebsiteBaseUrl}/users/confirm?token={confirmationToken}";
+        string confirmationLink = QueryHelpers.AddQueryString(
+            $"{WebsiteBaseUrl}/users/confirm",
+            "token",
+            confirmationToken
+        );
 
         string emailHtml = await emailTemplateProvider.RenderUserRegisteredEmailAsync(
             firstName,
@@ -47,7 +52,11 @@ public class EmailDispatcher(
         string confirmationToken
     )
     {
-        string confirmationLink = $"{WebsiteBaseUrl}/users/confirm?token={confirmationToken}";
+        string confirmationLink = QueryHelpers.AddQueryString(
+            $"{WebsiteBaseUrl}/users/confirm",
+            "token",
+            confirmationToken
+        );
 
         string emailHtml = await emailTemplateProvider.RenderResendConfirmationEmailAsync(
             firstName,
