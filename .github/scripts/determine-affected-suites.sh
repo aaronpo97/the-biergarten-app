@@ -15,7 +15,7 @@ fi
 changed="$(git diff --name-only --diff-filter=ACMR "$BASE_SHA" "$HEAD_SHA")"
 
 # Inputs shared by every suite force a full run
-shared="$(echo "$changed" | grep -E '^web/docker-compose.*\.yaml$|^web/generate-env\.sh$|^\.github/workflows/tests\.yml$' || true)"
+shared="$(echo "$changed" | grep -E '^deploy/compose/docker-compose.*\.yaml$|^deploy/compose/generate-env\.sh$|^\.github/workflows/tests\.yml$' || true)"
 # The .NET code lives under apps/{api,pipeline,database} and libs; the root build files feed all of it.
 backend="$(echo "$changed" | grep -E '^(apps/(api|pipeline|database)|libs)/|^(Biergarten\.slnx|Directory\.(Build|Packages)\.props|global\.json|\.dockerignore)$' || true)"
 frontend="$(echo "$changed" | grep -E '^apps/web/' || true)"

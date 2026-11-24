@@ -88,8 +88,8 @@ This section is the shortest path to a working dev environment.
 git clone https://github.com/aaronpo97/the-biergarten-app
 cd the-biergarten-app
 
-cd web && ./generate-env.sh .env.dev && cd ..
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up --build -d
+cd deploy/compose && ./generate-env.sh .env.dev && cd ../..
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml up --build -d
 ```
 
 `generate-env.sh` copies `.env.example` and replaces the secret-bearing values
@@ -138,7 +138,9 @@ libs/
   src/              Shared.*, Domain.*, Configuration, Database.Connection
   tests/            Shared.*.Tests
 
-web/                docker-compose files, .env.example, generate-env.sh
+deploy/
+  compose/          docker-compose files, env template, generate-env.sh
+  ansible/          Production VPS playbooks
 
 docs-site/
   src/content/docs/
@@ -156,9 +158,9 @@ Create a test environment file, then run the full test stack (backend and
 frontend) with Docker:
 
 ```bash
-cd web && ./generate-env.sh .env.test && cd ..
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
+cd deploy/compose && ./generate-env.sh .env.test && cd ../..
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
 ```
 
 `up --abort-on-container-exit` is deliberately not used: the one-shot schema-deploy

@@ -36,7 +36,7 @@ jobs:
     runs-on: self-hosted
     defaults:
       run:
-        working-directory: web
+        working-directory: deploy/compose
 
     steps:
       - name: Checkout
@@ -88,7 +88,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results-backend
-          path: web/test-results
+          path: deploy/compose/test-results
 
       - name: Tear down
         if: always()
@@ -102,7 +102,7 @@ jobs:
     runs-on: self-hosted
     defaults:
       run:
-        working-directory: web
+        working-directory: deploy/compose
 
     steps:
       - name: Checkout
@@ -133,7 +133,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results-frontend
-          path: web/test-results
+          path: deploy/compose/test-results
 
       - name: Tear down
         if: always()

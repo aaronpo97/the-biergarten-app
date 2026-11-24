@@ -1,5 +1,5 @@
-#   docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml run --rm --build database.schema
-#   docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml run --rm --build database.schema.application-staging
+#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml run --rm --build database.schema
+#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml run --rm --build database.schema.application-staging
 name: biergarten-prod-migrate
 
 services:
@@ -8,7 +8,7 @@ services:
     image: ghcr.io/aaronpo97/the-biergarten-app/database-schema:${IMAGE_TAG:-latest}
     container_name: prod-env-database-schema
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -31,7 +31,7 @@ services:
     image: ghcr.io/aaronpo97/the-biergarten-app/database-schema-application-staging:${IMAGE_TAG:-latest}
     container_name: prod-env-database-schema-application-staging
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release

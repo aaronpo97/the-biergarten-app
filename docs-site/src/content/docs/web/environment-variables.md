@@ -33,7 +33,7 @@ is missing or unparseable.
 
 The website reads runtime values from the server environment for its auth and
 API integration. In Docker, the `frontend` service is wired into the same
-`web/.env.dev` / `.env.test` / `.env.prod` files as the backend; running it
+`deploy/compose/.env.dev` / `.env.test` / `.env.prod` files as the backend; running it
 locally with `npm run dev` reads from the shell environment.
 
 ### Docker
@@ -46,7 +46,7 @@ Environment-specific `.env` files loaded via `env_file:` in docker-compose.yaml:
 
 ### Generating an env file
 
-`web/generate-env.sh` copies `.env.example` to a target file and replaces the
+`deploy/compose/generate-env.sh` copies `.env.example` to a target file and replaces the
 secret-bearing values (`DB_PASSWORD`, `ACCESS_TOKEN_SECRET`,
 `REFRESH_TOKEN_SECRET`, `CONFIRMATION_TOKEN_SECRET`, `SESSION_SECRET`,
 `SMTP_USERNAME`, `SMTP_PASSWORD`, `SEAWEEDFS_ACCESS_KEY_ID`,
@@ -55,7 +55,7 @@ Non-secret values are left untouched. The output file is written with `600`
 permissions.
 
 ```bash
-cd web
+cd deploy/compose
 ./generate-env.sh .env.dev
 ```
 
@@ -122,7 +122,7 @@ WEBSITE_BASE_URL=https://thebiergarten.app          # Base URL for the website
 - Never reuse secrets across token types or environments
 - Rotate secrets periodically in production
 
-`web/generate-env.sh` (see [Generating an env file](#generating-an-env-file))
+`deploy/compose/generate-env.sh` (see [Generating an env file](#generating-an-env-file))
 generates its JWT/session secrets with `openssl rand -base64 32`, i.e. 32 raw
 bytes rather than the 127 recommended above. It's fine for development and
 testing; for production, generate secrets manually with the 127-byte commands
@@ -308,7 +308,7 @@ SMTP_FROM_NAME=The Biergarten App        # Optional, defaults to "The Biergarten
 DATAPROTECTION_KEYS_PATH=/keys   # Optional
 ```
 
-- Set in `web/docker-compose.prod.yaml`, which mounts the `dataprotection-prod` volume at `/keys`.
+- Set in `deploy/compose/docker-compose.prod.yaml`, which mounts the `dataprotection-prod` volume at `/keys`.
 - The key ring persists across container recreation and deploys.
 - The `Dockerfile` creates `/keys` owned by `APP_UID`, so the volume is writable by the app user.
 
@@ -362,34 +362,34 @@ environment:
 
 ## Environment file structure
 
-### Backend/Docker (`web/` directory)
+### Backend/Docker (`deploy/compose/` directory)
 
 ```
-web/.env.example          # Template (tracked in Git)
-web/.env.dev             # Development config (gitignored)
-web/.env.test            # Testing config (gitignored)
-web/.env.prod            # Production config (gitignored)
+deploy/compose/.env.example          # Template (tracked in Git)
+deploy/compose/.env.dev             # Development config (gitignored)
+deploy/compose/.env.test            # Testing config (gitignored)
+deploy/compose/.env.prod            # Production config (gitignored)
 ```
 
 **Setup**:
 
 ```bash
-cd web
+cd deploy/compose
 ./generate-env.sh .env.dev
 ```
 
 See [Generating an env file](#generating-an-env-file) above — `generate-env.sh`
 randomizes the secret-bearing values, so it's the preferred way to create any
 `.env.dev`/`.env.test`/`.env.prod` file. A plain
-`cp web/.env.example web/.env.dev` works too, but leaves the placeholder secrets
+`cp deploy/compose/.env.example deploy/compose/.env.dev` works too, but leaves the placeholder secrets
 from the template in place; edit them manually if you go that route.
 
 **Docker Compose Mapping**:
 
-- `web/docker-compose.dev.yaml` → `web/.env.dev`
-- `web/docker-compose.test.yaml` → `web/.env.test`
-- `web/docker-compose.prod.yaml` → `web/.env.prod`
-- `web/docker-compose.prod.seed.yaml` → `web/.env.prod`
+- `deploy/compose/docker-compose.dev.yaml` → `deploy/compose/.env.dev`
+- `deploy/compose/docker-compose.test.yaml` → `deploy/compose/.env.test`
+- `deploy/compose/docker-compose.prod.yaml` → `deploy/compose/.env.prod`
+- `deploy/compose/docker-compose.prod.seed.yaml` → `deploy/compose/.env.prod`
 
 ## Variable reference table
 

@@ -31,8 +31,8 @@ To run all tests, use Docker Compose, which sets up an isolated test
 environment:
 
 ```bash
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
 ```
 
 This command:
@@ -56,29 +56,29 @@ the background alongside them and are torn down separately (see below);
 ### View test results
 
 The `./test-results` volume mount in `docker-compose.test.yaml` resolves
-relative to that file's own directory, so results land in `web/test-results/`,
+relative to that file's own directory, so results land in `deploy/compose/test-results/`,
 not a `test-results/` at the repository root:
 
 ```bash
 # List test result files
-ls -la web/test-results/
+ls -la deploy/compose/test-results/
 
 # View specific test results
-cat web/test-results/api-specs/results.trx
-cat web/test-results/Features.Users.Tests.trx
-cat web/test-results/Features.Breweries.Tests.trx
-cat web/test-results/Features.Emails.Tests.trx
-cat web/test-results/Features.Locations.Tests.trx
-cat web/test-results/Features.PhotoUpload.Tests.trx
-cat web/test-results/frontend/vitest-storybook.xml
-cat web/test-results/frontend/playwright-storybook.xml
+cat deploy/compose/test-results/api-specs/results.trx
+cat deploy/compose/test-results/Features.Users.Tests.trx
+cat deploy/compose/test-results/Features.Breweries.Tests.trx
+cat deploy/compose/test-results/Features.Emails.Tests.trx
+cat deploy/compose/test-results/Features.Locations.Tests.trx
+cat deploy/compose/test-results/Features.PhotoUpload.Tests.trx
+cat deploy/compose/test-results/frontend/vitest-storybook.xml
+cat deploy/compose/test-results/frontend/playwright-storybook.xml
 ```
 
 ### Clean up
 
 ```bash
 # Remove test containers and volumes
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
 ```
 
 ## Running tests locally
@@ -497,10 +497,10 @@ it started, for example:
 
 ```bash
 # backend-tests
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml build --with-dependencies api.specs unit.tests
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d api.specs unit.tests
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml build --with-dependencies api.specs unit.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d api.specs unit.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
 ```
 
 Each job inspects the exit code of the test containers it started (for example
@@ -587,7 +587,7 @@ causing `Login failed for user 'sa'` errors that look like a test bug but are
 really a leftover volume. Clear it before re-running:
 
 ```bash
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
 ```
 
 ## Troubleshooting
@@ -597,7 +597,7 @@ docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
 Ensure SQL Server is running and environment variables are set:
 
 ```bash
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml ps
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml ps
 ```
 
 ### Port conflicts
@@ -615,13 +615,13 @@ change the published port there.
 Clean up test database:
 
 ```bash
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
 ```
 
 ### View container logs
 
 ```bash
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml logs <service-name>
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml logs <service-name>
 ```
 
 ## Best practices

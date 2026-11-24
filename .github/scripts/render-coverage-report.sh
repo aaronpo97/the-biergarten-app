@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Renders a Cobertura coverage summary into the job summary, if any reports exist.
-# Usage: render-coverage-report.sh   (run from web/, with RUNNER_TEMP, GITHUB_STEP_SUMMARY, and GITHUB_WORKSPACE set)
+# Usage: render-coverage-report.sh   (run from deploy/compose/, with RUNNER_TEMP, GITHUB_STEP_SUMMARY, and GITHUB_WORKSPACE set)
 set -euo pipefail
 
 if find test-results -name '*.cobertura.xml' -print -quit 2>/dev/null | grep -q .; then

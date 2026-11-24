@@ -24,12 +24,10 @@
 LICENSE
 README.md
 # The .NET images build from the repo root; keep the other apps and tooling out of the context.
-web/
 apps/web/
 apps/docs/
 docs-site/
 deploy/
-ansible/
 archive/
 .github/
 .claude/

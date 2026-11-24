@@ -33,7 +33,7 @@ services:
       seaweedfs:
         condition: service_healthy
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/api/src/API.Core/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -102,7 +102,7 @@ services:
       api.core:
         condition: service_healthy
     build:
-      context: ../apps/web
+      context: ../../apps/web
       dockerfile: Dockerfile
     ports:
       - "127.0.0.1:5656:5656"

@@ -5,9 +5,9 @@
     state: directory
     mode: "0750"
 
-- name: Copy compose files from web/
+- name: Copy compose files from deploy/compose/
   ansible.builtin.copy:
-    src: "{{ playbook_dir }}/../../web/{{ item }}"
+    src: "{{ playbook_dir }}/../../compose/{{ item }}"
     dest: "{{ biergarten_deploy_dir }}/{{ item }}"
     mode: "0644"
   loop: "{{ biergarten_compose_files }}"

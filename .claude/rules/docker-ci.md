@@ -1,8 +1,8 @@
 ---
 paths:
-  - "web/docker-compose*.yaml"
-  - "web/generate-env.sh"
-  - "web/.env*"
+  - "deploy/compose/docker-compose*.yaml"
+  - "deploy/compose/generate-env.sh"
+  - "deploy/compose/.env*"
   - ".github/workflows/**"
 ---
 
@@ -14,18 +14,18 @@ _Read more: [Docker](docs-site/src/content/docs/web/docker.md#1-development-dock
 [Testing — CI](docs-site/src/content/docs/web/testing.md#continuous-integration)_
 
 ```bash
-cd web && ./generate-env.sh .env.dev && cd ..
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up --build -d
+cd deploy/compose && ./generate-env.sh .env.dev && cd ../..
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml up --build -d
 
-cd web && ./generate-env.sh .env.test && cd ..
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
+cd deploy/compose && ./generate-env.sh .env.test && cd ../..
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
 ```
 
-- Generate env files with `web/generate-env.sh` (it randomizes secrets); a hook blocks
-  `cp web/.env.example`.
-- Results land in `web/test-results/`, not `./test-results/`.
+- Generate env files with `deploy/compose/generate-env.sh` (it randomizes secrets); a hook blocks
+  `cp deploy/compose/.env.example`.
+- Results land in `deploy/compose/test-results/`, not `./test-results/`.
 - `--abort-on-container-exit` is deliberately avoided: the one-shot `database.schema*`,
   `database.pipeline`, and `database.pipeline.transform-load` jobs exit mid-run and would end the
   run early.

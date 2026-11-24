@@ -64,7 +64,7 @@ seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 2364
 **Start Development Environment**:
 
 ```bash
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up -d
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml up -d
 ```
 
 **Access**:
@@ -83,10 +83,10 @@ docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up -d
 
 ```bash
 # Stop services (keep volumes)
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml down
 
 # Stop and remove volumes (fresh start)
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml down -v
 ```
 
 ### 2. Testing (`docker-compose.test.yaml`)
@@ -120,17 +120,17 @@ frontend.tests     # Storybook Vitest + Playwright suites (own Playwright image)
 
 ```bash
 # Run all tests
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml up -d
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
 
-# View results (web/test-results/, not a repo-root test-results/ — the
-# compose file's volume mount is relative to web/docker-compose.test.yaml)
-ls -la web/test-results/
-cat web/test-results/api-specs/results.trx
-cat web/test-results/Features.Users.Tests.trx
+# View results (deploy/compose/test-results/, not a repo-root test-results/ — the
+# compose file's volume mount is relative to deploy/compose/docker-compose.test.yaml)
+ls -la deploy/compose/test-results/
+cat deploy/compose/test-results/api-specs/results.trx
+cat deploy/compose/test-results/Features.Users.Tests.trx
 
 # Clean up
-docker compose --env-file web/.env.test -f web/docker-compose.test.yaml down -v
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
 ```
 
 `wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
@@ -187,8 +187,8 @@ docker volume create biergartendata-prod
 docker volume create seaweedfsdata-prod
 docker volume create dataprotection-prod
 
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml pull
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml up -d
 ```
 
 Docker seeds each volume with the ownership the image expects and labels it for
@@ -218,7 +218,7 @@ the image published from git tag `v1.4.0` means setting `IMAGE_TAG=1.4.0`, not
 `v1.4.0`:
 
 ```bash
-IMAGE_TAG=1.4.0 docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
+IMAGE_TAG=1.4.0 docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml pull
 ```
 
 Building locally still works with `docker compose build` or `up --build`; it
@@ -237,7 +237,7 @@ echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-username> --password-stdi
 
 #### Deploying with Ansible
 
-The `ansible/` directory at the repository root automates this on the VPS: it
+The `deploy/ansible/` directory at the repository root automates this on the VPS: it
 logs in to GHCR from a Vault-stored token, pulls the images for a required
 `-e image_tag=...`, templates `.env.prod`, runs both schema migrations
 (`database.schema`, then `database.schema.application-staging`) on every
@@ -258,9 +258,9 @@ explicitly, on their own schedule. Both attach to the external
 its `Load` schema depends on the app schema already existing:
 
 ```bash
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml \
   run --rm database.schema
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml \
   run --rm database.schema.application-staging
 ```
 
@@ -301,8 +301,8 @@ Deploy and wait for the stack to report healthy, or check convergence after a
 reboot:
 
 ```bash
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d --wait
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml ps
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml up -d --wait
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml ps
 ```
 
 #### Seeding production (`docker-compose.prod.seed.yaml`)
@@ -317,7 +317,7 @@ restored data into the app schema — all three steps in one container, one
 run:
 
 ```bash
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.seed.yaml \
   run --rm database.pipeline.transform-load
 ```
 
@@ -346,26 +346,26 @@ docker volume create biergartendata-prod
 docker volume create seaweedfsdata-prod
 docker volume create dataprotection-prod
 
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml pull
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml up -d --wait
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml pull
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml up -d --wait
 
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml pull
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml pull
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml \
   run --rm database.schema
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.migrate.yaml \
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml \
   run --rm database.schema.application-staging
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml pull
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml \
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.seed.yaml pull
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.seed.yaml \
   run --rm database.pipeline.transform-load
 
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml restart api.core
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml restart api.core
 ```
 
 To reset the database, stop the stack and recreate the SQL Server volume before
 the `up`:
 
 ```bash
-docker compose --env-file web/.env.prod -f web/docker-compose.prod.yaml down
+docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.yaml down
 docker volume rm biergartendata-prod
 docker volume create biergartendata-prod
 ```
@@ -426,7 +426,7 @@ No `api.core` or `mailpit` container. Uses `.env.dev`, same as development.
 **Start**:
 
 ```bash
-docker compose --env-file web/.env.dev -f web/docker-compose.db.yaml up -d
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.db.yaml up -d
 ```
 
 ### 5. Minimal (`docker-compose.min.yaml`)
@@ -454,7 +454,7 @@ SQL Server on the standard port 1433 (`docker-compose.db.yaml` and
 **Start**:
 
 ```bash
-docker compose --env-file web/.env.local -f web/docker-compose.min.yaml up -d
+docker compose --env-file deploy/compose/.env.local -f deploy/compose/docker-compose.min.yaml up -d
 ```
 
 ## Service dependencies
@@ -636,7 +636,7 @@ For complete list, see
 
 ```bash
 # Running services
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml ps
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml ps
 
 # All containers (including stopped)
 docker ps -a
@@ -646,13 +646,13 @@ docker ps -a
 
 ```bash
 # All services
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml logs -f
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml logs -f
 
 # Specific service
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml logs -f api.core
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml logs -f api.core
 
 # Last 100 lines
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml logs --tail=100 api.core
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml logs --tail=100 api.core
 ```
 
 ### Execute commands in container
@@ -669,39 +669,39 @@ docker exec dev-env-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -
 
 ```bash
 # Restart all services
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml restart
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml restart
 
 # Restart specific service
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml restart api.core
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml restart api.core
 
 # Rebuild and restart
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up -d --build api.core
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml up -d --build api.core
 ```
 
 ### Build images
 
 ```bash
 # Build all images
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml build
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml build
 
 # Build specific service
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml build api.core
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml build api.core
 
 # Build without cache
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml build --no-cache
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml build --no-cache
 ```
 
 ### Clean up
 
 ```bash
 # Stop and remove containers
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml down
 
 # Remove containers and volumes
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml down -v
 
 # Remove containers, volumes, and images
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v --rmi all
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml down -v --rmi all
 
 # System-wide cleanup
 docker system prune -af --volumes

@@ -5,14 +5,14 @@
         <File Path="Directory.Packages.props" />
         <File Path="global.json" />
     </Folder>
-    <Folder Name="/web/">
-        <File Path="web/docker-compose.db.yaml" />
-        <File Path="web/docker-compose.dev.yaml" />
-        <File Path="web/docker-compose.min.yaml" />
-        <File Path="web/docker-compose.prod.migrate.yaml" />
-        <File Path="web/docker-compose.prod.seed.yaml" />
-        <File Path="web/docker-compose.prod.yaml" />
-        <File Path="web/docker-compose.test.yaml" />
+    <Folder Name="/deploy/compose/">
+        <File Path="deploy/compose/docker-compose.db.yaml" />
+        <File Path="deploy/compose/docker-compose.dev.yaml" />
+        <File Path="deploy/compose/docker-compose.min.yaml" />
+        <File Path="deploy/compose/docker-compose.prod.migrate.yaml" />
+        <File Path="deploy/compose/docker-compose.prod.seed.yaml" />
+        <File Path="deploy/compose/docker-compose.prod.yaml" />
+        <File Path="deploy/compose/docker-compose.test.yaml" />
     </Folder>
     <Folder Name="/apps/api/src/">
         <Project Path="apps/api/src/API.Core/API.Core.csproj" />

@@ -9,12 +9,12 @@ tags:
   - secrets
 ---
 
-Notes on the `ansible/` directory.
+Notes on the `deploy/ansible/` directory.
 
 ## Setup
 
 ```bash
-cd ansible
+cd deploy/ansible
 cp inventory.ini.example inventory.ini
 cp group_vars/webservers/vault.yml.example group_vars/webservers/vault.yml
 $EDITOR group_vars/webservers/vault.yml
@@ -29,11 +29,11 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 ## What it does
 
-- Deploys `web/docker-compose.prod.yaml` to a VPS.
+- Deploys `deploy/compose/docker-compose.prod.yaml` to a VPS.
 - Uses images already published to GHCR by `.github/workflows/publish.yml`.
 - Drives Docker through the `docker` CLI. The host needs Docker and the Compose plugin. No Python Docker SDK.
 - Uses `ansible.builtin` modules only. `requirements.yml` lists no collections.
-- Run from `ansible/` so `ansible.cfg` applies (inventory, `roles_path`, pipelining).
+- Run from `deploy/ansible/` so `ansible.cfg` applies (inventory, `roles_path`, pipelining).
 
 ## Layout
 
@@ -74,7 +74,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 ### `biergarten_env`
 
 - Rendered into `.env.prod` by `env.prod.j2`.
-- Mirrors `web/.env.example`. See [Environment Variables](../environment-variables/).
+- Mirrors `deploy/compose/.env.example`. See [Environment Variables](../environment-variables/).
 - `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` come from `vault_smtp_host` and `vault_seaweedfs_public_url`. Preflight fails while either is empty.
 - `SEAWEEDFS_PUBLIC_URL` must be reachable from browsers. Download URLs are signed against it.
 - The host proxy must route that URL to `seaweedfs:8333`. The `seaweedfs` service publishes no host port.

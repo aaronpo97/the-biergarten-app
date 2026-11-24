@@ -34,7 +34,7 @@ services:
       sqlserver:
         condition: service_healthy
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -58,7 +58,7 @@ services:
       database.schema:
         condition: service_completed_successfully
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -83,7 +83,7 @@ services:
       sqlserver:
         condition: service_healthy
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.Generation/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -110,7 +110,7 @@ services:
       seaweedfs:
         condition: service_started
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/pipeline/src/Database.Pipeline.Generation/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -139,7 +139,7 @@ services:
       database.pipeline:
         condition: service_completed_successfully
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
     environment:
       DB_SERVER: "${DB_SERVER}"
@@ -161,7 +161,7 @@ services:
       seaweedfs:
         condition: service_started
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/api/src/API.Core/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -200,7 +200,7 @@ services:
       api.core:
         condition: service_started
     build:
-      context: ../apps/web
+      context: ../../apps/web
       dockerfile: Dockerfile
     ports:
       - "3000:3000"

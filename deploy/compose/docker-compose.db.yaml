@@ -1,16 +1,17 @@
 services:
   sqlserver:
-    env_file: ".env.test"
+    env_file: ".env.dev"
     image: mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04
     platform: linux/amd64
-    container_name: test-env-sqlserver
+    container_name: dev-env-sqlserver
     environment:
       ACCEPT_EULA: "Y"
       SA_PASSWORD: "${DB_PASSWORD}"
       MSSQL_PID: "Express"
-      DOTNET_RUNNING_IN_CONTAINER: "true"
+    ports:
+      - "1434:1433"
     volumes:
-      - sqlserverdata-test:/var/opt/mssql
+      - sqlserverdata-dev:/var/opt/mssql
     healthcheck:
       test:
         [
@@ -22,17 +23,16 @@ services:
       retries: 12
       start_period: 30s
     networks:
-      - testnet
-
+      - devnet
   database.schema:
-    env_file: ".env.test"
+    env_file: ".env.dev"
     image: database.schema
-    container_name: test-env-database-schema
+    container_name: dev-env-database-schema
     depends_on:
       sqlserver:
         condition: service_healthy
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -46,17 +46,17 @@ services:
       CLEAR_DATABASE: "true"
     restart: "no"
     networks:
-      - testnet
+      - devnet
 
   database.schema.application-staging:
-    env_file: ".env.test"
+    env_file: ".env.dev"
     image: database.schema.application-staging
-    container_name: test-env-database-schema-application-staging
+    container_name: dev-env-database-schema-application-staging
     depends_on:
       database.schema:
         condition: service_completed_successfully
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -71,17 +71,17 @@ services:
       CLEAR_DATABASE: "false"
     restart: "no"
     networks:
-      - testnet
+      - devnet
 
   database.schema.generation:
-    env_file: ".env.test"
+    env_file: ".env.dev"
     image: database.schema.generation
-    container_name: test-env-database-schema-generation
+    container_name: dev-env-database-schema-generation
     depends_on:
       sqlserver:
         condition: service_healthy
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.Generation/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -95,12 +95,12 @@ services:
       CLEAR_DATABASE: "true"
     restart: "no"
     networks:
-      - testnet
+      - devnet
 
   database.pipeline:
-    env_file: ".env.test"
+    env_file: ".env.dev"
     image: database.pipeline
-    container_name: test-env-database-pipeline
+    container_name: dev-env-database-pipeline
     command: ["--mocked", "--truncate"]
     depends_on:
       database.schema.generation:
@@ -108,7 +108,7 @@ services:
       seaweedfs:
         condition: service_started
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/pipeline/src/Database.Pipeline.Generation/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -125,19 +125,19 @@ services:
       SEAWEEDFS_BUCKET: "${SEAWEEDFS_BUCKET}"
     restart: "no"
     networks:
-      - testnet
+      - devnet
 
   database.pipeline.transform-load:
-    env_file: ".env.test"
+    env_file: ".env.dev"
     image: database.pipeline.transform-load
-    container_name: test-env-database-pipeline-transform-load
+    container_name: dev-env-database-pipeline-transform-load
     depends_on:
       database.schema.application-staging:
         condition: service_completed_successfully
       database.pipeline:
         condition: service_completed_successfully
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
     environment:
       DB_SERVER: "${DB_SERVER}"
@@ -147,88 +147,35 @@ services:
       PIPELINE_DB_NAME: "${PIPELINE_DB_NAME}"
     restart: "no"
     networks:
-      - testnet
+      - devnet
 
   seaweedfs:
-    env_file: ".env.test"
+    env_file: ".env.dev"
     image: chrislusf/seaweedfs
-    container_name: test-env-seaweedfs
+    container_name: dev-env-seaweedfs
+    ports:
+      - "8333:8333" # S3 API
+      - "8888:8888" # Filer UI
+      - "9333:9333" # Master UI
+      - "23646:23646" # Admin UI
     environment:
       AWS_ACCESS_KEY_ID: "${SEAWEEDFS_ACCESS_KEY_ID}"
       AWS_SECRET_ACCESS_KEY: "${SEAWEEDFS_SECRET_ACCESS_KEY}"
       S3_BUCKET: "${SEAWEEDFS_BUCKET}"
     volumes:
-      - seaweedfsdata-test:/data
+      - seaweedfsdata-dev:/data
     restart: unless-stopped
     networks:
-      - testnet
-
-  api.specs:
-    env_file: ".env.test"
-    image: api.specs
-    container_name: test-env-api-specs
-    depends_on:
-      database.pipeline.transform-load:
-        condition: service_completed_successfully
-    build:
-      context: ..
-      dockerfile: apps/api/tests/API.Specs/Dockerfile
-      args:
-        BUILD_CONFIGURATION: Release
-    environment:
-      DOTNET_RUNNING_IN_CONTAINER: "true"
-      DB_SERVER: "${DB_SERVER}"
-      DB_NAME: "${DB_NAME}"
-      DB_USER: "${DB_USER}"
-      DB_PASSWORD: "${DB_PASSWORD}"
-      ACCESS_TOKEN_SECRET: "${ACCESS_TOKEN_SECRET}"
-      REFRESH_TOKEN_SECRET: "${REFRESH_TOKEN_SECRET}"
-      CONFIRMATION_TOKEN_SECRET: "${CONFIRMATION_TOKEN_SECRET}"
-      WEBSITE_BASE_URL: "${WEBSITE_BASE_URL}"
-    volumes:
-      - ./test-results:/app/test-results
-    restart: "no"
-    networks:
-      - testnet
-
-  unit.tests:
-    env_file: ".env.test"
-    image: unit.tests
-    container_name: test-env-unit-tests
-    depends_on:
-      database.pipeline.transform-load:
-        condition: service_completed_successfully
-    build:
-      context: ..
-      dockerfile: apps/api/tests/Dockerfile
-      args:
-        BUILD_CONFIGURATION: Release
-    environment:
-      DOTNET_RUNNING_IN_CONTAINER: "true"
-    volumes:
-      - ./test-results:/app/test-results
-    restart: "no"
-    networks:
-      - testnet
-
-  frontend.tests:
-    image: frontend.tests
-    container_name: test-env-frontend-tests
-    build:
-      context: ../apps/web
-      dockerfile: Dockerfile.tests
-    volumes:
-      - ./test-results:/app/test-results
-    restart: "no"
-    networks:
-      - testnet
+      - devnet
 
 volumes:
-  sqlserverdata-test:
+  sqlserverdata-dev:
     driver: local
-  seaweedfsdata-test:
+  nuget-cache-dev:
+    driver: local
+  seaweedfsdata-dev:
     driver: local
 
 networks:
-  testnet:
+  devnet:
     driver: bridge

@@ -1,6 +1,6 @@
 services:
   sqlserver:
-    env_file: ".env.dev"
+    env_file: ".env.local"
     image: mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04
     platform: linux/amd64
     container_name: dev-env-sqlserver
@@ -9,7 +9,7 @@ services:
       SA_PASSWORD: "${DB_PASSWORD}"
       MSSQL_PID: "Express"
     ports:
-      - "1434:1433"
+      - "1433:1433"
     volumes:
       - sqlserverdata-dev:/var/opt/mssql
     healthcheck:
@@ -25,14 +25,14 @@ services:
     networks:
       - devnet
   database.schema:
-    env_file: ".env.dev"
+    env_file: ".env.local"
     image: database.schema
     container_name: dev-env-database-schema
     depends_on:
       sqlserver:
         condition: service_healthy
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -49,14 +49,14 @@ services:
       - devnet
 
   database.schema.application-staging:
-    env_file: ".env.dev"
+    env_file: ".env.local"
     image: database.schema.application-staging
     container_name: dev-env-database-schema-application-staging
     depends_on:
       database.schema:
         condition: service_completed_successfully
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -73,15 +73,29 @@ services:
     networks:
       - devnet
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: dev-env-mailpit
+    ports:
+      - "8025:8025" # Web UI
+      - "1025:1025" # SMTP server
+
+    restart: unless-stopped
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: 1
+      MP_SMTP_AUTH_ALLOW_INSECURE: 1
+    networks:
+      - devnet
+
   database.schema.generation:
-    env_file: ".env.dev"
+    env_file: ".env.local"
     image: database.schema.generation
     container_name: dev-env-database-schema-generation
     depends_on:
       sqlserver:
         condition: service_healthy
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/database/Database.Schema.Generation/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -98,7 +112,7 @@ services:
       - devnet
 
   database.pipeline:
-    env_file: ".env.dev"
+    env_file: ".env.local"
     image: database.pipeline
     container_name: dev-env-database-pipeline
     command: ["--mocked", "--truncate"]
@@ -108,7 +122,7 @@ services:
       seaweedfs:
         condition: service_started
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/pipeline/src/Database.Pipeline.Generation/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
@@ -128,7 +142,7 @@ services:
       - devnet
 
   database.pipeline.transform-load:
-    env_file: ".env.dev"
+    env_file: ".env.local"
     image: database.pipeline.transform-load
     container_name: dev-env-database-pipeline-transform-load
     depends_on:
@@ -137,7 +151,7 @@ services:
       database.pipeline:
         condition: service_completed_successfully
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
     environment:
       DB_SERVER: "${DB_SERVER}"
@@ -150,7 +164,7 @@ services:
       - devnet
 
   seaweedfs:
-    env_file: ".env.dev"
+    env_file: ".env.local"
     image: chrislusf/seaweedfs
     container_name: dev-env-seaweedfs
     ports:

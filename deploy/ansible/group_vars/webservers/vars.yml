@@ -6,7 +6,7 @@
 biergarten_deploy_dir: /opt/biergarten
 ghcr_registry: ghcr.io
 
-# Copied from <repo>/web/ to biergarten_deploy_dir.
+# Copied from <repo>/deploy/compose/ to biergarten_deploy_dir.
 biergarten_compose_files:
   - docker-compose.prod.yaml
   - docker-compose.prod.migrate.yaml
@@ -18,7 +18,7 @@ biergarten_volumes:
   - seaweedfsdata-prod
   - dataprotection-prod
 
-# Contents of .env.prod. Mirrors web/.env.example (without the unused
+# Contents of .env.prod. Mirrors deploy/compose/.env.example (without the unused
 # DB_CONNECTION_STRING). SEAWEEDFS_PUBLIC_URL must be reachable from visitors'
 # browsers, because download URLs are signed against it.
 biergarten_env:

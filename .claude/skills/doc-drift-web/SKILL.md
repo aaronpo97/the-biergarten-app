@@ -1,7 +1,7 @@
 ---
 name: doc-drift-web
 description:
-  Checks whether recent changes under apps/, libs/ or web/ have made docs-site/src/content/docs/web/
+  Checks whether recent changes under apps/, libs/ or deploy/ have made docs-site/src/content/docs/web/
   stale. Use when the user asks to check for doc drift on the web app, before committing
   changes to apps/, libs/ or apps/web, or when asked "does this need a doc update" for
   web/API/frontend work.
@@ -9,12 +9,12 @@ description:
 
 # Doc Drift Check — Web
 
-Given a diff scoped to `apps/`, `libs/` and `web/` (uncommitted changes, a range of commits, or a specific PR),
+Given a diff scoped to `apps/`, `libs/` and `deploy/` (uncommitted changes, a range of commits, or a specific PR),
 determine whether it invalidates any factual claim in `docs-site/src/content/docs/web/`.
 
 ## Steps
 
-1. Run `git diff -- apps/ libs/ web/` (or `git diff <base>...<head> -- apps/ libs/ web/` if a range is given) to
+1. Run `git diff -- apps/ libs/ deploy/` (or `git diff <base>...<head> -- apps/ libs/ deploy/` if a range is given) to
    see what changed.
 2. Based on which files changed, identify the relevant doc(s):
    - `apps/api/src/API.Core/**`, `apps/api/src/Features.*/**` (general) →
@@ -38,7 +38,7 @@ determine whether it invalidates any factual claim in `docs-site/src/content/doc
      `docs-site/src/content/docs/web/docker.md`,
      `docs-site/src/content/docs/web/diagrams/deployment/*.mmd` (dev, test, minimal,
      db-only, prod), `docs-site/src/content/docs/web/diagrams/deployment.md`
-   - `web/.env.example`, `web/.env.test`, appsettings →
+   - `deploy/compose/.env.example`, `deploy/compose/.env.test`, appsettings →
      `docs-site/src/content/docs/web/environment-variables.md`
    - `apps/api/tests/API.Specs/**`, test infra/fixtures →
      `docs-site/src/content/docs/web/testing.md`

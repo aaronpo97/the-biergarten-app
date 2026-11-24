@@ -1,4 +1,4 @@
-#   docker compose --env-file web/.env.prod -f web/docker-compose.prod.seed.yaml run --rm --build database.pipeline.transform-load
+#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.seed.yaml run --rm --build database.pipeline.transform-load
 name: biergarten-prod-seed
 
 services:
@@ -15,7 +15,7 @@ services:
     # engine process restoring it.
     user: "10001:10001"
     build:
-      context: ..
+      context: ../..
       dockerfile: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
       args:
         BUILD_CONFIGURATION: Release

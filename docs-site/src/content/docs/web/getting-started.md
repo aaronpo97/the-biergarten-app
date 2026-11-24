@@ -33,15 +33,15 @@ cd the-biergarten-app
 Generate `.env.dev` with freshly randomized secrets:
 
 ```bash
-cd web
+cd deploy/compose
 ./generate-env.sh .env.dev
-cd ..
+cd ../..
 ```
 
 Or copy the template and fill in values manually:
 
 ```bash
-cp web/.env.example web/.env.dev
+cp deploy/compose/.env.example deploy/compose/.env.dev
 ```
 
 At minimum, ensure `.env.dev` includes valid database and token values:
@@ -64,7 +64,7 @@ section for details on `generate-env.sh`.
 ### 3. Start the backend stack
 
 ```bash
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml up -d
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml up -d
 ```
 
 This starts SQL Server, the schema publish, seeding, the API, Mailpit (local dev
@@ -108,9 +108,9 @@ Storybook runs at http://localhost:6006 by default.
 ### Backend
 
 ```bash
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml logs -f
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down
-docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml logs -f
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml down
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml down -v
 ```
 
 ### Frontend

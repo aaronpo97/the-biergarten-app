@@ -17,11 +17,12 @@ Monorepo for a brewery directory/discovery platform:
 - `apps/web/`: React 19 + React Router 8, SSR on.
 - `docs-site/`: Astro Starlight; authoritative architecture/database/docker/testing docs.
 - `archive/`: retired Next.js frontend and C++20 pipeline, reference only.
-- `ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.
+- `deploy/compose/`: docker-compose files, the env template and `generate-env.sh`.
+- `deploy/ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.
 
 Seed data generation is the .NET CLI in `apps/pipeline/src/Database.Pipeline.Generation/`.
 
-After non-trivial changes under `apps/`, `libs/` or `web/`, run the `doc-drift-web` skill to check for stale docs.
+After non-trivial changes under `apps/`, `libs/` or `deploy/`, run the `doc-drift-web` skill to check for stale docs.
 
 ## Project instructions override tool defaults
 
@@ -67,7 +68,7 @@ Before reporting a task complete, run the checks for what changed:
 ## Enforced by hooks (`.claude/settings.json`)
 
 - Edited `.cs` files are formatted with csharpier; frontend `.ts`/`.tsx`/`.css` with prettier.
-- `cp web/.env.example` is blocked; use `web/generate-env.sh <file>`.
+- `cp deploy/compose/.env.example` is blocked; use `deploy/compose/generate-env.sh <file>`.
 
 ## Project skills
 
