@@ -200,7 +200,7 @@ services:
       api.core:
         condition: service_started
     build:
-      context: ./frontend
+      context: ../apps/web
       dockerfile: Dockerfile
     ports:
       - "3000:3000"

@@ -3,7 +3,7 @@ name: doc-drift-web
 description:
   Checks whether recent changes under apps/, libs/ or web/ have made docs-site/src/content/docs/web/
   stale. Use when the user asks to check for doc drift on the web app, before committing
-  changes to apps/, libs/ or web/frontend, or when asked "does this need a doc update" for
+  changes to apps/, libs/ or apps/web, or when asked "does this need a doc update" for
   web/API/frontend work.
 ---
 
@@ -34,7 +34,7 @@ determine whether it invalidates any factual claim in `docs-site/src/content/doc
    - New project references between `Features.*`/`Shared.*`/`Domain.*` projects (new
      `.csproj` `<ProjectReference>`) →
      `docs-site/src/content/docs/web/diagrams/vertical-slice/project-references.mmd`
-   - `apps/**/Dockerfile`, `.dockerignore`, `web/frontend/Dockerfile*`, compose/deploy config →
+   - `apps/**/Dockerfile`, `.dockerignore`, `apps/web/Dockerfile*`, compose/deploy config →
      `docs-site/src/content/docs/web/docker.md`,
      `docs-site/src/content/docs/web/diagrams/deployment/*.mmd` (dev, test, minimal,
      db-only, prod), `docs-site/src/content/docs/web/diagrams/deployment.md`
@@ -44,7 +44,7 @@ determine whether it invalidates any factual claim in `docs-site/src/content/doc
      `docs-site/src/content/docs/web/testing.md`
    - New backend project setup, dev tooling →
      `docs-site/src/content/docs/web/getting-started.md`
-   - `web/frontend/**` → `docs-site/src/content/docs/web/architecture.md` (Frontend
+   - `apps/web/**` → `docs-site/src/content/docs/web/architecture.md` (Frontend
      architecture section)
    - A new file added under `docs-site/src/content/docs/web/**` → also check
      `docs-site/src/content/docs/index.mdx` and `docs-site/astro.config.mjs` sidebar are

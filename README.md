@@ -15,7 +15,7 @@ The repository is organized into:
 - A .NET backend under `apps/`: the Web API (`apps/api/`), the seed-data
   pipeline (`apps/pipeline/`) and the SQL Database Projects (`apps/database/`),
   with shared .NET projects under `libs/` and one root `Biergarten.slnx`
-- A server-rendered React website (React Router + Vite) under `web/frontend/`
+- A server-rendered React website (React Router + Vite) under `apps/web/`
 
 Specialized documentation (setup, architecture, docker, testing, diagrams, and
 pipeline notes) lives under `docs-site/`.
@@ -108,7 +108,7 @@ Access:
 ### Frontend (Node, outside Docker)
 
 ```bash
-cd web/frontend
+cd apps/web
 npm install
 API_BASE_URL=http://localhost:8080 SESSION_SECRET=dev-secret-change-me npm run dev
 ```
@@ -116,7 +116,7 @@ API_BASE_URL=http://localhost:8080 SESSION_SECRET=dev-secret-change-me npm run d
 Optional frontend tools:
 
 ```bash
-cd web/frontend
+cd apps/web
 npm run storybook
 npm run test:storybook
 npm run test:storybook:playwright
@@ -132,13 +132,13 @@ apps/
                     tests/: Features.*.Tests, API.Specs
   pipeline/         src/: seed-data generator + transform-load; tests/
   database/         SQL Database Projects (Database.Schema.*)
+  web/              React Router website + Storybook + Playwright/Vitest
 
 libs/
   src/              Shared.*, Domain.*, Configuration, Database.Connection
   tests/            Shared.*.Tests
 
-web/
-  frontend/         React Router website + Storybook + Playwright/Vitest
+web/                docker-compose files, .env.example, generate-env.sh
 
 docs-site/
   src/content/docs/

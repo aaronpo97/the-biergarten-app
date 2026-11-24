@@ -16,11 +16,11 @@ scratchpad.txt
 /build
 
 # project-specific build artifacts
-/web/frontend/build/
-/web/frontend/storybook-static/
-/web/frontend/.react-router/
-/web/frontend/playwright-report/
-/web/frontend/test-results/
+/apps/web/build/
+/apps/web/storybook-static/
+/apps/web/.react-router/
+/apps/web/playwright-report/
+/apps/web/test-results/
 /web/test-results/
 /test-results/
 /docs-site/rendered-diagrams/

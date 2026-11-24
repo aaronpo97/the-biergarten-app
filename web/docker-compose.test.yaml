@@ -215,7 +215,7 @@ services:
     image: frontend.tests
     container_name: test-env-frontend-tests
     build:
-      context: ./frontend
+      context: ../apps/web
       dockerfile: Dockerfile.tests
     volumes:
       - ./test-results:/app/test-results

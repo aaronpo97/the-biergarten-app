@@ -14,7 +14,7 @@ Monorepo for a brewery directory/discovery platform:
 - `apps/pipeline/`: .NET seed-data CLI and its load step. `apps/database/`: SQL Database Projects.
 - `libs/`: shared .NET projects (`src/`, `tests/`). The root `Biergarten.slnx` holds all .NET
   projects.
-- `web/frontend/`: React 19 + React Router 8, SSR on.
+- `apps/web/`: React 19 + React Router 8, SSR on.
 - `docs-site/`: Astro Starlight; authoritative architecture/database/docker/testing docs.
 - `archive/`: retired Next.js frontend and C++20 pipeline, reference only.
 - `ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.
@@ -59,7 +59,7 @@ Before reporting a task complete, run the checks for what changed:
 
 - Backend: the touched slice's `dotnet test --project Features/<Slice>.Tests/<Slice>.Tests.csproj`
   plus csharpier, scoped to the directory worked on.
-- Frontend: `npm run typecheck` and `npm run lint` in `web/frontend/`.
+- Frontend: `npm run typecheck` and `npm run lint` in `apps/web/`.
 - State clearly when verification was not possible (`API.Specs` needs a live seeded SQL Server and
   env).
 - Before integrating an unfamiliar library, plugin, or API, web search to confirm feasibility.

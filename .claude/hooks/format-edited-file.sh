@@ -6,7 +6,7 @@ root="$(cd "$(dirname "$0")/../.." && pwd)"
 case "$f" in
   "$root"/apps/api/*.cs|"$root"/apps/pipeline/*.cs|"$root"/libs/*.cs)
     cd "$root" && dotnet csharpier format --config-path .csharpierrc.json "$f" >/dev/null ;;
-  "$root"/web/frontend/*.ts|"$root"/web/frontend/*.tsx|"$root"/web/frontend/*.css)
-    cd "$root/web/frontend" && npx --no-install prettier --write "$f" >/dev/null ;;
+  "$root"/apps/web/*.ts|"$root"/apps/web/*.tsx|"$root"/apps/web/*.css)
+    cd "$root/apps/web" && npx --no-install prettier --write "$f" >/dev/null ;;
 esac
 exit 0

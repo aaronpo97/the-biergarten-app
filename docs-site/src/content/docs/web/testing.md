@@ -111,7 +111,7 @@ for proj in apps/api/tests/*.Tests libs/tests/*.Tests; do dotnet test --project 
 ### Frontend Storybook tests
 
 ```bash
-cd web/frontend
+cd apps/web
 npm install
 npm run test:storybook
 ```
@@ -138,7 +138,7 @@ dotnet test --project apps/api/tests/API.Specs/API.Specs.csproj
 ### Frontend Playwright Storybook tests
 
 ```bash
-cd web/frontend
+cd apps/web
 npm install
 npm run test:storybook:playwright
 ```
@@ -167,7 +167,7 @@ npx vitest run --project storybook --browser.headless=false
 npx vitest --project storybook --browser.headless=false --ui
 ```
 
-The default (`headless: true`) is set in `web/frontend/vite.config.ts`.
+The default (`headless: true`) is set in `apps/web/vite.config.ts`.
 
 ## Test coverage
 
@@ -482,7 +482,7 @@ which paths changed. Two downstream jobs each run only when their output is
   `apps/api/**`, `apps/pipeline/**`, `apps/database/**`, `libs/**` or the root
   .NET build files.
 - `frontend-tests` builds and runs `frontend.tests`, triggered by changes under
-  `web/frontend/**`.
+  `apps/web/**`.
 
 Changes to shared inputs - the compose files, `generate-env.sh`, or the
 workflow file itself - set both outputs to
@@ -527,7 +527,7 @@ run by the `frontend-tests` CI job rather than a separate test runner step. To
 run them locally without Docker:
 
 ```bash
-cd web/frontend
+cd apps/web
 npm ci
 npm run test:storybook
 npm run test:storybook:playwright

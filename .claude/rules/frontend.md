@@ -1,9 +1,9 @@
 ---
 paths:
-  - "web/frontend/**"
+  - "apps/web/**"
 ---
 
-# Frontend (`web/frontend/`)
+# Frontend (`apps/web/`)
 
 _Read more: [Architecture — Frontend](docs-site/src/content/docs/web/architecture.md#frontend-architecture) ·
 [Theme system](docs-site/src/content/docs/web/architecture.md#theme-system) ·
@@ -29,5 +29,5 @@ npm run test:storybook:playwright  # Playwright against Storybook
 - Handoff docs track, per page, which data is real versus filler and which backend work closes
   each gap. Read the relevant one before touching those routes and update it when a gap closes:
   `HOME_HANDOFF.md`, `BREWERY_HANDOFF.md`, `USER_PROFILE_HANDOFF.md`, `BEER_HANDOFF.md`, each in
-  its feature folder under `web/frontend/app/features/`.
+  its feature folder under `apps/web/app/features/`.
 - Filler data needs an explicit user instruction and a handoff entry.

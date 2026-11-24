@@ -29,7 +29,7 @@ in `Configuration/ConfigurationKeys.cs`. Required values go through
 `GetBooleanKeyOrThrow`), which throw an `InvalidOperationException` when a value
 is missing or unparseable.
 
-### Frontend (`web/frontend`)
+### Frontend (`apps/web`)
 
 The website reads runtime values from the server environment for its auth and
 API integration. In Docker, the `frontend` service is wired into the same
@@ -232,7 +232,7 @@ The value can be overridden with the environment variable
 the process environment once at startup and does not watch for changes, so
 editing the variable on a running container has no effect until it restarts.
 
-## Frontend variables (`web/frontend`)
+## Frontend variables (`apps/web`)
 
 The website's core runtime variables are:
 
@@ -254,8 +254,8 @@ the env file. `NODE_ENV` and `PORT` are set per compose file: `development` /
 
 - **Required**: Yes for local development
 - **Default in code**: `http://localhost:8080`
-- **Used by**: `web/frontend/app/features/auth/auth.server.ts`,
-  `web/frontend/app/features/breweries/breweries.server.ts`
+- **Used by**: `apps/web/app/features/auth/auth.server.ts`,
+  `apps/web/app/features/breweries/breweries.server.ts`
 - **Purpose**: Routes website auth and API calls to the .NET API
 
 #### `SESSION_SECRET`

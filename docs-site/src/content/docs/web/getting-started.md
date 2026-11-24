@@ -10,7 +10,7 @@ tags:
 
 This guide covers local setup for the Biergarten stack: the .NET backend in
 `apps/` and `libs/` (one root `Biergarten.slnx`) and the React Router frontend in
-`web/frontend`.
+`apps/web`.
 
 ## Prerequisites
 
@@ -82,7 +82,7 @@ Available endpoints:
 ### 4. Start the frontend
 
 ```bash
-cd web/frontend
+cd apps/web
 npm install
 API_BASE_URL=http://localhost:8080 SESSION_SECRET=dev-secret-change-me npm run dev
 ```
@@ -97,7 +97,7 @@ Required frontend runtime variables for local work:
 ### 5. Optional: run Storybook
 
 ```bash
-cd web/frontend
+cd apps/web
 npm run storybook
 ```
 
@@ -116,7 +116,7 @@ docker compose --env-file web/.env.dev -f web/docker-compose.dev.yaml down -v
 ### Frontend
 
 ```bash
-cd web/frontend
+cd apps/web
 npm run lint
 npm run typecheck
 npm run format:check

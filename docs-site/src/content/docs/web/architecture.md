@@ -13,7 +13,7 @@ The Biergarten App is a monorepo split between the backend and the website:
 
 - **Backend**: .NET 10 Web API with SQL Server, organized as vertical feature
   slices with MediatR
-- **Frontend**: React 19 + React Router 8 website in `web/frontend`
+- **Frontend**: React 19 + React Router 8 website in `apps/web`
 - **Architecture Style**: Vertical-slice backend plus server-rendered React
   frontend
 
@@ -373,12 +373,12 @@ error-handling approach in more detail.
 
 ## Frontend architecture
 
-### Website (`web/frontend`)
+### Website (`apps/web`)
 
 The website is a React Router 8 application with server-side rendering enabled.
 
 ```text
-web/frontend/
+apps/web/
 ├── app/
 │   ├── components/      Shared UI: Navbar, FormField, SubmitButton, ToastProvider,
 │   │                    RouteErrorState, ClientOnly (defers client-only children,
@@ -434,7 +434,7 @@ All component styling should prefer semantic tokens such as `primary`,
 ### Archived frontend
 
 `archive/next-js-web-app/` contains an archived Next.js frontend, kept for
-reference. Product and engineering documentation points to `web/frontend`.
+reference. Product and engineering documentation points to `apps/web`.
 
 ## Security architecture
 

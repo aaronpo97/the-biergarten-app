@@ -1,6 +1,6 @@
 """Regenerate the beer style filler modules under app/features/catalog/utils.
 
-Run from web/frontend:
+Run from apps/web:
 
     python3 scripts/generate-beer-style-filler.py
 
@@ -31,7 +31,7 @@ def read_curated(name: str):
     return json.loads(path.read_text())
 
 
-STYLES_OUT = ROOT / "web/frontend/app/features/catalog/utils/filler-beer-styles.ts"
+STYLES_OUT = ROOT / "apps/web/app/features/catalog/utils/filler-beer-styles.ts"
 
 styles = read_curated("beer-styles.json")
 
@@ -310,7 +310,7 @@ for family in FAMILY_ORDER:
 # Popularity and region figures
 # --------------------------------------------------------------------------
 
-STATS_OUT = ROOT / "web/frontend/app/features/catalog/utils/filler-style-stats.ts"
+STATS_OUT = ROOT / "apps/web/app/features/catalog/utils/filler-style-stats.ts"
 
 SEED = 20261024
 

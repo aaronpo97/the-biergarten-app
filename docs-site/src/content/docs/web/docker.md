@@ -393,7 +393,7 @@ for whether the AI-generated-content disclosure still applies to a deployment
 seeded from a baked-in, non-generated backup.
 
 The website meets that obligation with `AiDisclosureDialog`
-(`web/frontend/app/features/home/components/interactive/AiDisclosureDialog/AiDisclosureDialog.tsx`),
+(`apps/web/app/features/home/components/interactive/AiDisclosureDialog/AiDisclosureDialog.tsx`),
 which the root route renders on every full page load, whichever route the
 visitor lands on. It is part of the server-rendered HTML rather than mounted
 after hydration, so the disclosure is on screen with the first paint.

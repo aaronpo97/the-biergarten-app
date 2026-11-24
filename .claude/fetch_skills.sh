@@ -15,10 +15,10 @@ add_skill() {
 # ASP.NET Core (apps/api, apps/pipeline, libs) — official openai/skills curated skill
 add_skill openai/skills --skill aspnet-core
 
-# daisyUI components on Tailwind v4 (web/frontend) — official saadeghi skill
+# daisyUI components on Tailwind v4 (apps/web) — official saadeghi skill
 add_skill saadeghi/daisyui
 
-# React Router v8 framework mode (web/frontend) — official remix-run skill
+# React Router v8 framework mode (apps/web) — official remix-run skill
 add_skill remix-run/agent-skills --skill react-router-framework-mode
 
 # Astro patterns (docs-site, Starlight-based) — community skill

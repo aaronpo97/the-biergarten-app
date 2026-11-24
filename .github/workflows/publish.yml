@@ -43,8 +43,8 @@ jobs:
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: frontend
-            context: web/frontend
-            dockerfile: web/frontend/Dockerfile
+            context: apps/web
+            dockerfile: apps/web/Dockerfile
             build-args: ""
 
     steps:
