@@ -378,6 +378,20 @@ Scenario: Successful user registration
   And my account should be created
 ```
 
+### Biergarten.Api.Features.Tests/Architecture
+
+`SliceBoundaryTests` uses NetArchTest (the maintained `NetArchTest.eNhancedEdition`
+package) to read the compiled assemblies and fail when:
+
+- a slice uses another slice's types, other than the two allowed dependencies
+  (`Users` → `PhotoUpload`, `Emails` → `Users`), which the test lists;
+- `Common` uses any slice;
+- `Biergarten.Api.Domain` uses feature code, `Biergarten.Data`, Dapper, SqlClient
+  or ASP.NET Core.
+
+NetArchTest reads IL, so a reference that exists only in source (for example
+inside `nameof`) is not checked.
+
 ### Biergarten.Api.Features.Tests/Users
 
 ```

@@ -45,8 +45,8 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
 - `Biergarten.Api` is a thin host only. Controllers and business logic belong in a slice.
 - No slice uses another slice's types, with exactly two exceptions: `Biergarten.Api.Features.Users` →
   `Biergarten.Api.Features.PhotoUpload` (avatar uploads) and `Biergarten.Api.Features.Emails` → `Biergarten.Api.Features.Users` (notification
-  handlers). All slices share one project, so the compiler does not enforce this; keep it in
-  review. `Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no `Controllers/`; other slices
+  handlers). All slices share one project, so `apps/api/tests/Biergarten.Api.Features.Tests/Architecture/SliceBoundaryTests.cs`
+  enforces this with NetArchTest. A new exception goes in its `AllowedDependencies` list. `Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no `Controllers/`; other slices
   reach them via MediatR/DI.
 - One folder per operation under `Commands/<Op>/` or `Queries/<Op>/`: the record, its
   `IRequestHandler`, and (for commands) a validator. Controllers bind straight to the

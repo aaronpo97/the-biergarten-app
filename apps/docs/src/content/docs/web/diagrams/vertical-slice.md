@@ -27,7 +27,10 @@ All slices are folders in one `Biergarten.Api.Features` project, so a slice-to-s
 dependency is a type that one slice uses from another, not a project
 reference. Solid arrows show the two that exist: `Biergarten.Api.Features.Users` on `Biergarten.Api.Features.PhotoUpload` for avatar
 uploads, and `Biergarten.Api.Features.Emails` on `Biergarten.Api.Features.Users` for the registration and
-resend-confirmation notifications. Every DB-backed slice uses the same
+resend-confirmation notifications. `SliceBoundaryTests` (NetArchTest, in
+`Biergarten.Api.Features.Tests/Architecture/`) fails the build when a slice uses
+any other slice, or when `Common` or the domain depend on a slice; the two
+exceptions are listed in the test. Every DB-backed slice uses the same
 foundation: the `Common/` folder of the `Biergarten.Api.Features` project, the
 `Biergarten.Api.Domain` project and the shared `Biergarten.Data` library —
 drawn as one box instead of fifteen separate arrows; see the notes for what
