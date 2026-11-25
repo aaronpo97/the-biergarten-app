@@ -9,7 +9,7 @@ namespace Features.Users.Commands.Profile.UpdateBiography;
 public class UpdateBiographyHandler(IUserProfileRepository userProfileRepository)
     : IRequestHandler<UpdateBiographyCommand>
 {
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown when no user profile exists for the given user account.
     /// </exception>
     public Task Handle(UpdateBiographyCommand request, CancellationToken cancellationToken) =>

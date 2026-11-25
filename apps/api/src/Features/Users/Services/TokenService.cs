@@ -1,8 +1,8 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
-using Configuration;
-using Domain.Entities;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Configuration;
 using Features.Users.Identity;
 using Features.Users.Repository;
 using Microsoft.AspNetCore.Identity;

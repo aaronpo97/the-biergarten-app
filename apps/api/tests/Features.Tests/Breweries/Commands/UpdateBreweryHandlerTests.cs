@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Domain.Entities;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Breweries.Commands.UpdateBrewery;
 using Features.Breweries.Repository;
 using Moq;

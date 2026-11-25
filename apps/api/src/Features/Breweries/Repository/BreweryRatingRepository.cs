@@ -1,6 +1,6 @@
 using System.Data.Common;
+using Biergarten.Data;
 using Dapper;
-using Database.Connection;
 using Microsoft.Data.SqlClient;
 
 namespace Features.Breweries.Repository;

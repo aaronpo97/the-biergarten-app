@@ -136,7 +136,7 @@ apps/
   docs/             Astro Starlight docs: src/content/docs/{web,pipeline}/
 
 libs/
-  src/              Shared.*, Domain.*, Configuration, Database.Connection
+  src/              Shared.*, Domain.*, Configuration, Biergarten.Data
   tests/            Shared.*.Tests
 
 deploy/

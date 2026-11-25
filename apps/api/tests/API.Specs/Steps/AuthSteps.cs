@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
-using Configuration;
+using Biergarten.Configuration;
 using Features.Users.Services;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;

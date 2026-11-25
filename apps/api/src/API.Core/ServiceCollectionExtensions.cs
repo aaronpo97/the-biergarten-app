@@ -1,9 +1,10 @@
 using System.Reflection;
 using API.Core.Authentication;
-using Configuration;
-using Database.Connection.DependencyInjection;
+using Biergarten.Configuration;
+using Biergarten.Data.DependencyInjection;
 using Features.Breweries.Controllers;
 using Features.Breweries.DependencyInjection;
+using Features.Common.Behaviors;
 using Features.Emails.DependencyInjection;
 using Features.Locations.DependencyInjection;
 using Features.PhotoUpload.DependencyInjection;
@@ -11,7 +12,6 @@ using Features.Users.DependencyInjection;
 using FluentValidation;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.OpenApi.Models;
-using Shared.Application.Behaviors;
 
 namespace API.Core;
 

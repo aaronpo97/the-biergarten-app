@@ -1,5 +1,5 @@
+using Biergarten.Security;
 using Microsoft.AspNetCore.Identity;
-using Shared.Security;
 
 namespace Features.Users.Identity;
 

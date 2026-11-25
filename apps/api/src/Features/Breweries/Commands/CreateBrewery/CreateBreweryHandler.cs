@@ -1,4 +1,4 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
 using Features.Breweries.Dtos;
 using Features.Breweries.Repository;
 using MediatR;
@@ -14,7 +14,7 @@ public class CreateBreweryHandler(IBreweryRepository repository)
     /// <summary>
     ///     Creates the post and its associated location with new identifiers.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the posting user or the selected city cannot be found.
     /// </exception>
     public async Task<BreweryDto> Handle(

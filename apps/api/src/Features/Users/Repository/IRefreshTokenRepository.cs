@@ -1,4 +1,4 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
 
 namespace Features.Users.Repository;
 
@@ -30,7 +30,7 @@ public interface IRefreshTokenRepository
     ///     Rotation either fully succeeds or leaves <paramref name="oldToken" /> unrevoked -- a
     ///     failure never burns the old token without a replacement on record.
     /// </remarks>
-    /// <exception cref="Domain.Exceptions.UnauthorizedException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.UnauthorizedException">
     ///     Thrown when <paramref name="oldToken" /> was already revoked by another request, in which
     ///     case no replacement is inserted.
     /// </exception>

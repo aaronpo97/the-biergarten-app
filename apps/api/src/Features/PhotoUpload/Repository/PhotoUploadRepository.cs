@@ -1,8 +1,8 @@
 using System.Data.Common;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Data;
 using Dapper;
-using Database.Connection;
-using Domain.Entities;
-using Domain.Exceptions;
 
 namespace Features.PhotoUpload.Repository;
 
@@ -14,7 +14,7 @@ public interface IPhotoUploadRepository
     /// <summary>
     ///     Creates a photo record for an uploaded file.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the uploading user cannot be found.
     /// </exception>
     Task CreateAsync(Photo photo, CancellationToken cancellationToken);

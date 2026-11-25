@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using Domain.Entities;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 using Features.PhotoUpload.Commands.UploadPhoto;
 using Features.Users.Commands.Profile.UploadCoverPhoto;
 using Features.Users.Repository;

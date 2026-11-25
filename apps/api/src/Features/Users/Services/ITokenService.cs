@@ -74,7 +74,7 @@ public interface ITokenService
     ///     confirms the token's hash is still on record in <c>Auth.UserRefreshToken</c> and has not
     ///     been revoked.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.UnauthorizedException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.UnauthorizedException">
     ///     Thrown when the token is missing required claims, has a malformed user ID, otherwise
     ///     fails validation, or has been revoked or is no longer recognized.
     /// </exception>
@@ -84,7 +84,7 @@ public interface ITokenService
     ///     Validates a confirmation token's signature and expiration and extracts the caller's
     ///     identity.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.UnauthorizedException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.UnauthorizedException">
     ///     Thrown when the token is missing required claims, has a malformed user ID, or otherwise
     ///     fails validation.
     /// </exception>
@@ -98,7 +98,7 @@ public interface ITokenService
     ///     Revoking the presented token on use (rotation) means it cannot be replayed to obtain a
     ///     second token pair.
     /// </remarks>
-    /// <exception cref="Domain.Exceptions.UnauthorizedException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.UnauthorizedException">
     ///     Thrown when the refresh token is invalid, expired, or already revoked, or when the user
     ///     account it refers to no longer exists.
     /// </exception>

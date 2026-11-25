@@ -12,9 +12,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\..\libs\src\Database.Connection\Database.Connection.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Data\Biergarten.Data.csproj" />
         <ProjectReference Include="..\Database.Pipeline.Generation\Database.Pipeline.Generation.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Shared.Storage\Shared.Storage.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Storage\Biergarten.Storage.csproj" />
     </ItemGroup>
 
     <ItemGroup>

@@ -1,9 +1,9 @@
+using Biergarten.Security;
 using Features.Users.Identity;
 using Features.Users.Repository;
 using Features.Users.Services;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Security;
 
 namespace Features.Users.DependencyInjection;
 

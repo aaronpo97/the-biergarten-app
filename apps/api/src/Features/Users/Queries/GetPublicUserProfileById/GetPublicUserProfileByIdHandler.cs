@@ -1,9 +1,9 @@
-using Domain.Entities;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Storage;
 using Features.Users.Dtos;
 using Features.Users.Repository;
 using MediatR;
-using Shared.Storage;
 
 namespace Features.Users.Queries.GetPublicUserProfileById;
 

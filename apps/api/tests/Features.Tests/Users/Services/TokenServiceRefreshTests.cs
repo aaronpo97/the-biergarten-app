@@ -1,9 +1,9 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Configuration;
-using Domain.Entities;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Configuration;
 using Features.Tests.Users.TestSupport;
 using Features.Users.Identity;
 using Features.Users.Repository;

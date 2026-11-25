@@ -1,8 +1,8 @@
 using System.Data.Common;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Data;
 using Dapper;
-using Database.Connection;
-using Domain.Entities;
-using Domain.Exceptions;
 using Features.Users.Identity;
 
 namespace Features.Users.Repository;

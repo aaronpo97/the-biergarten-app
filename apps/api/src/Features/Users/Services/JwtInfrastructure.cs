@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using System.Text;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
 using JwtRegisteredClaimNames = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames;

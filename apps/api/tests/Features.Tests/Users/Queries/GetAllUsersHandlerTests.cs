@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Storage;
 using Features.Users.Dtos;
 using Features.Users.Queries.GetAllUsers;
 using Features.Users.Repository;
 using Moq;
-using Shared.Storage;
 
 namespace Features.Tests.Users.Queries;
 

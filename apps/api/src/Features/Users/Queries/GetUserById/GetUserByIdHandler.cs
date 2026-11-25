@@ -1,5 +1,5 @@
-using Domain.Entities;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Users.Repository;
 using MediatR;
 

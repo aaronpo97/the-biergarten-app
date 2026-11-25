@@ -16,7 +16,7 @@
         <PackageVersion Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     </ItemGroup>
 
-    <!-- Database.Connection, Database.Pipeline.Generation, Database.Pipeline.TransformLoad -->
+    <!-- Biergarten.Data, Database.Pipeline.Generation, Database.Pipeline.TransformLoad -->
     <ItemGroup Label="Database">
         <PackageVersion Include="Dapper" Version="2.1.79" />
         <PackageVersion Include="idunno.Password.Generator" Version="2.0.0" />
@@ -51,7 +51,7 @@
         <PackageVersion Include="System.IdentityModel.Tokens.Jwt" Version="8.16.0" />
     </ItemGroup>
 
-    <!-- Shared.Application, Shared.Security -->
+    <!-- API Features/Common, Biergarten.Security -->
     <ItemGroup Label="Shared">
         <PackageVersion Include="FluentValidation" Version="12.2.0" />
         <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
@@ -59,7 +59,7 @@
         <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.1" />
     </ItemGroup>
 
-    <!-- Configuration, Database.Connection, Features.Emails.Templates -->
+    <!-- Biergarten.Configuration, Biergarten.Data, Features.Emails.Templates -->
     <ItemGroup Label="Shared Infrastructure">
         <PackageVersion
             Include="Microsoft.Extensions.Configuration.Abstractions"

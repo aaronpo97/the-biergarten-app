@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
 using Features.Breweries.Commands.CreateBrewery;
 using Features.Breweries.Dtos;
 using Features.Breweries.Repository;

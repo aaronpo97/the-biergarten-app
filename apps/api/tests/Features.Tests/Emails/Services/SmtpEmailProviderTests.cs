@@ -1,7 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using AwesomeAssertions;
-using Configuration;
+using Biergarten.Configuration;
 using Features.Emails.Services;
 using Microsoft.Extensions.Configuration;
 using Moq;

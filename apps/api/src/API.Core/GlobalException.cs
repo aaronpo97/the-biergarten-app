@@ -1,8 +1,8 @@
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
+using Features.Common;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Filters;
 using Microsoft.Data.SqlClient;
-using Shared.Contracts;
 using ValidationException = FluentValidation.ValidationException;
 
 namespace API.Core;
@@ -22,7 +22,7 @@ public class GlobalExceptionFilter(ILogger<GlobalExceptionFilter> logger) : IExc
         [typeof(NotFoundException)] = 404,
         [typeof(UnauthorizedException)] = 401,
         [typeof(ForbiddenException)] = 403,
-        [typeof(Domain.Exceptions.ValidationException)] = 400,
+        [typeof(Biergarten.Api.Domain.Exceptions.ValidationException)] = 400,
     };
 
     /// <summary>

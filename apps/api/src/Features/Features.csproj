@@ -4,21 +4,20 @@
     </ItemGroup>
 
     <ItemGroup>
+        <PackageReference Include="FluentValidation" />
         <PackageReference Include="MailKit" />
+        <PackageReference Include="MediatR" />
         <PackageReference Include="Microsoft.IdentityModel.JsonWebTokens" />
         <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
         <PackageReference Include="System.Security.Cryptography.Pkcs" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Database.Connection\Database.Connection.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Domain.Entities\Domain.Entities.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Domain.Exceptions\Domain.Exceptions.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Shared.Application\Shared.Application.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Shared.Contracts\Shared.Contracts.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Shared.Security\Shared.Security.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Shared.Storage\Shared.Storage.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Configuration\Biergarten.Configuration.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Data\Biergarten.Data.csproj" />
+        <ProjectReference Include="..\Biergarten.Api.Domain\Biergarten.Api.Domain.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Security\Biergarten.Security.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Storage\Biergarten.Storage.csproj" />
         <ProjectReference Include="..\Features.Emails.Templates\Features.Emails.Templates.csproj" />
     </ItemGroup>
 </Project>

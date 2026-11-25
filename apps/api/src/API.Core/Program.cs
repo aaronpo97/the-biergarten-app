@@ -1,4 +1,4 @@
-using Shared.Contracts;
+using Features.Common;
 
 namespace API.Core;
 

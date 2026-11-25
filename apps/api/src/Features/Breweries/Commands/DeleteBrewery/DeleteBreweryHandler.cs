@@ -12,10 +12,10 @@ public class DeleteBreweryHandler(IBreweryRepository repository)
     /// <summary>
     ///     Confirms that the caller owns the post before deleting it.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the brewery post does not exist.
     /// </exception>
-    /// <exception cref="Domain.Exceptions.ForbiddenException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ForbiddenException">
     ///     Thrown if the caller did not create the brewery post.
     /// </exception>
     public async Task Handle(DeleteBreweryCommand request, CancellationToken cancellationToken)

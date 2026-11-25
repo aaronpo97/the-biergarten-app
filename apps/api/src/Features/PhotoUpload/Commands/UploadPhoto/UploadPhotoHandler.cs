@@ -1,7 +1,7 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Storage;
 using Features.PhotoUpload.Repository;
 using MediatR;
-using Shared.Storage;
 
 namespace Features.PhotoUpload.Commands.UploadPhoto;
 

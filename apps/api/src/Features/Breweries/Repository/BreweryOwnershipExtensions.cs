@@ -1,4 +1,4 @@
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 
 namespace Features.Breweries.Repository;
 
@@ -10,10 +10,10 @@ public static class BreweryOwnershipExtensions
     /// <summary>
     ///     Verifies that the specified user created the brewery post.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the brewery post cannot be found.
     /// </exception>
-    /// <exception cref="Domain.Exceptions.ForbiddenException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ForbiddenException">
     ///     Thrown if the specified user does not own the brewery post.
     /// </exception>
     public static async Task EnsureCallerOwnsBreweryAsync(

@@ -1,8 +1,8 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Storage;
 using Features.Users.Dtos;
 using Features.Users.Repository;
 using MediatR;
-using Shared.Storage;
 
 namespace Features.Users.Queries.GetAllUsers;
 

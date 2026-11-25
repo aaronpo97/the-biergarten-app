@@ -1,7 +1,7 @@
 using System.Data.Common;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Data;
 using Dapper;
-using Database.Connection;
-using Domain.Entities;
 
 namespace Features.Users.Repository;
 

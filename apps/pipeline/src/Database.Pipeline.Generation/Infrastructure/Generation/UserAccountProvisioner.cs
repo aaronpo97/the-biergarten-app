@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Users;
-using Shared.Security;
-using Shared.Storage;
+using Biergarten.Security;
+using Biergarten.Storage;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 

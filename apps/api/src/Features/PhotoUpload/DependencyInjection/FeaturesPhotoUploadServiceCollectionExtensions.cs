@@ -1,6 +1,6 @@
+using Biergarten.Storage;
 using Features.PhotoUpload.Repository;
 using Microsoft.Extensions.DependencyInjection;
-using Shared.Storage;
 
 namespace Features.PhotoUpload.DependencyInjection;
 

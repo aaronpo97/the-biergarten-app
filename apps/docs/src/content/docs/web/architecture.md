@@ -81,21 +81,21 @@ flowchart TB
         S5["Features.PhotoUpload<br/>(internal only)<br/>Commands, Handlers,<br/>Repository"]
     end
 
-    subgraph SHARED["Shared Projects"]
+    subgraph SHARED["Features/Common (cross-slice code)"]
         direction LR
-        SH1["Shared.Contracts<br/>ResponseBody envelope"]
-        SH2["Shared.Application<br/>Validation, Performance,<br/>UnhandledException<br/>behaviors"]
+        SH1["ResponseBody envelope,<br/>claims helpers"]
+        SH2["Validation, Performance,<br/>UnhandledException<br/>behaviors"]
     end
 
     subgraph DOMAIN["Domain Layer"]
         direction LR
-        D1["Domain.Entities"]
-        D2["Domain.Exceptions"]
+        D1["Biergarten.Api.Domain<br/>Entities/"]
+        D2["Biergarten.Api.Domain<br/>Exceptions/"]
     end
 
     subgraph INFRA["Infrastructure Layer"]
         direction LR
-        I1["Database.Connection"]
+        I1["Biergarten.Data"]
     end
 
     DB[("Database (SQL Server)")]
@@ -134,8 +134,7 @@ below for what it deliberately excludes)
 
 **Dependencies**:
 
-- Every `Features.*` project (for controller/MediatR discovery)
-- `Shared.Contracts`, `Shared.Application`
+- The `Features` project (for controller, validator and MediatR discovery)
 
 **Rules**:
 
@@ -164,22 +163,22 @@ commands sent from other slices, never over HTTP.
 `Features.PhotoUpload` also has no `Controllers/` folder; its
 `UploadPhotoCommand` is sent by other features' handlers (for example, a future
 brewery photo upload command) rather than bound to an HTTP route directly.
-Its storage client, `S3FileStorageProvider` in the shared `Shared.Storage` project,
+Its storage client, `S3FileStorageProvider` in the shared `Biergarten.Storage` project,
 retries transient S3 errors with exponential backoff
 (`S3RetryPolicy`, four attempts by default); non-transient errors are not
 retried.
 
 **Dependencies**:
 
-- `Domain.Entities`, `Domain.Exceptions`
-- `Database.Connection` (generic ADO.NET connection/command plumbing)
+- `Biergarten.Api.Domain` (entities and exceptions)
+- `Biergarten.Data` (generic ADO.NET connection/command plumbing)
 - Slice-specific code stays inside the slice: Argon2id password hashing lives in
-  `Features.Users/Identity`, and email template rendering lives in
-  `Features.Emails.Templates`, which `Features.Emails` references
-- `Shared.Contracts`, `Shared.Application`
-- No other `Features.*` project, with two exceptions: `Features.Users`
-  references `Features.PhotoUpload` directly for avatar uploads, and
-  `Features.Emails` references `Features.Users` directly to handle
+  `Features/Users/Identity`, and email template rendering lives in the
+  `Features.Emails.Templates` project, which the `Features` project references
+- `Features/Common/` for the cross-slice request plumbing
+- No other slice, with two exceptions: `Features.Users` uses
+  `Features.PhotoUpload` types for avatar uploads, and
+  `Features.Emails` uses `Features.Users` types to handle
   `UserRegisteredNotification` and
   `ConfirmationEmailResendRequestedNotification`
 
@@ -191,17 +190,17 @@ retried.
   directly. The one exception is `UserController.GetAuthenticated`, which
   returns the caller's own `UserAccount` entity
 
-#### Shared projects (`Shared.Contracts`, `Shared.Application`)
+#### Cross-slice code (`Features/Common/`)
 
 **Purpose**: The minimum cross-slice surface area required because every slice
 needs it, or because duplicating it four times would be worse than sharing it
 
 **Components**:
 
-| Project              | Purpose                                                                                                                                                                                                                                                                                                                           |
+| Area                 | Purpose                                                                                                                                                                                                                                                                                                                           |
 | -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Shared.Contracts`   | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped                                                                                                                                     |
-| `Shared.Application` | The three MediatR pipeline behaviors: `ValidationBehavior<TRequest,TResponse>` (runs FluentValidation before a handler executes), `PerformanceLoggingBehavior` (logs requests slower than the configured threshold) and `UnhandledExceptionLoggingBehavior` (logs and rethrows, redacting properties named `password` or `token`) |
+| `Common/` (root)     | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped. `ClaimsPrincipalExtensions` reads the caller's user ID from the JWT.                                                              |
+| `Common/Behaviors/` | The three MediatR pipeline behaviors: `ValidationBehavior<TRequest,TResponse>` (runs FluentValidation before a handler executes), `PerformanceLoggingBehavior` (logs requests slower than the configured threshold) and `UnhandledExceptionLoggingBehavior` (logs and rethrows, redacting properties named `password` or `token`) |
 
 **Rules**:
 
@@ -217,7 +216,7 @@ whichever slices need them
 
 | Project               | Description                                                                                                                                                                    |
 | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Database.Connection` | Generic ADO.NET connection/command plumbing (`DefaultSqlConnectionFactory`, the abstract `DapperRepository` base class); each slice's own `Repository/` folder builds on this. |
+| `Biergarten.Data` | Generic ADO.NET connection/command plumbing (`DefaultSqlConnectionFactory`, the abstract `DapperRepository` base class); each slice's own `Repository/` folder builds on this. |
 
 **Dependencies**:
 
@@ -229,7 +228,7 @@ whichever slices need them
 - Implements technical concerns only, no business logic
 - Reusable across slices
 
-#### Domain layer (`Domain.Entities`)
+#### Domain layer (`Biergarten.Api.Domain.Entities`)
 
 **Purpose**: Core business entities and models
 
@@ -281,7 +280,7 @@ of the `Features` project
     needs to be extracted from the authentication token to be used in a command
     or query.
 - A single shared `ValidationBehavior<TRequest,TResponse>`
-  (`Shared.Application/Behaviors/`) runs FluentValidation validators in the
+  (`Features/Common/Behaviors/`) runs FluentValidation validators in the
   MediatR pipeline before any handler executes
 - Query handlers map to a dedicated response `Dto`, so domain entities never
   leak
@@ -310,9 +309,9 @@ only:
 - `Features.Breweries/Repository/IBreweryRepository.cs`
 - `Features.PhotoUpload/Repository/PhotoUploadRepository.cs`: declares and
   implements `IPhotoUploadRepository`
-- `Database.Connection/DefaultSqlConnectionFactory.cs`: the generic connection
+- `Biergarten.Data/DefaultSqlConnectionFactory.cs`: the generic connection
   factory every slice's repository builds on
-- `Database.Connection/Repository.cs`: declares `DapperRepository`, the shared
+- `Biergarten.Data/Repository.cs`: declares `DapperRepository`, the shared
   abstract base class every repository extends, providing `CreateConnection()`
   and a `RollbackQuietlyAsync()` helper that rolls back a transaction while
   swallowing any exception the rollback itself raises, so the exception that
@@ -363,7 +362,7 @@ method that registers its repository and slice-internal services
   transaction as the write
 - Optimistic concurrency uses each table's `RowVersion` (`ROWVERSION`) column,
   checked in the `UPDATE ... WHERE ... AND RowVersion = @RowVersion` clause
-- Repositories throw `Domain.Exceptions` types (`NotFoundException`,
+- Repositories throw `Biergarten.Api.Domain.Exceptions` types (`NotFoundException`,
   `ConflictException`, ...) directly when a check fails; `API.Core`'s
   `GlobalExceptionFilter` maps those exception types to HTTP status codes
 - Application focuses on orchestration; the database enforces integrity via
@@ -560,7 +559,7 @@ them straight into the app schema with plain T-SQL — there's no MediatR or
 [Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)).
 Avatar photos are the one exception: when restoring from a backup,
 `Database.Pipeline.TransformLoad` re-uploads each generated user's avatar
-directly through `Shared.Storage.S3FileStorageProvider`.
+directly through `Biergarten.Storage.S3FileStorageProvider`.
 
 **Seed Data**:
 
@@ -569,7 +568,7 @@ directly through `Shared.Storage.S3FileStorageProvider`.
   `ILocationRepository.GetCityIdAsync`'s join)
 - User accounts (`Load.LoadUsers`, inserting into `Auth.UserAccount` directly)
 - Generated avatar photos for each seeded user (re-uploaded via
-  `Shared.Storage.S3FileStorageProvider` during backup restore)
+  `Biergarten.Storage.S3FileStorageProvider` during backup restore)
 - Brewery posts with locations (`Load.LoadBreweries`)
 
 Tables that exist in the schema but have no repository yet (`BeerStyle`,

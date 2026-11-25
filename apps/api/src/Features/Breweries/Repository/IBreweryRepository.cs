@@ -1,4 +1,4 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
 
 namespace Features.Breweries.Repository;
 
@@ -69,10 +69,10 @@ public interface IBreweryRepository
     /// <summary>
     ///     Saves a brewery post and its location using optimistic concurrency.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the brewery post or its requested city cannot be found.
     /// </exception>
-    /// <exception cref="Domain.Exceptions.ConflictException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
     ///     Thrown if the supplied row version is no longer current.
     /// </exception>
     Task<BreweryPost> UpdateAsync(
@@ -83,7 +83,7 @@ public interface IBreweryRepository
     /// <summary>
     ///     Deletes a brewery post and its dependent records.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the brewery post cannot be found.
     /// </exception>
     Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
@@ -94,7 +94,7 @@ public interface IBreweryRepository
     /// <exception cref="ArgumentException">
     ///     Thrown if <paramref name="brewery" /> has no location.
     /// </exception>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the posting user or location city cannot be found.
     /// </exception>
     Task CreateAsync(BreweryPost brewery, CancellationToken cancellationToken = default);

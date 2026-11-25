@@ -314,7 +314,7 @@ DATAPROTECTION_KEYS_PATH=/keys   # Optional
 
 ### File storage configuration (backend)
 
-Read by `libs/src/Shared.Storage/S3FileStorageProvider.cs` for uploading
+Read by `libs/src/Biergarten.Storage/S3FileStorageProvider.cs` for uploading
 and retrieving photos via an S3-compatible object store.
 
 ```bash

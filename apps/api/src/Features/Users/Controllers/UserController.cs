@@ -1,5 +1,6 @@
-using Domain.Entities;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Features.Common;
 using Features.Users.Commands.Follows.FollowUser;
 using Features.Users.Commands.Follows.UnfollowUser;
 using Features.Users.Dtos;
@@ -11,7 +12,6 @@ using Features.Users.Queries.GetUserById;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Shared.Contracts;
 
 namespace Features.Users.Controllers;
 

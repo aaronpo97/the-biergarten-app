@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Breweries.Commands.SubmitBreweryRating;
 using Features.Breweries.Repository;
 using Moq;

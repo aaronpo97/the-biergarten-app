@@ -55,10 +55,11 @@ end to end. Namespaces follow the folders (`Features.Breweries...`).
   sole exception.
 - Repositories are raw Dapper/ADO.NET SQL, one per slice, on `DapperRepository`. Optimistic
   concurrency goes through `UPDATE ... WHERE ... AND RowVersion = @RowVersion`.
-- Repositories throw `Domain.Exceptions` types directly and `API.Core/GlobalException.cs` maps type
+- Repositories throw `Biergarten.Api.Domain.Exceptions` types directly and `API.Core/GlobalException.cs` maps type
   to status (`ConflictException` 409, `NotFoundException` 404, `SqlException` 503, and so on). A
   plain `ArgumentException` is unmapped and surfaces as 500.
-- `Shared.Application` holds the MediatR pipeline behaviors, including
+- `Features/Common/` holds `ResponseBody`, the claims helpers and the MediatR pipeline behaviors,
+  including
   `UnhandledExceptionLoggingBehavior`, which redacts properties named `password`/`token`.
 - There is no beers slice yet. `BeerPost` and `BeerStyle` exist only as entities and tables.
 

@@ -1,3 +1,4 @@
+using Features.Common;
 using Features.Users.Commands.Account.DeleteAccount;
 using Features.Users.Commands.Account.UpdateEmail;
 using Features.Users.Commands.Account.UpdatePassword;
@@ -12,7 +13,6 @@ using Features.Users.Dtos;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Shared.Contracts;
 
 namespace Features.Users.Controllers;
 

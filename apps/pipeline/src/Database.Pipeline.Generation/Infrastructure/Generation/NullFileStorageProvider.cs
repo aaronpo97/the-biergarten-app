@@ -1,4 +1,4 @@
-using Shared.Storage;
+using Biergarten.Storage;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 

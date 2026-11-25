@@ -8,10 +8,10 @@ using Features.Breweries.Queries.GetBreweryById;
 using Features.Breweries.Queries.GetBreweryCount;
 using Features.Breweries.Queries.GetBreweryLocations;
 using Features.Breweries.Queries.GetBreweryLocationsWithinRange;
+using Features.Common;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Shared.Contracts;
 
 namespace Features.Breweries.Controllers;
 

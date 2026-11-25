@@ -1,5 +1,6 @@
 using AwesomeAssertions;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Storage;
 using Features.Tests.Users.TestSupport;
 using Features.Users.Dtos;
 using Features.Users.Identity;
@@ -7,7 +8,6 @@ using Features.Users.Queries.GetFollowing;
 using Features.Users.Repository;
 using Microsoft.AspNetCore.Identity;
 using Moq;
-using Shared.Storage;
 
 namespace Features.Tests.Users.Queries;
 

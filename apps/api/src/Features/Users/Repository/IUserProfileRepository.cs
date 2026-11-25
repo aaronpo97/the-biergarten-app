@@ -1,4 +1,4 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
 
 namespace Features.Users.Repository;
 
@@ -26,7 +26,7 @@ public interface IUserProfileRepository
     ///     Updates the biography of the user profile belonging to
     ///     <paramref name="userAccountId" />.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown when no user profile exists for <paramref name="userAccountId" />.
     /// </exception>
     Task UpdateBiographyAsync(
@@ -39,7 +39,7 @@ public interface IUserProfileRepository
     ///     Sets the city the user profile belonging to <paramref name="userAccountId" /> shows as
     ///     its location, or clears it when <paramref name="cityId" /> is <c>null</c>.
     /// </summary>
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown when no user profile exists for <paramref name="userAccountId" />, or when
     ///     <paramref name="cityId" /> names a city that does not exist.
     /// </exception>

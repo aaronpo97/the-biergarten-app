@@ -2,7 +2,7 @@
 paths:
   - "apps/database/**"
   - "apps/pipeline/**"
-  - "libs/src/Database.Connection/**"
+  - "libs/src/Biergarten.Data/**"
 ---
 
 # Database

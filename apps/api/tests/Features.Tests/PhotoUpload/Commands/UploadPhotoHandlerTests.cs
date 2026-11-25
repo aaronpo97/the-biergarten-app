@@ -1,10 +1,10 @@
 using AwesomeAssertions;
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Storage;
 using Features.PhotoUpload.Commands.UploadPhoto;
 using Features.PhotoUpload.Repository;
 using Microsoft.AspNetCore.Http;
 using Moq;
-using Shared.Storage;
 
 namespace Features.Tests.PhotoUpload.Commands;
 

@@ -1,4 +1,4 @@
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Users.Dtos;
 using Features.Users.Identity;
 using Features.Users.Services;

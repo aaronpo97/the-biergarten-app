@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Tests.Users.TestSupport;
 using Features.Users.Commands.Follows.FollowUser;
 using Features.Users.Identity;

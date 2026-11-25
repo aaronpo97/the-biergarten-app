@@ -1,10 +1,10 @@
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Storage;
 using Features.Users.Dtos;
 using Features.Users.Identity;
 using Features.Users.Repository;
 using MediatR;
 using Microsoft.AspNetCore.Identity;
-using Shared.Storage;
 
 namespace Features.Users.Queries.GetFollowing;
 

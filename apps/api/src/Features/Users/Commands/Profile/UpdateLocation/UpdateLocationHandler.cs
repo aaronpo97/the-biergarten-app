@@ -7,7 +7,7 @@ namespace Features.Users.Commands.Profile.UpdateLocation;
 public class UpdateLocationHandler(IUserProfileRepository userProfileRepository)
     : IRequestHandler<UpdateLocationCommand>
 {
-    /// <exception cref="Domain.Exceptions.NotFoundException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown when no user profile exists for the given user account, or when the command names
     ///     a city that does not exist.
     /// </exception>

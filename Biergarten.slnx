@@ -16,8 +16,9 @@
     </Folder>
     <Folder Name="/apps/api/src/">
         <Project Path="apps/api/src/API.Core/API.Core.csproj" />
-        <Project Path="apps/api/src/Features/Features.csproj" />
+        <Project Path="apps/api/src/Biergarten.Api.Domain/Biergarten.Api.Domain.csproj" />
         <Project Path="apps/api/src/Features.Emails.Templates/Features.Emails.Templates.csproj" />
+        <Project Path="apps/api/src/Features/Features.csproj" />
     </Folder>
     <Folder Name="/apps/api/tests/">
         <Project Path="apps/api/tests/API.Specs/API.Specs.csproj" />
@@ -36,17 +37,12 @@
         <Project Path="apps/database/Database.Schema.Generation/Database.Schema.Generation.sqlproj" />
     </Folder>
     <Folder Name="/libs/src/">
-        <Project Path="libs/src/Configuration/Configuration.csproj" />
-        <Project Path="libs/src/Database.Connection/Database.Connection.csproj" />
-        <Project Path="libs/src/Domain.Entities/Domain.Entities.csproj" />
-        <Project Path="libs/src/Domain.Exceptions/Domain.Exceptions.csproj" />
-        <Project Path="libs/src/Shared.Application/Shared.Application.csproj" />
-        <Project Path="libs/src/Shared.Contracts/Shared.Contracts.csproj" />
-        <Project Path="libs/src/Shared.Security/Shared.Security.csproj" />
-        <Project Path="libs/src/Shared.Storage/Shared.Storage.csproj" />
+        <Project Path="libs/src/Biergarten.Configuration/Biergarten.Configuration.csproj" />
+        <Project Path="libs/src/Biergarten.Data/Biergarten.Data.csproj" />
+        <Project Path="libs/src/Biergarten.Security/Biergarten.Security.csproj" />
+        <Project Path="libs/src/Biergarten.Storage/Biergarten.Storage.csproj" />
     </Folder>
     <Folder Name="/libs/tests/">
-        <Project Path="libs/tests/Shared.Application.Tests/Shared.Application.Tests.csproj" />
-        <Project Path="libs/tests/Shared.Storage.Tests/Shared.Storage.Tests.csproj" />
+        <Project Path="libs/tests/Biergarten.Storage.Tests/Biergarten.Storage.Tests.csproj" />
     </Folder>
 </Solution>

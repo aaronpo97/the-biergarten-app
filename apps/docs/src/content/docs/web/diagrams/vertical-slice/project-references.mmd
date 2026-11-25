@@ -13,11 +13,11 @@ UsersSlice["Features.Users"]
 EmailsSlice["Features.Emails"]
 end
 
-subgraph FOUNDATION["Foundation (every DB-backed slice depends on all three)"]
+subgraph FOUNDATION["Foundation (every DB-backed slice uses all three)"]
 direction LR
-SharedContracts["Shared.Contracts"]
-Domain["Domain.Entities"]
-DBConn["Database.Connection"]
+Common["Features/Common<br>(behaviours, ResponseBody, claims)"]
+Domain["Biergarten.Api.Domain"]
+DBConn["Biergarten.Data (libs)"]
 end
 
 EmailTemplates["Features.Emails.Templates"]

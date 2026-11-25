@@ -1,4 +1,4 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
 using Features.PhotoUpload.Commands.UploadPhoto;
 using Features.Users.Repository;
 using MediatR;

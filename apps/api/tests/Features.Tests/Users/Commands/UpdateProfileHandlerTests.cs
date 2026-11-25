@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Tests.Users.TestSupport;
 using Features.Users.Commands.Profile.UpdateProfile;
 using Features.Users.Dtos;

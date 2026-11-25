@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Features.Common;
 using Features.Locations.Controllers;
 using Features.Locations.Dtos;
 using Features.Locations.Queries.GetAllCities;
@@ -6,7 +7,6 @@ using Features.Locations.Queries.GetCityById;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
-using Shared.Contracts;
 
 namespace Features.Tests.Locations.Controllers;
 

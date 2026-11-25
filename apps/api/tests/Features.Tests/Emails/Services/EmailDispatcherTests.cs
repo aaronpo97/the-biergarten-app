@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Configuration;
+using Biergarten.Configuration;
 using Features.Emails.Services;
 using Features.Emails.Templates.Rendering;
 using Microsoft.Extensions.Configuration;

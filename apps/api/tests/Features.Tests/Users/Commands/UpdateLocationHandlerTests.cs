@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Users.Commands.Profile.UpdateLocation;
 using Features.Users.Repository;
 using Moq;

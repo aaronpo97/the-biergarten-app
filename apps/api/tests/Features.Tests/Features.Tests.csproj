@@ -5,6 +5,6 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\Features\Features.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Configuration\Biergarten.Configuration.csproj" />
     </ItemGroup>
 </Project>

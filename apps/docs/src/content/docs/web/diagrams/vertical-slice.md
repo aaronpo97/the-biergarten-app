@@ -11,7 +11,7 @@ compile-time references in one graph is what made the old diagram unreadable.
 
 `API.Core` registers the one `Features` assembly for controllers, validators
 and MediatR handlers — there's no shared bootstrap. `Database.Pipeline.TransformLoad`
-isn't a second MediatR host: it uses `Shared.Storage` directly to re-upload
+isn't a second MediatR host: it uses `Biergarten.Storage` directly to re-upload
 avatars when restoring from a backup, and otherwise just runs a stored
 procedure over a plain SQL connection. The
 `Database.Schema.*` projects don't wire up any slice either; they publish
@@ -27,10 +27,11 @@ All slices are folders in one `Features` project, so a slice-to-slice
 dependency is a type that one slice uses from another, not a project
 reference. Solid arrows show the two that exist: `Features.Users` on `Features.PhotoUpload` for avatar
 uploads, and `Features.Emails` on `Features.Users` for the registration and
-resend-confirmation notifications. Every DB-backed slice depends on the same
-three foundation projects (`Shared.Contracts`, `Domain.Entities`,
-`Database.Connection`) — drawn as one box instead of fifteen separate arrows;
-see the notes for what else each of those foundation projects pulls in.
+resend-confirmation notifications. Every DB-backed slice uses the same
+foundation: the `Common/` folder of the `Features` project, the
+`Biergarten.Api.Domain` project and the shared `Biergarten.Data` library —
+drawn as one box instead of fifteen separate arrows; see the notes for what
+else each of those pulls in.
 
 ```mermaid file=./vertical-slice/project-references.mmd
 
@@ -66,23 +67,26 @@ see the notes for what else each of those foundation projects pulls in.
     - both notification types live in `Features.Users`
       (`Features.Users.Notifications`)
 
-- **Shared.Application**:
+- **`Features/Common/`** (namespace `Features.Common`):
   - `ValidationBehavior`, `PerformanceLoggingBehavior` (MediatR pipeline; the
     latter logs a warning for requests slower than
     `PerformanceLogging:SlowRequestThresholdMs`)
-  - Every slice (including `Features.Emails`) references it for the pipeline
-    behavior alone
+  - `ResponseBody`, the response envelope that every controller returns
+  - `ClaimsPrincipalExtensions`, which reads the caller's user ID from the JWT
 
-- **Domain.Entities**:
-  - `UserAccount`, `UserCredential`, `UserVerification`, `UserProfile`,
-    `UserAvatar`
-  - `BreweryPost`, `BreweryPostLocation`
-  - `City`, `StateProvince`, `Country`
-  - `BeerPost`, `BeerStyle`, `Photo` (schema tables exist for
-    `BeerPost`/`BeerStyle`; no repository yet because there is no beers
-    slice)
+- **Biergarten.Api.Domain** (`apps/api/src`, used only by the API):
+  - `Entities/`:
+    - `UserAccount`, `UserCredential`, `UserVerification`, `UserProfile`,
+      `UserAvatar`
+    - `BreweryPost`, `BreweryPostLocation`
+    - `City`, `StateProvince`, `Country`
+    - `BeerPost`, `BeerStyle`, `Photo` (schema tables exist for
+      `BeerPost`/`BeerStyle`; no repository yet because there is no beers
+      slice)
+  - `Exceptions/`: `ConflictException`, `NotFoundException` and the other types
+    that `GlobalExceptionFilter` maps to HTTP status codes
 
-- **Database.Connection**: the shared connection-factory project
+- **Biergarten.Data** (`libs/src`, shared with the pipeline): the connection-factory project
   - each slice's own repository issues inline SQL via Dapper against it
   - Replaces the old `Infrastructure.Sql` project
 
@@ -102,14 +106,11 @@ see the notes for what else each of those foundation projects pulls in.
   - connects directly to the app database and runs `EXEC Load.LoadAll` — no
     MediatR, no `Features.*` repository, no DI registration for any slice
   - the one exception is avatar re-upload during a backup restore, which
-    directly `new`s `Shared.Storage.S3FileStorageProvider`
+    directly `new`s `Biergarten.Storage.S3FileStorageProvider`
     (a project reference to the shared storage library, not to a slice)
 
 - **Omitted from the diagram**:
-  - `Domain.Exceptions` (referenced by nearly every project directly, including
-    all of `Shared.Contracts` and each feature slice)
-  - `Configuration` (the shared options-binding project referenced by
-    `Database.Connection`, `Features.PhotoUpload`, and `Features.Emails`
-    directly)
-  - both are plumbing-level dependencies of nearly everything above, and drawing
-    them would just add a second copy of the same fan-in
+  - `Biergarten.Configuration` (the shared configuration-key library that
+    `Biergarten.Data`, `Biergarten.Storage` and the `Features` project use)
+  - it is a plumbing-level dependency of nearly everything above, and drawing
+    it would just add a second copy of the same fan-in

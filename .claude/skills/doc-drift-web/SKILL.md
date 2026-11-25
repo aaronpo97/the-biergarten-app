@@ -25,7 +25,7 @@ determine whether it invalidates any factual claim in `apps/docs/src/content/doc
      `apps/docs/src/content/docs/web/diagrams/auth/*.mmd` (pick the matching flow: login,
      registration, refresh-token, confirm-user, delete-account,
      update-email/password/profile/username, resend-confirmation, error-handling)
-   - `apps/database/**`, `libs/src/Domain.Entities/**` →
+   - `apps/database/**`, `libs/src/Biergarten.Api.Domain.Entities/**` →
      `apps/docs/src/content/docs/web/database.md`,
      `apps/docs/src/content/docs/web/diagrams/database-schema/*.mmd` (pick the matching
      schema: beer, brewery, identity, location, media)

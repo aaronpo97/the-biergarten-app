@@ -1,5 +1,6 @@
 using System.ClientModel;
 using System.CommandLine;
+using Biergarten.Data;
 using Biergarten.Pipeline.Infrastructure.Addresses;
 using Biergarten.Pipeline.Infrastructure.Cli;
 using Biergarten.Pipeline.Infrastructure.CuratedData;
@@ -8,15 +9,14 @@ using Biergarten.Pipeline.Infrastructure.Export;
 using Biergarten.Pipeline.Infrastructure.Generation;
 using Biergarten.Pipeline.Infrastructure.Options;
 using Biergarten.Pipeline.Orchestration;
-using Database.Connection;
+using Biergarten.Security;
+using Biergarten.Storage;
 using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using OpenAI;
-using Shared.Security;
-using Shared.Storage;
 using Spectre.Console;
 
 namespace Biergarten.Pipeline;

@@ -1,5 +1,5 @@
 using System.Security.Claims;
-using Shared.Contracts;
+using Features.Common;
 using JwtRegisteredClaimNames = System.IdentityModel.Tokens.Jwt.JwtRegisteredClaimNames;
 
 namespace API.Core;

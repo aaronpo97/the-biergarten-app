@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
-using Database.Connection;
+using Biergarten.Data;
 using Features.Locations.Repository;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;

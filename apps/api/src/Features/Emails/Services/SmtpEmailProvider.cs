@@ -1,4 +1,4 @@
-﻿using Configuration;
+using Biergarten.Configuration;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Configuration;

@@ -1,4 +1,4 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
 using Features.Breweries.Dtos;
 using MediatR;
 

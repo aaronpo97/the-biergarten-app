@@ -1,4 +1,4 @@
-using Configuration;
+using Biergarten.Configuration;
 using Features.Emails.Templates.Rendering;
 using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Configuration;

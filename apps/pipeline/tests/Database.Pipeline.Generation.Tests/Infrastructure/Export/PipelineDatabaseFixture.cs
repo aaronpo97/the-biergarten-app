@@ -1,4 +1,4 @@
-using Database.Connection;
+using Biergarten.Data;
 using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Pipeline.Tests.Infrastructure.Export;

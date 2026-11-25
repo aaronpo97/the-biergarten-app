@@ -1,7 +1,7 @@
 using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
 using AwesomeAssertions;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Tests.Users.TestSupport;
 using Features.Users.Commands.Authentication.ConfirmUser;
 using Features.Users.Dtos;

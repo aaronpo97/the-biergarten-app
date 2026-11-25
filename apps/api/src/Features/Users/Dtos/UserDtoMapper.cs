@@ -1,6 +1,6 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Storage;
 using Features.Users.Repository;
-using Shared.Storage;
 
 namespace Features.Users.Dtos;
 

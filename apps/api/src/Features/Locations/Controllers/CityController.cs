@@ -1,10 +1,10 @@
+using Features.Common;
 using Features.Locations.Dtos;
 using Features.Locations.Queries.GetAllCities;
 using Features.Locations.Queries.GetCityById;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Shared.Contracts;
 
 namespace Features.Locations.Controllers;
 

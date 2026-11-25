@@ -1,6 +1,6 @@
 using System.Data;
+using Biergarten.Api.Domain.Entities;
 using Dapper;
-using Domain.Entities;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.IO;
 

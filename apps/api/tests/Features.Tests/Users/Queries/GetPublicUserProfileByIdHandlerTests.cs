@@ -1,11 +1,11 @@
 using AwesomeAssertions;
-using Domain.Entities;
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Storage;
 using Features.Users.Dtos;
 using Features.Users.Queries.GetPublicUserProfileById;
 using Features.Users.Repository;
 using Moq;
-using Shared.Storage;
 
 namespace Features.Tests.Users.Queries;
 

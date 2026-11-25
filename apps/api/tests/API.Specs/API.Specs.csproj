@@ -16,8 +16,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\API.Core\API.Core.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Configuration\Biergarten.Configuration.csproj" />
         <ProjectReference Include="..\..\src\Features\Features.csproj" />
-        <ProjectReference Include="..\..\..\..\libs\src\Database.Connection\Database.Connection.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Data\Biergarten.Data.csproj" />
     </ItemGroup>
 </Project>

@@ -51,7 +51,7 @@ After non-trivial changes under `apps/`, `libs/` or `deploy/`, run the `doc-drif
   a typed error. A failed operation yields an error, never a plausible-looking substitute.
 - Code does exactly what the requirement states. A fallback needs an explicit user instruction;
   once approved, define it in code, document it beside the code, and log it at warn level.
-- Backend failures surface as `Domain.Exceptions` types mapped by `GlobalExceptionFilter`.
+- Backend failures surface as `Biergarten.Api.Domain.Exceptions` types mapped by `GlobalExceptionFilter`.
 - Each failure mode gets a test that asserts the error.
 
 ## Verification

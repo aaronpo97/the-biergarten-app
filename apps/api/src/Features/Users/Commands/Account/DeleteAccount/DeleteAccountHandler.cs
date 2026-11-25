@@ -1,4 +1,4 @@
-using Domain.Exceptions;
+using Biergarten.Api.Domain.Exceptions;
 using Features.Users.Identity;
 using MediatR;
 using Microsoft.AspNetCore.Identity;

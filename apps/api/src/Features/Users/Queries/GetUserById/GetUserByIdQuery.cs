@@ -1,4 +1,4 @@
-using Domain.Entities;
+using Biergarten.Api.Domain.Entities;
 using MediatR;
 
 namespace Features.Users.Queries.GetUserById;
