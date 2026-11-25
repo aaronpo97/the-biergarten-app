@@ -29,7 +29,7 @@ expiry.
 
 ### Infrastructure layer
 
-#### [ITokenInfrastructure](../../apps/api/src/Features.Users/Services/ITokenInfrastructure.cs)
+#### [ITokenInfrastructure](../../apps/api/src/Features/Users/Services/ITokenInfrastructure.cs)
 
 Low-level JWT operations.
 
@@ -39,7 +39,7 @@ Low-level JWT operations.
 - `ValidateJwtAsync()` - Validates token signature, expiration, and format
 
 **Implementation:**
-[JwtInfrastructure.cs](../../apps/api/src/Features.Users/Services/JwtInfrastructure.cs)
+[JwtInfrastructure.cs](../../apps/api/src/Features/Users/Services/JwtInfrastructure.cs)
 
 - Uses Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler
 - Algorithm: HS256 (HMAC-SHA256)
@@ -47,7 +47,7 @@ Low-level JWT operations.
 
 ### Features.Users slice
 
-#### [ITokenService](../../apps/api/src/Features.Users/Services/ITokenService.cs)
+#### [ITokenService](../../apps/api/src/Features/Users/Services/ITokenService.cs)
 
 Token generation and validation live on the same slice-internal service.
 
@@ -76,7 +76,7 @@ entirely: `JwtAuthenticationHandler` (the host-level auth middleware) calls
 - `Principal` (ClaimsPrincipal) - Full JWT claims
 
 **Implementation:**
-[TokenService.cs](../../apps/api/src/Features.Users/Services/TokenService.cs)
+[TokenService.cs](../../apps/api/src/Features/Users/Services/TokenService.cs)
 
 - Reads token secrets from environment variables
 - Extracts and validates claims (Sub, UniqueName)
@@ -90,7 +90,7 @@ from the same DI container.
 
 ### Integration points
 
-#### [ConfirmUserHandler](../../apps/api/src/Features.Users/Commands/Authentication/ConfirmUser/ConfirmUserHandler.cs)
+#### [ConfirmUserHandler](../../apps/api/src/Features/Users/Commands/Authentication/ConfirmUser/ConfirmUserHandler.cs)
 
 **Flow:**
 
@@ -109,7 +109,7 @@ ASP.NET Core Identity's abstractions. The app backs them with its own
 persists against the existing `UserAccount`/`UserCredential`/`UserVerification`
 tables via Dapper, consistent with the rest of the app's repository pattern.
 
-#### [ResendConfirmationEmailHandler](../../apps/api/src/Features.Users/Commands/Authentication/ResendConfirmationEmail/ResendConfirmationEmailHandler.cs)
+#### [ResendConfirmationEmailHandler](../../apps/api/src/Features/Users/Commands/Authentication/ResendConfirmationEmail/ResendConfirmationEmailHandler.cs)
 
 **Flow:**
 
@@ -120,7 +120,7 @@ tables via Dapper, consistent with the rest of the app's repository pattern.
    handled by the `Features.Emails` slice, which takes a direct project
    reference to `Features.Users` for the notification type
 
-#### [RefreshTokenHandler](../../apps/api/src/Features.Users/Commands/Authentication/RefreshToken/RefreshTokenHandler.cs)
+#### [RefreshTokenHandler](../../apps/api/src/Features/Users/Commands/Authentication/RefreshToken/RefreshTokenHandler.cs)
 
 **Flow:**
 
@@ -129,7 +129,7 @@ tables via Dapper, consistent with the rest of the app's repository pattern.
    retrieves the user account, and issues a new access/refresh token pair
 3. Maps the result onto `LoginPayload`
 
-#### [AuthController](../../apps/api/src/Features.Users/Controllers/AuthController.cs)
+#### [AuthController](../../apps/api/src/Features/Users/Controllers/AuthController.cs)
 
 **Endpoints:**
 

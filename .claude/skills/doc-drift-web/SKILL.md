@@ -19,7 +19,7 @@ determine whether it invalidates any factual claim in `apps/docs/src/content/doc
 2. Based on which files changed, identify the relevant doc(s):
    - `apps/api/src/API.Core/**`, `apps/api/src/Features.*/**` (general) →
      `apps/docs/src/content/docs/web/architecture.md`
-   - `apps/api/src/Features.Users/**/Authentication/**`, identity/token code
+   - `apps/api/src/Features/Users/**/Authentication/**`, identity/token code
      (`ITokenService`, `RefreshToken*`, `ConfirmEmail*`, login/registration handlers) →
      `apps/docs/src/content/docs/web/token-validation.md`,
      `apps/docs/src/content/docs/web/diagrams/auth/*.mmd` (pick the matching flow: login,

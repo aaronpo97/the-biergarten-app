@@ -4,7 +4,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Features.Users\Features.Users.csproj" />
+        <ProjectReference Include="..\..\src\Features\Features.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
     </ItemGroup>
 </Project>

@@ -4,6 +4,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Features.Breweries\Features.Breweries.csproj" />
+        <ProjectReference Include="..\..\src\Features\Features.csproj" />
     </ItemGroup>
 </Project>

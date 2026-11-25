@@ -19,11 +19,7 @@
         <ProjectReference Include="..\..\..\..\libs\src\Domain.Exceptions\Domain.Exceptions.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Database.Connection\Database.Connection.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
-        <ProjectReference Include="..\Features.Breweries\Features.Breweries.csproj" />
-        <ProjectReference Include="..\Features.Users\Features.Users.csproj" />
-        <ProjectReference Include="..\Features.Emails\Features.Emails.csproj" />
-        <ProjectReference Include="..\Features.PhotoUpload\Features.PhotoUpload.csproj" />
-        <ProjectReference Include="..\Features.Locations\Features.Locations.csproj" />
+        <ProjectReference Include="..\Features\Features.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Shared.Contracts\Shared.Contracts.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Shared.Application\Shared.Application.csproj" />
     </ItemGroup>

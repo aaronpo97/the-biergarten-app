@@ -66,7 +66,7 @@ registers alongside the other slices' controllers:
 flowchart TB
     subgraph HOST["API.Core (thin host)"]
         direction LR
-        H1["Program.cs wiring:<br/>MediatR + AddApplicationPart per slice"]
+        H1["Program.cs wiring:<br/>MediatR + AddApplicationPart<br/>for the Features assembly"]
         H2["OpenAPI + Swagger UI<br/>(UI non-Production only)"]
         H3["JWT auth middleware"]
         H4["GlobalExceptionFilter"]
@@ -101,8 +101,8 @@ flowchart TB
     DB[("Database (SQL Server)")]
 
     HOST -- "discovers controllers via<br/>AddApplicationPart" --> SLICES
-    S3 == "ProjectReference<br/>(handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification)" ==> S1
-    S1 -- "ProjectReference<br/>(avatar upload)" --> S5
+    S3 == "uses Users types<br/>(handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification)" ==> S1
+    S1 -- "uses PhotoUpload types<br/>(avatar upload)" --> S5
 
     SLICES --> SHARED
     SLICES --> DOMAIN
@@ -267,7 +267,8 @@ whichever slices need them
 #### Vertical slice + MediatR
 
 **Purpose**: Organize code by feature instead of by technical layer, so
-everything needed to understand or change one capability lives in one project
+everything needed to understand or change one capability lives in one folder
+of the `Features` project
 
 **Implementation**:
 

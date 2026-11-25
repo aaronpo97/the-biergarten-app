@@ -3,14 +3,15 @@ using API.Core;
 using AwesomeAssertions;
 using FluentValidation;
 using MediatR;
+using Microsoft.AspNetCore.Mvc.ApplicationParts;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace API.Specs.Registration;
 
 /// <summary>
-///     Checks that every validator and MediatR handler in the API and its feature slices is
-///     registered, so a slice left out of <see cref="ServiceCollectionExtensions.SliceAssemblies" />
-///     fails here instead of silently skipping validation at runtime.
+///     Checks the API's slice registration. A slice left out of
+///     <see cref="ServiceCollectionExtensions.SliceAssemblies" /> would silently skip validation,
+///     and a controller assembly added twice would map its routes twice.
 /// </summary>
 public class SliceRegistrationTests
 {
@@ -48,11 +49,32 @@ public class SliceRegistrationTests
             .BeEmpty("every validator and handler in a referenced slice must be registered");
     }
 
+    [Fact]
+    public void AddApiControllers_AddsEachControllerAssemblyOnce()
+    {
+        IServiceCollection services = new ServiceCollection();
+        services.AddApiControllers();
+        ApplicationPartManager partManager = services
+            .Select(descriptor => descriptor.ImplementationInstance)
+            .OfType<ApplicationPartManager>()
+            .Single();
+
+        partManager
+            .ApplicationParts.GroupBy(part => part.Name)
+            .Where(group => group.Count() > 1)
+            .Select(group => group.Key)
+            .Should()
+            .BeEmpty("a controller assembly added twice maps its routes twice");
+    }
+
     private static IEnumerable<Assembly> ApiAndSliceAssemblies()
     {
         Assembly api = typeof(Program).Assembly;
         return api.GetReferencedAssemblies()
-            .Where(name => name.Name?.StartsWith("Features.", StringComparison.Ordinal) == true)
+            .Where(name =>
+                name.Name == "Features"
+                || name.Name?.StartsWith("Features.", StringComparison.Ordinal) == true
+            )
             .Select(Assembly.Load)
             .Prepend(api);
     }

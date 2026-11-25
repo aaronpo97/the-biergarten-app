@@ -1,19 +1,19 @@
 ---
 title: "The Biergarten App — Vertical Slice Architecture"
-description: "Host-wiring and project-reference diagrams for the backend's vertical feature slices."
+description: "Host-wiring and slice-dependency diagrams for the backend's vertical feature slices."
 ---
 
 Two diagrams, split by concern: which host wires up which slice at startup, and
-which projects each slice actually compiles against. Mixing DI wiring and
+which slices and shared projects each slice actually uses. Mixing DI wiring and
 compile-time references in one graph is what made the old diagram unreadable.
 
 ## Host wiring
 
-`API.Core` decides for itself which `Features.*` assemblies to register —
-there's no shared bootstrap. `Database.Pipeline.TransformLoad` isn't a second
-MediatR host: it takes one direct project reference, to
-`Features.PhotoUpload`, to re-upload avatars when restoring from a backup,
-and otherwise just runs a stored procedure over a plain SQL connection. The
+`API.Core` registers the one `Features` assembly for controllers, validators
+and MediatR handlers — there's no shared bootstrap. `Database.Pipeline.TransformLoad`
+isn't a second MediatR host: it uses `Shared.Storage` directly to re-upload
+avatars when restoring from a backup, and otherwise just runs a stored
+procedure over a plain SQL connection. The
 `Database.Schema.*` projects don't wire up any slice either; they publish
 their schemas directly.
 
@@ -21,11 +21,11 @@ their schemas directly.
 
 ```
 
-## Project reference dependencies
+## Slice dependencies
 
-Solid arrows are compile-time project references — every slice-to-slice
-dependency is one now that the email MediatR contract has moved off
-`Shared.Application`: `Features.Users` on `Features.PhotoUpload` for avatar
+All slices are folders in one `Features` project, so a slice-to-slice
+dependency is a type that one slice uses from another, not a project
+reference. Solid arrows show the two that exist: `Features.Users` on `Features.PhotoUpload` for avatar
 uploads, and `Features.Emails` on `Features.Users` for the registration and
 resend-confirmation notifications. Every DB-backed slice depends on the same
 three foundation projects (`Shared.Contracts`, `Domain.Entities`,
@@ -39,14 +39,12 @@ see the notes for what else each of those foundation projects pulls in.
 ## Notes
 
 - **API.Core**: Program.cs wiring only
-  - MediatR + `AddApplicationPart` per HTTP-exposed `Features.*` assembly
+  - MediatR, FluentValidation and `AddApplicationPart` for the one `Features` assembly
   - OpenAPI document, Swagger UI (non-Production only), health checks, JWT auth middleware, global exception filter
-  - `Features.Users`, `Features.Breweries` and `Features.Locations` get
-    `AddApplicationPart` (controllers)
-  - `Features.PhotoUpload` and `Features.Emails` scanned for MediatR handlers
-    only
+  - Controllers live in `Users/`, `Breweries/` and `Locations/`;
+    `PhotoUpload/` and `Emails/` have MediatR handlers only
 
-- **Feature slices**: each owns its own controller (where present),
+- **Feature slices** (folders in the `Features` project): each owns its own controller (where present),
   commands/queries + handlers, validators, and Dapper repository
   - `Features.Users` covers auth (`Commands/Authentication`), account management
     (`Commands/Account`), and profile/avatar (`Commands/Profile`)
@@ -58,10 +56,10 @@ see the notes for what else each of those foundation projects pulls in.
   - There is no beers slice yet
 
 - **The exceptions to slice isolation**:
-  - `Features.Users` takes a direct project reference to `Features.PhotoUpload`
+  - `Features.Users` uses types from `Features.PhotoUpload`
     - sends its `UploadPhotoCommand` via MediatR from `UploadAvatarHandler`
     - the command type lives in the target slice itself
-  - `Features.Emails` takes a direct project reference to `Features.Users`
+  - `Features.Emails` uses types from `Features.Users`
     - handles `UserRegisteredNotification` (published from
       `RegisterUserHandler`) and `ConfirmationEmailResendRequestedNotification`
       (published from `ResendConfirmationEmailHandler`)

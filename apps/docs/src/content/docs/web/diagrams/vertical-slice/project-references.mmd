@@ -4,7 +4,7 @@ config:
 ---
 
 flowchart TB
-subgraph SLICES["Feature Slices"]
+subgraph SLICES["Features project (one folder per slice)"]
 direction LR
 BrewerySlice["Features.Breweries"]
 LocationsSlice["Features.Locations"]
@@ -22,8 +22,8 @@ end
 
 EmailTemplates["Features.Emails.Templates"]
 
-UsersSlice == project ref, sends UploadPhotoCommand ==> PhotoSlice
-EmailsSlice == project ref, handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification ==> UsersSlice
+UsersSlice == uses UploadPhotoCommand ==> PhotoSlice
+EmailsSlice == handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification ==> UsersSlice
 BrewerySlice --> FOUNDATION
 LocationsSlice --> FOUNDATION
 PhotoSlice --> FOUNDATION

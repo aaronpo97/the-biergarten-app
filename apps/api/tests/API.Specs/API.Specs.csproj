@@ -17,8 +17,7 @@
     <ItemGroup>
         <ProjectReference Include="..\..\src\API.Core\API.Core.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Configuration\Configuration.csproj" />
-        <ProjectReference Include="..\..\src\Features.Emails\Features.Emails.csproj" />
-        <ProjectReference Include="..\..\src\Features.Locations\Features.Locations.csproj" />
+        <ProjectReference Include="..\..\src\Features\Features.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Database.Connection\Database.Connection.csproj" />
     </ItemGroup>
 </Project>

@@ -37,13 +37,16 @@ dotnet tool restore && dotnet csharpier format --config-path .csharpierrc.json .
 
 ## Architecture
 
-Vertical-slice: each capability is one project owning its MediatR commands/queries/handlers,
-FluentValidation validators, Dapper repository, and DTOs end to end.
+Vertical-slice: one `Features` project (`apps/api/src/Features/`) holds one folder per
+capability (`Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`, `Users/`). Each folder owns
+its MediatR commands/queries/handlers, FluentValidation validators, Dapper repository, and DTOs
+end to end. Namespaces follow the folders (`Features.Breweries...`).
 
 - `API.Core` is a thin host only. Controllers and business logic belong in a slice.
-- No slice references another, with exactly two exceptions: `Features.Users` →
+- No slice uses another slice's types, with exactly two exceptions: `Features.Users` →
   `Features.PhotoUpload` (avatar uploads) and `Features.Emails` → `Features.Users` (notification
-  handlers). `Features.Emails` and `Features.PhotoUpload` have no `Controllers/`; other slices
+  handlers). All slices share one project, so the compiler does not enforce this; keep it in
+  review. `Features.Emails` and `Features.PhotoUpload` have no `Controllers/`; other slices
   reach them via MediatR/DI.
 - One folder per operation under `Commands/<Op>/` or `Queries/<Op>/`: the record, its
   `IRequestHandler`, and (for commands) a validator. Controllers bind straight to the

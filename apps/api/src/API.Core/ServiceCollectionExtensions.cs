@@ -5,12 +5,8 @@ using Database.Connection.DependencyInjection;
 using Features.Breweries.Controllers;
 using Features.Breweries.DependencyInjection;
 using Features.Emails.DependencyInjection;
-using Features.Emails.Services;
-using Features.Locations.Controllers;
 using Features.Locations.DependencyInjection;
-using Features.PhotoUpload.Commands.UploadPhoto;
 using Features.PhotoUpload.DependencyInjection;
-using Features.Users.Controllers;
 using Features.Users.DependencyInjection;
 using FluentValidation;
 using Microsoft.AspNetCore.DataProtection;
@@ -21,6 +17,9 @@ namespace API.Core;
 
 internal static class ServiceCollectionExtensions
 {
+    /// <summary>The assembly that holds every feature slice (the <c>Features</c> project).</summary>
+    private static readonly Assembly FeaturesAssembly = typeof(BreweryController).Assembly;
+
     /// <summary>
     ///     The assemblies scanned for FluentValidation validators and MediatR handlers. One list
     ///     serves both scans, so a validator added to any slice is registered with its handler.
@@ -28,11 +27,7 @@ internal static class ServiceCollectionExtensions
     internal static readonly Assembly[] SliceAssemblies =
     [
         typeof(Program).Assembly,
-        typeof(BreweryController).Assembly,
-        typeof(AuthController).Assembly,
-        typeof(UploadPhotoCommand).Assembly,
-        typeof(IEmailDispatcher).Assembly,
-        typeof(CityController).Assembly,
+        FeaturesAssembly,
     ];
 
     extension(IServiceCollection services)
@@ -40,9 +35,7 @@ internal static class ServiceCollectionExtensions
         public IServiceCollection AddApiControllers() =>
             services
                 .AddControllers(options => options.Filters.Add<GlobalExceptionFilter>())
-                .AddApplicationPart(typeof(BreweryController).Assembly)
-                .AddApplicationPart(typeof(AuthController).Assembly)
-                .AddApplicationPart(typeof(CityController).Assembly)
+                .AddApplicationPart(FeaturesAssembly)
                 .Services;
 
         public IServiceCollection AddPersistentDataProtection(string? keysPath)

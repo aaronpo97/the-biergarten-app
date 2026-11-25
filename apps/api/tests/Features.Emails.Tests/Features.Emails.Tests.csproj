@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <ItemGroup>
-        <ProjectReference Include="..\..\src\Features.Emails\Features.Emails.csproj" />
+        <ProjectReference Include="..\..\src\Features\Features.csproj" />
     </ItemGroup>
 </Project>

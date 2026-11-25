@@ -16,12 +16,8 @@
     </Folder>
     <Folder Name="/apps/api/src/">
         <Project Path="apps/api/src/API.Core/API.Core.csproj" />
-        <Project Path="apps/api/src/Features.Breweries/Features.Breweries.csproj" />
+        <Project Path="apps/api/src/Features/Features.csproj" />
         <Project Path="apps/api/src/Features.Emails.Templates/Features.Emails.Templates.csproj" />
-        <Project Path="apps/api/src/Features.Emails/Features.Emails.csproj" />
-        <Project Path="apps/api/src/Features.Locations/Features.Locations.csproj" />
-        <Project Path="apps/api/src/Features.PhotoUpload/Features.PhotoUpload.csproj" />
-        <Project Path="apps/api/src/Features.Users/Features.Users.csproj" />
     </Folder>
     <Folder Name="/apps/api/tests/">
         <Project Path="apps/api/tests/API.Specs/API.Specs.csproj" />
