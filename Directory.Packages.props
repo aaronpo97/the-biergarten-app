@@ -16,7 +16,7 @@
         <PackageVersion Include="Swashbuckle.AspNetCore" Version="6.6.2" />
     </ItemGroup>
 
-    <!-- Biergarten.Data, Database.Pipeline.Generation, Database.Pipeline.TransformLoad -->
+    <!-- Biergarten.Data, Biergarten.Pipeline, Biergarten.Pipeline.TransformLoad -->
     <ItemGroup Label="Database">
         <PackageVersion Include="Dapper" Version="2.1.79" />
         <PackageVersion Include="idunno.Password.Generator" Version="2.0.0" />

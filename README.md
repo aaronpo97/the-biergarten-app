@@ -131,7 +131,7 @@ apps/
   api/              src/: Biergarten.Api (host), Features.* (vertical slices)
                     tests/: Biergarten.Api.Features.Tests, Biergarten.Api.Specs
   pipeline/         src/: seed-data generator + transform-load; tests/
-  database/         SQL Database Projects (Database.Schema.*)
+  database/         SQL Database Projects (Biergarten.Database.*)
   web/              React Router website + Storybook + Playwright/Vitest
   docs/             Astro Starlight docs: src/content/docs/{web,pipeline}/
 

@@ -9,7 +9,7 @@ services:
     container_name: prod-env-database-schema
     build:
       context: ../..
-      dockerfile: apps/database/Database.Schema.Application/Dockerfile
+      dockerfile: apps/database/Biergarten.Database.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -32,7 +32,7 @@ services:
     container_name: prod-env-database-schema-application-staging
     build:
       context: ../..
-      dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
+      dockerfile: apps/database/Biergarten.Database.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000

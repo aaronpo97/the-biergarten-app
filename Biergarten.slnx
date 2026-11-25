@@ -25,16 +25,16 @@
         <Project Path="apps/api/tests/Biergarten.Api.Specs/Biergarten.Api.Specs.csproj" />
     </Folder>
     <Folder Name="/apps/pipeline/src/">
-        <Project Path="apps/pipeline/src/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj" />
-        <Project Path="apps/pipeline/src/Database.Pipeline.TransformLoad/Database.Pipeline.TransformLoad.csproj" />
+        <Project Path="apps/pipeline/src/Biergarten.Pipeline/Biergarten.Pipeline.csproj" />
+        <Project Path="apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Biergarten.Pipeline.TransformLoad.csproj" />
     </Folder>
     <Folder Name="/apps/pipeline/tests/">
-        <Project Path="apps/pipeline/tests/Database.Pipeline.Generation.Tests/Database.Pipeline.Generation.Tests.csproj" />
+        <Project Path="apps/pipeline/tests/Biergarten.Pipeline.Tests/Biergarten.Pipeline.Tests.csproj" />
     </Folder>
     <Folder Name="/apps/database/">
-        <Project Path="apps/database/Database.Schema.Application/Database.Schema.Application.sqlproj" />
-        <Project Path="apps/database/Database.Schema.ApplicationStaging/Database.Schema.ApplicationStaging.sqlproj" />
-        <Project Path="apps/database/Database.Schema.Generation/Database.Schema.Generation.sqlproj" />
+        <Project Path="apps/database/Biergarten.Database.Application/Biergarten.Database.Application.sqlproj" />
+        <Project Path="apps/database/Biergarten.Database.ApplicationStaging/Biergarten.Database.ApplicationStaging.sqlproj" />
+        <Project Path="apps/database/Biergarten.Database.Pipeline/Biergarten.Database.Pipeline.sqlproj" />
     </Folder>
     <Folder Name="/libs/src/">
         <Project Path="libs/src/Biergarten.Configuration/Biergarten.Configuration.csproj" />

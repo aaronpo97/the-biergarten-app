@@ -6,7 +6,7 @@ WORKDIR /src
 # pipeline.bak in this directory just before building this image; dev/test/min build without it,
 # and the program runs in load-only mode instead (see Program.cs).
 COPY . .
-RUN dotnet publish "./apps/pipeline/src/Database.Pipeline.TransformLoad/Database.Pipeline.TransformLoad.csproj" \
+RUN dotnet publish "./apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Biergarten.Pipeline.TransformLoad.csproj" \
     -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
@@ -17,4 +17,4 @@ COPY --from=build /app/publish .
 # write into the shared /var/opt/mssql volume, which isn't necessarily the owning UID of this
 # baked-in file, so make it world-readable explicitly, when it exists at all.
 RUN [ ! -f pipeline.bak ] || chmod 644 pipeline.bak
-ENTRYPOINT ["dotnet", "database-pipeline-transform-load.dll"]
+ENTRYPOINT ["dotnet", "Biergarten.Pipeline.TransformLoad.dll"]

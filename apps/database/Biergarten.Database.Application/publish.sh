@@ -8,8 +8,7 @@ CONNECTION_STRING="Server=${DB_SERVER};Database=${DB_NAME};User Id=${DB_USER};Pa
 
 exec /app/tools/sqlpackage \
     /Action:Publish \
-    /SourceFile:/app/Database.Schema.ApplicationStaging.dacpac \
+    /SourceFile:/app/Biergarten.Database.Application.dacpac \
     /TargetConnectionString:"${CONNECTION_STRING}" \
-    /Variables:PipelineDbName="${PIPELINE_DB_NAME}" \
     /p:CreateNewDatabase="${CREATE_NEW_DATABASE}" \
     /p:BlockOnPossibleDataLoss=true

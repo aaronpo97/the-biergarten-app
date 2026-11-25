@@ -16,7 +16,7 @@ services:
     user: "10001:10001"
     build:
       context: ../..
-      dockerfile: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
+      dockerfile: apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
     environment:

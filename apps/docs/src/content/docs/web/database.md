@@ -20,14 +20,14 @@ convention. For the vertical-slice code that talks to this schema, see
 
 The schema is split into six SQL Server schemas, one per feature area, defined
 declaratively in a SQL Database Project at
-`apps/database/Database.Schema.Application/`. Each schema has a
+`apps/database/Biergarten.Database.Application/`. Each schema has a
 `CREATE SCHEMA` file under `Schemas/` and one file per table under
 `Tables/<Schema>/`; there is no load order to maintain, since `sqlpackage`
 resolves foreign-key and other object dependencies itself rather than running
 files in a fixed sequence:
 
 ```
-Database.Schema.Application
+Biergarten.Database.Application
   ├── Schemas
   │     ├── Auth.sql
   │     ├── Beer.sql
@@ -60,7 +60,7 @@ feature slice's repository (see
 
 A generated DBML copy of the schema (for import into a diagramming tool such as
 dbdiagram.io) lives at
-`apps/database/Database.Schema.Application/schema.dbml`.
+`apps/database/Biergarten.Database.Application/schema.dbml`.
 
 All tables use a `UNIQUEIDENTIFIER` primary key defaulting to
 `NEWSEQUENTIALID()`, and most carry a `RowVersion ROWVERSION` column used for
@@ -105,7 +105,7 @@ repository or seed data yet:
 ## Managing the schema (SQL Database Project)
 
 The schema is deployed by the `database.schema` container, which builds the
-`Database.Schema.Application.sqlproj` project into a `.dacpac` and publishes it
+`Biergarten.Database.Application.sqlproj` project into a `.dacpac` and publishes it
 with `sqlpackage`. `sqlpackage` diffs the project's declared schema against the
 target database and applies only what differs, so publishing against a database
 that already matches the project is a no-op.
@@ -123,21 +123,21 @@ project against the target database and applies the difference.
 
 ## Data seeding
 
-`Database.Pipeline.Generation` writes brewery, user, and beer records into its own
+`Biergarten.Pipeline` writes brewery, user, and beer records into its own
 database (a second database on the same SQL Server instance, under
 `Generated`/`Reference`/`Metadata` schemas — see [Pipeline
-README](../../pipeline/)). `Database.Pipeline.TransformLoad` then runs
+README](../../pipeline/)). `Biergarten.Pipeline.TransformLoad` then runs
 `EXEC Load.LoadAll` against the app database (see its
 [Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)):
 a chain of `Load.*` stored procedures, defined in
-`Database.Schema.ApplicationStaging`, that read the pipeline's rows through
+`Biergarten.Database.ApplicationStaging`, that read the pipeline's rows through
 cross-database synonyms and insert directly into this schema with plain
 T-SQL — countries, state/provinces, and cities (created on demand while
 resolving each brewery's location), user accounts, and brewery posts with
 locations (generated beers stay in the pipeline database; no `Load.*` procedure loads them yet). There's no MediatR or `Features.*` repository call in this path,
 since the generated data is already machine-generated and doesn't need
 re-validating against user-input rules; the one exception is avatar photos,
-which `Database.Pipeline.TransformLoad` re-uploads directly through
+which `Biergarten.Pipeline.TransformLoad` re-uploads directly through
 `Biergarten.Storage.S3FileStorageProvider` when restoring from a
 backup. The load doesn't cover every feature slice that has a write path:
 `BreweryPostComment`, `BreweryPostRating` and `BreweryPostLike`, for example,

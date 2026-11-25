@@ -21,7 +21,7 @@ backend="$(echo "$changed" | grep -E '^(apps/(api|pipeline|database)|libs)/|^(Bi
 frontend="$(echo "$changed" | grep -E '^apps/web/' || true)"
 # Narrower than `backend` on purpose: the pipeline lives in the same solution but
 # has its own job, mirroring how Biergarten.Api.Specs is run separately against a live database.
-pipeline="$(echo "$changed" | grep -E '^(apps/pipeline|apps/database/Database\.Schema\.(Generation|ApplicationStaging)|libs/src/Biergarten\.(Data|Security|Storage|Configuration))/|^(Biergarten\.slnx|Directory\.(Build|Packages)\.props|global\.json)$' || true)"
+pipeline="$(echo "$changed" | grep -E '^(apps/pipeline|apps/database/Biergarten\.Database\.(Pipeline|ApplicationStaging)|libs/src/Biergarten\.(Data|Security|Storage|Configuration))/|^(Biergarten\.slnx|Directory\.(Build|Packages)\.props|global\.json)$' || true)"
 
 if [ -n "$shared" ]; then
   echo "backend=true" >> "$GITHUB_OUTPUT"

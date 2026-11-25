@@ -3,9 +3,9 @@
 # Usage: publish-pipeline-generation-schema.sh   (requires SA_PASSWORD in the environment; run from the repo root)
 set -euo pipefail
 
-dotnet build apps/database/Database.Schema.Generation/Database.Schema.Generation.sqlproj -c Release
+dotnet build apps/database/Biergarten.Database.Pipeline/Biergarten.Database.Pipeline.sqlproj -c Release
 dotnet tool install --tool-path ./sqlpackage-tool microsoft.sqlpackage
 ./sqlpackage-tool/sqlpackage /Action:Publish \
-  /SourceFile:apps/database/Database.Schema.Generation/bin/Release/Database.Schema.Generation.dacpac \
+  /SourceFile:apps/database/Biergarten.Database.Pipeline/bin/Release/Biergarten.Database.Pipeline.dacpac \
   /TargetConnectionString:"Server=localhost,14330;Database=BiergartenPipeline;User Id=sa;Password=${SA_PASSWORD};Encrypt=true;TrustServerCertificate=true" \
   /p:CreateNewDatabase=true

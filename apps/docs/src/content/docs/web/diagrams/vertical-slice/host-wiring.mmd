@@ -5,8 +5,8 @@ config:
 
 flowchart TB
 API["Biergarten.Api<br/>(ASP.NET Core Web API)"]
-TransformLoad["Database.Pipeline.TransformLoad<br/>(console app)"]
-Schema["Database.Schema.*<br/>(SQL Database Projects)"]
+TransformLoad["Biergarten.Pipeline.TransformLoad<br/>(console app)"]
+Schema["Biergarten.Database.*<br/>(SQL Database Projects)"]
 Storage["Biergarten.Storage<br/>(S3 client)"]
 
 subgraph SLICES["Feature Slices"]

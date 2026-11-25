@@ -64,8 +64,8 @@ schema (`Auth`, `Brewery`, `Beer`, and so on — see
 
 **`Generated.Brewery`/`Generated.User` rows are loaded into the app's own
 schema** (`Brewery.BreweryPost`, `Auth.UserAccount`, and so on) by
-`Database.Pipeline.TransformLoad`, which runs the `Load.*` stored procedures
-defined in `Database.Schema.ApplicationStaging` — see [Next
+`Biergarten.Pipeline.TransformLoad`, which runs the `Load.*` stored procedures
+defined in `Biergarten.Database.ApplicationStaging` — see [Next
 steps](#next-steps). The pipeline also writes `Generated.Beer`, but beer loading
 is still unbuilt. Check-in, rating, and follow loading are unbuilt too, since
 the pipeline doesn't generate those entities yet.
@@ -82,36 +82,36 @@ backend talks to a chat endpoint over HTTP rather than running inference
 in-process.
 
 ```bash
-dotnet build apps/pipeline/src/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj
+dotnet build apps/pipeline/src/Biergarten.Pipeline/Biergarten.Pipeline.csproj
 ```
 
 Before running against a real backend (`--openai`/`--ollama`), the pipeline's
 own schema needs to be published to the target database — it's a separate SQL
-Database Project (`Database.Schema.Generation`), published with `sqlpackage` the
+Database Project (`Biergarten.Database.Pipeline`), published with `sqlpackage` the
 same way as the main app schema (see [Database](../../web/database/)):
 
 ```bash
-dotnet build apps/database/Database.Schema.Generation/Database.Schema.Generation.sqlproj
+dotnet build apps/database/Biergarten.Database.Pipeline/Biergarten.Database.Pipeline.sqlproj
 dotnet tool install --global microsoft.sqlpackage
 sqlpackage /Action:Publish \
-  /SourceFile:apps/database/Database.Schema.Generation/bin/Debug/Database.Schema.Generation.dacpac \
+  /SourceFile:apps/database/Biergarten.Database.Pipeline/bin/Debug/Biergarten.Database.Pipeline.dacpac \
   /TargetConnectionString:"Server=localhost;Database=<DB_NAME>;User Id=<DB_USER>;Password=<DB_PASSWORD>;Encrypt=true;TrustServerCertificate=true"
 ```
 
 ### Run
 
-Run from `apps/pipeline/src/Database.Pipeline.Generation/` (or pass `--prompt-dir`/fixture paths
+Run from `apps/pipeline/src/Biergarten.Pipeline/` (or pass `--prompt-dir`/fixture paths
 explicitly) so `locations.json`, `personas.json`, `forenames-by-country.json`,
 `surnames-by-country.json`, `beer-styles.json`, and `prompts/` resolve relative
 to the working directory.
 
 ```bash
-dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- --mocked
+dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- --mocked
 
-dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
+dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
   --ollama --model llama3.1 --location-count 25 --temperature 1.0 --top-p 0.95
 
-dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
+dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
   --openai --model gpt-4o-mini --location-count 25
 ```
 
@@ -156,7 +156,7 @@ model, then point `--ollama` at it with `--base-url`:
 ```bash
 llama-server -m /path/to/model.gguf --port 8080 -c 8192 -ngl 99
 
-dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
+dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
   --ollama --base-url http://localhost:8080/v1 --model local --location-count 25
 ```
 
@@ -169,10 +169,10 @@ dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
 
 ## Docker
 
-`apps/pipeline/src/Database.Pipeline.Generation/Dockerfile` builds and runs the generator CLI (a
+`apps/pipeline/src/Biergarten.Pipeline/Dockerfile` builds and runs the generator CLI (a
 plain two-stage `dotnet publish` → `dotnet runtime` image, entrypoint
-`dotnet biergarten-pipeline.dll`).
-`apps/database/Database.Schema.Generation/Dockerfile` builds and publishes the schema
+`dotnet Biergarten.Pipeline.dll`).
+`apps/database/Biergarten.Database.Pipeline/Dockerfile` builds and publishes the schema
 dacpac, mirroring `Database.Schema`'s own Dockerfile/`publish.sh` pattern
 exactly (`sqlpackage /Action:Publish` against `DB_SERVER`/`DB_NAME`/`DB_USER`/
 `DB_PASSWORD`).
@@ -286,7 +286,7 @@ reference.
 - `Microsoft.Extensions.Http` for named/rate-limited `HttpClient`s
 - `System.CommandLine` for argument parsing
 - Spectre.Console for the summary table printed at the end of a run
-- SQL Server, via a `Database.Schema.Generation` SQL Database Project published
+- SQL Server, via a `Biergarten.Database.Pipeline` SQL Database Project published
   with `sqlpackage` — the same tooling the main app schema uses (see
   [Database](../../web/database/))
 
@@ -309,7 +309,7 @@ reference.
   [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s
   Names-by-Country Dataset section for provenance.
 - Treat `Generated`/`Reference` rows as seed material for the app's brewery and
-  user domains, not production data. `Database.Pipeline.TransformLoad` loads
+  user domains, not production data. `Biergarten.Pipeline.TransformLoad` loads
   brewery, user, and geography rows into the app's own schema today. Beer rows
   are generated but not yet loaded. Check-in, rating, and follow data has
   nothing to generate or load (see [Next steps](#next-steps)).
@@ -320,17 +320,17 @@ reference.
 
 | Path                                                                                         | Purpose                                                                                                                                                               |
 | -------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `apps/pipeline/src/Database.Pipeline.Generation/`                                | The generator CLI: models, services, and orchestration.                                                                                                               |
+| `apps/pipeline/src/Biergarten.Pipeline/`                                | The generator CLI: models, services, and orchestration.                                                                                                               |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/locations.json`            | Curated city input, copied to the build output.                                                                                                                       |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/personas.json`             | Curated user persona archetypes, copied to the build output.                                                                                                          |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.                                                                                                              |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.                                                                                                               |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`          | Curated beer style reference data, copied to the build output.                                                                                                        |
 | `.../Database.Pipeline.Generation/Infrastructure/Generation/prompts/`                        | System prompts used by `ChatClientDataGenerator`.                                                                                                                     |
-| `apps/database/Database.Schema.Generation/`                                    | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas.                                                                                              |
-| `apps/database/Database.Schema.ApplicationStaging/`                            | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
-| `apps/pipeline/src/Database.Pipeline.TransformLoad/`                             | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
-| `apps/pipeline/tests/Database.Pipeline.Generation.Tests/`                          | Unit and live-database tests for the pipeline.                                                                                                                        |
+| `apps/database/Biergarten.Database.Pipeline/`                                    | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas.                                                                                              |
+| `apps/database/Biergarten.Database.ApplicationStaging/`                            | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
+| `apps/pipeline/src/Biergarten.Pipeline.TransformLoad/`                             | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
+| `apps/pipeline/tests/Biergarten.Pipeline.Tests/`                          | Unit and live-database tests for the pipeline.                                                                                                                        |
 | `apps/docs/src/content/docs/pipeline/diagrams/`                                              | Architecture and pipeline diagrams.                                                                                                                                   |
 | `apps/docs/src/content/docs/pipeline/ethics-and-known-issues.md`                             | Ethics, bias, hallucination analysis, mitigations.                                                                                                                    |
 
@@ -338,7 +338,7 @@ reference.
 
 ## Code tour
 
-Paths below are relative to `apps/pipeline/src/Database.Pipeline.Generation/`.
+Paths below are relative to `apps/pipeline/src/Biergarten.Pipeline/`.
 
 | Path                          | Purpose                                                                                                          |
 | ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
@@ -366,9 +366,9 @@ and concurrency — see [Roadmap](../pipeline/roadmap/).
 
 ### Loading pipeline output into the app's schema
 
-`Database.Pipeline.TransformLoad` connects to the app database and runs
+`Biergarten.Pipeline.TransformLoad` connects to the app database and runs
 `EXEC Load.LoadAll`, a stored procedure defined in
-`Database.Schema.ApplicationStaging` that reads `Generated.Brewery`/
+`Biergarten.Database.ApplicationStaging` that reads `Generated.Brewery`/
 `Generated.User`/`Reference.City` from the pipeline database through
 cross-database synonyms (`Load.StagingBrewery`, `Load.StagingUser`,
 `Load.StagingCity`) and inserts them straight into the app's own domain

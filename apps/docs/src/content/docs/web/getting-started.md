@@ -155,30 +155,30 @@ export PIPELINE_DB_NAME="BiergartenPipeline"
 PIPELINE_DB_CONNECTION_STRING="Server=localhost,1433;Database=$PIPELINE_DB_NAME;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;"
 
 # App schema
-dotnet build apps/database/Database.Schema.Application/Database.Schema.Application.sqlproj
+dotnet build apps/database/Biergarten.Database.Application/Biergarten.Database.Application.sqlproj
 sqlpackage /Action:Publish \
-  /SourceFile:apps/database/Database.Schema.Application/bin/Debug/Database.Schema.Application.dacpac \
+  /SourceFile:apps/database/Biergarten.Database.Application/bin/Debug/Biergarten.Database.Application.dacpac \
   /TargetConnectionString:"$DB_CONNECTION_STRING"
 
 # Load schema (needs PipelineDbName for its cross-database synonyms)
-dotnet build apps/database/Database.Schema.ApplicationStaging/Database.Schema.ApplicationStaging.sqlproj
+dotnet build apps/database/Biergarten.Database.ApplicationStaging/Biergarten.Database.ApplicationStaging.sqlproj
 sqlpackage /Action:Publish \
-  /SourceFile:apps/database/Database.Schema.ApplicationStaging/bin/Debug/Database.Schema.ApplicationStaging.dacpac \
+  /SourceFile:apps/database/Biergarten.Database.ApplicationStaging/bin/Debug/Biergarten.Database.ApplicationStaging.dacpac \
   /TargetConnectionString:"$DB_CONNECTION_STRING" \
   /Variables:PipelineDbName="$PIPELINE_DB_NAME"
 
 # Pipeline's own schema, in its own database
-dotnet build apps/database/Database.Schema.Generation/Database.Schema.Generation.sqlproj
+dotnet build apps/database/Biergarten.Database.Pipeline/Biergarten.Database.Pipeline.sqlproj
 sqlpackage /Action:Publish \
-  /SourceFile:apps/database/Database.Schema.Generation/bin/Debug/Database.Schema.Generation.dacpac \
+  /SourceFile:apps/database/Biergarten.Database.Pipeline/bin/Debug/Biergarten.Database.Pipeline.dacpac \
   /TargetConnectionString:"$PIPELINE_DB_CONNECTION_STRING"
 
 # Generate seed data into the pipeline database (deterministic, no model or network)
-dotnet run --project apps/pipeline/src/Database.Pipeline.Generation -- \
+dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
   --mocked --truncate --connection-string "$PIPELINE_DB_CONNECTION_STRING"
 
 # Load the generated data into the app database
-dotnet run --project apps/pipeline/src/Database.Pipeline.TransformLoad
+dotnet run --project apps/pipeline/src/Biergarten.Pipeline.TransformLoad
 ```
 
 ### 3. Start the API

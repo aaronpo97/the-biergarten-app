@@ -507,8 +507,8 @@ For the table-by-table schema and the custom SQL error code scheme, see
 **Process**:
 
 1. Edit the table or schema's `.sql` file under
-   `Database.Schema.Application/Tables/` or
-   `Database.Schema.Application/Schemas/` to reflect the desired end state
+   `Biergarten.Database.Application/Tables/` or
+   `Biergarten.Database.Application/Schemas/` to reflect the desired end state
 2. Building the project produces a `.dacpac`
 3. `database.schema` publishes the `.dacpac` with `sqlpackage`, which diffs it
    against the target database and applies only what differs
@@ -516,7 +516,7 @@ For the table-by-table schema and the custom SQL error code scheme, see
 **Project Files**:
 
 ```
-Database.Schema.Application/
+Biergarten.Database.Application/
 ├── Schemas/
 │   ├── Auth.sql
 │   ├── ...
@@ -536,9 +536,9 @@ Each table has its own file, one per schema folder. There is no load order to
 maintain and no migration history to preserve: `sqlpackage` resolves
 dependencies itself from the project's object model, and a schema change is just
 an edit to the relevant file. Two sibling SQL projects follow the same
-pattern for the seed-data pipeline: `Database.Schema.Generation` (the
+pattern for the seed-data pipeline: `Biergarten.Database.Pipeline` (the
 pipeline's own `Generated`/`Reference`/`Metadata` schema) and
-`Database.Schema.ApplicationStaging` (the `Load` schema — cross-database
+`Biergarten.Database.ApplicationStaging` (the `Load` schema — cross-database
 synonyms into the pipeline database, plus the stored procedures that load its
 rows into this app schema; see [Data seeding](#data-seeding)).
 
@@ -546,11 +546,11 @@ rows into this app schema; see [Data seeding](#data-seeding)).
 
 **Purpose**: Populate development/test databases with realistic data
 
-**Implementation**: `Database.Pipeline.Generation` writes brewery, user, and
+**Implementation**: `Biergarten.Pipeline` writes brewery, user, and
 beer records into its own database (a second database on the same SQL Server
 instance, under `Generated`/`Reference`/`Metadata` schemas).
-`Database.Pipeline.TransformLoad` then connects to the app database and runs
-`EXEC Load.LoadAll`, a stored procedure in `Database.Schema.ApplicationStaging`
+`Biergarten.Pipeline.TransformLoad` then connects to the app database and runs
+`EXEC Load.LoadAll`, a stored procedure in `Biergarten.Database.ApplicationStaging`
 that reads the pipeline's rows through cross-database synonyms
 (`Load.StagingBrewery`, `Load.StagingUser`, `Load.StagingCity`) and inserts
 them straight into the app schema with plain T-SQL — there's no MediatR or
@@ -558,7 +558,7 @@ them straight into the app schema with plain T-SQL — there's no MediatR or
 [Pipeline README](../../pipeline/) and its
 [Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)).
 Avatar photos are the one exception: when restoring from a backup,
-`Database.Pipeline.TransformLoad` re-uploads each generated user's avatar
+`Biergarten.Pipeline.TransformLoad` re-uploads each generated user's avatar
 directly through `Biergarten.Storage.S3FileStorageProvider`.
 
 **Seed Data**:

@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.Build.Sql/2.3.0">
   <PropertyGroup>
-    <Name>Database.Schema.Generation</Name>
+    <Name>Biergarten.Database.Pipeline</Name>
     <DSP>Microsoft.Data.Tools.Schema.Sql.Sql170DatabaseSchemaProvider</DSP>
     <ModelCollation>1033,CS</ModelCollation>
     <TargetFramework>net10.0</TargetFramework>
     <ProjectGuid>{8ff89f25-f237-44b0-bbd0-c55f3cf9670b}</ProjectGuid>
-    <RootNamespace>Database.Schema.Generation</RootNamespace>
+    <RootNamespace>Biergarten.Database.Pipeline</RootNamespace>
   </PropertyGroup>
 </Project>

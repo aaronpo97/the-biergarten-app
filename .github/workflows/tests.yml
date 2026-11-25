@@ -179,10 +179,10 @@ jobs:
         env:
           SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
         run: |
-          dotnet build apps/database/Database.Schema.Generation/Database.Schema.Generation.sqlproj -c Release
+          dotnet build apps/database/Biergarten.Database.Pipeline/Biergarten.Database.Pipeline.sqlproj -c Release
           dotnet tool install --tool-path ./sqlpackage-tool microsoft.sqlpackage
           ./sqlpackage-tool/sqlpackage /Action:Publish \
-            /SourceFile:apps/database/Database.Schema.Generation/bin/Release/Database.Schema.Generation.dacpac \
+            /SourceFile:apps/database/Biergarten.Database.Pipeline/bin/Release/Biergarten.Database.Pipeline.dacpac \
             /TargetConnectionString:"Server=localhost,1433;Database=BiergartenPipelineTest;User Id=sa;Password=${SA_PASSWORD};Encrypt=true;TrustServerCertificate=true" \
             /p:CreateNewDatabase=true
 
@@ -191,7 +191,7 @@ jobs:
           SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
           PIPELINE_TEST_DB_CONNECTION: "Server=localhost,1433;Database=BiergartenPipelineTest;User Id=sa;Password=${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }};Encrypt=true;TrustServerCertificate=true"
         run: |
-          dotnet test --project apps/pipeline/tests/Database.Pipeline.Generation.Tests/Database.Pipeline.Generation.Tests.csproj -c Release \
+          dotnet test --project apps/pipeline/tests/Biergarten.Pipeline.Tests/Biergarten.Pipeline.Tests.csproj -c Release \
             --report-trx --report-trx-filename pipeline.trx \
             --coverage --coverage-output-format cobertura
 
@@ -200,7 +200,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: test-results-pipeline
-          path: apps/pipeline/tests/Database.Pipeline.Generation.Tests/bin/Release/net10.0/TestResults
+          path: apps/pipeline/tests/Biergarten.Pipeline.Tests/bin/Release/net10.0/TestResults
 
   tests-passed:
     name: Tests passed

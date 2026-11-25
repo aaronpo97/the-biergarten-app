@@ -4,8 +4,8 @@ WORKDIR /src
 # Copy everything from the context (the repo root, filtered by .dockerignore), matching the other Database.* Dockerfiles so
 # ProjectReference paths resolve.
 COPY . .
-RUN dotnet restore "./apps/pipeline/src/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj"
-RUN dotnet publish "./apps/pipeline/src/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj" \
+RUN dotnet restore "./apps/pipeline/src/Biergarten.Pipeline/Biergarten.Pipeline.csproj"
+RUN dotnet publish "./apps/pipeline/src/Biergarten.Pipeline/Biergarten.Pipeline.csproj" \
     -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
@@ -15,4 +15,4 @@ WORKDIR /app
 RUN apt-get update && apt-get install -y --no-install-recommends libfontconfig1 \
     && rm -rf /var/lib/apt/lists/*
 COPY --from=build /app/publish .
-ENTRYPOINT ["dotnet", "biergarten-pipeline.dll"]
+ENTRYPOINT ["dotnet", "Biergarten.Pipeline.dll"]

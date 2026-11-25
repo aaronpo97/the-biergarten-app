@@ -1,8 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <OutputType>Exe</OutputType>
-        <RootNamespace>Database.Pipeline.TransformLoad</RootNamespace>
-        <AssemblyName>database-pipeline-transform-load</AssemblyName>
     </PropertyGroup>
 
     <ItemGroup>
@@ -13,7 +11,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Data\Biergarten.Data.csproj" />
-        <ProjectReference Include="..\Database.Pipeline.Generation\Database.Pipeline.Generation.csproj" />
+        <ProjectReference Include="..\Biergarten.Pipeline\Biergarten.Pipeline.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Storage\Biergarten.Storage.csproj" />
     </ItemGroup>
 

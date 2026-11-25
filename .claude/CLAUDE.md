@@ -20,7 +20,7 @@ Monorepo for a brewery directory/discovery platform:
 - `deploy/compose/`: docker-compose files, the env template and `generate-env.sh`.
 - `deploy/ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.
 
-Seed data generation is the .NET CLI in `apps/pipeline/src/Database.Pipeline.Generation/`.
+Seed data generation is the .NET CLI in `apps/pipeline/src/Biergarten.Pipeline/`.
 
 After non-trivial changes under `apps/`, `libs/` or `deploy/`, run the `doc-drift-web` skill to check for stale docs.
 

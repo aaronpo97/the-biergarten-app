@@ -26,7 +26,7 @@ concurrency would actually buy here and what it would take.
 
 ## 1. Domain models
 
-`apps/pipeline/src/Database.Pipeline.Generation/Domain/Models/`.
+`apps/pipeline/src/Biergarten.Pipeline/Domain/Models/`.
 
 - [x] `GenerationMetadata` (`BatchId`, `Model`, `PromptVersion`) travels with
       every `BreweryRecord`/`UserRecord` and lands denormalized onto each
@@ -69,14 +69,14 @@ concurrency would actually buy here and what it would take.
 
 ## 2. Data preloading
 
-`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/CuratedData/`, fixture files.
+`apps/pipeline/src/Biergarten.Pipeline/Infrastructure/CuratedData/`, fixture files.
 
 - [x] `ICuratedDataService` (`CuratedJsonDataService`) — `Load*()` methods take
       no arguments, return memoized `IReadOnlyList<T>`/
       `IReadOnlyDictionary<...>` results, and are backed by a
       `CuratedDataFilePaths` DTO bound once at construction.
 - [x] `LoadBeerStyles()` reads `beer-styles.json` into `BeerStyle` records,
-      wired into `Database.Pipeline.Generation.csproj`'s copy-to-output items alongside the
+      wired into `Biergarten.Pipeline.csproj`'s copy-to-output items alongside the
       other fixtures.
 - [x] `LoadPersonas()` / `personas.json`.
 - [x] `LoadForenamesByCountry()` / `LoadSurnamesByCountry()` (two methods, not
@@ -95,7 +95,7 @@ concurrency would actually buy here and what it would take.
 ## 3. Policy / strategy layer
 
 Entirely absent — no `Policy`/`Strategy`-shaped folder exists under
-`Database.Pipeline.Generation` today. The judgment calls each stage makes are hardcoded
+`Biergarten.Pipeline` today. The judgment calls each stage makes are hardcoded
 inline:
 
 - [ ] `WikipediaEnrichmentService.GetLocationContextAsync` hardcodes a
@@ -116,7 +116,7 @@ inline:
 
 ## 4. Data generation
 
-`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/Generation/`.
+`apps/pipeline/src/Biergarten.Pipeline/Infrastructure/Generation/`.
 
 - [x] One `ChatClientDataGenerator` talks to any `Microsoft.Extensions.AI`
       `IChatClient` — the same code path serves `--openai` and `--ollama`, since
@@ -146,7 +146,7 @@ inline:
 
 ## 5. Export service
 
-`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/Export/`.
+`apps/pipeline/src/Biergarten.Pipeline/Infrastructure/Export/`.
 
 - [x] `IExportService`/`SqlServerExportService` write directly into the
       `Generated`/`Reference`/`Metadata` schemas on SQL Server — there is no
@@ -186,7 +186,7 @@ inline:
 
 ## 6. Concurrency & orchestration
 
-`apps/pipeline/src/Database.Pipeline.Generation/Orchestration/`.
+`apps/pipeline/src/Biergarten.Pipeline/Orchestration/`.
 
 - [ ] Enrichment, user generation, and brewery generation each run as one
       sequential `foreach` loop in `PipelineOrchestrator.RunAsync` — nothing
@@ -279,7 +279,7 @@ inline:
 
 ## 7. Enrichment
 
-`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/Enrichment/`.
+`apps/pipeline/src/Biergarten.Pipeline/Infrastructure/Enrichment/`.
 
 - [ ] `WikipediaEnrichmentService` only queries a generic `"brewing"` extract
       and a `"beer in {country}"` extract — no city- or region-specific query.
@@ -292,13 +292,13 @@ inline:
 
 ## 8. Fixtures / build
 
-`apps/pipeline/src/Database.Pipeline.Generation/`, `Database.Pipeline.Generation.csproj`.
+`apps/pipeline/src/Biergarten.Pipeline/`, `Biergarten.Pipeline.csproj`.
 
 - [x] `locations.json`, `personas.json`, `forenames-by-country.json`,
       `surnames-by-country.json`, and `beer-styles.json` all copy to the build
       output via
       `<Content Include="..." CopyToOutputDirectory=     "PreserveNewest" />`
-      entries, and transitively into `Database.Pipeline.Generation.Tests`'s output through
+      entries, and transitively into `Biergarten.Pipeline.Tests`'s output through
       the project reference.
 - [x] Beer generation needs no new fixture: it reads the curated
       `beer-styles.json`, and `MockDataGenerator` derives each beer from the
@@ -307,7 +307,7 @@ inline:
 
 ## 9. Geocoding
 
-`apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/Addresses/`.
+`apps/pipeline/src/Biergarten.Pipeline/Infrastructure/Addresses/`.
 
 - [x] `IAddressService.ReverseGeocodeAsync(longitude, latitude)`,
       `NominatimAddressService` (public Nominatim API, over the shared
@@ -324,7 +324,7 @@ inline:
 
 ## 10. Load / ETL (`Generated`/`Reference` → app schema)
 
-Built: loading is pure T-SQL, not a C# promoter. `Database.Schema.ApplicationStaging`
+Built: loading is pure T-SQL, not a C# promoter. `Biergarten.Database.ApplicationStaging`
 owns a `Load` schema holding cross-database synonyms (`Load.StagingBrewery`,
 `Load.StagingCity`, `Load.StagingUser`) that point at the pipeline database's
 `Generated`/`Reference` tables (`[$(PipelineDbName)].[Generated].[Brewery]`,
@@ -338,7 +338,7 @@ assignment, `NEWID()` for new keys, `geography::Point()` for coordinates. No
 MediatR, no `Features.*` repository, no command/validator/notification layer:
 the generated data doesn't need re-validating against user-input rules.
 
-`Database.Pipeline.TransformLoad` is the console app that drives this: it
+`Biergarten.Pipeline.TransformLoad` is the console app that drives this: it
 connects to the app database and runs `EXEC Load.LoadAll` inside one
 transaction. When a `pipeline.bak` file is present (the production path, see
 below) it first restores the pipeline database from that backup, then
@@ -366,7 +366,7 @@ native `BACKUP DATABASE`, and bakes the resulting `pipeline.bak` into the
 `biergartendata-prod` volume is readable by the engine restoring it) restores
 that baked-in backup into the pipeline database, regenerates avatars into that
 environment's object storage, and loads the result into the app database —
-all inside `apps/pipeline/src/Database.Pipeline.TransformLoad/Program.cs`;
+all inside `apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Program.cs`;
 there's no separate restore project.
 
 - [ ] `Generated.Brewery` → `Brewery.BreweryPost` loading currently assigns

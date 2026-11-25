@@ -24,22 +24,22 @@ jobs:
               APP_UID=1000
           - image: database-schema
             context: .
-            dockerfile: apps/database/Database.Schema.Application/Dockerfile
+            dockerfile: apps/database/Biergarten.Database.Application/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: database-schema-application-staging
             context: .
-            dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
+            dockerfile: apps/database/Biergarten.Database.ApplicationStaging/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: database-schema-generation
             context: .
-            dockerfile: apps/database/Database.Schema.Generation/Dockerfile
+            dockerfile: apps/database/Biergarten.Database.Pipeline/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: database-pipeline
             context: .
-            dockerfile: apps/pipeline/src/Database.Pipeline.Generation/Dockerfile
+            dockerfile: apps/pipeline/src/Biergarten.Pipeline/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
           - image: frontend
@@ -137,7 +137,7 @@ jobs:
         uses: docker/build-push-action@v7
         with:
           context: .
-          file: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
+          file: apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Dockerfile
           build-args: |
             BUILD_CONFIGURATION=Release
           push: true

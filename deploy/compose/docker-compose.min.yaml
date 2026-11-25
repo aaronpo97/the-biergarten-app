@@ -33,7 +33,7 @@ services:
         condition: service_healthy
     build:
       context: ../..
-      dockerfile: apps/database/Database.Schema.Application/Dockerfile
+      dockerfile: apps/database/Biergarten.Database.Application/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -57,7 +57,7 @@ services:
         condition: service_completed_successfully
     build:
       context: ../..
-      dockerfile: apps/database/Database.Schema.ApplicationStaging/Dockerfile
+      dockerfile: apps/database/Biergarten.Database.ApplicationStaging/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -96,7 +96,7 @@ services:
         condition: service_healthy
     build:
       context: ../..
-      dockerfile: apps/database/Database.Schema.Generation/Dockerfile
+      dockerfile: apps/database/Biergarten.Database.Pipeline/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -123,7 +123,7 @@ services:
         condition: service_started
     build:
       context: ../..
-      dockerfile: apps/pipeline/src/Database.Pipeline.Generation/Dockerfile
+      dockerfile: apps/pipeline/src/Biergarten.Pipeline/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000
@@ -152,7 +152,7 @@ services:
         condition: service_completed_successfully
     build:
       context: ../..
-      dockerfile: apps/pipeline/src/Database.Pipeline.TransformLoad/Dockerfile
+      dockerfile: apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Dockerfile
     environment:
       DB_SERVER: "${DB_SERVER}"
       DB_NAME: "${DB_NAME}"

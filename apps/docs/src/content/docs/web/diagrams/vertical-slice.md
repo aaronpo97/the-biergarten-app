@@ -10,11 +10,11 @@ compile-time references in one graph is what made the old diagram unreadable.
 ## Host wiring
 
 `Biergarten.Api` registers the one `Biergarten.Api.Features` assembly for controllers, validators
-and MediatR handlers — there's no shared bootstrap. `Database.Pipeline.TransformLoad`
+and MediatR handlers — there's no shared bootstrap. `Biergarten.Pipeline.TransformLoad`
 isn't a second MediatR host: it uses `Biergarten.Storage` directly to re-upload
 avatars when restoring from a backup, and otherwise just runs a stored
 procedure over a plain SQL connection. The
-`Database.Schema.*` projects don't wire up any slice either; they publish
+`Biergarten.Database.*` projects don't wire up any slice either; they publish
 their schemas directly.
 
 ```mermaid file=./vertical-slice/host-wiring.mmd
@@ -90,19 +90,19 @@ else each of those pulls in.
   - each slice's own repository issues inline SQL via Dapper against it
   - Replaces the old `Infrastructure.Sql` project
 
-- **Database.Schema.\***: three SQL Database Projects
-  - `Database.Schema.Application`: the app's own schema — `schema.dbml` +
+- **Biergarten.Database.\***: three SQL Database Projects
+  - `Biergarten.Database.Application`: the app's own schema — `schema.dbml` +
     declarative `.sql` files, one per schema object, built into a `.dacpac`
     and published with `sqlpackage`
-  - `Database.Schema.Generation`: the pipeline's own `Generated`/`Reference`/
+  - `Biergarten.Database.Pipeline`: the pipeline's own `Generated`/`Reference`/
     `Metadata` schema, in a separate database
-  - `Database.Schema.ApplicationStaging`: the `Load` schema — cross-database
+  - `Biergarten.Database.ApplicationStaging`: the `Load` schema — cross-database
     synonyms into the pipeline database, plus the stored procedures that load
-    its rows into `Database.Schema.Application`'s tables
-  - distinct from `Database.Pipeline.TransformLoad`, which runs those load
+    its rows into `Biergarten.Database.Application`'s tables
+  - distinct from `Biergarten.Pipeline.TransformLoad`, which runs those load
     procedures; neither calls into any slice's DI extensions or MediatR
 
-- **Database.Pipeline.TransformLoad**:
+- **Biergarten.Pipeline.TransformLoad**:
   - connects directly to the app database and runs `EXEC Load.LoadAll` — no
     MediatR, no `Features.*` repository, no DI registration for any slice
   - the one exception is avatar re-upload during a backup restore, which
