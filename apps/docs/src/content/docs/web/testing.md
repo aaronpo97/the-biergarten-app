@@ -578,7 +578,7 @@ fail under act even when everything else passes. It works normally on
 GitHub-hosted runners.
 
 **Stale local state**: `docker-compose.test.yaml` uses fixed container names and
-named volumes (`sqlserverdata-test`, `seaweedfsdata-test`) scoped to the `web`
+named volumes (`sqlserverdata-test`, `seaweedfsdata-test`) scoped to the `biergarten-test`
 compose project. If a previous local run (via `act` or a manual `docker compose`
 invocation) didn't get torn down, its SQL Server volume can persist with an old
 `SA_PASSWORD` baked in, while a fresh `.env.test` generates a new one each run,

@@ -1,3 +1,7 @@
+# Fixed project name: volumes are named <project>_<volume>, so the name must not depend on
+# the folder this file is in.
+name: biergarten-dev
+
 services:
 
   sqlserver:

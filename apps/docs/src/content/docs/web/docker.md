@@ -511,6 +511,39 @@ api:
 
 See [Production data volumes](#production-data-volumes).
 
+### Compose project names
+
+Docker names a non-external volume `<project>_<volume>`. Each compose file sets its
+project name with a top-level `name:`, so the volume names do not depend on the
+folder that holds the file:
+
+| Compose file | Project | Example volume |
+| ------------ | ------- | -------------- |
+| `docker-compose.dev.yaml`, `docker-compose.db.yaml` | `biergarten-dev` | `biergarten-dev_sqlserverdata-dev` |
+| `docker-compose.test.yaml` | `biergarten-test` | `biergarten-test_sqlserverdata-test` |
+| `docker-compose.prod.yaml` | `biergarten` | external volumes, see below |
+
+Before the names were set, the project name came from the old `web/` folder, so
+an older local dev database is in `web_sqlserverdata-dev`. To keep that data, copy
+it once into the new volume, then remove the old stopped containers that still
+hold the `dev-env-*` names:
+
+```bash
+docker volume create \
+  --label com.docker.compose.project=biergarten-dev \
+  --label com.docker.compose.volume=sqlserverdata-dev \
+  biergarten-dev_sqlserverdata-dev
+docker run --rm -v web_sqlserverdata-dev:/from:ro -v biergarten-dev_sqlserverdata-dev:/to \
+  busybox cp -a /from/. /to/
+docker ps -a --filter label=com.docker.compose.project=web --format '{{.Names}}' | xargs docker rm
+```
+
+The copied database keeps the `sa` password it was created with, so use the
+`.env.dev` that created it. A new `.env.dev` from `generate-env.sh` has a different
+`DB_PASSWORD`, and SQL Server then rejects the login. Repeat the copy for
+`web_seaweedfsdata-dev` if it exists. Remove the `web_*` volumes once the new stack
+works.
+
 ### Mounted volumes
 
 **Test Results**:

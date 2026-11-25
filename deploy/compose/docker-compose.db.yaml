@@ -1,3 +1,7 @@
+# Fixed project name: volumes are named <project>_<volume>, so the name must not depend on
+# the folder this file is in. Shares the dev project, volumes and container names with docker-compose.dev.yaml.
+name: biergarten-dev
+
 services:
   sqlserver:
     env_file: ".env.dev"
