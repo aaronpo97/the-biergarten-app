@@ -8,7 +8,7 @@ sequenceDiagram
     participant TestPipeline as Pipeline generator (test)<br/>database.pipeline
     participant TestLoad as Loader (test)<br/>database.pipeline.transform-load<br/>minimal: test.user only
     participant Specs as API.Specs<br/>Reqnroll + xUnit<br/>(integration tests)
-    participant UnitTests as unit.tests<br/>xUnit + Moq<br/>Features.*.Tests, one container
+    participant UnitTests as unit.tests<br/>xUnit + Moq<br/>Features.Tests + Shared.*.Tests, one container
     participant FrontendTests as frontend.tests<br/>Playwright/Vitest
     end
     participant Results as test-results/ (mounted volume)
@@ -32,7 +32,7 @@ sequenceDiagram
         Specs->>Results: Export TRX
     and unit.tests
         UnitTests-->>TestLoad: depends_on (completed)
-        UnitTests->>Results: Export TRX, one per slice
+        UnitTests->>Results: Export TRX, one per test project
     and frontend.tests
         FrontendTests->>Results: Export results
     end

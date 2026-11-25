@@ -112,7 +112,7 @@ database.pipeline                     # Pipeline generation (--mocked --truncate
 database.pipeline.transform-load      # Loads the pipeline's output into the app schema
 seaweedfs          # S3-compatible object storage
 api.specs          # Reqnroll BDD tests
-unit.tests         # All Features.*.Tests and Shared.*.Tests unit test projects
+unit.tests         # Features.Tests and all Shared.*.Tests unit test projects
 frontend.tests     # Storybook Vitest + Playwright suites (own Playwright image)
 ```
 
@@ -127,7 +127,7 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
 # compose file's volume mount is relative to deploy/compose/docker-compose.test.yaml)
 ls -la deploy/compose/test-results/
 cat deploy/compose/test-results/api-specs/results.trx
-cat deploy/compose/test-results/Features.Users.Tests.trx
+cat deploy/compose/test-results/Features.Tests.trx
 
 # Clean up
 docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v

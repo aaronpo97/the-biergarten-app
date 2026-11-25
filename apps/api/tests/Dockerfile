@@ -5,7 +5,7 @@ COPY . .
 RUN dotnet restore "Biergarten.slnx"
 RUN dotnet build "Biergarten.slnx" -c $BUILD_CONFIGURATION
 
-# Runs every Features.*.Tests and Shared.*.Tests project (unit + DbMocker-backed repository
+# Runs Features.Tests and every Shared.*.Tests project (unit + DbMocker-backed repository
 # tests). API.Specs is excluded here since it's a separate BDD/integration suite, run by its own
 # compose service against the live, seeded database.
 FROM build AS final

@@ -21,7 +21,7 @@ The project uses a multi-layered testing approach across backend and frontend:
 | Suite                          | Purpose                                                                                                                                                                                                                                                                                             |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **API.Specs**                  | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                                                 |
-| **Features.\*.Tests**          | One unit test project per backend feature slice (`Features.Users.Tests`, `Features.Breweries.Tests`, `Features.Emails.Tests`, `Features.Locations.Tests`, `Features.PhotoUpload.Tests`), covering that slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
+| **Features.Tests** | One unit test project for all backend feature slices, with one folder per slice (`Users/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`), covering each slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
 | **Storybook Vitest project**   | Browser-based interaction tests for shared website stories                                                                                                                                                                                                                                          |
 | **Storybook Playwright suite** | Browser checks against Storybook-rendered components                                                                                                                                                                                                                                                |
 
@@ -65,11 +65,7 @@ ls -la deploy/compose/test-results/
 
 # View specific test results
 cat deploy/compose/test-results/api-specs/results.trx
-cat deploy/compose/test-results/Features.Users.Tests.trx
-cat deploy/compose/test-results/Features.Breweries.Tests.trx
-cat deploy/compose/test-results/Features.Emails.Tests.trx
-cat deploy/compose/test-results/Features.Locations.Tests.trx
-cat deploy/compose/test-results/Features.PhotoUpload.Tests.trx
+cat deploy/compose/test-results/Features.Tests.trx
 cat deploy/compose/test-results/frontend/vitest-storybook.xml
 cat deploy/compose/test-results/frontend/playwright-storybook.xml
 ```
@@ -87,16 +83,13 @@ You can run individual test projects locally without Docker:
 
 ### Feature slice and shared unit tests
 
-Each feature slice has its own test project, covering its command/query
-handlers. Shared cross-cutting code (e.g. MediatR pipeline behaviors) has its
+One `Features.Tests` project holds the unit tests for every feature slice, one
+folder per slice, covering their command/query handlers. Shared cross-cutting code (e.g. MediatR pipeline behaviors) has its
 own test project under `libs/tests/`. Run these from the repo root:
 
 ```bash
-dotnet test --project apps/api/tests/Features.Users.Tests/Features.Users.Tests.csproj
-dotnet test --project apps/api/tests/Features.Breweries.Tests/Features.Breweries.Tests.csproj
-dotnet test --project apps/api/tests/Features.Emails.Tests/Features.Emails.Tests.csproj
-dotnet test --project apps/api/tests/Features.Locations.Tests/Features.Locations.Tests.csproj
-dotnet test --project apps/api/tests/Features.PhotoUpload.Tests/Features.PhotoUpload.Tests.csproj
+dotnet test --project apps/api/tests/Features.Tests/Features.Tests.csproj
+dotnet test --project apps/api/tests/Features.Tests/Features.Tests.csproj -- --filter-namespace "Features.Tests.Users*"  # one slice
 dotnet test --project libs/tests/Shared.Application.Tests/Shared.Application.Tests.csproj
 
 # Or run all of them at once via the solution:
@@ -173,7 +166,7 @@ The default (`headless: true`) is set in `apps/web/vite.config.ts`.
 
 ### Current coverage
 
-**Features.Users.Tests**:
+**Features.Tests/Users**:
 
 - User registration with validation
 - User login with JWT token generation
@@ -188,26 +181,26 @@ The default (`headless: true`) is set in `apps/web/vite.config.ts`.
   plus `UserFollow.feature` in API.Specs, which also covers follow cleanup on
   account deletion)
 
-**Features.Breweries.Tests**:
+**Features.Tests/Breweries**:
 
 - Brewery create/update/delete commands and get-by-id/get-all/count queries
 - Brewery location queries: all locations, and locations within a given range of
   a coordinate
 
-**Features.Emails.Tests**:
+**Features.Tests/Emails**:
 
 - Registration and resend-confirmation email dispatch handlers
 - `EmailDispatcher`: dispatching through the configured email provider
 - `SmtpEmailProvider`: sending over SMTP
 - `EmailTemplateProvider`: template rendering
 
-**Features.Locations.Tests**:
+**Features.Tests/Locations**:
 
 - Country, state/province, and city create commands and their handlers
 - Country, state/province, and city get-by-id/get-all queries and their handlers
 - The city controller
 
-**Features.PhotoUpload.Tests**:
+**Features.Tests/PhotoUpload**:
 
 - Upload command handler: storage key construction, content type passthrough,
   and photo persistence via the mocked storage provider and repository
@@ -245,8 +238,8 @@ Each `dotnet test` invocation passes
 `--coverage --coverage-output-format cobertura`, so every run now writes a
 Cobertura XML report alongside its `.trx` file:
 
-- `test-results/<Project>.cobertura.xml` for each `Features.*.Tests` /
-  `Shared.Application.Tests` project
+- `test-results/<Project>.cobertura.xml` for `Features.Tests` and each
+  `Shared.*.Tests` project
 - `test-results/api-specs/coverage.cobertura.xml` for `API.Specs`
 
 These are uploaded as part of the existing `test-results` CI artifact — no
@@ -289,6 +282,10 @@ this merges):
 | Features.Locations.Tests   | 34.4% (62/180)   | 33.3% (2/6)     |
 | Features.PhotoUpload.Tests | 49.8% (136/273)  | 62.5% (35/56)   |
 | Shared.Application.Tests   | 97.4% (74/76)    | 100% (22/22)    |
+
+The five `Features.*.Tests` rows were measured when each slice had its own test
+project. The slices now share `Features.Tests`, so the next run reports one row
+for it.
 
 Whether to enforce a threshold against this baseline — and if so, as an absolute
 floor or per-PR diff coverage — is a separate decision.
@@ -381,10 +378,10 @@ Scenario: Successful user registration
   And my account should be created
 ```
 
-### Features.Users.Tests
+### Features.Tests/Users
 
 ```
-Features.Users.Tests/
+Features.Tests/Users/
 ├── Commands/
 │   ├── RegisterUserHandlerTests.cs
 │   ├── RegisterUserValidatorTests.cs
@@ -417,15 +414,15 @@ Features.Users.Tests/
 └── TestSupport/                        # shared test fixtures/helpers
 ```
 
-`Features.Breweries.Tests`, `Features.Locations.Tests` and
-`Features.PhotoUpload.Tests` follow the same shape: a `Commands/`/`Queries/`
+`Breweries/`, `Locations/` and `PhotoUpload/` in `Features.Tests` follow the same
+shape: a `Commands/`/`Queries/`
 folder with one test file per handler, plus a `*ValidatorTests.cs` file beside
 each handler whose command or query has a FluentValidation validator
-(`Features.Breweries.Tests` has one of these in `Queries/` as well, for the
-nearby-search query). `Features.Emails.Tests` differs: its handlers respond to
+(`Breweries/` has one of these in `Queries/` as well, for the
+nearby-search query). `Emails/` differs: its handlers respond to
 MediatR notifications, so those test files live under `Notifications/`, with the
 dispatcher and SMTP provider tests in `Services/` and the template provider
-tests in `Templates/`. `Features.Locations.Tests` also has a `Controllers/`
+tests in `Templates/`. `Locations/` also has a `Controllers/`
 folder for the city controller tests.
 
 ## Writing tests

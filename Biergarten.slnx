@@ -21,11 +21,7 @@
     </Folder>
     <Folder Name="/apps/api/tests/">
         <Project Path="apps/api/tests/API.Specs/API.Specs.csproj" />
-        <Project Path="apps/api/tests/Features.Breweries.Tests/Features.Breweries.Tests.csproj" />
-        <Project Path="apps/api/tests/Features.Emails.Tests/Features.Emails.Tests.csproj" />
-        <Project Path="apps/api/tests/Features.Locations.Tests/Features.Locations.Tests.csproj" />
-        <Project Path="apps/api/tests/Features.PhotoUpload.Tests/Features.PhotoUpload.Tests.csproj" />
-        <Project Path="apps/api/tests/Features.Users.Tests/Features.Users.Tests.csproj" />
+        <Project Path="apps/api/tests/Features.Tests/Features.Tests.csproj" />
     </Folder>
     <Folder Name="/apps/pipeline/src/">
         <Project Path="apps/pipeline/src/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj" />

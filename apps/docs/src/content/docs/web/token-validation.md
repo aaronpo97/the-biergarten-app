@@ -233,7 +233,7 @@ distinguish failure reasons in the response.
 
 ## Testing
 
-All of the following live in `Features.Users.Tests`.
+All of the following live in `Features.Tests/Users/`.
 
 ### Unit tests
 

@@ -129,7 +129,7 @@ Biergarten.slnx     All .NET projects; Directory.*.props and global.json beside 
 
 apps/
   api/              src/: API.Core (host), Features.* (vertical slices)
-                    tests/: Features.*.Tests, API.Specs
+                    tests/: Features.Tests, API.Specs
   pipeline/         src/: seed-data generator + transform-load; tests/
   database/         SQL Database Projects (Database.Schema.*)
   web/              React Router website + Storybook + Playwright/Vitest

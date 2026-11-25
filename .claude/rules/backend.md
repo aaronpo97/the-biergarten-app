@@ -15,7 +15,7 @@ _Read more: [Architecture — Backend](apps/docs/src/content/docs/web/architectu
 ## Commands
 
 ```bash
-dotnet test --project apps/api/tests/Features.Breweries.Tests/Features.Breweries.Tests.csproj  # one slice
+dotnet test --project apps/api/tests/Features.Tests/Features.Tests.csproj -- --filter-namespace "Features.Tests.Breweries*"  # one slice
 for proj in apps/api/tests/*.Tests libs/tests/*.Tests; do dotnet test --project "$proj"; done  # all units
 dotnet test --project apps/api/tests/API.Specs/API.Specs.csproj  # integration; needs live seeded SQL + env
 dotnet tool restore && dotnet csharpier format --config-path .csharpierrc.json .
@@ -66,9 +66,10 @@ end to end. Namespaces follow the folders (`Features.Breweries...`).
 
 _Read more: [Testing — Test structure](apps/docs/src/content/docs/web/testing.md#test-structure)_
 
-- One unit test project per slice (`Features.*.Tests`), mirroring the slice's `Commands/`/`Queries/`
+- One unit test project, `Features.Tests`, with one folder per slice that mirrors the slice's
+  `Commands/`/`Queries/`
   folders with one file per handler plus a `*ValidatorTests.cs` beside any handler whose
-  command/query has a validator. Mock with Moq; no database. `Features.Emails.Tests` puts its
+  command/query has a validator. Mock with Moq; no database. `Features.Tests/Emails/` puts its
   notification handlers under `Notifications/`.
 - `API.Specs` holds Reqnroll (Gherkin) integration tests against a live seeded database, with email
   and file storage mocked via `TestApiFactory`.

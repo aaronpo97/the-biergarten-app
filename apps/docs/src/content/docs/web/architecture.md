@@ -631,7 +631,7 @@ healthcheck:
 ```mermaid
 flowchart TB
     IT["Integration Tests<br/>API.Specs (Reqnroll)"]
-    UT["Unit Tests (per slice, handler tests)<br/>Features.Users.Tests, Features.Breweries.Tests,<br/>Features.Emails.Tests, Features.Locations.Tests,<br/>Features.PhotoUpload.Tests<br/>(commands/queries/handlers, with repository/service<br/>dependencies mocked via Moq)"]
+    UT["Unit Tests (handler tests)<br/>Features.Tests (one folder per slice)<br/>(commands/queries/handlers, with repository/service<br/>dependencies mocked via Moq)"]
 
     IT --- UT
 ```

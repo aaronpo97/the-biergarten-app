@@ -58,7 +58,8 @@ After non-trivial changes under `apps/`, `libs/` or `deploy/`, run the `doc-drif
 
 Before reporting a task complete, run the checks for what changed:
 
-- Backend: the touched slice's `dotnet test --project Features/<Slice>.Tests/<Slice>.Tests.csproj`
+- Backend: `dotnet test --project apps/api/tests/Features.Tests/Features.Tests.csproj` (filter to the touched slice with
+  `-- --filter-namespace "Features.Tests.<Slice>*"`)
   plus csharpier, scoped to the directory worked on.
 - Frontend: `npm run typecheck` and `npm run lint` in `apps/web/`.
 - State clearly when verification was not possible (`API.Specs` needs a live seeded SQL Server and
