@@ -48,13 +48,6 @@ Active areas in the repository:
 - Photo upload to S3-compatible object storage (local SeaweedFS in dev compose)
 - .NET data generation pipeline (OpenAI or a local OpenAI-compatible endpoint)
 
-Archived/reference areas:
-
-- `archive/next-js-web-app/` contains an older Next.js frontend retained for
-  reference
-- `archive/tooling/pipeline/` contains the retired C++20 seed-data CLI,
-  superseded by the .NET pipeline under `apps/pipeline/`
-
 ## Tech stack
 
 - **Backend**: .NET 10, ASP.NET Core, SQL Server 2025, SQL Database Project
@@ -142,10 +135,6 @@ libs/
 deploy/
   compose/          docker-compose files, env template, generate-env.sh
   ansible/          Production VPS playbooks
-
-archive/
-  next-js-web-app/  Older Next.js frontend (reference only)
-  tooling/pipeline/ Retired C++20 seed-data CLI (reference only)
 ```
 
 ## Testing

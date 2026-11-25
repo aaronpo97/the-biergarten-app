@@ -16,7 +16,6 @@ Monorepo for a brewery directory/discovery platform:
   projects.
 - `apps/web/`: React 19 + React Router 8, SSR on.
 - `apps/docs/`: Astro Starlight; authoritative architecture/database/docker/testing docs.
-- `archive/`: retired Next.js frontend and C++20 pipeline, reference only.
 - `deploy/compose/`: docker-compose files, the env template and `generate-env.sh`.
 - `deploy/ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.
 
@@ -76,8 +75,7 @@ Before reporting a task complete, run the checks for what changed:
 `.claude/skills/` holds vendored third-party skills, pinned in the root `skills-lock.json`
 and re-fetched by `.claude/fetch_skills.sh`. Repo-specific ones: `aspnet-core`, `daisyui`,
 `react-router-framework-mode`, `sqlserver-query-performance`, `dotnet-review`,
-`csharp-documentation`, `doc-drift-web`. `cpp-review` and `doc-drift-pipeline` are archived under
-`archive/`.
+`csharp-documentation`, `doc-drift-web`.
 Also vendored: `asd-ste100` (Simplified Technical English rewrites of agent-facing text).
 
 If a skill listed in `.claude/fetch_skills.sh` is missing from `.claude/skills/`, ask the user

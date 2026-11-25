@@ -31,7 +31,7 @@ dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- --mocked  # determ
 dotnet test --project apps/pipeline/tests/Biergarten.Pipeline.Tests/Biergarten.Pipeline.Tests.csproj
 ```
 
-- A .NET 10 CLI, not the archived C++ pipeline. `--openai`/`--ollama` talk to a chat endpoint over
+- A .NET 10 CLI. `--openai`/`--ollama` talk to a chat endpoint over
   HTTP; there is no in-process inference or CMake/GPU toolchain.
 - Run from `apps/pipeline/src/Biergarten.Pipeline/` (or pass `--prompt-dir`) so its JSON
   fixtures and `prompts/` resolve.

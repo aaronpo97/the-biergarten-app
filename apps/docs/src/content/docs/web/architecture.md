@@ -17,9 +17,6 @@ The Biergarten App is a monorepo split between the backend and the website:
 - **Architecture Style**: Vertical-slice backend plus server-rendered React
   frontend
 
-`archive/next-js-web-app/` contains an archived Next.js frontend, kept for
-reference.
-
 ## Diagrams
 
 For visual representations, see:
@@ -430,11 +427,6 @@ The website uses semantic DaisyUI theme tokens backed by four Biergarten themes:
 
 All component styling should prefer semantic tokens such as `primary`,
 `success`, `surface`, and `highlight` instead of hard-coded color values.
-
-### Archived frontend
-
-`archive/next-js-web-app/` contains an archived Next.js frontend, kept for
-reference. Product and engineering documentation points to `apps/web`.
 
 ## Security architecture
 

@@ -187,11 +187,6 @@ dotnet run --project apps/pipeline/src/Biergarten.Pipeline.TransformLoad
 dotnet run --project apps/api/src/Biergarten.Api/Biergarten.Api.csproj
 ```
 
-## Archived frontend
-
-`archive/next-js-web-app/` contains an archived Next.js frontend, kept for
-reference only.
-
 ## Next steps
 
 - Review [Architecture](../../web/architecture/)

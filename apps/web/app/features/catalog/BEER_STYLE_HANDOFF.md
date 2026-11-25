@@ -120,13 +120,13 @@ lands:
 
 ### Vital statistics and taste profile
 
-| Field                          | Status | Source                            | Gap                                                                                                               |
-| ------------------------------ | ------ | --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| ABV range, IBU range           | ⚠️     | Seed JSON, dropped on insert      | Four `DECIMAL`/`INT` columns on `BeerStyle`. The bars are already drawn from these numbers.                       |
-| Colour range                   | ❌     | Keyword buckets                   | Two columns, plus sourcing — see below.                                                                           |
-| Sweetness axis                 | ❌     | Rendered as an empty dashed track | Gravity figures, as in the glossary table. The empty state is intentional and should survive until data exists.   |
-| Glassware, serving temperature | ❌     | Not attempted                     | No columns. The archived Next.js app carried `glassware` per style, so the concept has precedent in this project. |
-| Origin note                    | ❌     | `FILLER_ORIGIN_NOTE`, lorem ipsum | Wants an origin country or region on `BeerStyle`, ideally FK'd to `Geolocation.Country`.                          |
+| Field                          | Status | Source                            | Gap                                                                                                              |
+| ------------------------------ | ------ | --------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| ABV range, IBU range           | ⚠️     | Seed JSON, dropped on insert      | Four `DECIMAL`/`INT` columns on `BeerStyle`. The bars are already drawn from these numbers.                      |
+| Colour range                   | ❌     | Keyword buckets                   | Two columns, plus sourcing — see below.                                                                          |
+| Sweetness axis                 | ❌     | Rendered as an empty dashed track | Gravity figures, as in the glossary table. The empty state is intentional and should survive until data exists.  |
+| Glassware, serving temperature | ❌     | Not attempted                     | No columns. The retired Next.js app carried `glassware` per style, so the concept has precedent in this project. |
+| Origin note                    | ❌     | `FILLER_ORIGIN_NOTE`, lorem ipsum | Wants an origin country or region on `BeerStyle`, ideally FK'd to `Geolocation.Country`.                         |
 
 ### Beers and breweries in this style
 

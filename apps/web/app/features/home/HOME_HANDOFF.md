@@ -21,7 +21,7 @@ work closes each gap.
 ## Hero, features, closing CTA
 
 Static marketing copy and one bundled photo
-(`assets/bar-background.jpg`, carried over from the archived Next.js
+(`assets/bar-background.jpg`, carried over from the retired Next.js
 frontend). No data needs. Replace the photo when real photography exists.
 
 ## Theme try-out
