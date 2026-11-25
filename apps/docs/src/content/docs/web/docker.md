@@ -112,7 +112,7 @@ database.pipeline                     # Pipeline generation (--mocked --truncate
 database.pipeline.transform-load      # Loads the pipeline's output into the app schema
 seaweedfs          # S3-compatible object storage
 api.specs          # Reqnroll BDD tests
-unit.tests         # Features.Tests and all Shared.*.Tests unit test projects
+unit.tests         # Biergarten.Api.Features.Tests and all Shared.*.Tests unit test projects
 frontend.tests     # Storybook Vitest + Playwright suites (own Playwright image)
 ```
 
@@ -711,7 +711,7 @@ docker system prune -af --volumes
 
 ### Multi-stage build
 
-The API.Core and API.Specs Dockerfiles copy only the build props and the project files before
+The Biergarten.Api and Biergarten.Api.Specs Dockerfiles copy only the build props and the project files before
 `dotnet restore`. The restore layer then stays cached until a project file or a package version
 changes. `COPY --parents` keeps each file's folder path, so the `ProjectReference` paths still
 resolve. It needs the `docker/dockerfile:1` syntax line.

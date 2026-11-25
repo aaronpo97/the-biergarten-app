@@ -5,7 +5,7 @@
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
         <IsTestProject
-            Condition="$(MSBuildProjectName.EndsWith('.Tests')) Or '$(MSBuildProjectName)' == 'API.Specs'"
+            Condition="$(MSBuildProjectName.EndsWith('.Tests')) Or '$(MSBuildProjectName)' == 'Biergarten.Api.Specs'"
             >true</IsTestProject>
     </PropertyGroup>
 
@@ -25,7 +25,7 @@
         <Using Include="Xunit" />
     </ItemGroup>
 
-    <!-- Unit test projects mock their dependencies; API.Specs uses in-process fakes instead. -->
+    <!-- Unit test projects mock their dependencies; Biergarten.Api.Specs uses in-process fakes instead. -->
     <ItemGroup Condition="'$(IsTestProject)' == 'true' And $(MSBuildProjectName.EndsWith('.Tests'))">
         <PackageReference Include="Moq" />
     </ItemGroup>

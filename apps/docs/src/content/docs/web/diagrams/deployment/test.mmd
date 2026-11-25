@@ -7,8 +7,8 @@ sequenceDiagram
     participant TestGenSchema as Pipeline schema (test)<br/>database.schema.generation
     participant TestPipeline as Pipeline generator (test)<br/>database.pipeline
     participant TestLoad as Loader (test)<br/>database.pipeline.transform-load<br/>minimal: test.user only
-    participant Specs as API.Specs<br/>Reqnroll + xUnit<br/>(integration tests)
-    participant UnitTests as unit.tests<br/>xUnit + Moq<br/>Features.Tests + Shared.*.Tests, one container
+    participant Specs as Biergarten.Api.Specs<br/>Reqnroll + xUnit<br/>(integration tests)
+    participant UnitTests as unit.tests<br/>xUnit + Moq<br/>Biergarten.Api.Features.Tests + Shared.*.Tests, one container
     participant FrontendTests as frontend.tests<br/>Playwright/Vitest
     end
     participant Results as test-results/ (mounted volume)

@@ -210,14 +210,14 @@ DOTNET_RUNNING_IN_CONTAINER=true     # Flag for container execution
 `ASPNETCORE_URLS` is hardcoded directly in `docker-compose.dev.yaml` and
 `docker-compose.prod.yaml`, so it's required only for Docker. Outside Docker,
 `dotnet run` falls back to the `http` profile in
-`API.Core/Properties/launchSettings.json` (`http://localhost:5069`), so manual
+`Biergarten.Api/Properties/launchSettings.json` (`http://localhost:5069`), so manual
 backend setup (see [Getting Started](../../web/getting-started/#manual-backend-setup))
 doesn't need to set it.
 
 ### Slow request logging
 
 `PerformanceLoggingBehavior` reads its threshold from the `PerformanceLogging`
-section of `API.Core/appsettings.json`. Any request handled in at least this
+section of `Biergarten.Api/appsettings.json`. Any request handled in at least this
 many milliseconds is logged as a warning.
 
 ```json
@@ -280,7 +280,7 @@ the env file. `NODE_ENV` and `PORT` are set per compose file: `development` /
 
 ### SMTP configuration (backend)
 
-Read by `Features.Emails/Services/SmtpEmailProvider.cs` for sending confirmation
+Read by `Biergarten.Api.Features.Emails/Services/SmtpEmailProvider.cs` for sending confirmation
 and account emails.
 
 ```bash
@@ -293,7 +293,7 @@ SMTP_FROM_EMAIL=noreply@thebiergarten.app # Required, no default
 SMTP_FROM_NAME=The Biergarten App        # Optional, defaults to "The Biergarten"
 ```
 
-- **Implementation**: `Features.Emails/Services/SmtpEmailProvider.cs` is
+- **Implementation**: `Biergarten.Api.Features.Emails/Services/SmtpEmailProvider.cs` is
   registered as a scoped service and throws when it's first resolved (the
   first request that sends an email) if `SMTP_HOST`, `SMTP_PORT`, or
   `SMTP_FROM_EMAIL` is missing

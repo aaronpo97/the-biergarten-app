@@ -13,7 +13,7 @@ sequenceDiagram
     end
     box Repository / Cross-slice
         participant UserStore as DapperUserStore<br/>(IUserStore/IUserPasswordStore/IUserEmailStore)
-        participant EmailDispatcher as EmailDispatcher<br/>(Features.Emails)
+        participant EmailDispatcher as EmailDispatcher<br/>(Biergarten.Api.Features.Emails)
     end
     participant DB as SQL Server
 
@@ -53,7 +53,7 @@ sequenceDiagram
 
             ResendHandler->>Mediator: Publish(ConfirmationEmailResendRequestedNotification)
             activate Mediator
-            Note right of Mediator: Features.Emails uses the Features.Users notification type and handles it via ConfirmationEmailResendRequestedNotificationHandler
+            Note right of Mediator: Biergarten.Api.Features.Emails uses the Biergarten.Api.Features.Users notification type and handles it via ConfirmationEmailResendRequestedNotificationHandler
             Mediator->>EmailDispatcher: SendResendConfirmationEmailAsync(firstName, email, confirmationToken)
             activate EmailDispatcher
             EmailDispatcher->>Template: Render email (same Razor pipeline as registration)

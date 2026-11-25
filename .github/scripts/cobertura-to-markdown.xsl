@@ -91,7 +91,7 @@
         <xsl:param name="node" as="node()"/>
         <xsl:variable name="parts" select="tokenize(base-uri($node), '/')"/>
         <xsl:variable name="base" select="replace($parts[last()], '\.cobertura\.xml$', '')"/>
-        <!-- API.Specs writes coverage.cobertura.xml inside api-specs/: use the folder. -->
+        <!-- Biergarten.Api.Specs writes coverage.cobertura.xml inside api-specs/: use the folder. -->
         <xsl:sequence select="if ($base = 'coverage') then $parts[last() - 1] else $base"/>
     </xsl:function>
 

@@ -4,18 +4,18 @@ config:
 ---
 
 flowchart TB
-API["API.Core<br/>(ASP.NET Core Web API)"]
+API["Biergarten.Api<br/>(ASP.NET Core Web API)"]
 TransformLoad["Database.Pipeline.TransformLoad<br/>(console app)"]
 Schema["Database.Schema.*<br/>(SQL Database Projects)"]
 Storage["Biergarten.Storage<br/>(S3 client)"]
 
 subgraph SLICES["Feature Slices"]
 direction LR
-UsersSlice["Features.Users<br/>(controller)"]
-BrewerySlice["Features.Breweries<br/>(controller)"]
-PhotoSlice["Features.PhotoUpload<br/>(MediatR only)"]
-EmailsSlice["Features.Emails<br/>(MediatR only)"]
-LocationsSlice["Features.Locations<br/>(controller)"]
+UsersSlice["Biergarten.Api.Features.Users<br/>(controller)"]
+BrewerySlice["Biergarten.Api.Features.Breweries<br/>(controller)"]
+PhotoSlice["Biergarten.Api.Features.PhotoUpload<br/>(MediatR only)"]
+EmailsSlice["Biergarten.Api.Features.Emails<br/>(MediatR only)"]
+LocationsSlice["Biergarten.Api.Features.Locations<br/>(controller)"]
 end
 
 API -->|AddApplicationPart + MediatR scan| UsersSlice

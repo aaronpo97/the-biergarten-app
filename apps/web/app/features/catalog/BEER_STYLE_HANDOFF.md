@@ -32,7 +32,7 @@ The frontend currently reads the same JSON through
 The backend has no beers slice. There is no
 controller, query handler or DTO, so no endpoint serves beer styles or beers.
 Every section below that needs server data is blocked behind standing this
-project up, following the `Features.Breweries` vertical-slice pattern.
+project up, following the `Breweries` vertical-slice pattern.
 
 Once it exists, the frontend swap is small by design: the routes import filler
 modules directly, in the shape a `beer-styles.server.ts` would return (compare
@@ -172,8 +172,8 @@ flag and its UI note can both come out.
 1. Widen `Beer.BeerStyle` with `MinAbv`, `MaxAbv`, `MinIbu`, `MaxIbu` and
    `WikipediaLink`, and carry them through the seeder from
    `apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`. Largest payoff per unit of work.
-2. Stand up `Features.Beers`: query, DTO and controller for beer styles
-   (list and by-slug), following the `Features.Breweries` slice pattern.
+2. Stand up a `Beers` slice in `Biergarten.Api.Features`: query, DTO and controller for beer styles
+   (list and by-slug), following the `Breweries` slice pattern.
 3. Add `MinSrm`/`MaxSrm` to `BeerStyle`, sourced from a published guideline.
 4. Add a family concept: a `Family` column, or `ParentBeerStyleID` for a
    hierarchy.

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <PackageReference Include="FluentValidation" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Biergarten.Api.Features\Biergarten.Api.Features.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Configuration\Biergarten.Configuration.csproj" />
+    </ItemGroup>
+</Project>

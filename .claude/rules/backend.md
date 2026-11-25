@@ -15,15 +15,15 @@ _Read more: [Architecture — Backend](apps/docs/src/content/docs/web/architectu
 ## Commands
 
 ```bash
-dotnet test --project apps/api/tests/Features.Tests/Features.Tests.csproj -- --filter-namespace "Features.Tests.Breweries*"  # one slice
-for proj in apps/api/tests/*.Tests libs/tests/*.Tests; do dotnet test --project "$proj"; done  # all units
-dotnet test --project apps/api/tests/API.Specs/API.Specs.csproj  # integration; needs live seeded SQL + env
+dotnet test --project apps/api/tests/Biergarten.Api.Features.Tests/Biergarten.Api.Features.Tests.csproj -- --filter-namespace "Biergarten.Api.Features.Tests.Breweries*"  # one slice
+for proj in apps/api/tests/*.Tests/*.csproj libs/tests/*.Tests/*.csproj; do dotnet test --project "$proj"; done  # all units
+dotnet test --project apps/api/tests/Biergarten.Api.Specs/Biergarten.Api.Specs.csproj  # integration; needs live seeded SQL + env
 dotnet tool restore && dotnet csharpier format --config-path .csharpierrc.json .
 ```
 
 - The solution is `Biergarten.slnx` (XML `.slnx`, not `.sln`).
 - `Directory.Build.props` sets `net10.0`, Nullable and ImplicitUsings for every `.csproj`. It
-  also marks projects named `*.Tests` and `API.Specs` as test projects and adds their shared test
+  also marks projects named `*.Tests` and `Biergarten.Api.Specs` as test projects and adds their shared test
   packages (xUnit v3, AwesomeAssertions, Moq for `*.Tests`). A csproj lists only what is specific
   to it.
 - NuGet versions are centrally managed in `Directory.Packages.props`: add a `<PackageVersion>`
@@ -37,16 +37,16 @@ dotnet tool restore && dotnet csharpier format --config-path .csharpierrc.json .
 
 ## Architecture
 
-Vertical-slice: one `Features` project (`apps/api/src/Features/`) holds one folder per
+Vertical-slice: one `Biergarten.Api.Features` project (`apps/api/src/Biergarten.Api.Features/`) holds one folder per
 capability (`Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`, `Users/`). Each folder owns
 its MediatR commands/queries/handlers, FluentValidation validators, Dapper repository, and DTOs
-end to end. Namespaces follow the folders (`Features.Breweries...`).
+end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...`).
 
-- `API.Core` is a thin host only. Controllers and business logic belong in a slice.
-- No slice uses another slice's types, with exactly two exceptions: `Features.Users` →
-  `Features.PhotoUpload` (avatar uploads) and `Features.Emails` → `Features.Users` (notification
+- `Biergarten.Api` is a thin host only. Controllers and business logic belong in a slice.
+- No slice uses another slice's types, with exactly two exceptions: `Biergarten.Api.Features.Users` →
+  `Biergarten.Api.Features.PhotoUpload` (avatar uploads) and `Biergarten.Api.Features.Emails` → `Biergarten.Api.Features.Users` (notification
   handlers). All slices share one project, so the compiler does not enforce this; keep it in
-  review. `Features.Emails` and `Features.PhotoUpload` have no `Controllers/`; other slices
+  review. `Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no `Controllers/`; other slices
   reach them via MediatR/DI.
 - One folder per operation under `Commands/<Op>/` or `Queries/<Op>/`: the record, its
   `IRequestHandler`, and (for commands) a validator. Controllers bind straight to the
@@ -55,10 +55,10 @@ end to end. Namespaces follow the folders (`Features.Breweries...`).
   sole exception.
 - Repositories are raw Dapper/ADO.NET SQL, one per slice, on `DapperRepository`. Optimistic
   concurrency goes through `UPDATE ... WHERE ... AND RowVersion = @RowVersion`.
-- Repositories throw `Biergarten.Api.Domain.Exceptions` types directly and `API.Core/GlobalException.cs` maps type
+- Repositories throw `Biergarten.Api.Domain.Exceptions` types directly and `Biergarten.Api/GlobalException.cs` maps type
   to status (`ConflictException` 409, `NotFoundException` 404, `SqlException` 503, and so on). A
   plain `ArgumentException` is unmapped and surfaces as 500.
-- `Features/Common/` holds `ResponseBody`, the claims helpers and the MediatR pipeline behaviors,
+- `Biergarten.Api.Features/Common/` holds `ResponseBody`, the claims helpers and the MediatR pipeline behaviors,
   including
   `UnhandledExceptionLoggingBehavior`, which redacts properties named `password`/`token`.
 - There is no beers slice yet. `BeerPost` and `BeerStyle` exist only as entities and tables.
@@ -67,11 +67,11 @@ end to end. Namespaces follow the folders (`Features.Breweries...`).
 
 _Read more: [Testing — Test structure](apps/docs/src/content/docs/web/testing.md#test-structure)_
 
-- One unit test project, `Features.Tests`, with one folder per slice that mirrors the slice's
+- One unit test project, `Biergarten.Api.Features.Tests`, with one folder per slice that mirrors the slice's
   `Commands/`/`Queries/`
   folders with one file per handler plus a `*ValidatorTests.cs` beside any handler whose
-  command/query has a validator. Mock with Moq; no database. `Features.Tests/Emails/` puts its
+  command/query has a validator. Mock with Moq; no database. `Biergarten.Api.Features.Tests/Emails/` puts its
   notification handlers under `Notifications/`.
-- `API.Specs` holds Reqnroll (Gherkin) integration tests against a live seeded database, with email
+- `Biergarten.Api.Specs` holds Reqnroll (Gherkin) integration tests against a live seeded database, with email
   and file storage mocked via `TestApiFactory`.
 - Assertions use AwesomeAssertions (a FluentAssertions fork).

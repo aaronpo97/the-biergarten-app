@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <ItemGroup>
+        <!-- Reqnroll core, xUnit v3 adapter and code-behind generator -->
+        <PackageReference Include="Reqnroll" />
+        <PackageReference Include="Reqnroll.xunit.v3" />
+        <PackageReference Include="Reqnroll.Tools.MsBuild.Generation" PrivateAssets="all" />
+
+        <!-- ASP.NET Core integration testing -->
+        <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Ensure feature files are included in the project -->
+        <None Include="Features\**\*.feature" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\src\Biergarten.Api\Biergarten.Api.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Configuration\Biergarten.Configuration.csproj" />
+        <ProjectReference Include="..\..\src\Biergarten.Api.Features\Biergarten.Api.Features.csproj" />
+        <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Data\Biergarten.Data.csproj" />
+    </ItemGroup>
+</Project>

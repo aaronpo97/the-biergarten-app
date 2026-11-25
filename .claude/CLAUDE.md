@@ -58,11 +58,11 @@ After non-trivial changes under `apps/`, `libs/` or `deploy/`, run the `doc-drif
 
 Before reporting a task complete, run the checks for what changed:
 
-- Backend: `dotnet test --project apps/api/tests/Features.Tests/Features.Tests.csproj` (filter to the touched slice with
-  `-- --filter-namespace "Features.Tests.<Slice>*"`)
+- Backend: `dotnet test --project apps/api/tests/Biergarten.Api.Features.Tests/Biergarten.Api.Features.Tests.csproj` (filter to the touched slice with
+  `-- --filter-namespace "Biergarten.Api.Features.Tests.<Slice>*"`)
   plus csharpier, scoped to the directory worked on.
 - Frontend: `npm run typecheck` and `npm run lint` in `apps/web/`.
-- State clearly when verification was not possible (`API.Specs` needs a live seeded SQL Server and
+- State clearly when verification was not possible (`Biergarten.Api.Specs` needs a live seeded SQL Server and
   env).
 - Before integrating an unfamiliar library, plugin, or API, web search to confirm feasibility.
 

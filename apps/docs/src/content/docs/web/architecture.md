@@ -53,18 +53,18 @@ Authentication workflow diagrams, one per flow, under
 The backend organizes business capabilities as feature slices instead of
 technical layers.
 
-Each feature (`Features.Users`, `Features.Breweries`, `Features.Emails`,
-`Features.Locations`, `Features.PhotoUpload`) is a single project that owns its
+Each feature (`Biergarten.Api.Features.Users`, `Biergarten.Api.Features.Breweries`, `Biergarten.Api.Features.Emails`,
+`Biergarten.Api.Features.Locations`, `Biergarten.Api.Features.PhotoUpload`) is a single project that owns its
 own MediatR commands/queries/handlers, validators, and repository end to end.
 
-`Features.Emails` and `Features.PhotoUpload` have no `Controllers/` folder; both
+`Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no `Controllers/` folder; both
 are invoked internally by other slices via MediatR/DI, never over HTTP.
-`Features.Locations` exposes `CityController`, which `API.Core` references and
+`Biergarten.Api.Features.Locations` exposes `CityController`, which `Biergarten.Api` references and
 registers alongside the other slices' controllers:
 
 ```mermaid
 flowchart TB
-    subgraph HOST["API.Core (thin host)"]
+    subgraph HOST["Biergarten.Api (thin host)"]
         direction LR
         H1["Program.cs wiring:<br/>MediatR + AddApplicationPart<br/>for the Features assembly"]
         H2["OpenAPI + Swagger UI<br/>(UI non-Production only)"]
@@ -74,14 +74,14 @@ flowchart TB
 
     subgraph SLICES["Feature Slices"]
         direction LR
-        S1["Features.Users<br/>Controllers, Commands/Queries,<br/>Handlers, Repository"]
-        S2["Features.Breweries<br/>Controller, Commands/Queries,<br/>Handlers, Repository"]
-        S3["Features.Emails<br/>(internal only)<br/>Notifications,<br/>EmailDispatcher"]
-        S4["Features.Locations<br/>CityController, Queries,<br/>Repository"]
-        S5["Features.PhotoUpload<br/>(internal only)<br/>Commands, Handlers,<br/>Repository"]
+        S1["Biergarten.Api.Features.Users<br/>Controllers, Commands/Queries,<br/>Handlers, Repository"]
+        S2["Biergarten.Api.Features.Breweries<br/>Controller, Commands/Queries,<br/>Handlers, Repository"]
+        S3["Biergarten.Api.Features.Emails<br/>(internal only)<br/>Notifications,<br/>EmailDispatcher"]
+        S4["Biergarten.Api.Features.Locations<br/>CityController, Queries,<br/>Repository"]
+        S5["Biergarten.Api.Features.PhotoUpload<br/>(internal only)<br/>Commands, Handlers,<br/>Repository"]
     end
 
-    subgraph SHARED["Features/Common (cross-slice code)"]
+    subgraph SHARED["Biergarten.Api.Features/Common (cross-slice code)"]
         direction LR
         SH1["ResponseBody envelope,<br/>claims helpers"]
         SH2["Validation, Performance,<br/>UnhandledException<br/>behaviors"]
@@ -117,7 +117,7 @@ flowchart TB
 
 ### Layer responsibilities
 
-#### API layer (`API.Core`)
+#### API layer (`Biergarten.Api`)
 
 **Purpose**: Thin ASP.NET Core host that wires up the feature slices (see Rules
 below for what it deliberately excludes)
@@ -134,14 +134,14 @@ below for what it deliberately excludes)
 
 **Dependencies**:
 
-- The `Features` project (for controller, validator and MediatR discovery)
+- The `Biergarten.Api.Features` project (for controller, validator and MediatR discovery)
 
 **Rules**:
 
 - No controllers, no business logic, no feature-specific contracts
 - Exists purely to host and wire up the feature slices
 
-#### Feature slices (`Features.Users`, `Features.Breweries`, `Features.Emails`, `Features.Locations`, `Features.PhotoUpload`)
+#### Feature slices (`Biergarten.Api.Features.Users`, `Biergarten.Api.Features.Breweries`, `Biergarten.Api.Features.Emails`, `Biergarten.Api.Features.Locations`, `Biergarten.Api.Features.PhotoUpload`)
 
 **Purpose**: Each slice is the complete vertical for one business capability
 
@@ -157,10 +157,10 @@ below for what it deliberately excludes)
 
 ##### Note
 
-`Features.Emails` has no `Controllers/` folder. It's invoked only via MediatR
+`Biergarten.Api.Features.Emails` has no `Controllers/` folder. It's invoked only via MediatR
 commands sent from other slices, never over HTTP.
 
-`Features.PhotoUpload` also has no `Controllers/` folder; its
+`Biergarten.Api.Features.PhotoUpload` also has no `Controllers/` folder; its
 `UploadPhotoCommand` is sent by other features' handlers (for example, a future
 brewery photo upload command) rather than bound to an HTTP route directly.
 Its storage client, `S3FileStorageProvider` in the shared `Biergarten.Storage` project,
@@ -173,12 +173,12 @@ retried.
 - `Biergarten.Api.Domain` (entities and exceptions)
 - `Biergarten.Data` (generic ADO.NET connection/command plumbing)
 - Slice-specific code stays inside the slice: Argon2id password hashing lives in
-  `Features/Users/Identity`, and email template rendering lives in the
-  `Features.Emails.Templates` project, which the `Features` project references
-- `Features/Common/` for the cross-slice request plumbing
-- No other slice, with two exceptions: `Features.Users` uses
-  `Features.PhotoUpload` types for avatar uploads, and
-  `Features.Emails` uses `Features.Users` types to handle
+  `Biergarten.Api.Features/Users/Identity`, and email template rendering lives in the
+  `Biergarten.Api.EmailTemplates` project, which the `Biergarten.Api.Features` project references
+- `Biergarten.Api.Features/Common/` for the cross-slice request plumbing
+- No other slice, with two exceptions: `Biergarten.Api.Features.Users` uses
+  `Biergarten.Api.Features.PhotoUpload` types for avatar uploads, and
+  `Biergarten.Api.Features.Emails` uses `Biergarten.Api.Features.Users` types to handle
   `UserRegisteredNotification` and
   `ConfirmationEmailResendRequestedNotification`
 
@@ -190,7 +190,7 @@ retried.
   directly. The one exception is `UserController.GetAuthenticated`, which
   returns the caller's own `UserAccount` entity
 
-#### Cross-slice code (`Features/Common/`)
+#### Cross-slice code (`Biergarten.Api.Features/Common/`)
 
 **Purpose**: The minimum cross-slice surface area required because every slice
 needs it, or because duplicating it four times would be worse than sharing it
@@ -248,7 +248,7 @@ whichever slices need them
 | `Country`             | A country referenced by a state/province.                                                          |
 | `BeerStyle`           | A beer style/category (schema table exists; no repository yet).                                    |
 | `BeerPost`            | A beer listing tied to a brewery and style (schema table exists; no repository yet).               |
-| `Photo`               | A photo uploaded by a user account, written via `Features.PhotoUpload`'s `IPhotoUploadRepository`. |
+| `Photo`               | A photo uploaded by a user account, written via `Biergarten.Api.Features.PhotoUpload`'s `IPhotoUploadRepository`. |
 
 **Dependencies**:
 
@@ -267,12 +267,12 @@ whichever slices need them
 
 **Purpose**: Organize code by feature instead of by technical layer, so
 everything needed to understand or change one capability lives in one folder
-of the `Features` project
+of the `Biergarten.Api.Features` project
 
 **Implementation**:
 
 - Each HTTP write operation is a `Command` (for example, `CreateBreweryCommand`
-  in `Features.Breweries/Commands/CreateBrewery/`); each read operation is a
+  in `Biergarten.Api.Features.Breweries/Commands/CreateBrewery/`); each read operation is a
   `Query` (for example, `GetBreweryByIdQuery`)
 - Controllers generally bind directly to the Command/Query as the request body;
   there is no separate request DTO + mapping step for writes
@@ -280,7 +280,7 @@ of the `Features` project
     needs to be extracted from the authentication token to be used in a command
     or query.
 - A single shared `ValidationBehavior<TRequest,TResponse>`
-  (`Features/Common/Behaviors/`) runs FluentValidation validators in the
+  (`Biergarten.Api.Features/Common/Behaviors/`) runs FluentValidation validators in the
   MediatR pipeline before any handler executes
 - Query handlers map to a dedicated response `Dto`, so domain entities never
   leak
@@ -304,10 +304,10 @@ public class CreateBreweryHandler(IBreweryRepository repository) : IRequestHandl
 **Implementation**: each slice owns its own repository, scoped to that feature
 only:
 
-- `Features.Users/Repository/IUserListRepository.cs`,
-  `Features.Users/Repository/IUserProfileRepository.cs`
-- `Features.Breweries/Repository/IBreweryRepository.cs`
-- `Features.PhotoUpload/Repository/PhotoUploadRepository.cs`: declares and
+- `Biergarten.Api.Features.Users/Repository/IUserListRepository.cs`,
+  `Biergarten.Api.Features.Users/Repository/IUserProfileRepository.cs`
+- `Biergarten.Api.Features.Breweries/Repository/IBreweryRepository.cs`
+- `Biergarten.Api.Features.PhotoUpload/Repository/PhotoUploadRepository.cs`: declares and
   implements `IPhotoUploadRepository`
 - `Biergarten.Data/DefaultSqlConnectionFactory.cs`: the generic connection
   factory every slice's repository builds on
@@ -363,7 +363,7 @@ method that registers its repository and slice-internal services
 - Optimistic concurrency uses each table's `RowVersion` (`ROWVERSION`) column,
   checked in the `UPDATE ... WHERE ... AND RowVersion = @RowVersion` clause
 - Repositories throw `Biergarten.Api.Domain.Exceptions` types (`NotFoundException`,
-  `ConflictException`, ...) directly when a check fails; `API.Core`'s
+  `ConflictException`, ...) directly when a check fails; `Biergarten.Api`'s
   `GlobalExceptionFilter` maps those exception types to HTTP status codes
 - Application focuses on orchestration; the database enforces integrity via
   keys, `CHECK` constraints, and cascades
@@ -442,10 +442,10 @@ reference. Product and engineering documentation points to `apps/web`.
 
 | Flow                   | Details                                                                                                                                                                                                                                  |
 | ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Features.Emails`.                                                                          |
-| **Email confirmation** | User follows the confirmation link/token from the email; `Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                                          |
+| **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Biergarten.Api.Features.Emails`.                                                                          |
+| **Email confirmation** | User follows the confirmation link/token from the email; `Biergarten.Api.Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                                          |
 | **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; neither is stored server-side.                                                                           |
-| **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Features.Users`' `RefreshToken` command; refresh tokens are stateless JWTs, and the previous refresh token remains usable until its own expiration. |
+| **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Biergarten.Api.Features.Users`' `RefreshToken` command; refresh tokens are stateless JWTs, and the previous refresh token remains usable until its own expiration. |
 | **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                                    |
 
 ### Password security
@@ -629,8 +629,8 @@ healthcheck:
 
 ```mermaid
 flowchart TB
-    IT["Integration Tests<br/>API.Specs (Reqnroll)"]
-    UT["Unit Tests (handler tests)<br/>Features.Tests (one folder per slice)<br/>(commands/queries/handlers, with repository/service<br/>dependencies mocked via Moq)"]
+    IT["Integration Tests<br/>Biergarten.Api.Specs (Reqnroll)"]
+    UT["Unit Tests (handler tests)<br/>Biergarten.Api.Features.Tests (one folder per slice)<br/>(commands/queries/handlers, with repository/service<br/>dependencies mocked via Moq)"]
 
     IT --- UT
 ```

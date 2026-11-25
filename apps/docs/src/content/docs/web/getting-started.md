@@ -184,7 +184,7 @@ dotnet run --project apps/pipeline/src/Database.Pipeline.TransformLoad
 ### 3. Start the API
 
 ```bash
-dotnet run --project apps/api/src/API.Core/API.Core.csproj
+dotnet run --project apps/api/src/Biergarten.Api/Biergarten.Api.csproj
 ```
 
 ## Archived frontend

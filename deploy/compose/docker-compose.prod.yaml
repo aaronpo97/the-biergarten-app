@@ -34,7 +34,7 @@ services:
         condition: service_healthy
     build:
       context: ../..
-      dockerfile: apps/api/src/API.Core/Dockerfile
+      dockerfile: apps/api/src/Biergarten.Api/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
         APP_UID: 1000

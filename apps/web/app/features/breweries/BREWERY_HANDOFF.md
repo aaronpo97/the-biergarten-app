@@ -87,7 +87,7 @@ This blocks:
 1. `IsFeatured` flag (or rotation query) on `BreweryPost`.
 2. `FoundedAt`/`FoundedYear`, `Type`, `Website` columns on `BreweryPost` (+ `BreweryDto`).
 3. A tagline/note field on `BreweryPost`, surfaced through `SimplifiedBreweryDto`.
-4. Stand up `Features.Beers`: a query + controller route for a brewery's beers, following the `Features.Breweries` vertical-slice pattern. Unblocks beer counts, style breakdown, and style filters.
+4. Stand up a `Beers` slice in `Biergarten.Api.Features`: a query + controller route for a brewery's beers, following the `Breweries` vertical-slice pattern. Unblocks beer counts, style breakdown, and style filters.
 5. `GET /api/brewery/count`.
 6. A geocoding/place-search endpoint for manual location entry.
 7. `BreweryPostLike` join table + command/query/controller (toggle, read count/liked-by-current-user); public GET, JWT-required toggle, mirroring `BreweryController`'s `[AllowAnonymous]`-on-reads pattern.

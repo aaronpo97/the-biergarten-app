@@ -7,7 +7,7 @@ RUN dotnet build "Biergarten.slnx" -c $BUILD_CONFIGURATION
 
 # Runs every unit test project (unit + DbMocker-backed repository tests) under apps/api/tests and
 # libs/tests. The loop globs project files, not folders, so a folder that holds only build output
-# from a removed project is skipped. API.Specs is excluded here since it's a separate BDD/integration suite, run by its own
+# from a removed project is skipped. Biergarten.Api.Specs is excluded here since it's a separate BDD/integration suite, run by its own
 # compose service against the live, seeded database.
 FROM build AS final
 ARG BUILD_CONFIGURATION=Release

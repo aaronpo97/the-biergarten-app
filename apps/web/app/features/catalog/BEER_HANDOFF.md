@@ -73,7 +73,7 @@ because the four flagship beers here were built against them:
 "German Pils" has no match in either source and is hand-invented in both
 places independently.
 
-Once `Features.Beers` is real and/or `Beer.BeerStyle` is widened with real
+Once the `Beers` slice is real and/or `Beer.BeerStyle` is widened with real
 ABV/IBU/SRM ranges (see below), both features should read that one real table
 and this divergence disappears by construction. Until then, whichever branch
 merges second should reconcile its style-range table against the other's.
@@ -103,10 +103,10 @@ fuller `app/components/ui/` extraction is in scope, not backend work.
 
 ## Summary of backend work
 
-1. Stand up `Features.Beers` end-to-end, following the `Features.Breweries`
+1. Stand up a `Beers` slice in `Biergarten.Api.Features` end-to-end, following the `Breweries`
    vertical-slice pattern: query handlers, a controller, DTOs for a beer list
    and a single beer read.
-2. Add `Features.Beers` and its test project to the solution.
+2. Add the `Beers/` folders to `Biergarten.Api.Features` and `Biergarten.Api.Features.Tests`.
 3. Widen `Beer.BeerStyle` with real ABV/IBU/SRM ranges (ideally sourced the
    same way `apps/pipeline/src/Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json` already sources them) - this
    serves both this feature and `feature/beer-styles/prototype` from one table

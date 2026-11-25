@@ -18,7 +18,7 @@ jobs:
         include:
           - image: api-core
             context: .
-            dockerfile: apps/api/src/API.Core/Dockerfile
+            dockerfile: apps/api/src/Biergarten.Api/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
               APP_UID=1000

@@ -22,4 +22,4 @@ sequenceDiagram
     MinLoad-->>MinStaging: depends_on (completed)
     MinLoad-->>MinPipeline: depends_on (completed)
     MinLoad->>MinDB: EXEC Load.LoadAll
-    Note over MinDB,MinMailpit: consumed by an externally run API.Core process (not shown)
+    Note over MinDB,MinMailpit: consumed by an externally run Biergarten.Api process (not shown)

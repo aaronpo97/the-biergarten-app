@@ -12,11 +12,11 @@ work closes each gap.
 
 ## Partner breweries preview
 
-| Field                          | Status | Source                                               | Gap                                                                                                    |
-| ------------------------------ | ------ | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| Name, description, city/region | ✅     | `GET /api/brewery?limit=3&offset=0`                  |                                                                                                        |
-| Newest-first ordering          | ✅     | `GET /api/brewery` is already sorted                 |                                                                                                        |
-| "{n} beers" badge              | ❌     | `FILLER_BEER_COUNTS` (`utils/filler-beer-counts.ts`) | Blocked on a `Features.Beers` slice, which does not exist yet — see `../breweries/BREWERY_HANDOFF.md`. |
+| Field                          | Status | Source                                               | Gap                                                                                           |
+| ------------------------------ | ------ | ---------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| Name, description, city/region | ✅     | `GET /api/brewery?limit=3&offset=0`                  |                                                                                               |
+| Newest-first ordering          | ✅     | `GET /api/brewery` is already sorted                 |                                                                                               |
+| "{n} beers" badge              | ❌     | `FILLER_BEER_COUNTS` (`utils/filler-beer-counts.ts`) | Blocked on a `Beers` slice, which does not exist yet — see `../breweries/BREWERY_HANDOFF.md`. |
 
 ## Hero, features, closing CTA
 
@@ -46,7 +46,7 @@ an error, so it surfaces its `ErrorBoundary`.
 
 ## Summary of backend work
 
-1. Stand up `Features.Beers` so the per-brewery beer count is real. This is the
+1. Stand up a `Beers` slice in `Biergarten.Api.Features` so the per-brewery beer count is real. This is the
    same blocker already listed in `../breweries/BREWERY_HANDOFF.md`; closing it
    there closes it here.
 

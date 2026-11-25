@@ -4,23 +4,23 @@ config:
 ---
 
 flowchart TB
-subgraph SLICES["Features project (one folder per slice)"]
+subgraph SLICES["Biergarten.Api.Features project (one folder per slice)"]
 direction LR
-BrewerySlice["Features.Breweries"]
-LocationsSlice["Features.Locations"]
-PhotoSlice["Features.PhotoUpload"]
-UsersSlice["Features.Users"]
-EmailsSlice["Features.Emails"]
+BrewerySlice["Biergarten.Api.Features.Breweries"]
+LocationsSlice["Biergarten.Api.Features.Locations"]
+PhotoSlice["Biergarten.Api.Features.PhotoUpload"]
+UsersSlice["Biergarten.Api.Features.Users"]
+EmailsSlice["Biergarten.Api.Features.Emails"]
 end
 
 subgraph FOUNDATION["Foundation (every DB-backed slice uses all three)"]
 direction LR
-Common["Features/Common<br>(behaviours, ResponseBody, claims)"]
+Common["Biergarten.Api.Features/Common<br>(behaviours, ResponseBody, claims)"]
 Domain["Biergarten.Api.Domain"]
 DBConn["Biergarten.Data (libs)"]
 end
 
-EmailTemplates["Features.Emails.Templates"]
+EmailTemplates["Biergarten.Api.EmailTemplates"]
 
 UsersSlice == uses UploadPhotoCommand ==> PhotoSlice
 EmailsSlice == handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification ==> UsersSlice

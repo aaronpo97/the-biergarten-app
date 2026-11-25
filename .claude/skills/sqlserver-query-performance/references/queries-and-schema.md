@@ -11,13 +11,13 @@ All paths are relative to the repo root unless stated otherwise.
 
 | Repository               | File                                                                       | Methods                                                                                                                                                                        |
 | ------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `BreweryRepository`      | `apps/api/src/Features/Breweries/Repository/BreweryRepository.cs` (710 lines)  | `GetByIdAsync`, `GetPostedByIdAsync`, `GetCountAsync`, `GetAllAsync`, `GetAllLocationsWithinRange`, `GetAllLocations`, `UpdateAsync`, `DeleteAsync`, `CreateAsync`             |
-| `LocationRepository`     | `apps/api/src/Features/Locations/Repository/LocationRepository.cs` (193 lines) | `GetCityByIdAsync`, `GetAllCitiesAsync`, `GetCountryIdAsync`, `CreateCountryAsync`, `GetStateProvinceIdAsync`, `CreateStateProvinceAsync`, `GetCityIdAsync`, `CreateCityAsync` |
-| `UserProfileRepository`  | `apps/api/src/Features/Users/Repository/UserProfileRepository.cs`              | `CreateProfileAsync`, `GetProfileIdAsync`, `UpdateBiographyAsync`, `UpdateLocationAsync`, `SaveAvatarAsync`, `SaveCoverPhotoAsync`                                             |
-| `UserListRepository`     | `apps/api/src/Features/Users/Repository/UserListRepository.cs`                 | `GetByIdAsync`, `GetAllAsync`, `GetFollowingAsync`                                                                                                                             |
-| `UserFollowRepository`   | `apps/api/src/Features/Users/Repository/UserFollowRepository.cs`               | `FollowAsync`, `UnfollowAsync`, `IsFollowingAsync`                                                                                                                             |
-| `RefreshTokenRepository` | `apps/api/src/Features/Users/Repository/RefreshTokenRepository.cs`             | `GetByTokenAsync`, `AddAsync`, `RotateAsync`                                                                                                                                   |
-| `PhotoUploadRepository`  | `apps/api/src/Features/PhotoUpload/Repository/PhotoUploadRepository.cs`        | `CreateAsync`                                                                                                                                                                  |
+| `BreweryRepository`      | `apps/api/src/Biergarten.Api.Features/Breweries/Repository/BreweryRepository.cs` (710 lines)  | `GetByIdAsync`, `GetPostedByIdAsync`, `GetCountAsync`, `GetAllAsync`, `GetAllLocationsWithinRange`, `GetAllLocations`, `UpdateAsync`, `DeleteAsync`, `CreateAsync`             |
+| `LocationRepository`     | `apps/api/src/Biergarten.Api.Features/Locations/Repository/LocationRepository.cs` (193 lines) | `GetCityByIdAsync`, `GetAllCitiesAsync`, `GetCountryIdAsync`, `CreateCountryAsync`, `GetStateProvinceIdAsync`, `CreateStateProvinceAsync`, `GetCityIdAsync`, `CreateCityAsync` |
+| `UserProfileRepository`  | `apps/api/src/Biergarten.Api.Features/Users/Repository/UserProfileRepository.cs`              | `CreateProfileAsync`, `GetProfileIdAsync`, `UpdateBiographyAsync`, `UpdateLocationAsync`, `SaveAvatarAsync`, `SaveCoverPhotoAsync`                                             |
+| `UserListRepository`     | `apps/api/src/Biergarten.Api.Features/Users/Repository/UserListRepository.cs`                 | `GetByIdAsync`, `GetAllAsync`, `GetFollowingAsync`                                                                                                                             |
+| `UserFollowRepository`   | `apps/api/src/Biergarten.Api.Features/Users/Repository/UserFollowRepository.cs`               | `FollowAsync`, `UnfollowAsync`, `IsFollowingAsync`                                                                                                                             |
+| `RefreshTokenRepository` | `apps/api/src/Biergarten.Api.Features/Users/Repository/RefreshTokenRepository.cs`             | `GetByTokenAsync`, `AddAsync`, `RotateAsync`                                                                                                                                   |
+| `PhotoUploadRepository`  | `apps/api/src/Biergarten.Api.Features/PhotoUpload/Repository/PhotoUploadRepository.cs`        | `CreateAsync`                                                                                                                                                                  |
 
 `BreweryRepository` is the hot spot: spatial queries
 (`GetAllLocationsWithinRange`, `GetAllLocations`), and multi-type Dapper
@@ -132,7 +132,7 @@ GROUP BY r.[BreweryPostID];
 ```
 
 **Repository join**
-(`apps/api/src/Features/Breweries/Repository/BreweryRepository.cs`, `GetByIdAsync`):
+(`apps/api/src/Biergarten.Api.Features/Breweries/Repository/BreweryRepository.cs`, `GetByIdAsync`):
 the query `LEFT JOIN`s the view —
 `LEFT JOIN Brewery.BreweryPostAverageRating pr ON pr.BreweryPostID = bp.BreweryPostID`
 — and selects `pr.AverageRating, pr.RatingCount`. Dapper multi-maps six types

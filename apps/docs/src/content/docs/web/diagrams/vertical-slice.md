@@ -9,7 +9,7 @@ compile-time references in one graph is what made the old diagram unreadable.
 
 ## Host wiring
 
-`API.Core` registers the one `Features` assembly for controllers, validators
+`Biergarten.Api` registers the one `Biergarten.Api.Features` assembly for controllers, validators
 and MediatR handlers — there's no shared bootstrap. `Database.Pipeline.TransformLoad`
 isn't a second MediatR host: it uses `Biergarten.Storage` directly to re-upload
 avatars when restoring from a backup, and otherwise just runs a stored
@@ -23,12 +23,12 @@ their schemas directly.
 
 ## Slice dependencies
 
-All slices are folders in one `Features` project, so a slice-to-slice
+All slices are folders in one `Biergarten.Api.Features` project, so a slice-to-slice
 dependency is a type that one slice uses from another, not a project
-reference. Solid arrows show the two that exist: `Features.Users` on `Features.PhotoUpload` for avatar
-uploads, and `Features.Emails` on `Features.Users` for the registration and
+reference. Solid arrows show the two that exist: `Biergarten.Api.Features.Users` on `Biergarten.Api.Features.PhotoUpload` for avatar
+uploads, and `Biergarten.Api.Features.Emails` on `Biergarten.Api.Features.Users` for the registration and
 resend-confirmation notifications. Every DB-backed slice uses the same
-foundation: the `Common/` folder of the `Features` project, the
+foundation: the `Common/` folder of the `Biergarten.Api.Features` project, the
 `Biergarten.Api.Domain` project and the shared `Biergarten.Data` library —
 drawn as one box instead of fifteen separate arrows; see the notes for what
 else each of those pulls in.
@@ -39,35 +39,35 @@ else each of those pulls in.
 
 ## Notes
 
-- **API.Core**: Program.cs wiring only
-  - MediatR, FluentValidation and `AddApplicationPart` for the one `Features` assembly
+- **Biergarten.Api**: Program.cs wiring only
+  - MediatR, FluentValidation and `AddApplicationPart` for the one `Biergarten.Api.Features` assembly
   - OpenAPI document, Swagger UI (non-Production only), health checks, JWT auth middleware, global exception filter
   - Controllers live in `Users/`, `Breweries/` and `Locations/`;
     `PhotoUpload/` and `Emails/` have MediatR handlers only
 
-- **Feature slices** (folders in the `Features` project): each owns its own controller (where present),
+- **Feature slices** (folders in the `Biergarten.Api.Features` project): each owns its own controller (where present),
   commands/queries + handlers, validators, and Dapper repository
-  - `Features.Users` covers auth (`Commands/Authentication`), account management
+  - `Biergarten.Api.Features.Users` covers auth (`Commands/Authentication`), account management
     (`Commands/Account`), and profile/avatar (`Commands/Profile`)
-  - `Features.Emails` and `Features.PhotoUpload` have no controller — invoked
+  - `Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no controller — invoked
     only via MediatR commands sent from other slices
-  - `Features.Locations` exposes `CityController`, which `API.Core` references
+  - `Biergarten.Api.Features.Locations` exposes `CityController`, which `Biergarten.Api` references
     and registers; `Geolocation.*` rows are also written directly by
     `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)
   - There is no beers slice yet
 
 - **The exceptions to slice isolation**:
-  - `Features.Users` uses types from `Features.PhotoUpload`
+  - `Biergarten.Api.Features.Users` uses types from `Biergarten.Api.Features.PhotoUpload`
     - sends its `UploadPhotoCommand` via MediatR from `UploadAvatarHandler`
     - the command type lives in the target slice itself
-  - `Features.Emails` uses types from `Features.Users`
+  - `Biergarten.Api.Features.Emails` uses types from `Biergarten.Api.Features.Users`
     - handles `UserRegisteredNotification` (published from
       `RegisterUserHandler`) and `ConfirmationEmailResendRequestedNotification`
       (published from `ResendConfirmationEmailHandler`)
-    - both notification types live in `Features.Users`
-      (`Features.Users.Notifications`)
+    - both notification types live in `Biergarten.Api.Features.Users`
+      (`Biergarten.Api.Features.Users.Notifications`)
 
-- **`Features/Common/`** (namespace `Features.Common`):
+- **`Biergarten.Api.Features/Common/`** (namespace `Biergarten.Api.Features.Common`):
   - `ValidationBehavior`, `PerformanceLoggingBehavior` (MediatR pipeline; the
     latter logs a warning for requests slower than
     `PerformanceLogging:SlowRequestThresholdMs`)
@@ -111,6 +111,6 @@ else each of those pulls in.
 
 - **Omitted from the diagram**:
   - `Biergarten.Configuration` (the shared configuration-key library that
-    `Biergarten.Data`, `Biergarten.Storage` and the `Features` project use)
+    `Biergarten.Data`, `Biergarten.Storage` and the `Biergarten.Api.Features` project use)
   - it is a plumbing-level dependency of nearly everything above, and drawing
     it would just add a second copy of the same fan-in

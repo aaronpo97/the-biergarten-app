@@ -20,8 +20,8 @@ The project uses a multi-layered testing approach across backend and frontend:
 
 | Suite                          | Purpose                                                                                                                                                                                                                                                                                             |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **API.Specs**                  | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                                                 |
-| **Features.Tests** | One unit test project for all backend feature slices, with one folder per slice (`Users/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`), covering each slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
+| **Biergarten.Api.Specs**                  | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                                                 |
+| **Biergarten.Api.Features.Tests** | One unit test project for all backend feature slices, with one folder per slice (`Users/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`), covering each slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
 | **Storybook Vitest project**   | Browser-based interaction tests for shared website stories                                                                                                                                                                                                                                          |
 | **Storybook Playwright suite** | Browser checks against Storybook-rendered components                                                                                                                                                                                                                                                |
 
@@ -83,17 +83,17 @@ You can run individual test projects locally without Docker:
 
 ### Feature slice and shared unit tests
 
-One `Features.Tests` project holds the unit tests for every feature slice, one
+One `Biergarten.Api.Features.Tests` project holds the unit tests for every feature slice, one
 folder per slice, covering their command/query handlers. Shared cross-cutting code (e.g. MediatR pipeline behaviors) has its
 own test project under `libs/tests/`. Run these from the repo root:
 
 ```bash
-dotnet test --project apps/api/tests/Features.Tests/Features.Tests.csproj
-dotnet test --project apps/api/tests/Features.Tests/Features.Tests.csproj -- --filter-namespace "Features.Tests.Users*"  # one slice
+dotnet test --project apps/api/tests/Biergarten.Api.Features.Tests/Biergarten.Api.Features.Tests.csproj
+dotnet test --project apps/api/tests/Biergarten.Api.Features.Tests/Biergarten.Api.Features.Tests.csproj -- --filter-namespace "Biergarten.Api.Features.Tests.Users*"  # one slice
 dotnet test --project libs/tests/Features.Tests.Common/Features.Tests.Common.csproj
 
 # Or run all of them at once via the solution:
-for proj in apps/api/tests/*.Tests libs/tests/*.Tests; do dotnet test --project "$proj"; done
+for proj in apps/api/tests/*.Tests/*.csproj libs/tests/*.Tests/*.csproj; do dotnet test --project "$proj"; done
 ```
 
 **Requirements**:
@@ -109,11 +109,11 @@ npm install
 npm run test:storybook
 ```
 
-### Integration tests (API.Specs)
+### Integration tests (Biergarten.Api.Specs)
 
 ```bash
 # From the repo root
-dotnet test --project apps/api/tests/API.Specs/API.Specs.csproj
+dotnet test --project apps/api/tests/Biergarten.Api.Specs/Biergarten.Api.Specs.csproj
 ```
 
 **Requirements**:
@@ -166,41 +166,41 @@ The default (`headless: true`) is set in `apps/web/vite.config.ts`.
 
 ### Current coverage
 
-**Features.Tests/Users**:
+**Biergarten.Api.Features.Tests/Users**:
 
 - User registration with validation
 - User login with JWT token generation
 - Email confirmation and confirmation-email resend
 - Refresh token exchange
 - JWT token generation, validation, and claims handling
-- Invalid credentials and 404 error responses (via API.Specs)
+- Invalid credentials and 404 error responses (via Biergarten.Api.Specs)
 - Account management: username, email, password, and profile updates, and
   account deletion (blocked while dependent posts, comments, or photos exist)
 - User get-by-id/get-all queries
 - Follow and unfollow, follow status, and the following list (handler tests,
-  plus `UserFollow.feature` in API.Specs, which also covers follow cleanup on
+  plus `UserFollow.feature` in Biergarten.Api.Specs, which also covers follow cleanup on
   account deletion)
 
-**Features.Tests/Breweries**:
+**Biergarten.Api.Features.Tests/Breweries**:
 
 - Brewery create/update/delete commands and get-by-id/get-all/count queries
 - Brewery location queries: all locations, and locations within a given range of
   a coordinate
 
-**Features.Tests/Emails**:
+**Biergarten.Api.Features.Tests/Emails**:
 
 - Registration and resend-confirmation email dispatch handlers
 - `EmailDispatcher`: dispatching through the configured email provider
 - `SmtpEmailProvider`: sending over SMTP
 - `EmailTemplateProvider`: template rendering
 
-**Features.Tests/Locations**:
+**Biergarten.Api.Features.Tests/Locations**:
 
 - Country, state/province, and city create commands and their handlers
 - Country, state/province, and city get-by-id/get-all queries and their handlers
 - The city controller
 
-**Features.Tests/PhotoUpload**:
+**Biergarten.Api.Features.Tests/PhotoUpload**:
 
 - Upload command handler: storage key construction, content type passthrough,
   and photo persistence via the mocked storage provider and repository
@@ -238,9 +238,9 @@ Each `dotnet test` invocation passes
 `--coverage --coverage-output-format cobertura`, so every run now writes a
 Cobertura XML report alongside its `.trx` file:
 
-- `test-results/<Project>.cobertura.xml` for `Features.Tests` and each
+- `test-results/<Project>.cobertura.xml` for `Biergarten.Api.Features.Tests` and each
   `Shared.*.Tests` project
-- `test-results/api-specs/coverage.cobertura.xml` for `API.Specs`
+- `test-results/api-specs/coverage.cobertura.xml` for `Biergarten.Api.Specs`
 
 These are uploaded as part of the existing `test-results` CI artifact — no
 separate workflow step was needed. Cobertura reports carry per-package and
@@ -270,21 +270,21 @@ verifies its checksum.
 
 ### Baseline
 
-First local run (DB-independent projects only — `API.Specs` needs the live
+First local run (DB-independent projects only — `Biergarten.Api.Specs` needs the live
 seeded database, so its baseline will come from the first CI run on `main` after
 this merges):
 
 | Project                    | Line coverage    | Branch coverage |
 | -------------------------- | ---------------- | --------------- |
-| Features.Users.Tests       | 33.0% (590/1787) | 34.6% (94/272)  |
-| Features.Breweries.Tests   | 28.5% (266/934)  | 27.2% (37/136)  |
-| Features.Emails.Tests      | 8.9% (146/1647)  | 6.0% (14/232)   |
-| Features.Locations.Tests   | 34.4% (62/180)   | 33.3% (2/6)     |
-| Features.PhotoUpload.Tests | 49.8% (136/273)  | 62.5% (35/56)   |
-| Features.Tests.Common   | 97.4% (74/76)    | 100% (22/22)    |
+| Biergarten.Api.Features.Users.Tests       | 33.0% (590/1787) | 34.6% (94/272)  |
+| Biergarten.Api.Features.Breweries.Tests   | 28.5% (266/934)  | 27.2% (37/136)  |
+| Biergarten.Api.Features.Emails.Tests      | 8.9% (146/1647)  | 6.0% (14/232)   |
+| Biergarten.Api.Features.Locations.Tests   | 34.4% (62/180)   | 33.3% (2/6)     |
+| Biergarten.Api.Features.PhotoUpload.Tests | 49.8% (136/273)  | 62.5% (35/56)   |
+| Biergarten.Api.Features.Tests.Common   | 97.4% (74/76)    | 100% (22/22)    |
 
 The five `Features.*.Tests` rows were measured when each slice had its own test
-project. The slices now share `Features.Tests`, so the next run reports one row
+project. The slices now share `Biergarten.Api.Features.Tests`, so the next run reports one row
 for it.
 
 Whether to enforce a threshold against this baseline — and if so, as an absolute
@@ -330,10 +330,10 @@ floor or per-PR diff coverage — is a separate decision.
 
 ## Test structure
 
-### API.Specs (integration tests)
+### Biergarten.Api.Specs (integration tests)
 
 ```
-API.Specs/
+Biergarten.Api.Specs/
 ├── Features/
 │   ├── Registration.feature            # Registration scenarios, including a failing mail server
 │   ├── Login.feature                   # Login scenarios
@@ -357,8 +357,8 @@ API.Specs/
 ├── Registration/
 │   └── SliceRegistrationTests.cs       # Every slice validator and MediatR handler is registered (no database)
 ├── Mocks/
-│   ├── MockEmailDispatcher.cs          # Substitutes Features.Emails' IEmailDispatcher (can be set to fail)
-│   ├── MockEmailProvider.cs            # Substitutes Features.Emails' IEmailProvider
+│   ├── MockEmailDispatcher.cs          # Substitutes Biergarten.Api.Features.Emails' IEmailDispatcher (can be set to fail)
+│   ├── MockEmailProvider.cs            # Substitutes Biergarten.Api.Features.Emails' IEmailProvider
 │   └── MockFileStorageProvider.cs      # Substitutes Biergarten.Storage's IFileStorageProvider
 └── TestApiFactory.cs                   # Test server setup (swaps in the mocks above)
 ```
@@ -378,10 +378,10 @@ Scenario: Successful user registration
   And my account should be created
 ```
 
-### Features.Tests/Users
+### Biergarten.Api.Features.Tests/Users
 
 ```
-Features.Tests/Users/
+Biergarten.Api.Features.Tests/Users/
 ├── Commands/
 │   ├── RegisterUserHandlerTests.cs
 │   ├── RegisterUserValidatorTests.cs
@@ -414,7 +414,7 @@ Features.Tests/Users/
 └── TestSupport/                        # shared test fixtures/helpers
 ```
 
-`Breweries/`, `Locations/` and `PhotoUpload/` in `Features.Tests` follow the same
+`Breweries/`, `Locations/` and `PhotoUpload/` in `Biergarten.Api.Features.Tests` follow the same
 shape: a `Commands/`/`Queries/`
 folder with one test file per handler, plus a `*ValidatorTests.cs` file beside
 each handler whose command or query has a FluentValidation validator

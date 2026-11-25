@@ -172,7 +172,7 @@ services:
         condition: service_completed_successfully
     build:
       context: ../..
-      dockerfile: apps/api/tests/API.Specs/Dockerfile
+      dockerfile: apps/api/tests/Biergarten.Api.Specs/Dockerfile
       args:
         BUILD_CONFIGURATION: Release
     environment:

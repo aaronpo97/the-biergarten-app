@@ -17,9 +17,9 @@ determine whether it invalidates any factual claim in `apps/docs/src/content/doc
 1. Run `git diff -- apps/ libs/ deploy/` (or `git diff <base>...<head> -- apps/ libs/ deploy/` if a range is given) to
    see what changed.
 2. Based on which files changed, identify the relevant doc(s):
-   - `apps/api/src/API.Core/**`, `apps/api/src/Features.*/**` (general) →
+   - `apps/api/src/Biergarten.Api/**`, `apps/api/src/Features.*/**` (general) →
      `apps/docs/src/content/docs/web/architecture.md`
-   - `apps/api/src/Features/Users/**/Authentication/**`, identity/token code
+   - `apps/api/src/Biergarten.Api.Features/Users/**/Authentication/**`, identity/token code
      (`ITokenService`, `RefreshToken*`, `ConfirmEmail*`, login/registration handlers) →
      `apps/docs/src/content/docs/web/token-validation.md`,
      `apps/docs/src/content/docs/web/diagrams/auth/*.mmd` (pick the matching flow: login,
@@ -29,7 +29,7 @@ determine whether it invalidates any factual claim in `apps/docs/src/content/doc
      `apps/docs/src/content/docs/web/database.md`,
      `apps/docs/src/content/docs/web/diagrams/database-schema/*.mmd` (pick the matching
      schema: beer, brewery, identity, location, media)
-   - Host wiring / DI registration (`apps/api/src/API.Core/**Program.cs`, `apps/pipeline/src/**Program.cs`) →
+   - Host wiring / DI registration (`apps/api/src/Biergarten.Api/**Program.cs`, `apps/pipeline/src/**Program.cs`) →
      `apps/docs/src/content/docs/web/diagrams/vertical-slice/host-wiring.mmd`
    - New project references between `Features.*`/`Shared.*`/`Domain.*` projects (new
      `.csproj` `<ProjectReference>`) →
@@ -40,7 +40,7 @@ determine whether it invalidates any factual claim in `apps/docs/src/content/doc
      db-only, prod), `apps/docs/src/content/docs/web/diagrams/deployment.md`
    - `deploy/compose/.env.example`, `deploy/compose/.env.test`, appsettings →
      `apps/docs/src/content/docs/web/environment-variables.md`
-   - `apps/api/tests/API.Specs/**`, test infra/fixtures →
+   - `apps/api/tests/Biergarten.Api.Specs/**`, test infra/fixtures →
      `apps/docs/src/content/docs/web/testing.md`
    - New backend project setup, dev tooling →
      `apps/docs/src/content/docs/web/getting-started.md`

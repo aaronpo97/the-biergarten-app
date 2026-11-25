@@ -15,14 +15,14 @@
         <File Path="deploy/compose/docker-compose.test.yaml" />
     </Folder>
     <Folder Name="/apps/api/src/">
-        <Project Path="apps/api/src/API.Core/API.Core.csproj" />
         <Project Path="apps/api/src/Biergarten.Api.Domain/Biergarten.Api.Domain.csproj" />
-        <Project Path="apps/api/src/Features.Emails.Templates/Features.Emails.Templates.csproj" />
-        <Project Path="apps/api/src/Features/Features.csproj" />
+        <Project Path="apps/api/src/Biergarten.Api.EmailTemplates/Biergarten.Api.EmailTemplates.csproj" />
+        <Project Path="apps/api/src/Biergarten.Api.Features/Biergarten.Api.Features.csproj" />
+        <Project Path="apps/api/src/Biergarten.Api/Biergarten.Api.csproj" />
     </Folder>
     <Folder Name="/apps/api/tests/">
-        <Project Path="apps/api/tests/API.Specs/API.Specs.csproj" />
-        <Project Path="apps/api/tests/Features.Tests/Features.Tests.csproj" />
+        <Project Path="apps/api/tests/Biergarten.Api.Features.Tests/Biergarten.Api.Features.Tests.csproj" />
+        <Project Path="apps/api/tests/Biergarten.Api.Specs/Biergarten.Api.Specs.csproj" />
     </Folder>
     <Folder Name="/apps/pipeline/src/">
         <Project Path="apps/pipeline/src/Database.Pipeline.Generation/Database.Pipeline.Generation.csproj" />

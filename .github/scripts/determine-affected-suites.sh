@@ -20,7 +20,7 @@ shared="$(echo "$changed" | grep -E '^deploy/compose/docker-compose.*\.yaml$|^de
 backend="$(echo "$changed" | grep -E '^(apps/(api|pipeline|database)|libs)/|^(Biergarten\.slnx|Directory\.(Build|Packages)\.props|global\.json|\.dockerignore)$' || true)"
 frontend="$(echo "$changed" | grep -E '^apps/web/' || true)"
 # Narrower than `backend` on purpose: the pipeline lives in the same solution but
-# has its own job, mirroring how API.Specs is run separately against a live database.
+# has its own job, mirroring how Biergarten.Api.Specs is run separately against a live database.
 pipeline="$(echo "$changed" | grep -E '^(apps/pipeline|apps/database/Database\.Schema\.(Generation|ApplicationStaging)|libs/src/Biergarten\.(Data|Security|Storage|Configuration))/|^(Biergarten\.slnx|Directory\.(Build|Packages)\.props|global\.json)$' || true)"
 
 if [ -n "$shared" ]; then
