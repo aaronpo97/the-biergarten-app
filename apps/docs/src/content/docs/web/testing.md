@@ -605,9 +605,8 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
 every other test service are reachable only on the isolated `testnet` network —
 so a local port 1433 conflict can't come from this stack. It applies to the
 dev/db-only stacks instead (`docker-compose.dev.yaml` and
-`docker-compose.db.yaml` both bind SQL Server to host port 1434;
-`docker-compose.min.yaml` binds it to 1433): stop other SQL Server instances or
-change the published port there.
+`docker-compose.db.yaml` bind SQL Server to host port 1434 by default): stop other
+SQL Server instances, or set `SQLSERVER_HOST_PORT` for `docker-compose.db.yaml`.
 
 ### Stale test data
 

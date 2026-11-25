@@ -347,8 +347,7 @@ re-uploads each generated user's avatar directly through
 not DI/MediatR) before running the load.
 
 In
-`docker-compose.dev.yaml`/`docker-compose.test.yaml`/`docker-compose.db.yaml`/
-`docker-compose.min.yaml`, `pipeline` (running `--mocked --truncate`
+`docker-compose.dev.yaml`/`docker-compose.test.yaml`/`docker-compose.db.yaml`, `pipeline` (running `--mocked --truncate`
 by default, since no LLM backend is configured locally) writes to the pipeline
 database behind `schema-pipeline`, and
 `pipeline-transform-load` depends on both `schema-application-staging`

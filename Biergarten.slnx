@@ -8,7 +8,6 @@
     <Folder Name="/deploy/compose/">
         <File Path="deploy/compose/docker-compose.db.yaml" />
         <File Path="deploy/compose/docker-compose.dev.yaml" />
-        <File Path="deploy/compose/docker-compose.min.yaml" />
         <File Path="deploy/compose/docker-compose.prod.migrate.yaml" />
         <File Path="deploy/compose/docker-compose.prod.seed.yaml" />
         <File Path="deploy/compose/docker-compose.prod.yaml" />

@@ -9,7 +9,8 @@ services:
       SA_PASSWORD: "${DB_PASSWORD}"
       MSSQL_PID: "Express"
     ports:
-      - "1434:1433"
+      # Host port; set SQLSERVER_HOST_PORT=1433 to use the standard port.
+      - "${SQLSERVER_HOST_PORT:-1434}:1433"
     volumes:
       - sqlserverdata-dev:/var/opt/mssql
     healthcheck:
@@ -148,6 +149,15 @@ services:
     restart: "no"
     networks:
       - devnet
+
+  mailpit:
+    image: axllent/mailpit:latest
+    # Optional: start it with `--profile mail` when the API runs outside Docker and sends email.
+    profiles: ["mail"]
+    container_name: dev-env-mailpit
+    ports:
+      - "8025:8025" # Web UI
+      - "1025:1025" # SMTP server
 
   seaweedfs:
     env_file: ".env.dev"

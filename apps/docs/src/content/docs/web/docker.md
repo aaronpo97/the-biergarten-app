@@ -406,55 +406,35 @@ ethics documentation.
 
 ### 4. Database only (`docker-compose.db.yaml`)
 
-**Purpose**: Run just the database for local backend development outside Docker
-(for example, `dotnet run` against a containerized SQL Server)
+**Purpose**: Run the database, schemas, seed data and object storage for local
+backend development outside Docker (for example, `dotnet run` against a
+containerized SQL Server)
 
 **Services**:
 
 ```yaml
-sqlserver                             # SQL Server 2025 (port 1434)
-schema-application                       # App schema publish (sqlpackage)
+sqlserver                    # SQL Server 2025 (host port SQLSERVER_HOST_PORT, default 1434)
+schema-application           # App schema publish (sqlpackage)
 schema-application-staging   # Load schema publish (sqlpackage)
-schema-pipeline            # Pipeline's own schema publish (sqlpackage)
+schema-pipeline              # Pipeline's own schema publish (sqlpackage)
 pipeline                     # Pipeline generation (--mocked --truncate)
 pipeline-transform-load      # Loads the pipeline's output into the app schema
-seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
+seaweedfs                    # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
+mailpit                      # Optional, profile "mail": SMTP capture + UI (ports 1025, 8025)
 ```
 
-No `api` or `mailpit` container. Uses `.env.dev`, same as development.
+No `api` or `web` container. Uses `.env.dev`, the same file as development.
 
 **Start**:
 
 ```bash
 docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.db.yaml up -d
-```
 
-### 5. Minimal (`docker-compose.min.yaml`)
+# Also capture email, for an API that runs outside Docker:
+docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.db.yaml --profile mail up -d
 
-**Purpose**: Local dev where the API runs outside Docker but the database and
-mail capture still run in containers
-
-**Services**:
-
-```yaml
-sqlserver                             # SQL Server 2025 (port 1433)
-schema-application                       # App schema publish (sqlpackage)
-schema-application-staging   # Load schema publish (sqlpackage)
-schema-pipeline            # Pipeline's own schema publish (sqlpackage)
-pipeline                     # Pipeline generation (--mocked --truncate)
-pipeline-transform-load      # Loads the pipeline's output into the app schema
-mailpit            # Local dev SMTP server + UI (port 8025)
-seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
-```
-
-No `api` container. Uses `.env.local` instead of `.env.dev`, and exposes
-SQL Server on the standard port 1433 (`docker-compose.db.yaml` and
-`docker-compose.dev.yaml` both use 1434).
-
-**Start**:
-
-```bash
-docker compose --env-file deploy/compose/.env.local -f deploy/compose/docker-compose.min.yaml up -d
+# Use the standard SQL Server port 1433:
+SQLSERVER_HOST_PORT=1433 docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.db.yaml up -d
 ```
 
 ## Service dependencies

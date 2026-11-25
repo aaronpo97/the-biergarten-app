@@ -36,7 +36,7 @@ determine whether it invalidates any factual claim in `apps/docs/src/content/doc
      `apps/docs/src/content/docs/web/diagrams/vertical-slice/project-references.mmd`
    - `apps/**/Dockerfile`, `.dockerignore`, `apps/web/Dockerfile*`, compose/deploy config →
      `apps/docs/src/content/docs/web/docker.md`,
-     `apps/docs/src/content/docs/web/diagrams/deployment/*.mmd` (dev, test, minimal,
+     `apps/docs/src/content/docs/web/diagrams/deployment/*.mmd` (dev, test,
      db-only, prod), `apps/docs/src/content/docs/web/diagrams/deployment.md`
    - `deploy/compose/.env.example`, `deploy/compose/.env.test`, appsettings →
      `apps/docs/src/content/docs/web/environment-variables.md`

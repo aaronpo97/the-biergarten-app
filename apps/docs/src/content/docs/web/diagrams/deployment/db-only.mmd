@@ -2,6 +2,7 @@ sequenceDiagram
     box Database-only Environment (docker-compose.db.yaml)
     participant DbOnlyDB as SQL Server<br/>:1434
     participant DbOnlySeaweedFS as seaweedfs<br/>S3-compatible object storage
+    participant DbOnlyMailpit as Mailpit (profile mail)<br/>:8025 / :1025
     participant DbOnlySchema as Schema (run-once)<br/>schema-application
     participant DbOnlyStaging as Load schema (run-once)<br/>schema-application-staging
     participant DbOnlyGenSchema as Pipeline schema (run-once)<br/>schema-pipeline
