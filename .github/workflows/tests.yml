@@ -150,12 +150,12 @@ jobs:
         image: mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04
         env:
           ACCEPT_EULA: "Y"
-          SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
+          MSSQL_SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
           MSSQL_PID: "Express"
         ports:
           - 1433:1433
         options: >-
-          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$SA_PASSWORD\" -C -Q 'SELECT 1'"
+          --health-cmd "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P \"$MSSQL_SA_PASSWORD\" -C -Q 'SELECT 1'"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 12
@@ -177,18 +177,18 @@ jobs:
       # into. Without it they skip rather than fail.
       - name: Publish the pipeline schema
         env:
-          SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
+          MSSQL_SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
         run: |
           dotnet build apps/database/Biergarten.Database.Pipeline/Biergarten.Database.Pipeline.sqlproj -c Release
           dotnet tool install --tool-path ./sqlpackage-tool microsoft.sqlpackage
           ./sqlpackage-tool/sqlpackage /Action:Publish \
             /SourceFile:apps/database/Biergarten.Database.Pipeline/bin/Release/Biergarten.Database.Pipeline.dacpac \
-            /TargetConnectionString:"Server=localhost,1433;Database=BiergartenPipelineTest;User Id=sa;Password=${SA_PASSWORD};Encrypt=true;TrustServerCertificate=true" \
+            /TargetConnectionString:"Server=localhost,1433;Database=BiergartenPipelineTest;User Id=sa;Password=${MSSQL_SA_PASSWORD};Encrypt=true;TrustServerCertificate=true" \
             /p:CreateNewDatabase=true
 
       - name: Run tests
         env:
-          SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
+          MSSQL_SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
           PIPELINE_TEST_DB_CONNECTION: "Server=localhost,1433;Database=BiergartenPipelineTest;User Id=sa;Password=${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }};Encrypt=true;TrustServerCertificate=true"
         run: |
           dotnet test --project apps/pipeline/tests/Biergarten.Pipeline.Tests/Biergarten.Pipeline.Tests.csproj -c Release \

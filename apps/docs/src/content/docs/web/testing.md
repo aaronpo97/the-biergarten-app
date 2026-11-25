@@ -581,7 +581,7 @@ GitHub-hosted runners.
 named volumes (`sqlserverdata-test`, `seaweedfsdata-test`) scoped to the `biergarten-test`
 compose project. If a previous local run (via `act` or a manual `docker compose`
 invocation) didn't get torn down, its SQL Server volume can persist with an old
-`SA_PASSWORD` baked in, while a fresh `.env.test` generates a new one each run,
+`sa` password baked in, while a fresh `.env.test` generates a new one each run,
 causing `Login failed for user 'sa'` errors that look like a test bug but are
 really a leftover volume. Clear it before re-running:
 

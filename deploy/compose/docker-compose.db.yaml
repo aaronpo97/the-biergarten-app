@@ -10,7 +10,7 @@ services:
     container_name: dev-env-sqlserver
     environment:
       ACCEPT_EULA: "Y"
-      SA_PASSWORD: "${DB_PASSWORD}"
+      MSSQL_SA_PASSWORD: "${DB_PASSWORD}"
       MSSQL_PID: "Express"
     ports:
       # Host port; set SQLSERVER_HOST_PORT=1433 to use the standard port.

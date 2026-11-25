@@ -343,7 +343,7 @@ SEAWEEDFS_BUCKET=my-bucket                    # Required, no default
 
 ### SQL Server container
 
-The compose files don't read a `SA_PASSWORD`/`ACCEPT_EULA`/`MSSQL_PID` triple
+The compose files don't read a `MSSQL_SA_PASSWORD`/`ACCEPT_EULA`/`MSSQL_PID` triple
 from the env file; they hardcode `ACCEPT_EULA` and `MSSQL_PID` and map
 `DB_PASSWORD` from the env file onto the SQL Server image's own
 `MSSQL_SA_PASSWORD` variable:

@@ -87,7 +87,7 @@ jobs:
   publish-pipeline-transform-load:
     runs-on: self-hosted
     env:
-      SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
+      MSSQL_SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5

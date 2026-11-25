@@ -10,7 +10,7 @@ services:
     container_name: test-env-sqlserver
     environment:
       ACCEPT_EULA: "Y"
-      SA_PASSWORD: "${DB_PASSWORD}"
+      MSSQL_SA_PASSWORD: "${DB_PASSWORD}"
       MSSQL_PID: "Express"
       DOTNET_RUNNING_IN_CONTAINER: "true"
     volumes:
