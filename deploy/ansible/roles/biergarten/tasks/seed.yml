@@ -1,7 +1,7 @@
 ---
-- name: Run database.pipeline.transform-load (first deploy only)
+- name: Run pipeline-transform-load (first deploy only)
   ansible.builtin.command:
     argv: [docker, compose, --env-file, .env.prod, -f, docker-compose.prod.seed.yaml,
-           run, --rm, database.pipeline.transform-load]
+           run, --rm, pipeline-transform-load]
     chdir: "{{ biergarten_deploy_dir }}"
   changed_when: true

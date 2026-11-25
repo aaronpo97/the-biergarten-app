@@ -2,12 +2,12 @@ sequenceDiagram
     box Minimal Environment (docker-compose.min.yaml)
     participant MinDB as SQL Server<br/>:1433
     participant MinSeaweedFS as seaweedfs<br/>S3-compatible object storage
-    participant MinSchema as Schema (run-once)<br/>database.schema
-    participant MinStaging as Load schema (run-once)<br/>database.schema.application-staging
+    participant MinSchema as Schema (run-once)<br/>schema-application
+    participant MinStaging as Load schema (run-once)<br/>schema-application-staging
     participant MinMailpit as Mailpit<br/>:8025 / :1025
-    participant MinGenSchema as Pipeline schema (run-once)<br/>database.schema.generation
-    participant MinPipeline as Pipeline generator (run-once)<br/>database.pipeline
-    participant MinLoad as Loader (run-once)<br/>database.pipeline.transform-load
+    participant MinGenSchema as Pipeline schema (run-once)<br/>schema-pipeline
+    participant MinPipeline as Pipeline generator (run-once)<br/>pipeline
+    participant MinLoad as Loader (run-once)<br/>pipeline-transform-load
     end
 
     MinSchema-->>MinDB: depends_on (healthy)

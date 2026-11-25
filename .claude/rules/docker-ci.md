@@ -19,15 +19,15 @@ docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compo
 
 cd deploy/compose && ./generate-env.sh .env.test && cd ../..
 docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d
-docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api-specs unit-tests web-tests
 docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
 ```
 
 - Generate env files with `deploy/compose/generate-env.sh` (it randomizes secrets); a hook blocks
   `cp deploy/compose/.env.example`.
 - Results land in `deploy/compose/test-results/`, not `./test-results/`.
-- `--abort-on-container-exit` is deliberately avoided: the one-shot `database.schema*`,
-  `database.pipeline`, and `database.pipeline.transform-load` jobs exit mid-run and would end the
+- `--abort-on-container-exit` is deliberately avoided: the one-shot `schema-application*`,
+  `pipeline`, and `pipeline-transform-load` jobs exit mid-run and would end the
   run early.
 - `tests.yml` path-filters by diff, so a test job may legitimately not run; `tests-passed` is the
   required status check. `format.yml` lints only changed files, per language.

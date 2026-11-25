@@ -26,10 +26,10 @@ services:
     networks:
       - devnet
 
-  database.schema:
+  schema-application:
     env_file: ".env.dev"
-    image: database.schema
-    container_name: dev-env-database-schema
+    image: schema-application
+    container_name: dev-env-schema-application
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -50,12 +50,12 @@ services:
     networks:
       - devnet
 
-  database.schema.application-staging:
+  schema-application-staging:
     env_file: ".env.dev"
-    image: database.schema.application-staging
-    container_name: dev-env-database-schema-application-staging
+    image: schema-application-staging
+    container_name: dev-env-schema-application-staging
     depends_on:
-      database.schema:
+      schema-application:
         condition: service_completed_successfully
     build:
       context: ../..
@@ -75,10 +75,10 @@ services:
     networks:
       - devnet
 
-  database.schema.generation:
+  schema-pipeline:
     env_file: ".env.dev"
-    image: database.schema.generation
-    container_name: dev-env-database-schema-generation
+    image: schema-pipeline
+    container_name: dev-env-schema-pipeline
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -99,13 +99,13 @@ services:
     networks:
       - devnet
 
-  database.pipeline:
+  pipeline:
     env_file: ".env.dev"
-    image: database.pipeline
-    container_name: dev-env-database-pipeline
+    image: pipeline
+    container_name: dev-env-pipeline
     command: ["--mocked", "--truncate"]
     depends_on:
-      database.schema.generation:
+      schema-pipeline:
         condition: service_completed_successfully
       seaweedfs:
         condition: service_started
@@ -129,14 +129,14 @@ services:
     networks:
       - devnet
 
-  database.pipeline.transform-load:
+  pipeline-transform-load:
     env_file: ".env.dev"
-    image: database.pipeline.transform-load
-    container_name: dev-env-database-pipeline-transform-load
+    image: pipeline-transform-load
+    container_name: dev-env-pipeline-transform-load
     depends_on:
-      database.schema.application-staging:
+      schema-application-staging:
         condition: service_completed_successfully
-      database.pipeline:
+      pipeline:
         condition: service_completed_successfully
     build:
       context: ../..
@@ -151,12 +151,12 @@ services:
     networks:
       - devnet
 
-  api.core:
+  api:
     env_file: ".env.dev"
-    image: api.core
-    container_name: dev-env-api-core
+    image: api
+    container_name: dev-env-api
     depends_on:
-      database.pipeline.transform-load:
+      pipeline-transform-load:
         condition: service_completed_successfully
       seaweedfs:
         condition: service_started
@@ -192,12 +192,12 @@ services:
     volumes:
       - nuget-cache-dev:/root/.nuget/packages
 
-  frontend:
+  web:
     env_file: ".env.dev"
-    image: frontend
-    container_name: dev-env-frontend
+    image: web
+    container_name: dev-env-web
     depends_on:
-      api.core:
+      api:
         condition: service_started
     build:
       context: ../../apps/web
@@ -207,7 +207,7 @@ services:
     environment:
       NODE_ENV: "development"
       PORT: "3000"
-      API_BASE_URL: "http://api.core:8080"
+      API_BASE_URL: "http://api:8080"
       SESSION_SECRET: "${SESSION_SECRET}"
     restart: unless-stopped
     networks:

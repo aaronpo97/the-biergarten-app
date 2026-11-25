@@ -2,14 +2,14 @@ sequenceDiagram
     box Test Environment (docker-compose.test.yaml)
     participant TestDB as SQL Server, isolated instance<br/>Biergarten Test Database<br/>no host port published
     participant TestSeaweedFS as seaweedfs<br/>S3-compatible object storage
-    participant TestSchema as Schema (test)<br/>database.schema
-    participant TestStaging as Load schema (test)<br/>database.schema.application-staging
-    participant TestGenSchema as Pipeline schema (test)<br/>database.schema.generation
-    participant TestPipeline as Pipeline generator (test)<br/>database.pipeline
-    participant TestLoad as Loader (test)<br/>database.pipeline.transform-load<br/>minimal: test.user only
+    participant TestSchema as Schema (test)<br/>schema-application
+    participant TestStaging as Load schema (test)<br/>schema-application-staging
+    participant TestGenSchema as Pipeline schema (test)<br/>schema-pipeline
+    participant TestPipeline as Pipeline generator (test)<br/>pipeline
+    participant TestLoad as Loader (test)<br/>pipeline-transform-load<br/>minimal: test.user only
     participant Specs as Biergarten.Api.Specs<br/>Reqnroll + xUnit<br/>(integration tests)
-    participant UnitTests as unit.tests<br/>xUnit + Moq<br/>Biergarten.Api.Features.Tests + Shared.*.Tests, one container
-    participant FrontendTests as frontend.tests<br/>Playwright/Vitest
+    participant UnitTests as unit-tests<br/>xUnit + Moq<br/>Biergarten.Api.Features.Tests + Shared.*.Tests, one container
+    participant FrontendTests as web-tests<br/>Playwright/Vitest
     end
     participant Results as test-results/ (mounted volume)
 
@@ -30,9 +30,9 @@ sequenceDiagram
         Specs-->>TestLoad: depends_on (completed)
         Specs->>TestDB: Integration test
         Specs->>Results: Export TRX
-    and unit.tests
+    and unit-tests
         UnitTests-->>TestLoad: depends_on (completed)
         UnitTests->>Results: Export TRX, one per test project
-    and frontend.tests
+    and web-tests
         FrontendTests->>Results: Export results
     end

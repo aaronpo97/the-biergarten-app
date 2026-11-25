@@ -25,10 +25,10 @@ services:
     networks:
       - prodnet
 
-  api.core:
+  api:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/api-core:${IMAGE_TAG:-latest}
-    container_name: prod-env-api-core
+    image: ghcr.io/aaronpo97/the-biergarten-app/api:${IMAGE_TAG:-latest}
+    container_name: prod-env-api
     depends_on:
       seaweedfs:
         condition: service_healthy
@@ -94,12 +94,12 @@ services:
     networks:
       - prodnet
 
-  frontend:
+  web:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/frontend:${IMAGE_TAG:-latest}
-    container_name: prod-env-frontend
+    image: ghcr.io/aaronpo97/the-biergarten-app/web:${IMAGE_TAG:-latest}
+    container_name: prod-env-web
     depends_on:
-      api.core:
+      api:
         condition: service_healthy
     build:
       context: ../../apps/web
@@ -109,7 +109,7 @@ services:
     environment:
       NODE_ENV: "production"
       PORT: "5656"
-      API_BASE_URL: "http://api.core:8080"
+      API_BASE_URL: "http://api:8080"
       SESSION_SECRET: "${SESSION_SECRET}"
     healthcheck:
       test: ["CMD", "wget", "--quiet", "--spider", "--tries=1", "http://127.0.0.1:5656/healthz"]

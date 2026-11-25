@@ -510,7 +510,7 @@ For the table-by-table schema and the custom SQL error code scheme, see
    `Biergarten.Database.Application/Tables/` or
    `Biergarten.Database.Application/Schemas/` to reflect the desired end state
 2. Building the project produces a `.dacpac`
-3. `database.schema` publishes the `.dacpac` with `sqlpackage`, which diffs it
+3. `schema-application` publishes the `.dacpac` with `sqlpackage`, which diffs it
    against the target database and applies only what differs
 
 **Project Files**:
@@ -585,13 +585,13 @@ either.
 | Container                               | Purpose                                                                       |
 | ---------------------------------------- | ------------------------------------------------------------------------------ |
 | `sqlserver`                              | SQL Server 2025                                                               |
-| `database.schema`                        | App schema publisher (SQL Database Project via `sqlpackage`)                  |
-| `database.schema.application-staging`    | `Load` schema publisher: synonyms into the pipeline database + load procedures |
-| `database.schema.generation`             | Pipeline's own `Generated`/`Reference`/`Metadata` schema publisher            |
-| `database.pipeline`                      | Pipeline generator, `--mocked --truncate` locally                            |
-| `database.pipeline.transform-load`       | Runs `Load.LoadAll`; in production, first restores a baked-in pipeline backup and re-uploads avatars |
-| `api.core`                               | ASP.NET Core Web API                                                         |
-| `frontend`                               | React Router website (SSR)                                                   |
+| `schema-application`                        | App schema publisher (SQL Database Project via `sqlpackage`)                  |
+| `schema-application-staging`    | `Load` schema publisher: synonyms into the pipeline database + load procedures |
+| `schema-pipeline`             | Pipeline's own `Generated`/`Reference`/`Metadata` schema publisher            |
+| `pipeline`                      | Pipeline generator, `--mocked --truncate` locally                            |
+| `pipeline-transform-load`       | Runs `Load.LoadAll`; in production, first restores a baked-in pipeline backup and re-uploads avatars |
+| `api`                               | ASP.NET Core Web API                                                         |
+| `web`                                    | React Router website (SSR)                                                   |
 | `mailpit`                                | Local dev/test SMTP server + web UI (not used in production)                 |
 | `seaweedfs`                              | S3-compatible object storage for uploaded photos                             |
 

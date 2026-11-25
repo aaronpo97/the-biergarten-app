@@ -1,7 +1,10 @@
 ---
+# --remove-orphans stops containers whose service no longer exists in the compose file,
+# for example after a service rename, so their host ports are free for the new containers.
 - name: Start the full stack
   ansible.builtin.command:
     argv: [docker, compose, --env-file, .env.prod, -f, docker-compose.prod.yaml,
-           up, -d, --wait, --wait-timeout, "{{ biergarten_wait_timeout }}", --no-build]
+           up, -d, --remove-orphans, --wait, --wait-timeout, "{{ biergarten_wait_timeout }}",
+           --no-build]
     chdir: "{{ biergarten_deploy_dir }}"
   changed_when: true

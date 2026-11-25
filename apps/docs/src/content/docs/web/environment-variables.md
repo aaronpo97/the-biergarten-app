@@ -32,7 +32,7 @@ is missing or unparseable.
 ### Frontend (`apps/web`)
 
 The website reads runtime values from the server environment for its auth and
-API integration. In Docker, the `frontend` service is wired into the same
+API integration. In Docker, the `web` service is wired into the same
 `deploy/compose/.env.dev` / `.env.test` / `.env.prod` files as the backend; running it
 locally with `npm run dev` reads from the shell environment.
 
@@ -187,11 +187,11 @@ CLEAR_DATABASE=true
 PIPELINE_DB_NAME=BiergartenPipeline
 ```
 
-- **Required**: Yes, for `database.schema.application-staging` (needs it as
+- **Required**: Yes, for `schema-application-staging` (needs it as
   a `PipelineDbName` SQL variable, to create its cross-database synonyms into
-  the pipeline database), `database.schema.generation` and `database.pipeline`
+  the pipeline database), `schema-pipeline` and `pipeline`
   (as the `DB_NAME` of the pipeline's own, separate database), and
-  `database.pipeline.transform-load` (only on the backup-restore path, to name
+  `pipeline-transform-load` (only on the backup-restore path, to name
   the database it restores into)
 - **Effect**: Names the second SQL Server database the seed-data pipeline
   writes into — separate from the app's own `DB_NAME` database, on the same
@@ -237,13 +237,13 @@ editing the variable on a running container has no effect until it restarts.
 The website's core runtime variables are:
 
 ```bash
-API_BASE_URL=http://api.core:8080        # Base URL for the .NET API (container DNS name in Docker)
+API_BASE_URL=http://api:8080        # Base URL for the .NET API (container DNS name in Docker)
 SESSION_SECRET=<generated-secret>        # Cookie session signing secret
 NODE_ENV=development                     # Standard Node runtime mode
 PORT=3000                                # Port the built server listens on
 ```
 
-The `frontend` Docker service hardcodes `API_BASE_URL` to `http://api.core:8080`
+The `web` Docker service hardcodes `API_BASE_URL` to `http://api:8080`
 (the backend's in-network service name); only `SESSION_SECRET` is sourced from
 the env file. `NODE_ENV` and `PORT` are set per compose file: `development` /
 `3000` in dev, `production` / `5656` in prod.
@@ -439,10 +439,10 @@ files rather than read from the env file (see
 Docker, `dotnet run` falls back to the `applicationUrl` in
 `launchSettings.json`.
 
-\*\*\* Required by `database.schema.application-staging`,
-`database.schema.generation`, and `database.pipeline`; only needed by
-`database.pipeline.transform-load` on the backup-restore path (production).
-Not used by `api.core` or `database.schema`, which only ever talk to `DB_NAME`.
+\*\*\* Required by `schema-application-staging`,
+`schema-pipeline`, and `pipeline`; only needed by
+`pipeline-transform-load` on the backup-restore path (production).
+Not used by `api` or `schema-application`, which only ever talk to `DB_NAME`.
 
 ## Validation
 

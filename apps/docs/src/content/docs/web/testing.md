@@ -32,7 +32,7 @@ environment:
 
 ```bash
 docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d
-docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api-specs unit-tests web-tests
 ```
 
 This command:
@@ -41,15 +41,15 @@ This command:
 2. Publishes the database schema
 3. Seeds test data
 4. Executes all test suites in parallel, including the frontend's Storybook
-   Vitest and Playwright suites (`frontend.tests`, which needs no database)
+   Vitest and Playwright suites (`web-tests`, which needs no database)
 5. Exports results to `./test-results/`
 6. Returns once all three test containers have exited
 
-`wait` blocks until `api.specs`, `unit.tests`, and `frontend.tests` have all
+`wait` blocks until `api-specs`, `unit-tests`, and `web-tests` have all
 stopped, regardless of which one finishes first. Long-running services
-(`sqlserver`, `seaweedfs`) and the one-shot `database.schema` /
-`database.schema.application-staging` / `database.schema.generation` /
-`database.pipeline` / `database.pipeline.transform-load` jobs keep running in
+(`sqlserver`, `seaweedfs`) and the one-shot `schema-application` /
+`schema-application-staging` / `schema-pipeline` /
+`pipeline` / `pipeline-transform-load` jobs keep running in
 the background alongside them and are torn down separately (see below);
 `wait` doesn't touch them.
 
@@ -474,13 +474,13 @@ always take the full-suite path) and sets `backend`/`frontend` outputs based on
 which paths changed. Two downstream jobs each run only when their output is
 `true`:
 
-- `backend-tests` builds and runs `api.specs` and `unit.tests` (and, as their
-  compose dependencies, `database.schema`/`database.schema.application-staging`/
-  `database.schema.generation`/`database.pipeline`/
-  `database.pipeline.transform-load`), triggered by changes under
+- `backend-tests` builds and runs `api-specs` and `unit-tests` (and, as their
+  compose dependencies, `schema-application`/`schema-application-staging`/
+  `schema-pipeline`/`pipeline`/
+  `pipeline-transform-load`), triggered by changes under
   `apps/api/**`, `apps/pipeline/**`, `apps/database/**`, `libs/**` or the root
   .NET build files.
-- `frontend-tests` builds and runs `frontend.tests`, triggered by changes under
+- `web-tests` builds and runs `web-tests`, triggered by changes under
   `apps/web/**`.
 
 Changes to shared inputs - the compose files, `generate-env.sh`, or the
@@ -496,9 +496,9 @@ it started, for example:
 
 ```bash
 # backend-tests
-docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml build --with-dependencies api.specs unit.tests
-docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d api.specs unit.tests
-docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml build --with-dependencies api-specs unit-tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d api-specs unit-tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api-specs unit-tests
 docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
 ```
 
@@ -509,9 +509,9 @@ build artifact (`test-results-backend` or `test-results-frontend`) regardless of
 outcome.
 
 `up -d` + `wait` keeps container teardown independent of any single container's
-exit. In `backend-tests`, the one-shot `database.schema`/
-`database.schema.application-staging`/`database.schema.generation`/
-`database.pipeline`/`database.pipeline.transform-load` containers exit 0
+exit. In `backend-tests`, the one-shot `schema-application`/
+`schema-application-staging`/`schema-pipeline`/
+`pipeline`/`pipeline-transform-load` containers exit 0
 partway through the run; because `wait` blocks on both test containers, their
 early exit doesn't end the run prematurely.
 
@@ -521,8 +521,8 @@ Exit codes:
 - Non-zero - Test failures occurred
 
 The frontend's Storybook Vitest and Playwright suites run inside the
-`frontend.tests` container (see [Docker Guide](../../web/docker/)), built and
-run by the `frontend-tests` CI job rather than a separate test runner step. To
+`web-tests` container (see [Docker Guide](../../web/docker/)), built and
+run by the `web-tests` CI job rather than a separate test runner step. To
 run them locally without Docker:
 
 ```bash
@@ -555,9 +555,9 @@ act push \
 ```
 
 - `-j backend-tests` runs that job plus the `changes` job it depends on (act
-  resolves the `needs` chain automatically); swap in `frontend-tests` to run the
+  resolves the `needs` chain automatically); swap in `web-tests` to run the
   other one. Omitting `-j` runs every job, with `changes` deciding via its
-  outputs whether `backend-tests`/`frontend-tests` actually execute.
+  outputs whether `backend-tests`/`web-tests` actually execute.
 - `-P ubuntu-26.04=catthehacker/ubuntu:act-latest` pins the runner image act
   uses to impersonate `ubuntu-26.04`, which is what every job in this workflow
   declares via `runs-on`. The label has to match exactly: mapping

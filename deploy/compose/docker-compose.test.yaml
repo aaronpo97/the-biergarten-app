@@ -24,10 +24,10 @@ services:
     networks:
       - testnet
 
-  database.schema:
+  schema-application:
     env_file: ".env.test"
-    image: database.schema
-    container_name: test-env-database-schema
+    image: schema-application
+    container_name: test-env-schema-application
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -48,12 +48,12 @@ services:
     networks:
       - testnet
 
-  database.schema.application-staging:
+  schema-application-staging:
     env_file: ".env.test"
-    image: database.schema.application-staging
-    container_name: test-env-database-schema-application-staging
+    image: schema-application-staging
+    container_name: test-env-schema-application-staging
     depends_on:
-      database.schema:
+      schema-application:
         condition: service_completed_successfully
     build:
       context: ../..
@@ -73,10 +73,10 @@ services:
     networks:
       - testnet
 
-  database.schema.generation:
+  schema-pipeline:
     env_file: ".env.test"
-    image: database.schema.generation
-    container_name: test-env-database-schema-generation
+    image: schema-pipeline
+    container_name: test-env-schema-pipeline
     depends_on:
       sqlserver:
         condition: service_healthy
@@ -97,13 +97,13 @@ services:
     networks:
       - testnet
 
-  database.pipeline:
+  pipeline:
     env_file: ".env.test"
-    image: database.pipeline
-    container_name: test-env-database-pipeline
+    image: pipeline
+    container_name: test-env-pipeline
     command: ["--mocked", "--truncate"]
     depends_on:
-      database.schema.generation:
+      schema-pipeline:
         condition: service_completed_successfully
       seaweedfs:
         condition: service_started
@@ -127,14 +127,14 @@ services:
     networks:
       - testnet
 
-  database.pipeline.transform-load:
+  pipeline-transform-load:
     env_file: ".env.test"
-    image: database.pipeline.transform-load
-    container_name: test-env-database-pipeline-transform-load
+    image: pipeline-transform-load
+    container_name: test-env-pipeline-transform-load
     depends_on:
-      database.schema.application-staging:
+      schema-application-staging:
         condition: service_completed_successfully
-      database.pipeline:
+      pipeline:
         condition: service_completed_successfully
     build:
       context: ../..
@@ -163,12 +163,12 @@ services:
     networks:
       - testnet
 
-  api.specs:
+  api-specs:
     env_file: ".env.test"
-    image: api.specs
+    image: api-specs
     container_name: test-env-api-specs
     depends_on:
-      database.pipeline.transform-load:
+      pipeline-transform-load:
         condition: service_completed_successfully
     build:
       context: ../..
@@ -191,12 +191,12 @@ services:
     networks:
       - testnet
 
-  unit.tests:
+  unit-tests:
     env_file: ".env.test"
-    image: unit.tests
+    image: unit-tests
     container_name: test-env-unit-tests
     depends_on:
-      database.pipeline.transform-load:
+      pipeline-transform-load:
         condition: service_completed_successfully
     build:
       context: ../..
@@ -211,9 +211,9 @@ services:
     networks:
       - testnet
 
-  frontend.tests:
-    image: frontend.tests
-    container_name: test-env-frontend-tests
+  web-tests:
+    image: web-tests
+    container_name: test-env-web-tests
     build:
       context: ../../apps/web
       dockerfile: Dockerfile.tests

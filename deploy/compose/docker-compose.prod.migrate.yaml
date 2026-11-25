@@ -1,12 +1,12 @@
-#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml run --rm --build database.schema
-#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml run --rm --build database.schema.application-staging
+#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml run --rm --build schema-application
+#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.migrate.yaml run --rm --build schema-application-staging
 name: biergarten-prod-migrate
 
 services:
-  database.schema:
+  schema-application:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/database-schema:${IMAGE_TAG:-latest}
-    container_name: prod-env-database-schema
+    image: ghcr.io/aaronpo97/the-biergarten-app/schema-application:${IMAGE_TAG:-latest}
+    container_name: prod-env-schema-application
     build:
       context: ../..
       dockerfile: apps/database/Biergarten.Database.Application/Dockerfile
@@ -25,11 +25,11 @@ services:
       - prodnet
 
   # Adds the Load schema (procedures + synonyms into the pipeline database) on top of the
-  # database.schema migration above; must run after it.
-  database.schema.application-staging:
+  # schema-application migration above; must run after it.
+  schema-application-staging:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/database-schema-application-staging:${IMAGE_TAG:-latest}
-    container_name: prod-env-database-schema-application-staging
+    image: ghcr.io/aaronpo97/the-biergarten-app/schema-application-staging:${IMAGE_TAG:-latest}
+    container_name: prod-env-schema-application-staging
     build:
       context: ../..
       dockerfile: apps/database/Biergarten.Database.ApplicationStaging/Dockerfile

@@ -104,7 +104,7 @@ repository or seed data yet:
 
 ## Managing the schema (SQL Database Project)
 
-The schema is deployed by the `database.schema` container, which builds the
+The schema is deployed by the `schema-application` container, which builds the
 `Biergarten.Database.Application.sqlproj` project into a `.dacpac` and publishes it
 with `sqlpackage`. `sqlpackage` diffs the project's declared schema against the
 target database and applies only what differs, so publishing against a database

@@ -16,33 +16,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - image: api-core
+          - image: api
             context: .
             dockerfile: apps/api/src/Biergarten.Api/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
               APP_UID=1000
-          - image: database-schema
+          - image: schema-application
             context: .
             dockerfile: apps/database/Biergarten.Database.Application/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
-          - image: database-schema-application-staging
+          - image: schema-application-staging
             context: .
             dockerfile: apps/database/Biergarten.Database.ApplicationStaging/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
-          - image: database-schema-generation
+          - image: schema-pipeline
             context: .
             dockerfile: apps/database/Biergarten.Database.Pipeline/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
-          - image: database-pipeline
+          - image: pipeline
             context: .
             dockerfile: apps/pipeline/src/Biergarten.Pipeline/Dockerfile
             build-args: |
               BUILD_CONFIGURATION=Release
-          - image: frontend
+          - image: web
             context: apps/web
             dockerfile: apps/web/Dockerfile
             build-args: ""
@@ -127,7 +127,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v6
         with:
-          images: ghcr.io/${{ github.repository }}/database-pipeline-transform-load
+          images: ghcr.io/${{ github.repository }}/pipeline-transform-load
           tags: |
             type=sha,format=long
             type=semver,pattern={{version}}
@@ -143,5 +143,5 @@ jobs:
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=database-pipeline-transform-load
-          cache-to: type=gha,mode=max,scope=database-pipeline-transform-load
+          cache-from: type=gha,scope=pipeline-transform-load
+          cache-to: type=gha,mode=max,scope=pipeline-transform-load

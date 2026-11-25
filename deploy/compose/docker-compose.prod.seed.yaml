@@ -1,4 +1,4 @@
-#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.seed.yaml run --rm --build database.pipeline.transform-load
+#   docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-compose.prod.seed.yaml run --rm --build pipeline-transform-load
 name: biergarten-prod-seed
 
 services:
@@ -6,10 +6,10 @@ services:
   # into the staging database, regenerates avatars into this environment's object storage, then
   # loads the staging data into the application database -- production never runs the LLM-backed
   # generator live.
-  database.pipeline.transform-load:
+  pipeline-transform-load:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/database-pipeline-transform-load:${IMAGE_TAG:-latest}
-    container_name: prod-env-database-pipeline-transform-load
+    image: ghcr.io/aaronpo97/the-biergarten-app/pipeline-transform-load:${IMAGE_TAG:-latest}
+    container_name: prod-env-pipeline-transform-load
     # Matches the sqlserver image's fixed mssql service account UID/GID, so the backup file this
     # container writes into the shared biergartendata-prod volume is readable by the SQL Server
     # engine process restoring it.

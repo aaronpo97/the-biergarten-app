@@ -3,12 +3,12 @@ sequenceDiagram
     participant Host as Docker Host
     box Development Environment (docker-compose.dev.yaml)
     participant DevDB as SQL Server 2025<br/>:1434
-    participant DevSchema as Schema (run-once)<br/>database.schema
-    participant DevStaging as Load schema (run-once)<br/>database.schema.application-staging
-    participant DevGenSchema as Pipeline schema (run-once)<br/>database.schema.generation
+    participant DevSchema as Schema (run-once)<br/>schema-application
+    participant DevStaging as Load schema (run-once)<br/>schema-application-staging
+    participant DevGenSchema as Pipeline schema (run-once)<br/>schema-pipeline
     participant DevSeaweed as SeaweedFS<br/>S3 object storage
-    participant DevPipeline as Pipeline generator (run-once)<br/>database.pipeline
-    participant DevLoad as Loader (run-once)<br/>database.pipeline.transform-load
+    participant DevPipeline as Pipeline generator (run-once)<br/>pipeline
+    participant DevLoad as Loader (run-once)<br/>pipeline-transform-load
     participant DevAPI as API Container<br/>ASP.NET Core 10<br/>:8080 HTTP (8081 published, unused)
     participant DevMailpit as Mailpit<br/>:8025 Web UI / :1025 SMTP
     end

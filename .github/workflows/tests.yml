@@ -48,14 +48,14 @@ jobs:
       - name: Build test images
         run:
           docker compose --env-file .env.test -f docker-compose.test.yaml build
-          --with-dependencies api.specs unit.tests
+          --with-dependencies api-specs unit-tests
 
       - name: Run tests
-        run: $GITHUB_WORKSPACE/.github/scripts/run-and-wait.sh api.specs unit.tests
+        run: $GITHUB_WORKSPACE/.github/scripts/run-and-wait.sh api-specs unit-tests
 
       - name: Check test container exit codes
         if: always()
-        run: $GITHUB_WORKSPACE/.github/scripts/check-exit-codes.sh test-env-database-schema test-env-database-schema-generation test-env-database-schema-application-staging test-env-database-pipeline test-env-database-pipeline-transform-load test-env-api-specs test-env-unit-tests
+        run: $GITHUB_WORKSPACE/.github/scripts/check-exit-codes.sh test-env-schema-application test-env-schema-pipeline test-env-schema-application-staging test-env-pipeline test-env-pipeline-transform-load test-env-api-specs test-env-unit-tests
 
       - name: Show service logs on failure
         if: failure()
@@ -114,14 +114,14 @@ jobs:
       - name: Build test images
         run:
           docker compose --env-file .env.test -f docker-compose.test.yaml build
-          frontend.tests
+          web-tests
 
       - name: Run tests
-        run: $GITHUB_WORKSPACE/.github/scripts/run-and-wait.sh frontend.tests
+        run: $GITHUB_WORKSPACE/.github/scripts/run-and-wait.sh web-tests
 
       - name: Check test container exit codes
         if: always()
-        run: $GITHUB_WORKSPACE/.github/scripts/check-exit-codes.sh test-env-frontend-tests
+        run: $GITHUB_WORKSPACE/.github/scripts/check-exit-codes.sh test-env-web-tests
 
       - name: Show service logs on failure
         if: failure()

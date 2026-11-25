@@ -156,20 +156,20 @@ frontend) with Docker:
 ```bash
 cd deploy/compose && ./generate-env.sh .env.test && cd ../..
 docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml up -d
-docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api.specs unit.tests frontend.tests
+docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml wait api-specs unit-tests web-tests
 ```
 
 `up --abort-on-container-exit` is deliberately not used: the one-shot schema-deploy
-and pipeline jobs (`database.schema`, `database.schema.generation`,
-`database.schema.application-staging`, `database.pipeline`,
-`database.pipeline.transform-load`) and `frontend.tests` can exit before the
+and pipeline jobs (`schema-application`, `schema-pipeline`,
+`schema-application-staging`, `pipeline`,
+`pipeline-transform-load`) and `web-tests` can exit before the
 other test containers, which would end the run early. See
 [Docker](apps/docs/src/content/docs/web/docker.md) for the reasoning.
 
 [`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs the same
 test Docker Compose configuration on every push and pull request to `main`,
 but not these exact commands: it path-filters by diff, building and waiting on
-only the `api.specs`/`unit.tests` or `frontend.tests` containers a given change
+only the `api-specs`/`unit-tests` or `web-tests` containers a given change
 actually touches. See [Testing](apps/docs/src/content/docs/web/testing.md) for
 the full CI command list.
 

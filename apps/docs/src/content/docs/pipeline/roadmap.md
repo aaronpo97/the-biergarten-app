@@ -348,20 +348,20 @@ not DI/MediatR) before running the load.
 
 In
 `docker-compose.dev.yaml`/`docker-compose.test.yaml`/`docker-compose.db.yaml`/
-`docker-compose.min.yaml`, `database.pipeline` (running `--mocked --truncate`
+`docker-compose.min.yaml`, `pipeline` (running `--mocked --truncate`
 by default, since no LLM backend is configured locally) writes to the pipeline
-database behind `database.schema.generation`, and
-`database.pipeline.transform-load` depends on both `database.schema.application-staging`
-and `database.pipeline` completing before it loads.
+database behind `schema-pipeline`, and
+`pipeline-transform-load` depends on both `schema-application-staging`
+and `pipeline` completing before it loads.
 
 Production never runs the generator live. The `publish-pipeline-transform-load`
 CI job (`.github/workflows/publish.yml`) spins up a throwaway SQL Server,
 publishes the pipeline schema, runs `--mocked --truncate` against it, takes a
 native `BACKUP DATABASE`, and bakes the resulting `pipeline.bak` into the
-`database-pipeline-transform-load` image. In production,
-`docker-compose.prod.migrate.yaml` publishes `database.schema` and
-`database.schema.application-staging`, then `docker-compose.prod.seed.yaml`'s
-`database.pipeline.transform-load` service (run as the sqlserver image's own
+`pipeline-transform-load` image. In production,
+`docker-compose.prod.migrate.yaml` publishes `schema-application` and
+`schema-application-staging`, then `docker-compose.prod.seed.yaml`'s
+`pipeline-transform-load` service (run as the sqlserver image's own
 `mssql` UID/GID, 10001, so the backup file it writes into the shared
 `biergartendata-prod` volume is readable by the engine restoring it) restores
 that baked-in backup into the pipeline database, regenerates avatars into that

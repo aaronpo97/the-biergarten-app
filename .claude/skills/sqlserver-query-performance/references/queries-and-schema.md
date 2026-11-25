@@ -34,7 +34,7 @@ apps/database/Biergarten.Database.Application/
 ```
 
 No EF Core migrations exist. Schema evolves by editing these `.sql` files
-directly; the `database.schema` docker-compose service deploys the resulting
+directly; the `schema-application` docker-compose service deploys the resulting
 DACPAC with `sqlpackage /Action:Publish`.
 
 Two sibling SQL projects at `apps/database/Biergarten.Database.ApplicationStaging/`
@@ -158,7 +158,7 @@ field(s).
 | Image         | `mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04`                                      | same                               | same                            |
 | Edition       | `MSSQL_PID: "Express"`                                                                       | same                               | same                            |
 | SA password   | `${DB_PASSWORD}` from `.env.dev`                                                             | `${DB_PASSWORD}` from `.env.test`  | `.env.dev`-derived              |
-| Schema deploy | `database.schema` service, `sqlpackage /Action:Publish` against the `Biergarten.Database.Application` DACPAC | same                               | same                            |
+| Schema deploy | `schema-application` service, `sqlpackage /Action:Publish` against the `Biergarten.Database.Application` DACPAC | same                               | same                            |
 
 Manual sqlcmd connection:
 

@@ -114,8 +114,8 @@ Tasks run in this order (`roles/biergarten/tasks/main.yml`):
 | `pull.yml`      | `pull`      | Pulls images for all three compose files                                              |
 | `init.yml`      | `init`      | Only with `biergarten_init`. Creates missing external volumes                         |
 | `up_db.yml`     | `up`        | `up -d --wait sqlserver seaweedfs`                                                    |
-| `migrate.yml`   | `migrate`   | Runs `database.schema`, then `database.schema.application-staging`. Skipped by `skip_migrate` |
-| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `database.pipeline.transform-load`                   |
+| `migrate.yml`   | `migrate`   | Runs `schema-application`, then `schema-application-staging`. Skipped by `skip_migrate` |
+| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `pipeline-transform-load`                   |
 | `up_all.yml`    | `up`        | `up -d --wait` for the full stack                                                     |
 | `post.yml`      | `post`      | Polls `/healthz` (12 tries, 5 s), then prints `compose ps`                            |
 
@@ -135,7 +135,7 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=sha-<40hex> 
 
 - Creates the three external volumes, applies the schema, seeds, starts the stack.
 - Seed content is AI-generated. Keep `AiDisclosureDialog` in the frontend.
-- `dataprotection-prod` holds the ASP.NET DataProtection key ring (`/keys` in `api.core`). Auth cookies and tokens survive restarts.
+- `dataprotection-prod` holds the ASP.NET DataProtection key ring (`/keys` in `api`). Auth cookies and tokens survive restarts.
 - Images built before the `/keys` directory was added lack it. Deploy a `sha-` tag built from this change.
 
 ## Fresh start
@@ -160,6 +160,12 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 - Schema changes are forward-only.
 - An older schema image against a newer database can be blocked (`BlockOnPossibleDataLoss=true`).
 - Reverse data changes by hand if needed.
+- Ansible deploys the compose files from the commit you run it from, and those files name the
+  images. The images were renamed in #768 (for example `api-core` → `api`, `frontend` → `web`),
+  and tags from before the rename exist only under the old names. To roll back to such a tag,
+  check out a commit from before the rename and run the playbook from that checkout.
+- The "up" task passes `--remove-orphans`, so containers of a renamed or removed service stop
+  and free their host ports.
 
 ## nginx reference role
 
