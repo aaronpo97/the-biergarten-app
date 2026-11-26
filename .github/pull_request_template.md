@@ -30,7 +30,7 @@ Link the issue(s) this PR relates to. Use one keyword per issue so that each is 
 
 Closing keywords only take effect when the PR targets the repository's default branch.
 Use "Related to #123" if the PR should not close the issue.
-If there is no issue, write "N/A" and explain the motivation in the Summary.
+Every PR links one issue (BDD, bug or task) that is on the project.
 -->
 
 ## Approach and context
