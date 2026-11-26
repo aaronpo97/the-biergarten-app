@@ -6,23 +6,7 @@ export interface ActionResult {
     error: string;
 }
 
-export interface SectionState {
-    usernameOpen: boolean;
-    emailOpen: boolean;
-    profileOpen: boolean;
-    passwordOpen: boolean;
-}
-
-export type ActionType =
-    | 'TOGGLE_USERNAME_VISIBILITY'
-    | 'TOGGLE_EMAIL_VISIBILITY'
-    | 'TOGGLE_PROFILE_VISIBILITY'
-    | 'TOGGLE_PASSWORD_VISIBILITY'
-    | 'CLOSE_ALL';
-
-export interface SectionAction {
-    type: ActionType;
-}
+export type AccountSection = 'username' | 'email' | 'profile' | 'password';
 
 export interface SectionProps {
     open: boolean;

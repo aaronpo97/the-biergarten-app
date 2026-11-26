@@ -1,9 +1,9 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, within } from 'storybook/test';
+import { expect, userEvent, within } from 'storybook/test';
 import StyleFamilyBrowser from './StyleFamilyBrowser';
 import { stylesByFamily } from '../../utils/style-lookup';
 
-const description = `The whole catalogue as a plain index, grouped by family, for readers who already know what they want. The first family is open by default; the rest are collapsed native disclosures.`;
+const description = `The whole catalogue as a plain index, grouped by family, for readers who already know what they want. The first family is open by default; opening another family closes the open one.`;
 
 const meta = {
     title: 'Beer Styles/StyleFamilyBrowser',
@@ -29,5 +29,24 @@ export const EveryFamily: Story = {
             'href',
             '/beer-styles/altbier',
         );
+    },
+};
+
+export const OneFamilyOpenAtATime: Story = {
+    args: { families: stylesByFamily() },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const isOpen = (name: string) =>
+            (canvas.getByText(name).closest('details') as HTMLDetailsElement).open;
+
+        await expect(isOpen('Lagers')).toBe(true);
+
+        await userEvent.click(canvas.getByText('Sours & Wild Ales'));
+        await expect(isOpen('Sours & Wild Ales')).toBe(true);
+        await expect(isOpen('Lagers')).toBe(false);
+
+        // Selecting the open family closes it, leaving none open.
+        await userEvent.click(canvas.getByText('Sours & Wild Ales'));
+        await expect(isOpen('Sours & Wild Ales')).toBe(false);
     },
 };

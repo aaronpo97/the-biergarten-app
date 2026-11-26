@@ -1,7 +1,8 @@
 import { Settings } from 'iconoir-react';
-import { useEffect, useReducer, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { data, Link, redirect, useSearchParams } from 'react-router';
 import { showSuccessToast } from '../../../components/ui/toast/toast';
+import { useExclusiveOpen } from '../../../hooks/useExclusiveOpen';
 import {
     commitSession,
     deleteAccount,
@@ -25,8 +26,7 @@ import {
     updateProfileSchema,
     updateUsernameSchema,
 } from '../schemas';
-import { initialSectionState, sectionReducer } from '../state';
-import type { ActionResult } from '../types';
+import type { AccountSection, ActionResult } from '../types';
 
 import type { Route } from './+types/account';
 
@@ -179,7 +179,7 @@ const AccountPage = ({ loaderData, actionData }: Route.ComponentProps) => {
     const { username, userAccountId, firstName, lastName, email, dateOfBirth } = loaderData;
     const result = actionData as ActionResult | undefined;
 
-    const [sections, dispatch] = useReducer(sectionReducer, initialSectionState);
+    const sections = useExclusiveOpen<AccountSection>();
     // Bumped once per successful update so the section subtree below remounts
     // with fresh `key`s, picking up the new loader values (and, for
     // PasswordSection, clearing fields that have no persisted value to key
@@ -198,7 +198,7 @@ const AccountPage = ({ loaderData, actionData }: Route.ComponentProps) => {
     const [handledToast, setHandledToast] = useState<string | null>(null);
     if (toast && toast !== handledToast) {
         setHandledToast(toast);
-        dispatch({ type: 'CLOSE_ALL' });
+        sections.closeAll();
         setResetKey((key) => key + 1);
     }
 
@@ -234,16 +234,16 @@ const AccountPage = ({ loaderData, actionData }: Route.ComponentProps) => {
                 <UsernameSection
                     key={`username-${resetKey}`}
                     username={username}
-                    open={sections.usernameOpen}
-                    onToggle={() => dispatch({ type: 'TOGGLE_USERNAME_VISIBILITY' })}
+                    open={sections.isOpen('username')}
+                    onToggle={() => sections.toggle('username')}
                     result={result}
                 />
 
                 <EmailSection
                     key={`email-${resetKey}`}
                     email={email}
-                    open={sections.emailOpen}
-                    onToggle={() => dispatch({ type: 'TOGGLE_EMAIL_VISIBILITY' })}
+                    open={sections.isOpen('email')}
+                    onToggle={() => sections.toggle('email')}
                     result={result}
                 />
 
@@ -252,15 +252,15 @@ const AccountPage = ({ loaderData, actionData }: Route.ComponentProps) => {
                     firstName={firstName}
                     lastName={lastName}
                     dateOfBirth={dateOfBirth}
-                    open={sections.profileOpen}
-                    onToggle={() => dispatch({ type: 'TOGGLE_PROFILE_VISIBILITY' })}
+                    open={sections.isOpen('profile')}
+                    onToggle={() => sections.toggle('profile')}
                     result={result}
                 />
 
                 <PasswordSection
                     key={`password-${resetKey}`}
-                    open={sections.passwordOpen}
-                    onToggle={() => dispatch({ type: 'TOGGLE_PASSWORD_VISIBILITY' })}
+                    open={sections.isOpen('password')}
+                    onToggle={() => sections.toggle('password')}
                     result={result}
                 />
 
