@@ -86,32 +86,16 @@ jobs:
 
   publish-pipeline-transform-load:
     runs-on: self-hosted
-    env:
-      MSSQL_SA_PASSWORD: ${{ secrets.PIPELINE_TEST_DB_PASSWORD || 'Str0ng!TestPassw0rd' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v5
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "10.0.x"
+          lfs: true
 
-      - name: Start a throwaway SQL Server
-        run: $GITHUB_WORKSPACE/.github/scripts/start-pipeline-transform-load-sqlserver.sh
-
-      - name: Publish the pipeline schema as BiergartenPipeline
-        run: $GITHUB_WORKSPACE/.github/scripts/publish-pipeline-generation-schema.sh
-
-      - name: Run the mocked pipeline against it
-        run: $GITHUB_WORKSPACE/.github/scripts/run-mocked-pipeline-against-staging.sh
-
-      - name: Back up BiergartenPipeline and extract pipeline.bak
-        run: $GITHUB_WORKSPACE/.github/scripts/backup-pipeline-database.sh
-
-      - name: Stop the throwaway SQL Server
-        if: always()
-        run: docker rm -f pipeline-transform-load-sqlserver
+      - name: Stage the committed seed as pipeline.bak
+        run: |
+          cp apps/pipeline/seed/pipeline.bak apps/pipeline/src/Biergarten.Pipeline.TransformLoad/pipeline.bak
+          chmod 644 apps/pipeline/src/Biergarten.Pipeline.TransformLoad/pipeline.bak
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4

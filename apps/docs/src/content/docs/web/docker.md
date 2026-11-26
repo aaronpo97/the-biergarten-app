@@ -204,8 +204,8 @@ reference alongside their `build:` section, so the same compose files either
 build locally or pull a published image without edits. The `publish` workflow
 builds and pushes six of these to GHCR from one matrix job;
 `pipeline-transform-load` is published separately by the
-`publish-pipeline-transform-load` job, which also bakes a `pipeline.bak`
-backup into its image (see [Production data](#production-data)):
+`publish-pipeline-transform-load` job, which also bakes the Git LFS seed
+`apps/pipeline/seed/pipeline.bak` into its image as `pipeline.bak` (see [Production data](#production-data)):
 
 | Trigger            | Tags applied                                                           |
 | ------------------ | ---------------------------------------------------------------------- |
@@ -309,9 +309,9 @@ docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-comp
 
 Production never runs the pipeline's generator live. Instead,
 `pipeline-transform-load` restores a pre-built backup of the
-pipeline database (baked into its own image,
-`pipeline-transform-load`, by the `publish-pipeline-transform-load`
-CI job in `.github/workflows/publish.yml`), re-uploads the generated users'
+pipeline database (the Git LFS file `apps/pipeline/seed/pipeline.bak`,
+baked into its own image, `pipeline-transform-load`, by the
+`publish-pipeline-transform-load` CI job in `.github/workflows/publish.yml`), re-uploads the generated users'
 avatars into object storage, and then runs `EXEC Load.LoadAll` to load the
 restored data into the app schema — all three steps in one container, one
 run:
@@ -383,14 +383,12 @@ A `DB_PASSWORD` containing `$` is interpolated by Compose; double the character
 
 #### Production data
 
-A production deployment seeded this way serves the fixture data produced by the
-pipeline. The `pipeline-transform-load` image's baked-in backup is
-currently built from a `--mocked` run (fixed phrase catalogs, no model, no
-network — see [Fixture strategy](../../pipeline/#fixture-strategy)), not a
-real LLM-generated one; if that changes, revisit
+A production deployment seeded this way serves the data in the committed
+`apps/pipeline/seed/pipeline.bak`.
+That backup holds LLM-generated content (`gpt-4o-mini`), not `--mocked` fixtures.
+Review
 [Pipeline ethics, bias, and known issues](../../pipeline/ethics-and-known-issues/)
-for whether the AI-generated-content disclosure still applies to a deployment
-seeded from a baked-in, non-generated backup.
+for the AI-generated-content disclosure that applies to a deployment seeded from it.
 
 The website meets that obligation with `AiDisclosureDialog`
 (`apps/web/app/features/home/components/interactive/AiDisclosureDialog/AiDisclosureDialog.tsx`),

@@ -353,10 +353,10 @@ database behind `schema-pipeline`, and
 `pipeline-transform-load` depends on both `schema-application-staging`
 and `pipeline` completing before it loads.
 
-Production never runs the generator live. The `publish-pipeline-transform-load`
-CI job (`.github/workflows/publish.yml`) spins up a throwaway SQL Server,
-publishes the pipeline schema, runs `--mocked --truncate` against it, takes a
-native `BACKUP DATABASE`, and bakes the resulting `pipeline.bak` into the
+Production never runs the generator live. The seed is a native SQL Server
+backup committed as `apps/pipeline/seed/pipeline.bak` (tracked with Git LFS).
+The `publish-pipeline-transform-load` CI job (`.github/workflows/publish.yml`)
+checks it out with `lfs: true` and bakes it as `pipeline.bak` into the
 `pipeline-transform-load` image. In production,
 `docker-compose.prod.migrate.yaml` publishes `schema-application` and
 `schema-application-staging`, then `docker-compose.prod.seed.yaml`'s
