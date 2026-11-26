@@ -63,7 +63,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 ### Role defaults
 
-- `biergarten_deploy_dir`: `/opt/biergarten`.
+- `biergarten_deploy_dir`: `/srv/docker/the-biergarten-app`.
 - `biergarten_health_url`: `http://127.0.0.1:5656/healthz`.
 - `biergarten_wait_timeout`: `300` seconds for `compose up --wait`.
 - `biergarten_image_tag_pattern`: regex that validates `image_tag`.

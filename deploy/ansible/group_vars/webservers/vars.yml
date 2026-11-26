@@ -3,7 +3,7 @@
 # (see vault.yml.example). `image_tag` is deliberately NOT defined here: pass
 # it with -e image_tag=... on every run.
 
-biergarten_deploy_dir: /opt/biergarten
+biergarten_deploy_dir: /srv/docker/the-biergarten-app
 ghcr_registry: ghcr.io
 
 # Copied from <repo>/deploy/compose/ to biergarten_deploy_dir.
