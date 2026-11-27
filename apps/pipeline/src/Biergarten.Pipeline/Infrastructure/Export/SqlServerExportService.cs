@@ -449,10 +449,16 @@ public sealed partial class SqlServerExportService(
             DELETE FROM [Generated].[User];
             DELETE FROM [Metadata].[GenerationBatch];
             DELETE FROM [Reference].[City];
-            DBCC CHECKIDENT ('[Generated].[Beer]', RESEED, 0) WITH NO_INFOMSGS;
-            DBCC CHECKIDENT ('[Generated].[Brewery]', RESEED, 0) WITH NO_INFOMSGS;
-            DBCC CHECKIDENT ('[Generated].[User]', RESEED, 0) WITH NO_INFOMSGS;
-            DBCC CHECKIDENT ('[Reference].[City]', RESEED, 0) WITH NO_INFOMSGS;
+            -- RESEED 0 on a table that never held a row makes the next identity 0, not 1.
+            -- A never-used table (last_value IS NULL) already starts at its seed of 1.
+            IF EXISTS (SELECT 1 FROM sys.identity_columns WHERE object_id = OBJECT_ID('[Generated].[Beer]') AND last_value IS NOT NULL)
+                DBCC CHECKIDENT ('[Generated].[Beer]', RESEED, 0) WITH NO_INFOMSGS;
+            IF EXISTS (SELECT 1 FROM sys.identity_columns WHERE object_id = OBJECT_ID('[Generated].[Brewery]') AND last_value IS NOT NULL)
+                DBCC CHECKIDENT ('[Generated].[Brewery]', RESEED, 0) WITH NO_INFOMSGS;
+            IF EXISTS (SELECT 1 FROM sys.identity_columns WHERE object_id = OBJECT_ID('[Generated].[User]') AND last_value IS NOT NULL)
+                DBCC CHECKIDENT ('[Generated].[User]', RESEED, 0) WITH NO_INFOMSGS;
+            IF EXISTS (SELECT 1 FROM sys.identity_columns WHERE object_id = OBJECT_ID('[Reference].[City]') AND last_value IS NOT NULL)
+                DBCC CHECKIDENT ('[Reference].[City]', RESEED, 0) WITH NO_INFOMSGS;
             """;
         await Connection.ExecuteAsync(
             new CommandDefinition(clear, cancellationToken: cancellationToken)
