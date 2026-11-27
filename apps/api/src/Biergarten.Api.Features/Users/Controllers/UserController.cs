@@ -55,11 +55,11 @@ public class UserController(IMediator mediator) : ControllerBase
     /// Thrown when no user account exists for the caller's ID, resulting in a 404 response.
     /// </exception>
     [HttpGet("authenticated")]
-    public async Task<ActionResult<UserAccount>> GetAuthenticated(
+    public async Task<ActionResult<UserAccountDto>> GetAuthenticated(
         CancellationToken cancellationToken
     )
     {
-        UserAccount user = await mediator.Send(
+        UserAccountDto user = await mediator.Send(
             new GetUserByIdQuery(User.GetAuthenticatedUserId()),
             cancellationToken
         );

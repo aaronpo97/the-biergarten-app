@@ -1,6 +1,7 @@
 using AwesomeAssertions;
 using Biergarten.Api.Domain.Entities;
 using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Api.Features.Users.Dtos;
 using Biergarten.Api.Features.Users.Queries.GetUserById;
 using Biergarten.Api.Features.Users.Repository;
 using Moq;
@@ -20,15 +21,23 @@ public class GetUserByIdHandlerTests
     [Fact]
     public async Task Handle_ReturnsUser_WhenFound()
     {
-        UserAccount user = new() { UserAccountId = Guid.NewGuid(), Username = "test" };
+        UserAccount user = new()
+        {
+            UserAccountId = Guid.NewGuid(),
+            Username = "test",
+            Email = "test@example.com",
+            UserCredential = new UserCredential { Hash = "secret-hash" },
+        };
         _repoMock.Setup(r => r.GetByIdAsync(user.UserAccountId)).ReturnsAsync(user);
 
-        UserAccount result = await _handler.Handle(
+        UserAccountDto result = await _handler.Handle(
             new GetUserByIdQuery(user.UserAccountId),
             CancellationToken.None
         );
 
-        result.Should().Be(user);
+        result.UserAccountId.Should().Be(user.UserAccountId);
+        result.Username.Should().Be("test");
+        result.Email.Should().Be("test@example.com");
     }
 
     [Fact]
@@ -37,7 +46,7 @@ public class GetUserByIdHandlerTests
         Guid id = Guid.NewGuid();
         _repoMock.Setup(r => r.GetByIdAsync(id)).ReturnsAsync((UserAccount?)null);
 
-        Func<Task<UserAccount>> act = async () =>
+        Func<Task<UserAccountDto>> act = async () =>
             await _handler.Handle(new GetUserByIdQuery(id), CancellationToken.None);
 
         await act.Should().ThrowAsync<NotFoundException>();

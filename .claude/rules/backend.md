@@ -51,8 +51,7 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
 - One folder per operation under `Commands/<Op>/` or `Queries/<Op>/`: the record, its
   `IRequestHandler`, and (for commands) a validator. Controllers bind straight to the
   Command/Query, except authenticated routes that need the caller's id injected from the JWT.
-- Queries return a dedicated `Dto`, never a domain entity. `UserController.GetAuthenticated` is the
-  sole exception.
+- Queries return a dedicated `Dto`, never a domain entity.
 - Repositories are raw Dapper/ADO.NET SQL, one per slice, on `DapperRepository`. Optimistic
   concurrency goes through `UPDATE ... WHERE ... AND RowVersion = @RowVersion`.
 - Repositories throw `Biergarten.Api.Domain.Exceptions` types directly and `Biergarten.Api/GlobalException.cs` maps type

@@ -183,9 +183,8 @@ retried.
 
 - All business logic for that feature lives in its command/query handlers
 - No direct controller-to-repository calls; everything flows through MediatR
-- Read endpoints return a dedicated `Dto` rather than the domain entity
-  directly. The one exception is `UserController.GetAuthenticated`, which
-  returns the caller's own `UserAccount` entity
+- Read endpoints return a dedicated `Dto` rather than the domain entity.
+  `UserController.GetAuthenticated` returns `UserAccountDto`.
 
 #### Cross-slice code (`Biergarten.Api.Features/Common/`)
 

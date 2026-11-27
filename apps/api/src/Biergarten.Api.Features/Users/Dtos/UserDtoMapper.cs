@@ -13,6 +13,19 @@ public static class UserDtoMapper
     /// </summary>
     public static readonly TimeSpan PhotoUrlLifetime = TimeSpan.FromHours(1);
 
+    /// <summary>Converts a user account into the caller's own account representation.</summary>
+    public static UserAccountDto ToAccountDto(this UserAccount user) =>
+        new(
+            UserAccountId: user.UserAccountId,
+            Username: user.Username,
+            FirstName: user.FirstName,
+            LastName: user.LastName,
+            Email: user.Email,
+            DateOfBirth: user.DateOfBirth,
+            CreatedAt: user.CreatedAt,
+            UpdatedAt: user.UpdatedAt
+        );
+
     /// <summary>Converts a user account into its public-profile representation.</summary>
     /// <param name="user">The account to convert.</param>
     /// <param name="fileStorageProvider">
