@@ -94,7 +94,14 @@ jobs:
 
       - name: Stage the committed seed as pipeline.bak
         run: |
-          cp apps/pipeline/seed/pipeline.bak apps/pipeline/src/Biergarten.Pipeline.TransformLoad/pipeline.bak
+          seed=apps/pipeline/seed/pipeline.bak
+          # The checkout can leave the LFS pointer text in place; pull replaces it with the database.
+          git lfs pull --include="$seed"
+          if head -c 100 "$seed" | grep -q 'git-lfs.github.com'; then
+            echo "::error file=$seed::The seed is still a Git LFS pointer, not the database backup." >&2
+            exit 1
+          fi
+          cp "$seed" apps/pipeline/src/Biergarten.Pipeline.TransformLoad/pipeline.bak
           chmod 644 apps/pipeline/src/Biergarten.Pipeline.TransformLoad/pipeline.bak
 
       - name: Set up Docker Buildx
