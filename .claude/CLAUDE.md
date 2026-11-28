@@ -43,15 +43,59 @@ After non-trivial changes under `apps/`, `libs/` or `deploy/`, run the `doc-drif
 - Use short code snippets to illustrate a point whenever one exists.
 - Code blocks and tables do not count toward the 3-line prose limit.
 
-## Fail loudly
+## Errors and fallbacks
 
-- Invalid or unexpected state raises an explicit error naming what failed and where.
-- Error handling adds context (what was attempted, with which values), then re-raises or returns
-  a typed error. A failed operation yields an error, never a plausible-looking substitute.
-- Code does exactly what the requirement states. A fallback needs an explicit user instruction;
-  once approved, define it in code, document it beside the code, and log it at warn level.
-- Backend failures surface as `Biergarten.Api.Domain.Exceptions` types mapped by `GlobalExceptionFilter`.
-- Each failure mode gets a test that asserts the error.
+A successful result must be one that the caller can trust.
+Do not hide a fault.
+A designed fallback is correct behaviour.
+
+Classify each case before you write the handling:
+
+| Case | Definition | Action |
+|---|---|---|
+| Expected condition | Normal operation includes this state. | Handle it as usual logic. |
+| Designed fallback | A fault occurs, and the design permits another path. | Use that path. |
+| Failure | No permitted path gives an acceptable result. | Raise an error. |
+
+Examples:
+
+| Situation | Handling | Warn log |
+|---|---|---|
+| Cache entry is absent or expired | Get the data from the source. | No |
+| Cache entry is corrupt, or a cache read fails | Treat it as a miss, and get the data from the source. | Yes |
+| Cache write fails | Return the source data. | Yes |
+| Source also fails after a cache miss | Raise an error. | Not applicable |
+| Optional setting is absent and has a documented default | Use the default. | No |
+| Setting is present but invalid | Raise an error. | Not applicable |
+| Query succeeds with no rows | Return an empty result. | No |
+| Query fails | Raise an error. Do not return an empty result. | Not applicable |
+
+A fallback is permitted when all of these are true:
+
+- The user, a requirement, project docs, or this file calls for it, or it is the documented contract of a pattern or library that the design uses.
+- The caller gets a correct result, or a degraded result that the design permits.
+- A failure of the fallback raises an error.
+
+If all are true, implement the fallback without a request for approval.
+If you cannot show that all are true, ask the user.
+State the proposed fallback and its effect.
+Convenience, or the need to pass a test, does not justify a fallback.
+Existing code alone does not prove that a fallback is intended.
+
+For each designed fallback, document the behaviour and its source beside the code.
+Log at warn level when a fallback hides a fault from the caller.
+
+For each failure:
+
+- Name what failed and where.
+- Add context (the operation and its values, without secrets or personal data), then re-raise or return a typed error.
+- Surface backend failures as `Biergarten.Api.Domain.Exceptions` types, which `GlobalExceptionFilter` maps.
+
+Tests:
+
+- Each failure mode has a test that asserts the error.
+- Each designed fallback has a test that asserts the result.
+- Each designed fallback also has a test that asserts the error when the fallback fails.
 
 ## Verification
 
