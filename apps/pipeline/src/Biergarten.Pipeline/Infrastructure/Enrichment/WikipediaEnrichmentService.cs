@@ -1,120 +1,265 @@
+using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Biergarten.Pipeline.Domain.Models.Cities;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
+/// <summary>Where <see cref="WikipediaEnrichmentService" /> keeps its revision cache.</summary>
+/// <param name="Directory">Root of the cache; files are stored as <c>&lt;lang&gt;/&lt;revid&gt;.json</c>.</param>
+public sealed record WikipediaCacheOptions(string Directory)
+{
+    /// <summary>The git-ignored <c>.cache/wikipedia</c> folder under the working directory.</summary>
+    public static WikipediaCacheOptions Default { get; } = new(Path.Combine(".cache", "wikipedia"));
+}
+
 /// <summary>
-///     Builds a city's brewing context by combining the Wikipedia extracts for "brewing" and
-///     "beer in {country}".
+///     Builds a city's context from the exact Wikipedia revisions its curated sources cite, read
+///     through a file cache keyed by language and revision ID.
 /// </summary>
 public sealed partial class WikipediaEnrichmentService(
     IHttpClientFactory httpClientFactory,
+    WikipediaCacheOptions cacheOptions,
+    TimeProvider timeProvider,
     ILogger<WikipediaEnrichmentService> logger
 ) : IEnrichmentService
 {
-    private const string ApiBase = "https://en.wikipedia.org/w/api.php";
-    private const string BrewingQuery = "brewing";
+    private static readonly JsonSerializerOptions CacheJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+    };
 
-    /// <summary>Per-query extract cache; the "brewing" extract in particular is reused across every city.</summary>
-    private readonly Dictionary<string, string> _extractCache = [];
+    /// <summary>Extracts already read this run; country articles repeat across many cities.</summary>
+    private readonly Dictionary<WikipediaRevision, string> _memory = [];
 
-    /// <remarks>Never throws: a failed or empty lookup for either query is logged and contributes nothing.</remarks>
     /// <inheritdoc />
-    public async Task<string> GetLocationContextAsync(
+    public async Task<IReadOnlyList<SourceExtract>> GetLocationContextAsync(
         City city,
         CancellationToken cancellationToken = default
     )
     {
-        string countryQuery = $"beer in {city.Country}";
-        string brewingExtract = await FetchExtractAsync(BrewingQuery, cancellationToken);
-        string countryExtract = await FetchExtractAsync(countryQuery, cancellationToken);
-        string combined = string.Join(
-            "\n\n",
-            new[] { brewingExtract, countryExtract }.Where(extract => extract.Length > 0)
-        );
+        if (city.Sources.Count == 0)
+            throw new EnrichmentException(city.CityName, null, "the city has no sources");
 
-        if (combined.Length == 0)
-            LogNoContext(city.CityName, city.Country);
-        return combined;
+        List<SourceExtract> extracts = [];
+        foreach (Citation source in city.Sources)
+        {
+            WikipediaRevision revision =
+                source.Revision
+                ?? throw new EnrichmentException(
+                    city.CityName,
+                    source.Url,
+                    "the source is not a Wikipedia revision"
+                );
+            extracts.Add(
+                new SourceExtract(
+                    source,
+                    await ReadAsync(city, source, revision, cancellationToken)
+                )
+            );
+        }
+        return extracts;
     }
 
-    private async Task<string> FetchExtractAsync(string query, CancellationToken cancellationToken)
+    private async Task<string> ReadAsync(
+        City city,
+        Citation source,
+        WikipediaRevision revision,
+        CancellationToken cancellationToken
+    )
     {
-        if (_extractCache.TryGetValue(query, out string? cached))
+        if (LanguagePattern().IsMatch(revision.Language) is false)
+            throw new EnrichmentException(
+                city.CityName,
+                source.Url,
+                $"'{revision.Language}' is not a Wikipedia language code"
+            );
+        if (_memory.TryGetValue(revision, out string? remembered))
+            return remembered;
+
+        string path = Path.Combine(
+            cacheOptions.Directory,
+            revision.Language,
+            revision.RevisionId.ToString(CultureInfo.InvariantCulture) + ".json"
+        );
+        string? cached = await TryReadCacheAsync(path, revision, cancellationToken);
+        if (cached is not null)
         {
-            LogCacheHit(query);
+            _memory[revision] = cached;
             return cached;
         }
 
-        string url = QueryHelpers.AddQueryString(
-            ApiBase,
-            new Dictionary<string, string?>
-            {
-                ["action"] = "query",
-                ["titles"] = query,
-                ["prop"] = "extracts",
-                ["explaintext"] = "1",
-                ["format"] = "json",
-            }
-        );
+        string text = await FetchAsync(city, source, revision, cancellationToken);
+        await TryWriteCacheAsync(path, source, revision, text, cancellationToken);
+        _memory[revision] = text;
+        return text;
+    }
 
-        string extract;
+    private async Task<string> FetchAsync(
+        City city,
+        Citation source,
+        WikipediaRevision revision,
+        CancellationToken cancellationToken
+    )
+    {
+        string url =
+            $"https://{revision.Language}.wikipedia.org/w/rest.php/v1/revision/"
+            + $"{revision.RevisionId.ToString(CultureInfo.InvariantCulture)}/html";
+        string html;
         try
         {
             HttpClient client = httpClientFactory.CreateClient(HttpClientNames.RateLimited);
-            using HttpResponseMessage response = await client.GetAsync(url, cancellationToken);
-            response.EnsureSuccessStatusCode();
-            await using Stream body = await response.Content.ReadAsStreamAsync(cancellationToken);
-            using JsonDocument document = await JsonDocument.ParseAsync(
-                body,
-                cancellationToken: cancellationToken
+            using HttpRequestMessage request = new(HttpMethod.Get, url);
+            // The named client defaults to JSON; this endpoint serves the revision as HTML.
+            request.Headers.Accept.ParseAdd("text/html");
+            using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
+            if (response.IsSuccessStatusCode is false)
+                throw new EnrichmentException(
+                    city.CityName,
+                    source.Url,
+                    $"GET {url} returned {(int)response.StatusCode} {response.StatusCode}"
+                );
+            html = await response.Content.ReadAsStringAsync(cancellationToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            throw new EnrichmentException(
+                city.CityName,
+                source.Url,
+                $"GET {url} failed: {exception.Message}",
+                exception
             );
-            extract = ReadFirstExtract(document.RootElement);
+        }
+        catch (TaskCanceledException exception)
+            when (cancellationToken.IsCancellationRequested is false)
+        {
+            throw new EnrichmentException(
+                city.CityName,
+                source.Url,
+                $"GET {url} timed out",
+                exception
+            );
+        }
+
+        string text = WikipediaHtml.ToPlainText(html);
+        if (text.Length == 0)
+            throw new EnrichmentException(
+                city.CityName,
+                source.Url,
+                $"revision {revision.RevisionId} has no paragraph text"
+            );
+        return text;
+    }
+
+    // Cache faults are designed fallbacks (project rule "Errors and fallbacks"): a corrupt,
+    // mismatched or unreadable entry is a miss and the revision is fetched again; a failed write
+    // still returns the fetched text. Both log at warn level because they hide a fault.
+    private async Task<string?> TryReadCacheAsync(
+        string path,
+        WikipediaRevision revision,
+        CancellationToken cancellationToken
+    )
+    {
+        if (File.Exists(path) is false)
+            return null;
+        try
+        {
+            await using FileStream stream = File.OpenRead(path);
+            CacheEntry? entry = await JsonSerializer.DeserializeAsync<CacheEntry>(
+                stream,
+                CacheJson,
+                cancellationToken
+            );
+            if (
+                entry is null
+                || entry.RevisionId != revision.RevisionId
+                || entry.Language != revision.Language
+                || string.IsNullOrWhiteSpace(entry.Extract)
+            )
+            {
+                LogCacheMiss(path, "entry does not match the requested revision");
+                return null;
+            }
+            return entry.Extract;
         }
         catch (Exception exception)
-            when (exception is HttpRequestException or JsonException or TaskCanceledException
-                && cancellationToken.IsCancellationRequested is false
-            )
+            when (exception is IOException or JsonException or UnauthorizedAccessException)
         {
-            // Leave the cache unset on failure -- caching an empty result here would permanently
-            // suppress context for this query after what may be a transient network error.
-            LogLookupFailed(query, exception.Message);
-            return string.Empty;
+            LogCacheMiss(path, exception.Message);
+            return null;
         }
-
-        _extractCache[query] = extract;
-        return extract;
     }
 
-    private static string ReadFirstExtract(JsonElement root)
+    private async Task TryWriteCacheAsync(
+        string path,
+        Citation source,
+        WikipediaRevision revision,
+        string text,
+        CancellationToken cancellationToken
+    )
     {
-        if (
-            root.ValueKind != JsonValueKind.Object
-            || root.TryGetProperty("query", out JsonElement query) is false
-            || query.TryGetProperty("pages", out JsonElement pages) is false
-            || pages.ValueKind != JsonValueKind.Object
-        )
-            return string.Empty;
-
-        foreach (JsonProperty page in pages.EnumerateObject())
+        // A unique name per write, so concurrent runs that cache the same revision do not collide.
+        string temporary = $"{path}.{Path.GetRandomFileName()}.tmp";
+        try
         {
-            if (
-                page.Value.TryGetProperty("extract", out JsonElement extract)
-                && extract.ValueKind == JsonValueKind.String
-            )
-                return extract.GetString() ?? string.Empty;
+            Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+            CacheEntry entry = new(
+                source.Title,
+                revision.Language,
+                revision.RevisionId,
+                timeProvider.GetUtcNow(),
+                text
+            );
+            await using (FileStream stream = File.Create(temporary))
+                await JsonSerializer.SerializeAsync(stream, entry, CacheJson, cancellationToken);
+            File.Move(temporary, path, overwrite: true);
         }
-        return string.Empty;
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogCacheWriteFailed(path, exception.Message);
+        }
+        finally
+        {
+            // After a cancelled or failed write the partial file must not stay in the cache folder.
+            TryDelete(temporary);
+        }
     }
 
-    [LoggerMessage(LogLevel.Warning, "No Wikipedia context found for {City} ({Country})")]
-    private partial void LogNoContext(string city, string country);
+    private void TryDelete(string temporary)
+    {
+        if (File.Exists(temporary) is false)
+            return;
+        try
+        {
+            File.Delete(temporary);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            LogTemporaryDeleteFailed(temporary, exception.Message);
+        }
+    }
 
-    [LoggerMessage(LogLevel.Debug, "Wikipedia cache hit for {Query}")]
-    private partial void LogCacheHit(string query);
+    private sealed record CacheEntry(
+        string Title,
+        string Language,
+        long RevisionId,
+        DateTimeOffset FetchedAt,
+        string Extract
+    );
 
-    [LoggerMessage(LogLevel.Warning, "Wikipedia lookup failed for {Query}: {Message}")]
-    private partial void LogLookupFailed(string query, string message);
+    [GeneratedRegex("^[a-z]{2,3}(?:-[a-z0-9]+)*$")]
+    private static partial Regex LanguagePattern();
+
+    [LoggerMessage(
+        LogLevel.Warning,
+        "Wikipedia cache miss on a bad entry {Path}: {Reason}; fetching again"
+    )]
+    private partial void LogCacheMiss(string path, string reason);
+
+    [LoggerMessage(LogLevel.Warning, "Wikipedia cache write failed for {Path}: {Reason}")]
+    private partial void LogCacheWriteFailed(string path, string reason);
+
+    [LoggerMessage(LogLevel.Warning, "Wikipedia cache could not delete {Path}: {Reason}")]
+    private partial void LogTemporaryDeleteFailed(string path, string reason);
 }

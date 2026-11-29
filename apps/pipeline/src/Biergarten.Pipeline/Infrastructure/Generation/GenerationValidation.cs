@@ -12,8 +12,27 @@ namespace Biergarten.Pipeline.Infrastructure.Generation;
 /// <summary>Validates and parses the raw JSON an LLM returns for generated brewery and user content.</summary>
 public static class GenerationValidation
 {
-    /// <summary>Default character budget for <see cref="PrepareRegionContext" />, chosen to keep prompts within model context limits.</summary>
+    /// <summary>Default character budget for one text passed to <see cref="PrepareRegionContext" />.</summary>
     public const int DefaultMaxContextChars = 2000;
+
+    /// <summary>
+    ///     Character budget for all source extracts in one brewery prompt together. It keeps the
+    ///     prompt, with the system prompt, inside a small local model's context window, where an
+    ///     overflow silently cuts the start of the prompt.
+    /// </summary>
+    public const int DefaultMaxTotalContextChars = 6000;
+
+    /// <summary>
+    ///     The character budget for each of <paramref name="sourceCount" /> extracts: an equal share
+    ///     of <paramref name="totalChars" />, so one long article cannot crowd out the others, and
+    ///     at most <see cref="DefaultMaxContextChars" />.
+    /// </summary>
+    public static int ContextShare(int sourceCount, int totalChars = DefaultMaxTotalContextChars)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sourceCount);
+        return Math.Min(DefaultMaxContextChars, totalChars / sourceCount);
+    }
+
     private const int TruncationGuardDivisor = 2;
 
     /// <summary>

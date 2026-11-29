@@ -233,15 +233,15 @@ public sealed class MockDataGenerator : IDataGenerator
 
     /// <inheritdoc />
     public Task<GeneratedUser> GenerateUserAsync(
-        EnrichedCity city,
+        City city,
         UserPersona persona,
         SampledName name,
         CancellationToken cancellationToken = default
     )
     {
         ulong hash = DeterministicHash(
-            city.City.CityName,
-            city.City.Country,
+            city.CityName,
+            city.Country,
             persona.Name,
             name.FirstName,
             name.LastName

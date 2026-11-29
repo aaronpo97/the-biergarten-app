@@ -30,7 +30,7 @@ public class PipelineOrchestratorTests
             45.5017,
             ["fr"],
             PostalCodeSpec.Empty,
-            [TestSources.Article()],
+            [TestSources.Article(name)],
             [TestSources.GeoNames]
         );
 
@@ -194,7 +194,7 @@ public class PipelineOrchestratorTests
     }
 
     [Fact]
-    public async Task RunAsync_WhenEnrichmentThrows_SkipsTheCityAndKeepsGoing()
+    public async Task RunAsync_WhenEnrichmentThrows_SkipsTheBreweriesButKeepsTheUsers()
     {
         Mock<IEnrichmentService> enrichment = new();
         enrichment
@@ -213,9 +213,50 @@ public class PipelineOrchestratorTests
 
         result.CitiesEnriched.Should().Be(0);
         result.BreweriesGenerated.Should().Be(0);
+        result.UsersGenerated.Should().Be(2);
         result.Skipped.Should().Be(2);
 
         exporter.Verify(e => e.FinalizeAsync(It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenEnrichmentThrowsForOneCity_GivesThatCityUsersButNoBrewery()
+    {
+        City failing = CityIn("Montréal");
+        City working = CityIn("Quebec City");
+        MockEnrichmentService fallback = new();
+        Mock<IEnrichmentService> enrichment = new();
+        enrichment
+            .Setup(e => e.GetLocationContextAsync(It.IsAny<City>(), It.IsAny<CancellationToken>()))
+            .Returns(
+                (City city, CancellationToken token) =>
+                    city == failing
+                        ? throw new EnrichmentException(city.CityName, null, "revision deleted")
+                        : fallback.GetLocationContextAsync(city, token)
+            );
+        List<UserRecord> users = [];
+        List<BreweryRecord> breweries = [];
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e => e.ProcessUserAsync(It.IsAny<UserRecord>(), It.IsAny<CancellationToken>()))
+            .Callback((UserRecord record, CancellationToken _) => users.Add(record));
+        exporter
+            .Setup(e =>
+                e.ProcessBreweryAsync(It.IsAny<BreweryRecord>(), It.IsAny<CancellationToken>())
+            )
+            .Callback((BreweryRecord record, CancellationToken _) => breweries.Add(record));
+
+        PipelineResult result = await Build(
+                CuratedData(failing, working),
+                exporter,
+                OptionsFor(2),
+                enrichment.Object
+            )
+            .RunAsync(TestContext.Current.CancellationToken);
+
+        users.Select(user => user.City.CityName).Should().BeEquivalentTo("Montréal", "Quebec City");
+        breweries.Select(brewery => brewery.Address.City.CityName).Should().Equal("Quebec City");
+        result.Skipped.Should().Be(1);
     }
 
     [Fact]
@@ -594,7 +635,7 @@ public class PipelineOrchestratorTests
         generator
             .Setup(g =>
                 g.GenerateUserAsync(
-                    It.IsAny<EnrichedCity>(),
+                    It.IsAny<City>(),
                     It.IsAny<UserPersona>(),
                     It.IsAny<SampledName>(),
                     It.IsAny<CancellationToken>()
@@ -628,7 +669,7 @@ public class PipelineOrchestratorTests
         generator.Verify(
             g =>
                 g.GenerateUserAsync(
-                    It.IsAny<EnrichedCity>(),
+                    It.IsAny<City>(),
                     It.IsAny<UserPersona>(),
                     It.IsAny<SampledName>(),
                     It.IsAny<CancellationToken>()

@@ -64,7 +64,7 @@ classDiagram
         +LoadSurnamesByCountry() IReadOnlyDictionary
         +LoadBeerStyles() IReadOnlyList~BeerStyle~
     }
-    note for CuratedJsonDataService "Takes a CuratedDataFilePaths DTO (locations/personas/forenames/surnames/beer-styles paths) once at construction, not per Load* call. Each Load* method memoizes its result after its first call. No in-memory substitute exists — --mocked runs still read these files from disk."
+    note for CuratedJsonDataService "Takes a CuratedDataFilePaths DTO (locations/citations/personas/forenames/surnames/beer-styles paths) once at construction, not per Load* call. LoadCities validates locations.json and citations.json against their JSON Schemas before it maps them. Each Load* method memoizes its result after its first call. No in-memory substitute exists — --mocked runs still read these files from disk."
 
     class NameSampler {
         <<static>>
@@ -73,18 +73,21 @@ classDiagram
 
     class IEnrichmentService {
         <<interface>>
-        +GetLocationContextAsync(city, cancellationToken) Task~string~
+        +GetLocationContextAsync(city, cancellationToken) Task~IReadOnlyList~SourceExtract~~
     }
 
     class WikipediaEnrichmentService {
         -IHttpClientFactory httpClientFactory
-        -Dictionary~string, string~ _extractCache
-        +GetLocationContextAsync(city, cancellationToken) Task~string~
-        -FetchExtractAsync(query, cancellationToken) Task~string~
+        -WikipediaCacheOptions cacheOptions
+        -Dictionary~WikipediaRevision, string~ _memory
+        +GetLocationContextAsync(city, cancellationToken) Task~IReadOnlyList~SourceExtract~~
+        -ReadAsync(city, source, revision, cancellationToken) Task~string~
+        -FetchAsync(city, source, revision, cancellationToken) Task~string~
     }
+    note for WikipediaEnrichmentService "Reads the exact revision each citation pins. The file cache is .cache/wikipedia/{lang}/{revid}.json; a corrupt entry is a miss and a failed write still returns the text (both log a warning)."
 
     class MockEnrichmentService {
-        +GetLocationContextAsync(city, cancellationToken) Task~string~
+        +GetLocationContextAsync(city, cancellationToken) Task~IReadOnlyList~SourceExtract~~
     }
 
     class RateLimitingHandler {
@@ -129,6 +132,9 @@ classDiagram
 
     class GenerationValidation {
         <<static>>
+        +DefaultMaxContextChars int
+        +DefaultMaxTotalContextChars int
+        +ContextShare(sourceCount, totalChars) int
         +PrepareRegionContext(regionContext, maxChars) string
         +ValidateBrewery(raw, out brewery) string?
         +ValidateUser(raw, out user) string?
@@ -208,12 +214,36 @@ classDiagram
         +double Latitude
         +IReadOnlyList~string~ LocalLanguages
         +PostalCodeSpec PostalCode
+        +IReadOnlyList~Citation~ Sources
+        +IReadOnlyList~Citation~ LocationSources
+    }
+
+    class Citation {
+        <<record>>
+        +string Title
+        +string Publisher
+        +string Url
+        +DateOnly Accessed
+        +string Ieee
+        +WikipediaRevision? Revision
+    }
+
+    class WikipediaRevision {
+        <<record>>
+        +string Language
+        +long RevisionId
     }
 
     class EnrichedCity {
         <<record>>
         +City City
-        +string RegionContext
+        +IReadOnlyList~SourceExtract~ Context
+    }
+
+    class SourceExtract {
+        <<record>>
+        +Citation Source
+        +string Text
     }
 
     class BreweryRecord {
@@ -289,6 +319,10 @@ classDiagram
     IExportService <|.. SqlServerExportService : implements
 
     EnrichedCity *-- City
+    EnrichedCity *-- SourceExtract
+    SourceExtract *-- Citation
+    City *-- Citation
+    Citation *-- WikipediaRevision
     BreweryRecord *-- GeneratedBrewery
     BreweryRecord *-- GenerationMetadata
     UserRecord *-- GeneratedUser

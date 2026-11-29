@@ -89,7 +89,7 @@ public sealed partial class ChatClientDataGenerator(
 
     /// <inheritdoc />
     public Task<GeneratedUser> GenerateUserAsync(
-        EnrichedCity city,
+        City city,
         UserPersona persona,
         SampledName name,
         CancellationToken cancellationToken = default
@@ -135,7 +135,15 @@ public sealed partial class ChatClientDataGenerator(
 
     private static string BuildBreweryPrompt(EnrichedCity city)
     {
-        string context = GenerationValidation.PrepareRegionContext(city.RegionContext);
+        int share = GenerationValidation.ContextShare(city.Context.Count);
+        string context = string.Join(
+            "\n\n",
+            city.Context.Select(
+                (extract, index) =>
+                    $"[{index + 1}] {extract.Source.Ieee}\n"
+                    + GenerationValidation.PrepareRegionContext(extract.Text, share)
+            )
+        );
         return $"""
             ## CITY:
             {city.City.CityName}
@@ -148,20 +156,16 @@ public sealed partial class ChatClientDataGenerator(
             """;
     }
 
-    private static string BuildUserPrompt(
-        EnrichedCity city,
-        UserPersona persona,
-        SampledName name
-    ) =>
+    private static string BuildUserPrompt(City city, UserPersona persona, SampledName name) =>
         $"""
             ## NAME:
             {name.FirstName} {name.LastName}
             ## GENDER:
             {name.Gender}
             ## CITY:
-            {city.City.CityName}
+            {city.CityName}
             ## COUNTRY:
-            {city.City.Country}
+            {city.Country}
             ## PERSONA:
             {persona.Name}
             ## PERSONA DESCRIPTION:

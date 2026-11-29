@@ -60,7 +60,10 @@ public sealed partial class PipelineOrchestrator(
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                string context = await enrichment.GetLocationContextAsync(city, cancellationToken);
+                IReadOnlyList<SourceExtract> context = await enrichment.GetLocationContextAsync(
+                    city,
+                    cancellationToken
+                );
                 enriched.Add(new EnrichedCity(city, context));
             }
             catch (Exception exception) when (exception is not OperationCanceledException)
@@ -73,8 +76,10 @@ public sealed partial class PipelineOrchestrator(
         (int users, int userSkips) = await RunGenerationBatchAsync(
             "User",
             generator.UserPromptVersion,
-            enriched.Count,
-            metadata => GenerateUsersAsync(enriched, metadata, cancellationToken),
+            sampled.Count,
+            // Users come from every sampled city: the user prompt does not use the source text,
+            // so a city whose enrichment failed still gets users.
+            metadata => GenerateUsersAsync(sampled, metadata, cancellationToken),
             cancellationToken
         );
 
@@ -182,7 +187,7 @@ public sealed partial class PipelineOrchestrator(
     }
 
     private async Task<(int Generated, int Skipped)> GenerateUsersAsync(
-        IReadOnlyList<EnrichedCity> cities,
+        IReadOnlyList<City> cities,
         GenerationMetadata metadata,
         CancellationToken cancellationToken
     )
@@ -199,19 +204,14 @@ public sealed partial class PipelineOrchestrator(
         int generated = 0;
         int skipped = 0;
 
-        foreach (EnrichedCity city in cities)
+        foreach (City city in cities)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            SampledName? name = NameSampler.Sample(
-                forenames,
-                surnames,
-                city.City.Iso31661,
-                _random
-            );
+            SampledName? name = NameSampler.Sample(forenames, surnames, city.Iso31661, _random);
             if (name is null)
             {
                 skipped++;
-                LogNoNames(city.City.CityName, city.City.Country, city.City.Iso31661);
+                LogNoNames(city.CityName, city.Country, city.Iso31661);
                 continue;
             }
 
@@ -233,7 +233,7 @@ public sealed partial class PipelineOrchestrator(
                     cancellationToken
                 );
                 UserRecord record = new(
-                    city.City,
+                    city,
                     name,
                     profile,
                     UserIdentity.BuildEmail(name, usedEmailLocalParts),
@@ -246,17 +246,12 @@ public sealed partial class PipelineOrchestrator(
                 );
                 await exporter.ProcessUserAsync(record, cancellationToken);
                 generated++;
-                LogUserGenerated(
-                    profile.Username,
-                    city.City.CityName,
-                    city.City.Country,
-                    generated
-                );
+                LogUserGenerated(profile.Username, city.CityName, city.Country, generated);
             }
             catch (Exception exception) when (IsSkippable(exception))
             {
                 skipped++;
-                LogUserFailed(exception, city.City.CityName, city.City.Country);
+                LogUserFailed(exception, city.CityName, city.Country);
             }
         }
 
@@ -381,7 +376,10 @@ public sealed partial class PipelineOrchestrator(
         return (generated, skipped);
     }
 
-    [LoggerMessage(LogLevel.Warning, "Skipping {City} ({Country}): context lookup failed")]
+    [LoggerMessage(
+        LogLevel.Warning,
+        "Skipping breweries for {City} ({Country}): context lookup failed"
+    )]
     private partial void LogContextLookupFailed(Exception exception, string city, string country);
 
     [LoggerMessage(

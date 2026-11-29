@@ -25,7 +25,11 @@ You will receive the inputs like this:
 
 ## CONTEXT:
 
-[Information about local beer culture, history, geography, or language context]
+[Numbered source extracts about the city, its region and its beer culture. Each
+extract starts with its number and IEEE citation, for example
+`[1] Wikipedia contributors, "Munich," ...`, followed by the article text. Base
+local details on these extracts. Do not copy the citations or the numbers into
+the output.]
 
 ## CRITICAL OUTPUT FORMAT (READ CAREFULLY):
 

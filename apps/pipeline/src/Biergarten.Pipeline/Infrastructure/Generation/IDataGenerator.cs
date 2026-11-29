@@ -32,7 +32,7 @@ public interface IDataGenerator
         CancellationToken cancellationToken = default
     );
     Task<GeneratedUser> GenerateUserAsync(
-        EnrichedCity city,
+        City city,
         UserPersona persona,
         SampledName name,
         CancellationToken cancellationToken = default

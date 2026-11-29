@@ -52,11 +52,13 @@ concurrency would actually buy here and what it would take.
       `GenerationMetadata` to the export service. `ExportedBrewery` keeps the
       database id, city, and generated content of each exported brewery so the
       beer stage can attach to it.
-- [ ] No `Completeness` classification or structured `LocationContext`.
-      `EnrichedCity.RegionContext` is a plain `string`;
-      `GenerationValidation.PrepareRegionContext()` silently truncates long
-      context at a word boundary and passes through an empty string when
-      enrichment failed outright, with no record of which case happened.
+- [x] Structured location context. `EnrichedCity.Context` holds one
+      `SourceExtract` per cited Wikipedia revision, each with its `Citation`.
+      Enrichment throws when a source cannot be read, so a brewery prompt never
+      gets empty context.
+- [ ] No `Completeness` classification. `GenerationValidation.PrepareRegionContext()`
+      cuts each extract to an equal share of `DefaultMaxTotalContextChars` at a
+      word boundary and does not record which extracts it cut.
 - [ ] No `GeneratedCheckin`, `GeneratedRating`, or `GeneratedFollow` — check-in,
       rating, and follow generation don't exist.
 - [x] `PipelineOrchestrator` keeps the `BreweryID` that `ProcessBreweryAsync`
@@ -98,9 +100,9 @@ Entirely absent — no `Policy`/`Strategy`-shaped folder exists under
 `Biergarten.Pipeline` today. The judgment calls each stage makes are hardcoded
 inline:
 
-- [ ] `WikipediaEnrichmentService.GetLocationContextAsync` hardcodes a
-      `"brewing"` query and a `"beer in {country}"` query directly; no
-      `ContextStrategy` seam exists to vary this per entity type.
+- [ ] `WikipediaEnrichmentService.GetLocationContextAsync` reads the
+      revisions that each city cites in `locations.json`; no `ContextStrategy`
+      seam exists to vary the sources per entity type.
 - [ ] `PipelineOrchestrator.SampleCities()` is an inline pick-and-remove loop
       over a `List<City>` copy; no `SamplingStrategy` seam exists to swap in
       weighted or stratified sampling.
@@ -281,14 +283,16 @@ inline:
 
 `apps/pipeline/src/Biergarten.Pipeline/Infrastructure/Enrichment/`.
 
-- [ ] `WikipediaEnrichmentService` only queries a generic `"brewing"` extract
-      and a `"beer in {country}"` extract — no city- or region-specific query.
+- [x] `WikipediaEnrichmentService` reads the exact Wikipedia revisions that
+      each city cites: the city article, regional, country and continental beer
+      articles, and local-language articles.
 - [ ] No pre-warming. Every lookup happens lazily, the first time a sampled city
       needs it.
-- [x] Per-query extract caching (a `Dictionary<string, string>` keyed by query
-      string) inside a single `WikipediaEnrichmentService` instance, so
-      `"brewing"` is only ever fetched once per run no matter how many cities
-      are sampled.
+- [x] Revision caching. An in-run `Dictionary<WikipediaRevision, string>`
+      fetches a shared country article once per run, and a file cache under
+      `.cache/wikipedia/{lang}/{revid}.json` keeps revisions across runs.
+      Cache writes use a unique temporary file, so concurrent runs do not
+      collide.
 
 ## 8. Fixtures / build
 

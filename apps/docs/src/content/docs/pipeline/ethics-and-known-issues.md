@@ -32,6 +32,7 @@ low-resource language failures.
 - [Model bias and language quality](#model-bias-and-language-quality)
 - [Western and Eurocentric lens](#western-and-eurocentric-lens)
 - [Wikipedia enrichment](#wikipedia-enrichment)
+- [Curated city sources](#curated-city-sources)
 - [Names-by-country dataset](#names-by-country-dataset)
 - [The "avoid AI phrases" prompt instruction](#the-avoid-ai-phrases-prompt-instruction)
 - [Known issues](#known-issues)
@@ -102,13 +103,56 @@ some generation in city-specific material, but it does not eliminate the skew.
 
 ## Wikipedia enrichment
 
-City and beer context is fetched from the Wikipedia API. Wikipedia text is
-co-licensed under the **Creative Commons Attribution-ShareAlike 4.0
-International License (CC BY-SA 4.0)**[^cc-sa] and the **GNU Free Documentation
-License (GFDL)**.[^wp-license]
+City and beer context comes from curated Wikipedia articles. Each city in
+`locations.json` lists its `sources` in order: the city article, a regional beer
+article where one exists, the country beer article, "Beer in Africa" for African
+cities, and the local-language city and country beer articles. Each source is a
+pinned revision (an `oldid` permalink) with a rendered IEEE citation, so the text
+the pipeline reads is the text the citation names. The brewery prompt shows each
+extract under its citation.
+
+Wikipedia text is co-licensed under the **Creative Commons Attribution-ShareAlike
+4.0 International License (CC BY-SA 4.0)**[^cc-sa] and the **GNU Free
+Documentation License (GFDL)**.[^wp-license] The per-article IEEE citations in
+`citations.json` give the attribution for each revision used.
 
 Wikipedia's own accuracy limitations and editorial biases can propagate into
-generated descriptions.
+generated descriptions. Coverage is uneven: English Wikipedia has regional beer
+articles mostly for North America and the United Kingdom, and 55 of the 159
+countries in `locations.json` have no English country beer article.
+
+---
+
+## Curated city sources
+
+Every external fact in `locations.json` refers to an IEEE citation object (`title`,
+`publisher`, `url`, `accessed`, `ieee`) by its ID.
+`citations.json` holds each citation once, keyed by ID, and `CuratedJsonDataService` joins the IDs when it loads the cities.
+`Json/schemas/` has a JSON Schema for each file.
+The citation fields are:
+
+| Data | Field | Sources |
+| --- | --- | --- |
+| Wikipedia context | `sources` | Wikipedia revisions (`oldid` permalinks) |
+| Coordinates, region, population | `location_sources` | GeoNames `cities5000` and `admin1CodesASCII`; Wikidata for ISO 3166-2 codes and Wikipedia links |
+| Postal format and city regex | `postal_code.sources` | GeoNames country information and postal code dataset; for eight cities, published ranges (Correios, Universal Postal Union, Chunghwa Post, Wikipedia) |
+
+`postal_code.method` records how each city regex was made, for example
+`radius, r=25km (full)`. A GeoNames postal code that does not match the country
+format (for example a French CEDEX code) is left out and counted in the notes.
+
+### References
+
+1. GeoNames, "Cities with a population of 5000 or more (cities5000.zip)," GeoNames. Accessed: Nov. 27, 2026. [Online]. Available: https://download.geonames.org/export/dump/
+2. GeoNames, "GeoNames postal code dataset (allCountries.zip)," GeoNames. Accessed: Nov. 27, 2026. [Online]. Available: https://download.geonames.org/export/zip/
+3. GeoNames, "Country information (countryInfo.txt)," GeoNames. Accessed: Nov. 27, 2026. [Online]. Available: https://download.geonames.org/export/dump/countryInfo.txt
+4. Wikidata contributors, "Wikidata," Wikimedia Foundation. Accessed: Nov. 27, 2026. [Online]. Available: https://www.wikidata.org/
+5. Universal Postal Union, "Argentina: Postal addressing systems," Universal Postal Union, Jul. 2002. Accessed: Nov. 27, 2026. [Online]. Available: https://www.upu.int/UPU/media/upu/PostalEntitiesFiles/addressingUnit/argEn.pdf
+6. Correios, "Tudo sobre CEP," (in Portuguese), Correios. Accessed: Nov. 27, 2026. [Online]. Available: https://www.correios.com.br/enviar/precisa-de-ajuda/tudo-sobre-cep
+7. Chunghwa Post Co., Ltd., "3-digit zip codes and administrative district center coordinates," (in Chinese), Chunghwa Post Co., Ltd. Accessed: Nov. 27, 2026. [Online]. Available: https://data.gov.tw/en/datasets/25489
+
+GeoNames data is licensed under CC BY 4.0, Wikidata under CC0, and the Chunghwa
+Post dataset under the Open Government Data License, version 1.0.
 
 ---
 
@@ -133,10 +177,34 @@ The full multinational dataset is kept as-is (106 countries for forenames, 75
 for surnames) rather than trimmed to `locations.json`'s current country list, so
 it doesn't need re-sourcing if more countries are added later. `NameSampler.Sample()`
 (a free function in `CuratedData/NameSampler.cs`) returns no result for a
-country present in neither file; of the countries in `locations.json`, that's
-currently `KE`, `SE`, `SG`, `TH`, `VN`, and `ZA`; user generation skips cities
-in those countries the same way brewery generation skips cities whose
-enrichment lookup fails.
+country present in neither file. That is currently 57 of the 159 countries in
+`locations.json` (most of them in Africa, the Caribbean and the Pacific, plus
+`HK`, `ID`, `KE`, `SE` and `SG`). User generation skips cities in those
+countries the same way brewery generation skips cities whose enrichment lookup
+fails.
+
+### Candidate sources for additional names and cities
+
+These sources are not in the repository yet.
+Each row records the licence and how well the evidence supports it.
+Check the licence on the source page again before you add data.
+
+| Source | Data | Licence | Evidence (accessed Nov. 27, 2026) |
+| --- | --- | --- | --- |
+| GeoNames | Cities (`cities1000`, `cities5000`, `cities15000`) | CC BY 4.0 | Confirmed. The `readme.txt` in the download directory states the licence. |
+| US Census Bureau, 2010 surnames | Surnames | CC0 | Data.gov record only. The Census page has no licence text. |
+| US Social Security Administration | Forenames | CC0 | Data.gov record only. The SSA site refused an automated request (HTTP 403). |
+| Office for National Statistics | Forenames, England and Wales | OGL v3.0 | The ONS dataset page, found by web search. Not fetched directly. |
+| Statistics Canada | Names tables | Statistics Canada Open Licence | The Statistics Canada licence page, found by web search. Not fetched directly. |
+| INSEE, fichier des prénoms | Forenames, France | Not confirmed | The page has no licence text. Licence Ouverte 2.0 is likely but unverified. |
+| Statistics Sweden (SCB) | Names | CC BY 4.0 (CC0 through the API) | Found by web search. SCB stopped name statistics from 2024. |
+| Statistics Norway (SSB) | Names | CC BY 4.0 or NLOD, by dataset | Found by web search. Check the licence of each table. |
+| Wikidata | Given names, family names | CC0 | Wikidata licensing page, found by web search. Not fetched directly. |
+| Forebears | Surnames | Not known | The terms are unread. Do not use this source until they are read. |
+
+Attribution applies to CC BY 4.0, OGL and the Statistics Canada licence.
+Wikipedia and Wiktionary text is CC BY-SA, which has share-alike terms.
+Add the licence and access date to each source citation.
 
 ---
 

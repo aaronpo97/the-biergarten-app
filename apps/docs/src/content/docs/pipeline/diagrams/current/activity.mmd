@@ -15,17 +15,17 @@ flowchart LR
     ExpStyles --> SampleLoc["PipelineOrchestrator.SampleCities()<br/>ICuratedDataService.LoadCities(), pick-and-remove sample of --location-count (default 10)"]
 
     SampleLoc --> EnrichLoop{For each sampled City}
-    EnrichLoop --> GetContext["IEnrichmentService.GetLocationContextAsync(city)<br/>WikipediaEnrichmentService fetches a generic 'brewing' extract and a 'beer in {country}' extract (not city/region-specific), sharing a 1 req/sec rate limiter with Nominatim; MockEnrichmentService (--mocked) returns fixed text instead"]
-    GetContext --> LookupFailed{Lookup failed?}
-    LookupFailed -- yes --> SkipCity1[Log warning, skip city] --> EnrichLoop
-    LookupFailed -- no --> StoreEnriched["Store EnrichedCity{City, RegionContext}"] --> EnrichLoop
-    EnrichLoop -- done --> BeginUserBatch["IExportService.BeginGenerationBatchAsync('User', generator.ModelName, generator.UserPromptVersion, enriched.Count)"]
+    EnrichLoop --> GetContext["IEnrichmentService.GetLocationContextAsync(city)<br/>WikipediaEnrichmentService reads each pinned revision in city.Sources (wp:&lt;lang&gt;:&lt;revid&gt;) from the in-run memory, then the .cache/wikipedia file cache, then the &lt;lang&gt;.wikipedia.org REST API, sharing a 1 req/sec rate limiter with Nominatim; MockEnrichmentService (--mocked) returns fixed text instead"]
+    GetContext --> LookupFailed{Any source failed?}
+    LookupFailed -- yes --> SkipCity1[Log warning, skip the city's brewery] --> EnrichLoop
+    LookupFailed -- no --> StoreEnriched["Store EnrichedCity{City, Context: one SourceExtract per source}"] --> EnrichLoop
+    EnrichLoop -- done --> BeginUserBatch["IExportService.BeginGenerationBatchAsync('User', generator.ModelName, generator.UserPromptVersion, sampled.Count)<br/>users need no source text, so every sampled city gets users"]
     SkipCity1 ~~~ BeginUserBatch
     StoreEnriched ~~~ BeginUserBatch
 
     BeginUserBatch --> LoadUserData["ICuratedDataService: LoadPersonas / LoadForenamesByCountry / LoadSurnamesByCountry<br/>each memoized after first parse; no in-memory substitute for --mocked, these files are always read from disk"]
 
-    LoadUserData --> UserLoop{For each EnrichedCity}
+    LoadUserData --> UserLoop{For each sampled City}
     UserLoop --> SampleName["NameSampler.Sample(forenamesByCountry, surnamesByCountry, city.Iso31661, random)"]
     SampleName --> NamesAvail{Names available for country?}
     NamesAvail -- no --> SkipCity2[Log warning, skip city] --> UserLoop
@@ -51,7 +51,7 @@ flowchart LR
     UserBatchThrew -- no --> BeginBrewBatch["IExportService.BeginGenerationBatchAsync('Brewery', generator.ModelName, generator.BreweryPromptVersion, enriched.Count)"]
 
     BeginBrewBatch --> BrewLoop{For each EnrichedCity}
-    BrewLoop --> BrewGen["IDataGenerator.GenerateBreweryAsync(city)<br/>same retry/validation path as user generation"]
+    BrewLoop --> BrewGen["IDataGenerator.GenerateBreweryAsync(city)<br/>each source extract is cut to an equal share of GenerationValidation.DefaultMaxTotalContextChars and shown under its IEEE citation; same retry/validation path as user generation"]
 
     BrewGen --> BrewGenDone{Generation successful?}
     BrewGenDone -- yes --> BrewJitter["CoordinateJitter.WithinRange (5km jitter)<br/>generation + jitter run inside one try/catch per record"]

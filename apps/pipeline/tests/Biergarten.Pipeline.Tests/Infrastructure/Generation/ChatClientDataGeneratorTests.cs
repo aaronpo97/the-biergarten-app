@@ -33,10 +33,16 @@ public class ChatClientDataGeneratorTests
             45.5017,
             ["fr", "en"],
             PostalCodeSpec.Empty,
-            [TestSources.Article()],
+            [TestSources.Article(), TestSources.Article("Beer in Canada", revisionId: 1002)],
             [TestSources.GeoNames]
         ),
-        "Brewing   is old.\n\nQuebec brews a lot."
+        [
+            new SourceExtract(TestSources.Article(), "Brewing   is old."),
+            new SourceExtract(
+                TestSources.Article("Beer in Canada", revisionId: 1002),
+                "Quebec brews a lot."
+            ),
+        ]
     );
 
     private static readonly UserPersona Persona = new(
@@ -93,7 +99,79 @@ public class ChatClientDataGeneratorTests
         userPrompt.Should().Contain("## LOCAL LANGUAGE CODES:").And.Contain("fr, en");
         userPrompt.Should().Contain("## CONTEXT:");
 
-        userPrompt.Should().Contain("Brewing is old. Quebec brews a lot.");
+        userPrompt
+            .Should()
+            .Contain($"[1] {TestSources.Article().Ieee}\nBrewing is old.")
+            .And.Contain(
+                $"[2] {TestSources.Article("Beer in Canada", revisionId: 1002).Ieee}\nQuebec brews a lot."
+            );
+    }
+
+    [Fact]
+    public async Task GenerateBreweryAsync_CapsEachSourceOnItsOwn()
+    {
+        string longText = string.Join(' ', Enumerable.Repeat("word", 1000));
+        EnrichedCity city = Montreal with
+        {
+            Context =
+            [
+                new SourceExtract(TestSources.Article(), longText),
+                new SourceExtract(
+                    TestSources.Article("Beer in Canada", revisionId: 1002),
+                    "Quebec brews a lot."
+                ),
+            ],
+        };
+        StubChatClient client = new(ValidBrewery);
+
+        await Create(client).GenerateBreweryAsync(city, TestContext.Current.CancellationToken);
+
+        string userPrompt = client.Conversations[0][1].Text!;
+        userPrompt.Should().Contain("...").And.Contain("Quebec brews a lot.");
+    }
+
+    [Fact]
+    public async Task GenerateBreweryAsync_KeepsAllSourcesInsideTheTotalContextBudget()
+    {
+        Citation[] sources =
+        [
+            .. Enumerable
+                .Range(0, 5)
+                .Select(index => TestSources.Article($"Article {index}", revisionId: 1001 + index)),
+        ];
+        EnrichedCity city = Montreal with
+        {
+            Context =
+            [
+                .. sources.Select(
+                    (source, index) =>
+                        new SourceExtract(
+                            source,
+                            $"marker{index} " + string.Join(' ', Enumerable.Repeat("word", 1000))
+                        )
+                ),
+            ],
+        };
+        StubChatClient client = new(ValidBrewery);
+
+        await Create(client).GenerateBreweryAsync(city, TestContext.Current.CancellationToken);
+
+        string userPrompt = client.Conversations[0][1].Text!;
+        string context = userPrompt[
+            (userPrompt.IndexOf("## CONTEXT:", StringComparison.Ordinal))..
+        ];
+        string extracts = string.Concat(
+            context.Split('\n').Where(line => line.StartsWith("marker", StringComparison.Ordinal))
+        );
+        int ellipsisPerSource = "...".Length;
+        extracts
+            .Length.Should()
+            .BeLessThanOrEqualTo(
+                GenerationValidation.DefaultMaxTotalContextChars
+                    + sources.Length * ellipsisPerSource
+            );
+        for (int index = 0; index < sources.Length; index++)
+            context.Should().Contain($"marker{index} ");
     }
 
     [Fact]
@@ -103,7 +181,7 @@ public class ChatClientDataGeneratorTests
 
         await Create(client)
             .GenerateUserAsync(
-                Montreal,
+                Montreal.City,
                 Persona,
                 SampledName,
                 TestContext.Current.CancellationToken
@@ -210,7 +288,7 @@ public class ChatClientDataGeneratorTests
 
         GeneratedUser user = await Create(client)
             .GenerateUserAsync(
-                Montreal,
+                Montreal.City,
                 Persona,
                 SampledName,
                 TestContext.Current.CancellationToken

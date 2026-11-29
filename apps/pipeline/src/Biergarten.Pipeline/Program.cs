@@ -205,6 +205,8 @@ internal static partial class Program
                     services.GetRequiredService<RequestThrottle>()
                 ));
 
+            builder.Services.AddSingleton(WikipediaCacheOptions.Default);
+            builder.Services.AddSingleton(TimeProvider.System);
             builder.Services.AddSingleton<IEnrichmentService, WikipediaEnrichmentService>();
             builder.Services.AddSingleton<IAddressService, NominatimAddressService>();
             builder.Services.AddSingleton<IPromptDirectory>(_ => new PromptDirectory(
