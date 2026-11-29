@@ -29,7 +29,9 @@ public class PipelineOrchestratorTests
             -73.5673,
             45.5017,
             ["fr"],
-            PostalCodeSpec.Empty
+            PostalCodeSpec.Empty,
+            [TestSources.Article()],
+            [TestSources.GeoNames]
         );
 
     private static readonly BeerStyle[] BeerStyles =

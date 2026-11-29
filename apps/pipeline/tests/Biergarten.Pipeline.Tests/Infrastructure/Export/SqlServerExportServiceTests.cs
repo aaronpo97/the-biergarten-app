@@ -23,7 +23,15 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         -73.5673,
         45.5017,
         ["fr", "en"],
-        new PostalCodeSpec(@"^[A-Z]\d[A-Z] ?\d[A-Z]\d$", ["^H\\d[A-Z]"], ["H2X 1Y4"])
+        new PostalCodeSpec(
+            @"^[A-Z]\d[A-Z] ?\d[A-Z]\d$",
+            ["^H\\d[A-Z]"],
+            ["H2X 1Y4"],
+            "radius, r=25km (prefix of 3)",
+            [TestSources.GeoNames]
+        ),
+        [TestSources.Article()],
+        [TestSources.GeoNames]
     );
 
     private static readonly City Brussels = new(
@@ -35,7 +43,15 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         4.3517,
         50.8503,
         ["nl", "fr"],
-        new PostalCodeSpec(@"^\d{4}$", ["^1\\d{3}$"], ["1000"])
+        new PostalCodeSpec(
+            @"^\d{4}$",
+            ["^1\\d{3}$"],
+            ["1000"],
+            "radius, r=25km (full)",
+            [TestSources.GeoNames]
+        ),
+        [TestSources.Article("Brussels")],
+        [TestSources.GeoNames]
     );
 
     private SqlServerExportService CreateService(bool truncate = true) =>

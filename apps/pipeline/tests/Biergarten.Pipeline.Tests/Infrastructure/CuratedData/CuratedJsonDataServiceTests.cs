@@ -8,31 +8,57 @@ namespace Biergarten.Pipeline.Tests.Infrastructure.CuratedData;
 
 public class CuratedJsonDataServiceTests
 {
-    private static CuratedJsonDataService CreateService()
-    {
-        string root = AppContext.BaseDirectory;
+    private static readonly string JsonRoot = Path.Combine(
+        AppContext.BaseDirectory,
+        "Infrastructure",
+        "CuratedData",
+        "Json"
+    );
 
-        return new CuratedJsonDataService(
+    private static readonly string LocationsSchema = Path.Combine(
+        JsonRoot,
+        "schemas",
+        "locations.schema.json"
+    );
+
+    private static readonly string CitationsSchema = Path.Combine(
+        JsonRoot,
+        "schemas",
+        "citations.schema.json"
+    );
+
+    private static CuratedJsonDataService CreateService() =>
+        new(
             new CuratedDataFilePaths(
-                Path.Combine(root, "Infrastructure", "CuratedData", "Json", "locations.json"),
-                Path.Combine(root, "Infrastructure", "CuratedData", "Json", "personas.json"),
-                Path.Combine(
-                    root,
-                    "Infrastructure",
-                    "CuratedData",
-                    "Json",
-                    "forenames-by-country.json"
-                ),
-                Path.Combine(
-                    root,
-                    "Infrastructure",
-                    "CuratedData",
-                    "Json",
-                    "surnames-by-country.json"
-                ),
-                Path.Combine(root, "Infrastructure", "CuratedData", "Json", "beer-styles.json")
+                Path.Combine(JsonRoot, "locations.json"),
+                Path.Combine(JsonRoot, "citations.json"),
+                LocationsSchema,
+                CitationsSchema,
+                Path.Combine(JsonRoot, "personas.json"),
+                Path.Combine(JsonRoot, "forenames-by-country.json"),
+                Path.Combine(JsonRoot, "surnames-by-country.json"),
+                Path.Combine(JsonRoot, "beer-styles.json")
             )
         );
+
+    [Fact]
+    public void LoadCities_WithSchemaPathsRelativeToTheWorkingDirectory_Loads()
+    {
+        string cwd = Environment.CurrentDirectory;
+        CuratedJsonDataService service = new(
+            new CuratedDataFilePaths(
+                Path.Combine(JsonRoot, "locations.json"),
+                Path.Combine(JsonRoot, "citations.json"),
+                Path.GetRelativePath(cwd, LocationsSchema),
+                Path.GetRelativePath(cwd, CitationsSchema),
+                Path.Combine(JsonRoot, "personas.json"),
+                Path.Combine(JsonRoot, "forenames-by-country.json"),
+                Path.Combine(JsonRoot, "surnames-by-country.json"),
+                Path.Combine(JsonRoot, "beer-styles.json")
+            )
+        );
+
+        service.LoadCities().Should().NotBeEmpty();
     }
 
     [Fact]
@@ -142,5 +168,271 @@ public class CuratedJsonDataServiceTests
             .Values.SelectMany(entries => entries)
             .Should()
             .AllSatisfy(entry => entry.Name.Should().NotBeEmpty());
+    }
+
+    [Fact]
+    public void LoadCities_GivesEveryCuratedCityCitedSources()
+    {
+        CreateService()
+            .LoadCities()
+            .Should()
+            .AllSatisfy(city =>
+            {
+                city.Sources.Should().NotBeEmpty();
+                city.Sources.Should()
+                    .AllSatisfy(source => source.Ieee.Should().Contain(source.Url));
+                city.LocationSources.Should().NotBeEmpty();
+                city.PostalCode.Sources.Should().NotBeEmpty();
+            });
+    }
+
+    private const string CitationJson = """
+        {"title":"GeoNames postal code dataset","publisher":"GeoNames",
+         "url":"https://download.geonames.org/export/zip/","accessed":"2026-11-26",
+         "ieee":"GeoNames, \"GeoNames postal code dataset,\" GeoNames. Accessed: Nov. 26, 2026. [Online]. Available: https://download.geonames.org/export/zip/"}
+        """;
+
+    private const string SourceJson = """
+        {"title":"Montreal","language":"en","publisher":"Wikipedia, The Free Encyclopedia",
+         "url":"https://en.wikipedia.org/w/index.php?title=Montreal&oldid=1001",
+         "revision_id":1001,"accessed":"2026-11-26",
+         "ieee":"Wikipedia contributors, \"Montreal,\" Wikipedia, The Free Encyclopedia. Accessed: Nov. 26, 2026. [Online]. Available: https://en.wikipedia.org/w/index.php?title=Montreal&oldid=1001"}
+        """;
+
+    private const string PostalJson = """
+        {"country_format_regex":"^x$","city_regex":[],"examples":[],"method":"none",
+         "sources":["geonames"],"codes_matched":null,"notes":""}
+        """;
+
+    private static string CitationsJson(
+        string source = SourceJson,
+        string citation = CitationJson,
+        string sourceId = "wp:en:1001"
+    ) => $"{{\"{sourceId}\":{source},\"geonames\":{citation}}}";
+
+    private static string LocationsJson(
+        string sources = """["wp:en:1001"]""",
+        string locationSources = """["geonames"]""",
+        string postal = PostalJson
+    ) =>
+        $$"""
+            [{"city":"Montréal","state_province":"Quebec","iso3166_2":"CA-QC",
+              "country":"Canada","iso3166_1":"CA","latitude":45.5,"longitude":-73.56,
+              "local_languages":["fr"],"postal_code":{{postal}},
+              "sources":{{sources}},"location_sources":{{locationSources}}}]
+            """;
+
+    private static CuratedJsonDataService ServiceFor(
+        string locationsJson,
+        string? citationsJson = null,
+        string? locationsSchema = null
+    )
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"curated-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        string locations = Path.Combine(dir, "locations.json");
+        string citations = Path.Combine(dir, "citations.json");
+        File.WriteAllText(locations, locationsJson);
+        File.WriteAllText(citations, citationsJson ?? CitationsJson());
+        return new CuratedJsonDataService(
+            new CuratedDataFilePaths(
+                locations,
+                citations,
+                locationsSchema ?? LocationsSchema,
+                CitationsSchema,
+                "",
+                "",
+                "",
+                ""
+            )
+        );
+    }
+
+    [Fact]
+    public void LoadCities_ResolvesCitationIdsFromTheSharedTable()
+    {
+        City city = ServiceFor(LocationsJson()).LoadCities().Single();
+
+        city.Sources.Should()
+            .ContainSingle()
+            .Which.Revision.Should()
+            .Be(new WikipediaRevision("en", 1001));
+        city.LocationSources.Should()
+            .ContainSingle()
+            .Which.Accessed.Should()
+            .Be(new DateOnly(2026, 11, 26));
+        city.LocationSources[0].Revision.Should().BeNull();
+        city.PostalCode.Method.Should().Be("none");
+        city.PostalCode.Sources.Should().ContainSingle().Which.Publisher.Should().Be("GeoNames");
+    }
+
+    [Theory]
+    [InlineData("sources", "/0/sources")]
+    [InlineData("location_sources", "/0/location_sources")]
+    [InlineData("postal_sources", "/0/postal_code/sources")]
+    public void LoadCities_WithoutCitations_ThrowsNamingTheCityAndField(string field, string named)
+    {
+        string json = field switch
+        {
+            "sources" => LocationsJson(sources: "[]"),
+            "location_sources" => LocationsJson(locationSources: "[]"),
+            _ => LocationsJson(postal: PostalJson.Replace("[\"geonames\"]", "[]")),
+        };
+
+        Action act = () => ServiceFor(json).LoadCities();
+
+        act.Should()
+            .Throw<InvalidDataException>()
+            .WithMessage($"*locations.json*JSON Schema*{named}*")
+            .And.Message.Should()
+            .Contain("Montréal");
+    }
+
+    [Theory]
+    [InlineData("sources")]
+    [InlineData("postal_sources")]
+    public void LoadCities_WithARepeatedCitationId_Throws(string field)
+    {
+        string json =
+            field == "sources"
+                ? LocationsJson(sources: """["wp:en:1001","wp:en:1001"]""")
+                : LocationsJson(
+                    postal: PostalJson.Replace("[\"geonames\"]", "[\"geonames\",\"geonames\"]")
+                );
+
+        Action act = () => ServiceFor(json).LoadCities();
+
+        act.Should().Throw<InvalidDataException>().WithMessage("*uniqueItems*");
+    }
+
+    [Theory]
+    [InlineData("\"method\":\"none\",", "method")]
+    [InlineData("\"country_format_regex\":\"^x$\",", "country_format_regex")]
+    [InlineData("\"examples\":[],", "examples")]
+    public void LoadCities_WithAMissingPostalField_Throws(string removed, string field)
+    {
+        string json = LocationsJson(postal: PostalJson.Replace(removed, ""));
+
+        Action act = () => ServiceFor(json).LoadCities();
+
+        act.Should()
+            .Throw<InvalidDataException>()
+            .WithMessage($"*/0/postal_code*required*{field}*");
+    }
+
+    [Fact]
+    public void LoadCities_WithAnUnknownCitationId_ThrowsNamingTheIdAndField()
+    {
+        string json = LocationsJson(locationSources: """["nowhere"]""");
+
+        Action act = () => ServiceFor(json).LoadCities();
+
+        act.Should()
+            .Throw<InvalidDataException>()
+            .WithMessage("*'nowhere'*'location_sources'*Montréal*citations.json*");
+    }
+
+    [Fact]
+    public void LoadCities_WithANullCitationsRoot_Throws()
+    {
+        Action act = () => ServiceFor(LocationsJson(), "null").LoadCities();
+
+        act.Should().Throw<InvalidDataException>().WithMessage("*citations.json*JSON Schema*");
+    }
+
+    [Fact]
+    public void LoadCities_WithoutTheCitationsFile_Throws()
+    {
+        string locations = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}-locations.json");
+        string citations = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}-citations.json");
+        File.WriteAllText(locations, LocationsJson());
+
+        Action act = () =>
+            new CuratedJsonDataService(
+                new CuratedDataFilePaths(
+                    locations,
+                    citations,
+                    LocationsSchema,
+                    CitationsSchema,
+                    "",
+                    "",
+                    "",
+                    ""
+                )
+            ).LoadCities();
+
+        act.Should().Throw<FileNotFoundException>().WithMessage($"*{citations}*");
+    }
+
+    [Fact]
+    public void LoadCities_WithoutASchemaFile_Throws()
+    {
+        string missing = Path.Combine(Path.GetTempPath(), $"{Guid.NewGuid():N}.schema.json");
+
+        Action act = () => ServiceFor(LocationsJson(), locationsSchema: missing).LoadCities();
+
+        act.Should().Throw<FileNotFoundException>().WithMessage($"*schema*{missing}*");
+    }
+
+    [Fact]
+    public void LoadCities_WithASourceMissingItsRevision_Throws()
+    {
+        string table = CitationsJson(source: SourceJson.Replace("\"revision_id\":1001,", ""));
+
+        Action act = () => ServiceFor(LocationsJson(), table).LoadCities();
+
+        act.Should()
+            .Throw<InvalidDataException>()
+            .WithMessage("*citations.json*JSON Schema*wp:en:1001*");
+    }
+
+    [Fact]
+    public void LoadCities_WithACitationMissingItsAccessDate_Throws()
+    {
+        string table = CitationsJson(
+            citation: CitationJson.Replace("\"accessed\":\"2026-11-26\",", "")
+        );
+
+        Action act = () => ServiceFor(LocationsJson(), table).LoadCities();
+
+        act.Should().Throw<InvalidDataException>().WithMessage("*/geonames*accessed*");
+    }
+
+    [Fact]
+    public void LoadCities_WithAWikipediaIdThatDisagreesWithItsRevision_Throws()
+    {
+        string table = CitationsJson(sourceId: "wp:en:1002");
+        string json = LocationsJson(sources: """["wp:en:1002"]""");
+
+        Action act = () => ServiceFor(json, table).LoadCities();
+
+        act.Should()
+            .Throw<InvalidDataException>()
+            .WithMessage("*'wp:en:1002'*expected ID 'wp:en:1001'*");
+    }
+
+    [Fact]
+    public void LoadCities_WithAPermalinkThatDisagreesWithItsRevision_Throws()
+    {
+        string table = CitationsJson(source: SourceJson.Replace("oldid=1001\",", "oldid=9999\","));
+
+        Action act = () => ServiceFor(LocationsJson(), table).LoadCities();
+
+        act.Should().Throw<InvalidDataException>().WithMessage("*'wp:en:1001'*oldid=1001*");
+    }
+
+    [Fact]
+    public void LoadCities_WithAPermalinkOnAnotherLanguageSite_Throws()
+    {
+        string table = CitationsJson(
+            source: SourceJson.Replace(
+                "\"url\":\"https://en.wikipedia.org",
+                "\"url\":\"https://de.wikipedia.org"
+            )
+        );
+
+        Action act = () => ServiceFor(LocationsJson(), table).LoadCities();
+
+        act.Should().Throw<InvalidDataException>().WithMessage("*'wp:en:1001'*en.wikipedia.org*");
     }
 }

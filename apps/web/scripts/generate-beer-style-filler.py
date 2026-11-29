@@ -314,7 +314,7 @@ STATS_OUT = ROOT / "apps/web/app/features/catalog/utils/filler-style-stats.ts"
 
 SEED = 20261024
 
-locations = read_curated("locations.json")["cities"]
+locations = read_curated("locations.json")
 
 
 # Styles that get a heavier hand in the filler draw, so the leaderboards look

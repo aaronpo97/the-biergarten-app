@@ -19,7 +19,9 @@ public class MockDataGeneratorTests
             -73.5673,
             45.5017,
             ["fr", "en"],
-            PostalCodeSpec.Empty
+            PostalCodeSpec.Empty,
+            [TestSources.Article()],
+            [TestSources.GeoNames]
         ),
         new GeneratedBrewery("Harbourwall Brewing", "The fog comes in.", "Brasserie", "La brume.")
     );

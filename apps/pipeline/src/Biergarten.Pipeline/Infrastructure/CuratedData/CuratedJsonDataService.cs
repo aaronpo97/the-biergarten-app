@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Biergarten.Pipeline.Domain.Models.Beers;
@@ -9,6 +10,7 @@ namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 /// <summary>Loads curated reference data from the JSON files at <see cref="CuratedDataFilePaths" />, caching each file's result after first load.</summary>
 public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICuratedDataService
 {
+    private const string WikipediaIdPrefix = "wp:";
     private static readonly JsonSerializerOptions SerializerOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
@@ -20,39 +22,163 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     private IReadOnlyList<UserPersona>? _personas;
     private IReadOnlyDictionary<string, IReadOnlyList<string>>? _surnames;
 
-    /// <exception cref="FileNotFoundException">Thrown when the locations file does not exist.</exception>
-    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON object.</exception>
+    /// <summary>
+    ///     Validates the locations and citations files against their JSON Schemas, then reads the
+    ///     cities and joins each citation ID to its entry in the citations file.
+    /// </summary>
+    /// <exception cref="FileNotFoundException">Thrown when a data file or a schema file does not exist.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when either file does not match its schema, a Wikipedia citation ID does not agree
+    ///     with its language, revision ID and permalink, or a city refers to a citation ID that the
+    ///     citations file does not hold.
+    /// </exception>
     public IReadOnlyList<City> LoadCities()
     {
         if (_cities is not null)
             return _cities;
 
-        LocationsFile file =
-            Read<LocationsFile>(paths.LocationsPath)
-            ?? throw new InvalidDataException(
-                $"Invalid locations JSON in '{paths.LocationsPath}': the root must be an object."
-            );
-        _cities =
-        [
-            .. file.Cities.Select(city => new City(
-                city.City,
-                city.StateProvince,
-                city.Iso31662,
-                city.Country,
-                city.Iso31661,
-                city.Longitude,
-                city.Latitude,
-                city.LocalLanguages ?? [],
-                city.PostalCode is null
-                    ? PostalCodeSpec.Empty
-                    : new PostalCodeSpec(
-                        city.PostalCode.CountryFormatRegex ?? string.Empty,
-                        city.PostalCode.CityRegex ?? [],
-                        city.PostalCode.Examples ?? []
-                    )
-            )),
-        ];
+        CuratedJsonSchemas schemas = CuratedJsonSchemas.Load(
+            paths.LocationsSchemaPath,
+            paths.CitationsSchemaPath
+        );
+
+        using JsonDocument citationsDocument = ReadDocument(paths.CitationsPath);
+        CuratedJsonSchemas.Validate(
+            citationsDocument.RootElement,
+            schemas.Citations,
+            paths.CitationsPath
+        );
+        Dictionary<string, Citation> citations = (
+            citationsDocument.RootElement.Deserialize<Dictionary<string, CitationDto>>(
+                SerializerOptions
+            ) ?? throw SchemaPassedButEmpty(paths.CitationsPath)
+        ).ToDictionary(entry => entry.Key, entry => ToCitation(entry.Key, entry.Value));
+
+        using JsonDocument locationsDocument = ReadDocument(paths.LocationsPath);
+        JsonElement locationsRoot = locationsDocument.RootElement;
+        CuratedJsonSchemas.Validate(
+            locationsRoot,
+            schemas.Locations,
+            paths.LocationsPath,
+            location => DescribeCity(locationsRoot, location)
+        );
+        List<CityDto> cities =
+            locationsRoot.Deserialize<List<CityDto>>(SerializerOptions)
+            ?? throw SchemaPassedButEmpty(paths.LocationsPath);
+
+        _cities = [.. cities.Select(city => ToCity(city, citations))];
         return _cities;
+    }
+
+    private City ToCity(CityDto city, Dictionary<string, Citation> citations)
+    {
+        string where = $"city '{city.City}' ({city.Iso31662}) in '{paths.LocationsPath}'";
+        PostalCodeDto postal = city.PostalCode;
+        return new City(
+            city.City,
+            city.StateProvince,
+            city.Iso31662,
+            city.Country,
+            city.Iso31661,
+            city.Longitude,
+            city.Latitude,
+            city.LocalLanguages,
+            new PostalCodeSpec(
+                postal.CountryFormatRegex,
+                postal.CityRegex,
+                postal.Examples,
+                postal.Method,
+                [
+                    .. postal.Sources.Select(id =>
+                        Lookup(citations, id, where, "postal_code.sources")
+                    ),
+                ]
+            ),
+            [
+                .. city.Sources.Select(id =>
+                {
+                    Citation source = Lookup(citations, id, where, "sources");
+
+                    return source.Revision is not null
+                        ? source
+                        : throw new InvalidDataException(
+                            $"Source '{id}' in 'sources' for {where} is not a Wikipedia revision."
+                        );
+                }),
+            ],
+            [.. city.LocationSources.Select(id => Lookup(citations, id, where, "location_sources"))]
+        );
+    }
+
+    private Citation Lookup(
+        Dictionary<string, Citation> citations,
+        string id,
+        string where,
+        string field
+    ) =>
+        citations.TryGetValue(id, out Citation? citation)
+            ? citation
+            : throw new InvalidDataException(
+                $"Unknown citation id '{id}' in '{field}' for {where}: "
+                    + $"'{paths.CitationsPath}' has no such entry."
+            );
+
+    private Citation ToCitation(string id, CitationDto dto)
+    {
+        bool isWikipediaId = id.StartsWith(WikipediaIdPrefix, StringComparison.Ordinal);
+        bool hasRevision = dto.Language is not null || dto.RevisionId is not null;
+        if (isWikipediaId != hasRevision)
+            throw new InvalidDataException(
+                $"Citation '{id}' in '{paths.CitationsPath}': a wp: ID must hold a Wikipedia "
+                    + "revision, and only a wp: ID can hold one."
+            );
+        if (hasRevision is false)
+            return new Citation(dto.Title, dto.Publisher, dto.Url, dto.Accessed, dto.Ieee);
+
+        WikipediaRevision revision = new(dto.Language!, dto.RevisionId!.Value);
+        string revisionText = revision.RevisionId.ToString(CultureInfo.InvariantCulture);
+        string expectedId = $"{WikipediaIdPrefix}{revision.Language}:{revisionText}";
+        if (
+            id != expectedId
+            || dto.Url.StartsWith(
+                $"https://{revision.Language}.wikipedia.org/",
+                StringComparison.Ordinal
+            )
+                is false
+            || dto.Url.EndsWith($"&oldid={revisionText}", StringComparison.Ordinal) is false
+        )
+            throw new InvalidDataException(
+                $"Citation '{id}' in '{paths.CitationsPath}' does not agree with its fields: "
+                    + $"expected ID '{expectedId}' and a {revision.Language}.wikipedia.org "
+                    + $"permalink ending in '&oldid={revisionText}', got url '{dto.Url}'."
+            );
+        return new Citation(dto.Title, dto.Publisher, dto.Url, dto.Accessed, dto.Ieee, revision);
+    }
+
+    private static string? DescribeCity(JsonElement locations, string location)
+    {
+        string[] parts = location.Split('/', 3);
+        if (
+            parts.Length < 2
+            || int.TryParse(parts[1], CultureInfo.InvariantCulture, out int index) is false
+            || index >= locations.GetArrayLength()
+            || locations[index].ValueKind != JsonValueKind.Object
+            || locations[index].TryGetProperty("city", out JsonElement name) is false
+            || name.ValueKind != JsonValueKind.String
+        )
+            return null;
+        return $"city '{name.GetString()}'";
+    }
+
+    private static InvalidDataException SchemaPassedButEmpty(string path) =>
+        new($"'{path}' matched its schema but deserialized to null.");
+
+    private static JsonDocument ReadDocument(string path)
+    {
+        if (File.Exists(path) is false)
+            throw new FileNotFoundException($"Curated data file not found: '{path}'", path);
+        using FileStream stream = File.OpenRead(path);
+        return JsonDocument.Parse(stream);
     }
 
     /// <exception cref="FileNotFoundException">Thrown when the personas file does not exist.</exception>
@@ -176,8 +302,8 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     private static string FirstOrEmpty(List<string>? romanized, List<string>? localized) =>
         romanized?.FirstOrDefault() ?? localized?.FirstOrDefault() ?? string.Empty;
 
-    private sealed record LocationsFile(List<CityDto> Cities);
-
+    // The city and citation DTOs are non-nullable where the JSON Schema requires the field:
+    // LoadCities validates each document before it deserializes it.
     private sealed record CityDto(
         string City,
         string StateProvince,
@@ -186,14 +312,30 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         [property: JsonPropertyName("iso3166_1")] string Iso31661,
         double Longitude,
         double Latitude,
-        List<string>? LocalLanguages,
-        PostalCodeDto? PostalCode
+        List<string> LocalLanguages,
+        PostalCodeDto PostalCode,
+        List<string> Sources,
+        List<string> LocationSources
     );
 
     private sealed record PostalCodeDto(
-        string? CountryFormatRegex,
-        [property: JsonPropertyName("city_regex")] List<string>? CityRegex,
-        List<string>? Examples
+        string CountryFormatRegex,
+        [property: JsonPropertyName("city_regex")] List<string> CityRegex,
+        List<string> Examples,
+        string Method,
+        List<string> Sources
+    );
+
+    /// <param name="Language">Set for Wikipedia revisions only.</param>
+    /// <param name="RevisionId">Set for Wikipedia revisions only.</param>
+    private sealed record CitationDto(
+        string Title,
+        string? Language,
+        string Publisher,
+        string Url,
+        long? RevisionId,
+        DateOnly Accessed,
+        string Ieee
     );
 
     private sealed record PersonaDto(

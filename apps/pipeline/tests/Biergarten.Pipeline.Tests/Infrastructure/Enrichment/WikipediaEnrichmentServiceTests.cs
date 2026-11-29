@@ -17,7 +17,9 @@ public class WikipediaEnrichmentServiceTests
         -73.5673,
         45.5017,
         ["fr"],
-        PostalCodeSpec.Empty
+        PostalCodeSpec.Empty,
+        [TestSources.Article()],
+        [TestSources.GeoNames]
     );
 
     private static readonly City Brussels = Montreal with

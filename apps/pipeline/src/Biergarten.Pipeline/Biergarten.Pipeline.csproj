@@ -6,6 +6,7 @@
     <ItemGroup>
         <PackageReference Include="Dapper" />
         <PackageReference Include="idunno.Password.Generator" />
+        <PackageReference Include="JsonSchema.Net" />
         <PackageReference Include="Microsoft.AspNetCore.WebUtilities" />
         <PackageReference Include="Microsoft.Data.SqlClient" />
         <PackageReference Include="Microsoft.Extensions.AI" />
@@ -31,6 +32,14 @@
         />
         <Content
             Include="Infrastructure\CuratedData\Json\locations.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+        <Content
+            Include="Infrastructure\CuratedData\Json\citations.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+        <Content
+            Include="Infrastructure\CuratedData\Json\schemas\*.schema.json"
             CopyToOutputDirectory="PreserveNewest"
         />
         <Content

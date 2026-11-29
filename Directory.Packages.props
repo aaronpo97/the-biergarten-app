@@ -26,6 +26,7 @@
         <PackageVersion Include="Microsoft.Extensions.AI.OpenAI" Version="10.11.0" />
         <PackageVersion Include="Microsoft.Extensions.Hosting" Version="10.0.14" />
         <PackageVersion Include="Microsoft.Extensions.Http" Version="10.0.14" />
+        <PackageVersion Include="JsonSchema.Net" Version="9.6.0" />
         <PackageVersion Include="Microsoft.SqlServer.Types" Version="160.1000.6" />
         <PackageVersion Include="NetTopologySuite" Version="2.6.0" />
         <PackageVersion Include="NetTopologySuite.IO.SqlServerBytes" Version="2.1.0" />

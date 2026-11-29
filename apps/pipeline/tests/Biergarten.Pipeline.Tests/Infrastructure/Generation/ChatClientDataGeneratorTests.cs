@@ -32,7 +32,9 @@ public class ChatClientDataGeneratorTests
             -73.5673,
             45.5017,
             ["fr", "en"],
-            PostalCodeSpec.Empty
+            PostalCodeSpec.Empty,
+            [TestSources.Article()],
+            [TestSources.GeoNames]
         ),
         "Brewing   is old.\n\nQuebec brews a lot."
     );

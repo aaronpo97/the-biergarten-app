@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://thebiergarten.app/schemas/pipeline/citations.schema.json",
+  "title": "Curated citations",
+  "description": "Each IEEE citation once, keyed by citation ID. locations.json refers to these IDs.",
+  "type": "object",
+  "propertyNames": { "$ref": "#/$defs/citationId" },
+  "additionalProperties": {
+    "oneOf": [
+      { "$ref": "#/$defs/wikipediaCitation" },
+      { "$ref": "#/$defs/datasetCitation" }
+    ]
+  },
+  "$defs": {
+    "citationId": {
+      "description": "wp:<language>:<revision_id> for a Wikipedia revision, or a lowercase slug of the publisher and title for a dataset or web page.",
+      "type": "string",
+      "anyOf": [
+        { "$ref": "#/$defs/wikipediaCitationId" },
+        { "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80 }
+      ]
+    },
+    "wikipediaCitationId": {
+      "type": "string",
+      "pattern": "^wp:[a-z]{2,3}(-[a-z0-9]+)*:[1-9][0-9]*$"
+    },
+    "isoDate": { "type": "string", "format": "date" },
+    "ieee": {
+      "description": "IEEE online-source reference. The URL after 'Available:' is the citation's url.",
+      "type": "string",
+      "pattern": "^.+, \".+,\"( \\(in [A-Za-z ()-]+\\),)? .+\\. Accessed: [A-Z][a-z]+\\.? [0-9]{1,2}, [0-9]{4}\\. \\[Online\\]\\. Available: \\S+$"
+    },
+    "wikipediaCitation": {
+      "description": "A pinned Wikipedia revision. Its ID is wp:<language>:<revision_id>.",
+      "type": "object",
+      "required": ["title", "language", "publisher", "url", "revision_id", "accessed", "ieee"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "language": {
+          "description": "Wikipedia language edition, e.g. en, de, zh-yue.",
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[a-z0-9]+)*$"
+        },
+        "publisher": {
+          "description": "The site name of the language edition, e.g. 'Wikipedia, Die freie Enzyklopädie'.",
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "description": "The oldid permalink of revision_id.",
+          "type": "string",
+          "pattern": "^https://[a-z0-9-]+\\.wikipedia\\.org/w/index\\.php\\?title=[^&]+&oldid=[1-9][0-9]*$"
+        },
+        "revision_id": { "type": "integer", "minimum": 1 },
+        "accessed": { "$ref": "#/$defs/isoDate" },
+        "ieee": { "$ref": "#/$defs/ieee" }
+      }
+    },
+    "datasetCitation": {
+      "description": "A dataset or web page, e.g. a GeoNames dump, Wikidata or a postal operator page.",
+      "type": "object",
+      "required": ["title", "publisher", "url", "accessed", "ieee"],
+      "additionalProperties": false,
+      "properties": {
+        "title": { "type": "string", "minLength": 1 },
+        "publisher": { "type": "string", "minLength": 1 },
+        "url": { "type": "string", "format": "uri", "pattern": "^https?://" },
+        "accessed": { "$ref": "#/$defs/isoDate" },
+        "ieee": { "$ref": "#/$defs/ieee" }
+      }
+    }
+  }
+}
