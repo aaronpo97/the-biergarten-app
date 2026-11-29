@@ -577,6 +577,104 @@ public class PipelineOrchestratorTests
 
     private sealed class TestDbException(string message) : DbException(message);
 
+    private static Mock<IDataGenerator> EndpointFailingGenerator()
+    {
+        GenerationEndpointException failure = new(
+            "payload",
+            "gpt-5",
+            new HttpRequestException("HTTP 400 unsupported_parameter top_p")
+        );
+        Mock<IDataGenerator> generator = new();
+        generator.SetupGet(g => g.ModelName).Returns("gpt-5");
+        generator.SetupGet(g => g.UserPromptVersion).Returns("u");
+        generator.SetupGet(g => g.BreweryPromptVersion).Returns("b");
+        generator.SetupGet(g => g.BeerPromptVersion).Returns("r");
+        generator
+            .Setup(g =>
+                g.GenerateUserAsync(
+                    It.IsAny<EnrichedCity>(),
+                    It.IsAny<UserPersona>(),
+                    It.IsAny<SampledName>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ThrowsAsync(failure);
+        generator
+            .Setup(g =>
+                g.GenerateBreweryAsync(It.IsAny<EnrichedCity>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(failure);
+        return generator;
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheChatEndpointFails_FailsTheRunOnTheFirstCity()
+    {
+        Mock<IDataGenerator> generator = EndpointFailingGenerator();
+        Mock<IExportService> exporter = new();
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal"), CityIn("Quebec City")),
+            exporter,
+            OptionsFor(2),
+            generator: generator.Object
+        );
+
+        await Assert.ThrowsAsync<GenerationEndpointException>(() =>
+            orchestrator.RunAsync(TestContext.Current.CancellationToken)
+        );
+
+        generator.Verify(
+            g =>
+                g.GenerateUserAsync(
+                    It.IsAny<EnrichedCity>(),
+                    It.IsAny<UserPersona>(),
+                    It.IsAny<SampledName>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        exporter.Verify(
+            e =>
+                e.FailGenerationBatchAsync(
+                    It.IsAny<Guid>(),
+                    It.Is<string>(message => message.Contains("top_p")),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        exporter.Verify(e => e.FinalizeAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenAUserExportHitsADatabaseError_FailsTheRun()
+    {
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e => e.ProcessUserAsync(It.IsAny<UserRecord>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new TestDbException("connection lost"));
+
+        await Assert.ThrowsAsync<TestDbException>(() =>
+            Build(CuratedData(CityIn("Montréal")), exporter, OptionsFor(1))
+                .RunAsync(TestContext.Current.CancellationToken)
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenABreweryExportHitsADatabaseError_FailsTheRun()
+    {
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e =>
+                e.ProcessBreweryAsync(It.IsAny<BreweryRecord>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(new TestDbException("connection lost"));
+
+        await Assert.ThrowsAsync<TestDbException>(() =>
+            Build(CuratedData(CityIn("Montréal")), exporter, OptionsFor(1))
+                .RunAsync(TestContext.Current.CancellationToken)
+        );
+    }
+
     [Fact]
     public async Task RunAsync_WhenNoBreweryIsExported_GeneratesNoBeers()
     {

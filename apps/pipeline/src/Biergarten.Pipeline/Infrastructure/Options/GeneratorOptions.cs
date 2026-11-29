@@ -3,13 +3,15 @@ namespace Biergarten.Pipeline.Infrastructure.Options;
 /// <summary>Configures which LLM backend generates content and how.</summary>
 /// <param name="BaseUrl">Overrides the backend's default endpoint. <see langword="null" /> to use <see cref="ResolvedEndpoint" />'s default.</param>
 /// <param name="ApiKey"><see langword="null" /> for backends that need no key, such as a local Ollama instance.</param>
+/// <param name="Temperature"><see langword="null" /> to omit it from the request and use the model's default.</param>
+/// <param name="TopP"><see langword="null" /> to omit it from the request and use the model's default.</param>
 public sealed record GeneratorOptions(
     GeneratorBackend Backend,
     string Model,
     Uri? BaseUrl,
     string? ApiKey,
-    float Temperature,
-    float TopP
+    float? Temperature,
+    float? TopP
 )
 {
     /// <summary>Default endpoint for <see cref="GeneratorBackend.OpenAi" />.</summary>

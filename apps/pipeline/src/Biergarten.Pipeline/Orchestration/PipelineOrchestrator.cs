@@ -16,8 +16,9 @@ namespace Biergarten.Pipeline.Orchestration;
 
 /// <summary>
 ///     Drives one end-to-end pipeline run: sampling cities, enriching them with context, generating
-///     brewery and user content, and exporting the results. City enrichment or generation failures
-///     are logged and the city is skipped rather than failing the run.
+///     brewery and user content, and exporting the results. A failure tied to one record (enrichment,
+///     a model reply that fails validation, a rejected row) is logged and that record is skipped.
+///     A failure that affects every later record (the chat endpoint or the database) ends the run.
 /// </summary>
 public sealed partial class PipelineOrchestrator(
     ICuratedDataService curatedData,
@@ -157,6 +158,11 @@ public sealed partial class PipelineOrchestrator(
         }
     }
 
+    // The chat endpoint and the database are shared by every record, so their failures end the
+    // run instead of being logged once per city. Other failures skip one record.
+    private static bool IsSkippable(Exception exception) =>
+        exception is not (OperationCanceledException or GenerationEndpointException or DbException);
+
     private IReadOnlyList<City> SampleCities()
     {
         IReadOnlyList<City> all = curatedData.LoadCities();
@@ -247,7 +253,7 @@ public sealed partial class PipelineOrchestrator(
                     generated
                 );
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (IsSkippable(exception))
             {
                 skipped++;
                 LogUserFailed(exception, city.City.CityName, city.City.Country);
@@ -314,7 +320,7 @@ public sealed partial class PipelineOrchestrator(
                     generated
                 );
             }
-            catch (Exception exception) when (exception is not OperationCanceledException)
+            catch (Exception exception) when (IsSkippable(exception))
             {
                 skipped++;
                 LogBreweryFailed(exception, city.City.CityName, city.City.Country);
@@ -359,10 +365,7 @@ public sealed partial class PipelineOrchestrator(
                     generated++;
                     LogBeerGenerated(beer.Name, style.StyleName, brewery.Brewery.NameEn, generated);
                 }
-                // A database failure affects every later beer, so it ends the run. Other
-                // failures (for example a model reply that fails validation) skip one beer.
-                catch (Exception exception)
-                    when (exception is not (OperationCanceledException or DbException))
+                catch (Exception exception) when (IsSkippable(exception))
                 {
                     skipped++;
                     LogBeerFailed(exception, style.StyleName, brewery.Brewery.NameEn);

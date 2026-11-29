@@ -200,11 +200,19 @@ public sealed partial class ChatClientDataGenerator(
         for (int attempt = 1; attempt <= MaxAttempts; attempt++)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ChatResponse response = await chatClient.GetResponseAsync(
-                messages,
-                chatOptions,
-                cancellationToken
-            );
+            ChatResponse response;
+            try
+            {
+                response = await chatClient.GetResponseAsync(
+                    messages,
+                    chatOptions,
+                    cancellationToken
+                );
+            }
+            catch (Exception exception) when (exception is not OperationCanceledException)
+            {
+                throw new GenerationEndpointException(schemaName, options.Model, exception);
+            }
             string raw = response.Text ?? string.Empty;
             string? error = validate(raw, out T? value);
             if (error is null && value is not null)

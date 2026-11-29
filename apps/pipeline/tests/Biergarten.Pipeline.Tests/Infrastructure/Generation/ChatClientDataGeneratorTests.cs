@@ -45,11 +45,22 @@ public class ChatClientDataGeneratorTests
 
     private static readonly SampledName SampledName = new("Marie", "Tremblay", "F");
 
-    private static ChatClientDataGenerator Create(StubChatClient client) =>
+    private static ChatClientDataGenerator Create(
+        IChatClient client,
+        float? temperature = 0.8f,
+        float? topP = 0.9f
+    ) =>
         new(
             client,
             new StubPromptDirectory(),
-            new GeneratorOptions(GeneratorBackend.Ollama, "llama3.1", null, null, 0.8f, 0.9f),
+            new GeneratorOptions(
+                GeneratorBackend.Ollama,
+                "llama3.1",
+                null,
+                null,
+                temperature,
+                topP
+            ),
             NullLogger<ChatClientDataGenerator>.Instance
         );
 
@@ -115,6 +126,45 @@ public class ChatClientDataGeneratorTests
         options.Temperature.Should().Be(0.8f);
         options.TopP.Should().Be(0.9f);
         options.ResponseFormat.Should().BeOfType<ChatResponseFormatJson>();
+    }
+
+    [Fact]
+    public async Task GenerateBreweryAsync_WithoutSamplingOptions_OmitsThemFromTheRequest()
+    {
+        StubChatClient client = new(ValidBrewery);
+
+        await Create(client, temperature: null, topP: null)
+            .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken);
+
+        ChatOptions options = client.OptionsSeen[0]!;
+        options.Temperature.Should().BeNull();
+        options.TopP.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task GenerateBreweryAsync_WhenTheEndpointThrows_ThrowsAGenerationEndpointException()
+    {
+        HttpRequestException cause = new("HTTP 400 unsupported_parameter top_p");
+
+        GenerationEndpointException exception =
+            await Assert.ThrowsAsync<GenerationEndpointException>(() =>
+                Create(new ThrowingChatClient(cause))
+                    .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken)
+            );
+
+        exception.InnerException.Should().BeSameAs(cause);
+        exception.SchemaName.Should().Be("brewery");
+        exception.Model.Should().Be("llama3.1");
+        exception.Message.Should().Contain("top_p");
+    }
+
+    [Fact]
+    public async Task GenerateBreweryAsync_WhenCancelled_DoesNotWrapTheCancellation()
+    {
+        await Assert.ThrowsAsync<OperationCanceledException>(() =>
+            Create(new ThrowingChatClient(new OperationCanceledException()))
+                .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken)
+        );
     }
 
     [Fact]
@@ -331,6 +381,25 @@ public class ChatClientDataGeneratorTests
 
             return Task.FromResult(new ChatResponse(new ChatMessage(ChatRole.Assistant, body)));
         }
+
+        public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default
+        ) => throw new NotSupportedException();
+
+        public object? GetService(Type serviceType, object? serviceKey = null) => null;
+
+        public void Dispose() { }
+    }
+
+    private sealed class ThrowingChatClient(Exception exception) : IChatClient
+    {
+        public Task<ChatResponse> GetResponseAsync(
+            IEnumerable<ChatMessage> messages,
+            ChatOptions? options = null,
+            CancellationToken cancellationToken = default
+        ) => Task.FromException<ChatResponse>(exception);
 
         public IAsyncEnumerable<ChatResponseUpdate> GetStreamingResponseAsync(
             IEnumerable<ChatMessage> messages,

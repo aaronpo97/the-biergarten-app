@@ -68,17 +68,20 @@ public static class PipelineCommand
                 "Seeds every random choice, making the run reproducible. Omit for a different "
                 + "sample each time.",
         };
-    public static Option<float> Temperature { get; } =
+
+    // Both are omitted from the request unless set: reasoning models (gpt-5, o-series) reject
+    // top_p and any non-default temperature with HTTP 400.
+    public static Option<float?> Temperature { get; } =
         new("--temperature")
         {
-            Description = "Sampling temperature. Higher is more random.",
-            DefaultValueFactory = _ => 1.0f,
+            Description =
+                "Sampling temperature, 0 or more. Higher is more random. Omit to use the model's "
+                + "default.",
         };
-    public static Option<float> TopP { get; } =
+    public static Option<float?> TopP { get; } =
         new("--top-p")
         {
-            Description = "Nucleus sampling cutoff in (0, 1].",
-            DefaultValueFactory = _ => 0.95f,
+            Description = "Nucleus sampling cutoff in (0, 1]. Omit to use the model's default.",
         };
     public static Option<bool> Truncate { get; } =
         new("--truncate")
@@ -173,6 +176,14 @@ public static class PipelineCommand
         if (beersPerBrewery < 1)
             return (null, "--beers-per-brewery must be at least 1");
 
+        float? temperature = parseResult.GetValue(Temperature);
+        if (temperature is < 0)
+            return (null, "--temperature must be 0 or more");
+
+        float? topP = parseResult.GetValue(TopP);
+        if (topP is <= 0 or > 1)
+            return (null, "--top-p must be in (0, 1]");
+
         return (
             new ApplicationOptions(
                 new GeneratorOptions(
@@ -180,8 +191,8 @@ public static class PipelineCommand
                     parseResult.GetValue(Model) ?? "gpt-4o-mini",
                     parseResult.GetValue(BaseUrl),
                     apiKey,
-                    parseResult.GetValue(Temperature),
-                    parseResult.GetValue(TopP)
+                    temperature,
+                    topP
                 ),
                 new PipelineOptions(
                     promptDirectory,

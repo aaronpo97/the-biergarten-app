@@ -128,8 +128,8 @@ dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
 | `--location-count`    | How many cities to sample. One brewery and one user are generated per city. Default: `10`.                                         |
 | `--beers-per-brewery` | How many beers to generate for each brewery, each in a different style. Default: `3`.                                              |
 | `--seed`              | Seeds every random choice, making the run reproducible. Omit for a different sample each time.                                     |
-| `--temperature`       | Sampling temperature. Higher is more random. Default: `1.0`.                                                                       |
-| `--top-p`             | Nucleus sampling cutoff in (0, 1]. Default: `0.95`.                                                                                |
+| `--temperature`       | Sampling temperature, 0 or more. Higher is more random. Omit to use the model's default.                                           |
+| `--top-p`             | Nucleus sampling cutoff in (0, 1]. Omit to use the model's default. Reasoning models (gpt-5, o-series) reject this flag.           |
 | `--truncate`          | Clear the `Generated`/`Metadata` tables before writing. Off by default so an accidental run can't discard an expensive generation. |
 | `--connection-string` | Pipeline database connection string. Falls back to `DB_CONNECTION_STRING`, then to `DB_SERVER`/`DB_NAME`/`DB_USER`/`DB_PASSWORD`.  |
 
@@ -203,6 +203,17 @@ in-process, so there's nothing to containerize with CUDA or a bundled model.
 If name sampling, enrichment, or generation fails for a city, that city is
 skipped and the pipeline continues. Users are generated and exported before
 breweries, inside `PipelineOrchestrator.RunAsync()`.
+
+Two failures stop the run at the first record instead, because they affect
+every later record:
+
+| Failure | Raised as | Example |
+| --- | --- | --- |
+| The chat endpoint rejects or fails a request | `GenerationEndpointException` | HTTP 400 for an unsupported parameter, a wrong model name or API key, a network fault |
+| The pipeline database fails | `DbException` | A lost connection |
+
+The current batch is marked `Failed` with the message, and the CLI exits with code 1.
+A model reply that fails validation after three attempts still skips only that record.
 
 ### Key components
 
