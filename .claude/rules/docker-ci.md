@@ -8,10 +8,10 @@ paths:
 
 # Docker and CI
 
-_Read more: [Docker](apps/docs/src/content/docs/web/docker.md#1-development-docker-composedevyaml) ·
-[Testing — Running tests with Docker](apps/docs/src/content/docs/web/testing.md#running-tests-with-docker-recommended) ·
-[Environment variables](apps/docs/src/content/docs/web/environment-variables.md) ·
-[Testing — CI](apps/docs/src/content/docs/web/testing.md#continuous-integration)_
+_Read more: [Docker](docs/web/docker.md#1-development-docker-composedevyaml) ·
+[Testing — Running tests with Docker](docs/web/testing.md#running-tests-with-docker-recommended) ·
+[Environment variables](docs/web/environment-variables.md) ·
+[Testing — CI](docs/web/testing.md#continuous-integration)_
 
 ```bash
 cd deploy/compose && ./generate-env.sh .env.dev && cd ../..

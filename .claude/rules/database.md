@@ -7,8 +7,8 @@ paths:
 
 # Database
 
-_Read more: [Database](apps/docs/src/content/docs/web/database.md) ·
-[Schema diagrams](apps/docs/src/content/docs/web/diagrams/database-schema.md)_
+_Read more: [Database](docs/web/database.md) ·
+[Schema diagrams](docs/web/diagrams/database-schema.md)_
 
 - SQL Server 2025, schema declared in SQL Database Projects at
   `apps/database/Biergarten.Database.Application/` (app DB) and
@@ -23,8 +23,8 @@ _Read more: [Database](apps/docs/src/content/docs/web/database.md) ·
 
 # Pipeline (`apps/pipeline/`)
 
-_Read more: [Pipeline — Quick start](apps/docs/src/content/docs/pipeline/index.md#quick-start) ·
-[Roadmap](apps/docs/src/content/docs/pipeline/roadmap.md)_
+_Read more: [Pipeline — Quick start](docs/pipeline/index.md#quick-start) ·
+[Roadmap](docs/pipeline/roadmap.md)_
 
 ```bash
 dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- --mocked  # deterministic; no model or network

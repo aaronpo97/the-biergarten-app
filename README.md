@@ -18,24 +18,24 @@ The repository is organized into:
 - A server-rendered React website (React Router + Vite) under `apps/web/`
 
 Specialized documentation (setup, architecture, docker, testing, diagrams, and
-pipeline notes) lives under `apps/docs/`.
+pipeline notes) lives under `docs/`.
 
 ## Documentation
 
 Website + backend (active stack):
 
-- [Getting Started](apps/docs/src/content/docs/web/getting-started.md)
-- [Architecture](apps/docs/src/content/docs/web/architecture.md)
-- [Database](apps/docs/src/content/docs/web/database.md)
-- [Docker Guide](apps/docs/src/content/docs/web/docker.md)
-- [Testing](apps/docs/src/content/docs/web/testing.md)
-- [Environment Variables](apps/docs/src/content/docs/web/environment-variables.md)
-- [Token Validation](apps/docs/src/content/docs/web/token-validation.md)
+- [Getting Started](docs/web/getting-started.md)
+- [Architecture](docs/web/architecture.md)
+- [Database](docs/web/database.md)
+- [Docker Guide](docs/web/docker.md)
+- [Testing](docs/web/testing.md)
+- [Environment Variables](docs/web/environment-variables.md)
+- [Token Validation](docs/web/token-validation.md)
 
 Data generation pipeline (.NET CLI):
 
-- [Pipeline Overview](apps/docs/src/content/docs/pipeline/index.md)
-- [Ethics & Known Issues](apps/docs/src/content/docs/pipeline/ethics-and-known-issues.md)
+- [Pipeline Overview](docs/pipeline/index.md)
+- [Ethics & Known Issues](docs/pipeline/ethics-and-known-issues.md)
 
 ## Current status
 
@@ -67,12 +67,12 @@ Active areas in the repository:
 - Node.js 22 or later
 - Docker Desktop, or an equivalent Docker Engine setup
 
-See [Getting Started](apps/docs/src/content/docs/web/getting-started.md) for the full
+See [Getting Started](docs/web/getting-started.md) for the full
 prerequisite list.
 
 ## Quick start
 
-For full setup details, use [Getting Started](apps/docs/src/content/docs/web/getting-started.md).
+For full setup details, use [Getting Started](docs/web/getting-started.md).
 This section is the shortest path to a working dev environment.
 
 ### Full stack (Docker)
@@ -87,7 +87,7 @@ docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compo
 
 `generate-env.sh` copies `.env.example` and replaces the secret-bearing values
 with freshly randomized ones; a plain `cp` leaves placeholder secrets in
-place. See [Environment Variables](apps/docs/src/content/docs/web/environment-variables.md#generating-an-env-file)
+place. See [Environment Variables](docs/web/environment-variables.md#generating-an-env-file)
 for details.
 
 Access:
@@ -126,11 +126,13 @@ apps/
   pipeline/         src/: seed-data generator + transform-load; tests/
   database/         SQL Database Projects (Biergarten.Database.*)
   web/              React Router website + Storybook + Playwright/Vitest
-  docs/             Astro Starlight docs: src/content/docs/{web,pipeline}/
+  docs/             Astro Starlight site that renders the root docs/
 
 libs/
   src/              Shared.*, Domain.*, Configuration, Biergarten.Data
   tests/            Shared.*.Tests
+
+docs/               Documentation pages and Mermaid sources: web/, pipeline/
 
 deploy/
   compose/          docker-compose files, env template, generate-env.sh
@@ -153,13 +155,13 @@ and pipeline jobs (`schema-application`, `schema-pipeline`,
 `schema-application-staging`, `pipeline`,
 `pipeline-transform-load`) and `web-tests` can exit before the
 other test containers, which would end the run early. See
-[Docker](apps/docs/src/content/docs/web/docker.md) for the reasoning.
+[Docker](docs/web/docker.md) for the reasoning.
 
 [`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs the same
 test Docker Compose configuration on every push and pull request to `main`,
 but not these exact commands: it path-filters by diff, building and waiting on
 only the `api-specs`/`unit-tests` or `web-tests` containers a given change
-actually touches. See [Testing](apps/docs/src/content/docs/web/testing.md) for
+actually touches. See [Testing](docs/web/testing.md) for
 the full CI command list.
 
 ## Configuration
@@ -171,14 +173,14 @@ Common active variables:
   `WEBSITE_BASE_URL`
 - Frontend runtime: `API_BASE_URL`, `SESSION_SECRET`, `NODE_ENV`
 
-See [Environment Variables](apps/docs/src/content/docs/web/environment-variables.md) for details.
+See [Environment Variables](docs/web/environment-variables.md) for details.
 
 ## Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Run the checks in [Testing](apps/docs/src/content/docs/web/testing.md) (backend tests,
+4. Run the checks in [Testing](docs/web/testing.md) (backend tests,
    `npm run lint`, `npm run typecheck`)
 5. Push to the branch (`git push origin feature/amazing-feature`)
 6. Open a Pull Request

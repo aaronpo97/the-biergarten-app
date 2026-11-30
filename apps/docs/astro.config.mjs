@@ -1,8 +1,11 @@
 // @ts-check
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import starlight from '@astrojs/starlight';
 import mermaid from 'astro-mermaid';
 import codeImport from 'remark-code-import';
+
+const docsDir = fileURLToPath(new URL('../../docs', import.meta.url));
 
 // https://astro.build/config
 export default defineConfig({
@@ -13,7 +16,8 @@ export default defineConfig({
     // Lets a page inline a sibling Mermaid source at build time:
     //   ```mermaid file=./diagram.mmd
     //   ```
-    remarkPlugins: [codeImport],
+    // The plugin rejects imports outside rootDir, which defaults to apps/docs.
+    remarkPlugins: [[codeImport, { rootDir: docsDir }]],
   },
   integrations: [
     // Must precede Starlight so ```mermaid fences are not claimed by the
@@ -22,6 +26,8 @@ export default defineConfig({
     starlight({
       title: 'The Biergarten App',
       description: 'Documentation for The Biergarten App web application and seed-data pipeline.',
+      // Starlight adds heading anchors and asides only in src/content/docs and these directories.
+      markdown: { processedDirs: ['../../docs'] },
       social: [
         {
           icon: 'github',

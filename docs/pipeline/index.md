@@ -344,8 +344,8 @@ reference.
 | `apps/database/Biergarten.Database.ApplicationStaging/`                            | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
 | `apps/pipeline/src/Biergarten.Pipeline.TransformLoad/`                             | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
 | `apps/pipeline/tests/Biergarten.Pipeline.Tests/`                          | Unit and live-database tests for the pipeline.                                                                                                                        |
-| `apps/docs/src/content/docs/pipeline/diagrams/`                                              | Architecture and pipeline diagrams.                                                                                                                                   |
-| `apps/docs/src/content/docs/pipeline/ethics-and-known-issues.md`                             | Ethics, bias, hallucination analysis, mitigations.                                                                                                                    |
+| `docs/pipeline/diagrams/`                                                                    | Architecture and pipeline diagrams.                                                                                                                                   |
+| `docs/pipeline/ethics-and-known-issues.md`                                                   | Ethics, bias, hallucination analysis, mitigations.                                                                                                                    |
 
 ---
 

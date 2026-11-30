@@ -5,9 +5,9 @@ paths:
 
 # Frontend (`apps/web/`)
 
-_Read more: [Architecture — Frontend](apps/docs/src/content/docs/web/architecture.md#frontend-architecture) ·
-[Theme system](apps/docs/src/content/docs/web/architecture.md#theme-system) ·
-[Getting started — Frontend](apps/docs/src/content/docs/web/getting-started.md#frontend)_
+_Read more: [Architecture — Frontend](docs/web/architecture.md#frontend-architecture) ·
+[Theme system](docs/web/architecture.md#theme-system) ·
+[Getting started — Frontend](docs/web/getting-started.md#frontend)_
 
 ```bash
 npm run dev              # needs API_BASE_URL and SESSION_SECRET

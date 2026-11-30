@@ -10,7 +10,7 @@
 # Requires: @mermaid-js/mermaid-cli (mmdc) on PATH
 #   npm install -g @mermaid-js/mermaid-cli
 
-SRC_ROOT  := .
+SRC_ROOT  := ../../docs
 OUT_ROOT  := rendered-diagrams
 FORMAT    := svg
 
@@ -19,8 +19,8 @@ FORMAT    := svg
 # CONFIG_FLAG := -c $(CONFIG)
 CONFIG_FLAG :=
 
-# Find every .mmd file under SRC_ROOT, excluding the output directory itself.
-SRC_FILES := $(shell find $(SRC_ROOT) -type f -name "*.mmd" -not -path "./$(OUT_ROOT)/*")
+# Find every .mmd file under SRC_ROOT.
+SRC_FILES := $(shell find $(SRC_ROOT) -type f -name "*.mmd")
 
 # Map each source file to its corresponding output file, preserving subdirectories.
 OUT_FILES := $(patsubst $(SRC_ROOT)/%.mmd,$(OUT_ROOT)/%.$(FORMAT),$(SRC_FILES))

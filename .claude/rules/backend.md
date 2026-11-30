@@ -7,10 +7,10 @@ paths:
 
 # Backend (`apps/api/`, `libs/`)
 
-_Read more: [Architecture — Backend](apps/docs/src/content/docs/web/architecture.md#backend-architecture) ·
-[Vertical-slice diagrams](apps/docs/src/content/docs/web/diagrams/vertical-slice.md) ·
-[JWT token validation](apps/docs/src/content/docs/web/token-validation.md) ·
-[Getting started — Backend](apps/docs/src/content/docs/web/getting-started.md#backend)_
+_Read more: [Architecture — Backend](docs/web/architecture.md#backend-architecture) ·
+[Vertical-slice diagrams](docs/web/diagrams/vertical-slice.md) ·
+[JWT token validation](docs/web/token-validation.md) ·
+[Getting started — Backend](docs/web/getting-started.md#backend)_
 
 ## Commands
 
@@ -64,7 +64,7 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
 
 ## Testing
 
-_Read more: [Testing — Test structure](apps/docs/src/content/docs/web/testing.md#test-structure)_
+_Read more: [Testing — Test structure](docs/web/testing.md#test-structure)_
 
 - One unit test project, `Biergarten.Api.Features.Tests`, with one folder per slice that mirrors the slice's
   `Commands/`/`Queries/`

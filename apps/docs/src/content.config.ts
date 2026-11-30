@@ -1,10 +1,11 @@
 import { defineCollection, z } from 'astro:content';
-import { docsLoader } from '@astrojs/starlight/loaders';
+import { glob } from 'astro/loaders';
 import { docsSchema } from '@astrojs/starlight/schema';
 
 export const collections = {
   docs: defineCollection({
-    loader: docsLoader(),
+    // docsLoader() reads only src/content/docs; the pages are in the repository root.
+    loader: glob({ base: '../../docs', pattern: '**/[^_]*.{md,mdx}' }),
     schema: docsSchema({
       extend: z.object({
         // Starlight has no native concept of topic tags; carried over from
