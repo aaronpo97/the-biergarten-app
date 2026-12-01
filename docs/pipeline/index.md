@@ -99,6 +99,9 @@ sqlpackage /Action:Publish \
   /TargetConnectionString:"Server=localhost;Database=<DB_NAME>;User Id=<DB_USER>;Password=<DB_PASSWORD>;Encrypt=true;TrustServerCertificate=true"
 ```
 
+To create the production seed from an empty database, see
+[Create the seed backup](../pipeline/seed-backup/).
+
 ### Run
 
 Run from `apps/pipeline/src/Biergarten.Pipeline/` (or pass `--prompt-dir`/fixture paths
@@ -134,6 +137,7 @@ dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
 | `--top-p`             | Nucleus sampling cutoff in (0, 1]. Omit to use the model's default. Reasoning models (gpt-5, o-series) reject this flag.           |
 | `--truncate`          | Clear the `Generated`/`Metadata` tables before writing. Off by default so an accidental run can't discard an expensive generation. |
 | `--connection-string` | Pipeline database connection string. Falls back to `DB_CONNECTION_STRING`, then to `DB_SERVER`/`DB_NAME`/`DB_USER`/`DB_PASSWORD`.  |
+| `--skip-avatar-upload`| Skip the upload of avatar images to object storage. Use it when object storage is not available, such as in CI or when you create the seed backup.|
 
 `--mocked`, `--openai`, and `--ollama` are mutually exclusive; exactly one must
 be given. `--openai`'s default endpoint is `https://api.openai.com/v1`;
@@ -417,13 +421,13 @@ the pipeline database through cross-database synonyms (`Load.StagingBrewery`,
 tables (`Auth.UserAccount`, `Geolocation.*`, `Brewery.BreweryPost`,
 `Brewery.BreweryPostLocation`, `Beer.BeerStyle`, `Beer.BeerPost`) with plain T-SQL — there's no MediatR or
 `Features.*` repository involved in this path. See
-[Roadmap §10](../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)
+[Roadmap §10](../pipeline/roadmap/#10-load--etl-generatedreference--app-schema)
 for the details. Check-in, rating, and follow loading are unbuilt, since the
 pipeline doesn't generate those entities yet.
 
 The load is idempotent: each procedure inserts only the rows that are not in
 the app schema yet, matched by natural key, so a re-run adds only new data. See
-[Roadmap §10](../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)
+[Roadmap §10](../pipeline/roadmap/#10-load--etl-generatedreference--app-schema)
 for the key of each table.
 
 ### Beer generation

@@ -161,7 +161,7 @@ inline:
 - [x] One `Metadata.GenerationRequest` row per attempt to generate a record,
       with the user prompt and any error. `Metadata.SystemPrompt` has one row
       per system prompt text, found by its SHA-256 hash. See
-      [Saved prompts](../pipeline/#saved-prompts).
+      [Saved prompts](../#saved-prompts).
 - [x] `ExportBeerStylesAsync` upserts curated styles once per run, keyed by
       `StyleName` — safe to call on every run, not just the first.
 - [x] `ProcessBeerAsync` writes `Generated.Beer` (`BreweryID` foreign key to
@@ -362,6 +362,7 @@ and `pipeline` completing before it loads.
 
 Production never runs the generator live. The seed is a native SQL Server
 backup committed as `apps/pipeline/seed/pipeline.bak` (tracked with Git LFS).
+To create it, see [Create the seed backup](../seed-backup/).
 The `publish-pipeline-transform-load` CI job (`.github/workflows/publish.yml`)
 checks it out with `lfs: true` and bakes it as `pipeline.bak` into the
 `pipeline-transform-load` image. In production,

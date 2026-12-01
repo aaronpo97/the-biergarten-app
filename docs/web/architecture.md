@@ -548,7 +548,7 @@ They read the pipeline's rows through cross-database synonyms
 them straight into the app schema with plain T-SQL — there's no MediatR or
 `Features.*` repository involved in this path (see
 [Pipeline README](../../pipeline/) and its
-[Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)).
+[Roadmap §10](../../pipeline/roadmap/#10-load--etl-generatedreference--app-schema)).
 Avatar photos are the one exception: when restoring from a backup,
 `Biergarten.Pipeline.TransformLoad` re-uploads each generated user's avatar
 directly through `Biergarten.Storage.S3FileStorageProvider`.

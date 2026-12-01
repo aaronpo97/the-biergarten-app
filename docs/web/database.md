@@ -129,7 +129,7 @@ database (a second database on the same SQL Server instance, under
 `Generated`/`Reference`/`Metadata` schemas — see [Pipeline
 README](../../pipeline/)). `Biergarten.Pipeline.TransformLoad` then runs
 the `Load.*` stored procedures against the app database (see its
-[Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)):
+[Roadmap §10](../../pipeline/roadmap/#10-load--etl-generatedreference--app-schema)):
 a chain of `Load.*` stored procedures, defined in
 `Biergarten.Database.ApplicationStaging`, that read the pipeline's rows through
 cross-database synonyms and insert directly into this schema with plain

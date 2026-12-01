@@ -84,6 +84,7 @@ export default defineConfig({
           label: 'Pipeline',
           items: [
             { label: 'Overview', slug: 'pipeline' },
+            { label: 'Create the Seed Backup', slug: 'pipeline/seed-backup' },
             { label: 'Roadmap', slug: 'pipeline/roadmap' },
             { label: 'Ethics & Known Issues', slug: 'pipeline/ethics-and-known-issues' },
             {

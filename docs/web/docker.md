@@ -386,6 +386,7 @@ A `DB_PASSWORD` containing `$` is interpolated by Compose; double the character
 A production deployment seeded this way serves the data in the committed
 `apps/pipeline/seed/pipeline.bak`.
 That backup holds LLM-generated content (`gpt-4o-mini`), not `--mocked` fixtures.
+To replace it, see [Create the seed backup](../../pipeline/seed-backup/).
 Review
 [Pipeline ethics, bias, and known issues](../../pipeline/ethics-and-known-issues/)
 for the AI-generated-content disclosure that applies to a deployment seeded from it.
