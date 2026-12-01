@@ -44,6 +44,7 @@ public interface IExportService : IAsyncDisposable
 
     /// <summary>Persists a generated brewery and its address, creating the city reference row if it has not been seen yet in this run.</summary>
     /// <returns>The new brewery's identifier.</returns>
+    /// <remarks>Export the owner first. A <see cref="BreweryRecord.PostedByUserAccountId" /> with no matching user row fails the foreign key and surfaces as the database's own error.</remarks>
     Task<int> ProcessBreweryAsync(
         BreweryRecord record,
         CancellationToken cancellationToken = default

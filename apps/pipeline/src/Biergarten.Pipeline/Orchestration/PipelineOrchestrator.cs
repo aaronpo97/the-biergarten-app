@@ -18,7 +18,8 @@ namespace Biergarten.Pipeline.Orchestration;
 ///     Drives one end-to-end pipeline run: sampling cities, enriching them with context, generating
 ///     brewery and user content, and exporting the results. A failure tied to one record (enrichment,
 ///     a model reply that fails validation, a rejected row) is logged and that record is skipped.
-///     A failure that affects every later record (the chat endpoint or the database) ends the run.
+///     A failure that affects every later record (the chat endpoint, the database, the owner
+///     strategy, or no exported users to own the breweries) ends the run.
 /// </summary>
 public sealed partial class PipelineOrchestrator(
     ICuratedDataService curatedData,
@@ -27,6 +28,7 @@ public sealed partial class PipelineOrchestrator(
     IAddressService addressService,
     IExportService exporter,
     IUserAccountProvisioner userAccountProvisioner,
+    IBreweryOwnerStrategy breweryOwnerStrategy,
     ApplicationOptions options,
     ILogger<PipelineOrchestrator> logger,
     TimeProvider? timeProvider = null
@@ -73,13 +75,14 @@ public sealed partial class PipelineOrchestrator(
             }
         }
 
+        List<UserRecord> exportedUsers = [];
         (int users, int userSkips) = await RunGenerationBatchAsync(
             "User",
             generator.UserPromptVersion,
             sampled.Count,
             // Users come from every sampled city: the user prompt does not use the source text,
             // so a city whose enrichment failed still gets users.
-            metadata => GenerateUsersAsync(sampled, metadata, cancellationToken),
+            metadata => GenerateUsersAsync(sampled, exportedUsers, metadata, cancellationToken),
             cancellationToken
         );
 
@@ -89,7 +92,13 @@ public sealed partial class PipelineOrchestrator(
             generator.BreweryPromptVersion,
             enriched.Count,
             metadata =>
-                GenerateBreweriesAsync(enriched, exportedBreweries, metadata, cancellationToken),
+                GenerateBreweriesAsync(
+                    enriched,
+                    exportedUsers,
+                    exportedBreweries,
+                    metadata,
+                    cancellationToken
+                ),
             cancellationToken
         );
 
@@ -188,6 +197,7 @@ public sealed partial class PipelineOrchestrator(
 
     private async Task<(int Generated, int Skipped)> GenerateUsersAsync(
         IReadOnlyList<City> cities,
+        List<UserRecord> exportedUsers,
         GenerationMetadata metadata,
         CancellationToken cancellationToken
     )
@@ -245,6 +255,7 @@ public sealed partial class PipelineOrchestrator(
                     account.PasswordHash
                 );
                 await exporter.ProcessUserAsync(record, cancellationToken);
+                exportedUsers.Add(record);
                 generated++;
                 LogUserGenerated(profile.Username, city.CityName, city.Country, generated);
             }
@@ -260,17 +271,25 @@ public sealed partial class PipelineOrchestrator(
 
     private async Task<(int Generated, int Skipped)> GenerateBreweriesAsync(
         IReadOnlyList<EnrichedCity> cities,
+        IReadOnlyList<UserRecord> users,
         List<ExportedBrewery> exportedBreweries,
         GenerationMetadata metadata,
         CancellationToken cancellationToken
     )
     {
+        if (cities.Count > 0 && users.Count == 0)
+            throw new InvalidOperationException(
+                $"Cannot generate breweries for {cities.Count} cities: this run exported no users "
+                    + "to own them."
+            );
+
         int generated = 0;
         int skipped = 0;
 
         foreach (EnrichedCity city in cities)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            UserRecord owner = breweryOwnerStrategy.SelectOwner(users, generated);
             try
             {
                 GeneratedBrewery brewery = await generator.GenerateBreweryAsync(
@@ -303,6 +322,7 @@ public sealed partial class PipelineOrchestrator(
                         geocoded?.PostalCode ?? string.Empty
                     ),
                     brewery,
+                    owner.UserAccountId,
                     metadata
                 );
                 int breweryId = await exporter.ProcessBreweryAsync(record, cancellationToken);

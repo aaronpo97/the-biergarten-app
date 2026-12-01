@@ -12,6 +12,7 @@ CREATE TABLE [Generated].[Brewery] (
    -- Scalar coordinates; converted to GEOGRAPHY during ETL.
    [Longitude]               DECIMAL (10, 7)  NOT NULL,
    [Latitude]                DECIMAL (10, 7)  NOT NULL,
+   [PostedByUserAccountID]   UNIQUEIDENTIFIER NOT NULL,
    -- Generation metadata.
    [GenerationBatchID]       UNIQUEIDENTIFIER NOT NULL,
    [GenerationModel]         NVARCHAR (100)   NOT NULL,
@@ -19,6 +20,7 @@ CREATE TABLE [Generated].[Brewery] (
    [GeneratedAt]             DATETIME2        DEFAULT SYSUTCDATETIME() NOT NULL,
    CONSTRAINT PK_GeneratedBrewery PRIMARY KEY ([BreweryID]),
    CONSTRAINT FK_GeneratedBrewery_City FOREIGN KEY ([CityID]) REFERENCES [Reference].[City] ([CityID]),
+   CONSTRAINT FK_GeneratedBrewery_PostedByUser FOREIGN KEY ([PostedByUserAccountID]) REFERENCES [Generated].[User] ([UserAccountID]),
    CONSTRAINT FK_GeneratedBrewery_GenerationBatch FOREIGN KEY ([GenerationBatchID]) REFERENCES [Metadata].[GenerationBatch] ([GenerationBatchID]),
    CONSTRAINT CK_GeneratedBreweryLongitude CHECK ([Longitude] BETWEEN -180 AND 180),
    CONSTRAINT CK_GeneratedBreweryLatitude CHECK ([Latitude] BETWEEN -90 AND 90)
@@ -28,6 +30,11 @@ CREATE TABLE [Generated].[Brewery] (
 GO
 CREATE INDEX IX_GeneratedBrewery_CityID
    ON [Generated].[Brewery]([CityID]);
+
+
+GO
+CREATE INDEX IX_GeneratedBrewery_PostedByUserAccountID
+   ON [Generated].[Brewery]([PostedByUserAccountID]);
 
 
 GO

@@ -10,6 +10,7 @@ classDiagram
         -IDataGenerator generator
         -IAddressService addressService
         -IExportService exporter
+        -IBreweryOwnerStrategy breweryOwnerStrategy
         -ApplicationOptions options
         -ILogger~PipelineOrchestrator~ logger
         -TimeProvider timeProvider
@@ -17,8 +18,8 @@ classDiagram
         +RunAsync(cancellationToken) Task~PipelineResult~
         -SampleCities() IReadOnlyList~City~
         -RunGenerationBatchAsync(entityType, promptVersion, recordsRequested, generate, cancellationToken) Task~(int, int)~
-        -GenerateUsersAsync(cities, metadata, cancellationToken) Task~(int, int)~
-        -GenerateBreweriesAsync(cities, metadata, cancellationToken) Task~(int, int)~
+        -GenerateUsersAsync(cities, exportedUsers, metadata, cancellationToken) Task~(int, int)~
+        -GenerateBreweriesAsync(cities, users, exportedBreweries, metadata, cancellationToken) Task~(int, int)~
     }
     note for PipelineOrchestrator "GenerateUsersAsync/GenerateBreweriesAsync jitter each brewery's address via CoordinateJitter.WithinRange(), uniformly within 5km of the city centre. GenerateBreweriesAsync additionally reverse-geocodes the jittered coordinates via addressService. Users carry no coordinate pair at all."
 
@@ -29,6 +30,15 @@ classDiagram
         +int BreweriesGenerated
         +int UsersGenerated
         +int Skipped
+    }
+
+    class IBreweryOwnerStrategy {
+        <<interface>>
+        +SelectOwner(users, breweryIndex) UserRecord
+    }
+
+    class RoundRobinBreweryOwnerStrategy {
+        +SelectOwner(users, breweryIndex) UserRecord
     }
 
     class CoordinateJitter {
@@ -250,6 +260,7 @@ classDiagram
         <<record>>
         +BreweryAddress Address
         +GeneratedBrewery Brewery
+        +Guid PostedByUserAccountId
         +GenerationMetadata Metadata
     }
 
@@ -294,6 +305,7 @@ classDiagram
     PipelineOrchestrator *-- IDataGenerator : owns
     PipelineOrchestrator *-- IAddressService : owns
     PipelineOrchestrator *-- IExportService : owns
+    PipelineOrchestrator *-- IBreweryOwnerStrategy : owns
     PipelineOrchestrator ..> CoordinateJitter : uses
     PipelineOrchestrator ..> UserIdentity : uses
     PipelineOrchestrator ..> PipelineResult : returns
@@ -317,6 +329,9 @@ classDiagram
     NominatimAddressService ..> RateLimitingHandler : shares HttpClient with
 
     IExportService <|.. SqlServerExportService : implements
+
+    IBreweryOwnerStrategy <|.. RoundRobinBreweryOwnerStrategy : implements
+    IBreweryOwnerStrategy ..> UserRecord : selects
 
     EnrichedCity *-- City
     EnrichedCity *-- SourceExtract

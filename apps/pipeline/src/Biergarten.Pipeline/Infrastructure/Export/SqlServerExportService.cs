@@ -194,12 +194,12 @@ public sealed partial class SqlServerExportService(
             const string insertBrewery = """
                 INSERT INTO [Generated].[Brewery]
                     ([CityID], [NameEn], [DescriptionEn], [NameLocal], [DescriptionLocal],
-                     [AddressLine1], [PostalCode], [Longitude], [Latitude],
+                     [AddressLine1], [PostalCode], [Longitude], [Latitude], [PostedByUserAccountID],
                      [GenerationBatchID], [GenerationModel], [GenerationPromptVersion])
                 OUTPUT INSERTED.[BreweryID]
                 VALUES
                     (@CityId, @NameEn, @DescriptionEn, @NameLocal, @DescriptionLocal,
-                     @AddressLine1, @PostalCode, @Longitude, @Latitude,
+                     @AddressLine1, @PostalCode, @Longitude, @Latitude, @PostedByUserAccountId,
                      @GenerationBatchId, @GenerationModel, @GenerationPromptVersion);
                 """;
             int breweryId = await Connection.QuerySingleAsync<int>(
@@ -216,6 +216,7 @@ public sealed partial class SqlServerExportService(
                         record.Address.PostalCode,
                         record.Address.Longitude,
                         record.Address.Latitude,
+                        record.PostedByUserAccountId,
                         GenerationBatchId = record.Metadata.BatchId,
                         GenerationModel = record.Metadata.Model,
                         GenerationPromptVersion = record.Metadata.PromptVersion,

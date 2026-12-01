@@ -94,7 +94,8 @@ public class PipelineOrchestratorTests
         IEnrichmentService? enrichment = null,
         IAddressService? addresses = null,
         IDataGenerator? generator = null,
-        IUserAccountProvisioner? userAccountProvisioner = null
+        IUserAccountProvisioner? userAccountProvisioner = null,
+        IBreweryOwnerStrategy? breweryOwnerStrategy = null
     ) =>
         new(
             curatedData.Object,
@@ -103,6 +104,7 @@ public class PipelineOrchestratorTests
             addresses ?? new MockAddressService(),
             exporter.Object,
             userAccountProvisioner ?? UserAccountProvisioner().Object,
+            breweryOwnerStrategy ?? new RoundRobinBreweryOwnerStrategy(),
             options,
             NullLogger<PipelineOrchestrator>.Instance,
             new FakeTimeProvider(new DateTimeOffset(2026, 11, 8, 0, 0, 0, TimeSpan.Zero))
@@ -287,15 +289,143 @@ public class PipelineOrchestratorTests
     {
         Mock<IExportService> exporter = new();
         PipelineOrchestrator orchestrator = Build(
-            CuratedData(CityIn("Reykjavík", "IS")),
+            CuratedData(CityIn("Reykjavík", "IS"), CityIn("Montréal")),
             exporter,
-            OptionsFor(1)
+            OptionsFor(2)
         );
 
         PipelineResult result = await orchestrator.RunAsync(TestContext.Current.CancellationToken);
 
-        result.UsersGenerated.Should().Be(0);
-        result.BreweriesGenerated.Should().Be(1);
+        result.UsersGenerated.Should().Be(1);
+        result.BreweriesGenerated.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task RunAsync_AssignsEachBreweryTheOwnerThatTheStrategySelects()
+    {
+        List<UserRecord> users = [];
+        List<BreweryRecord> breweries = [];
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e => e.ProcessUserAsync(It.IsAny<UserRecord>(), It.IsAny<CancellationToken>()))
+            .Callback((UserRecord record, CancellationToken _) => users.Add(record));
+        exporter
+            .Setup(e =>
+                e.ProcessBreweryAsync(It.IsAny<BreweryRecord>(), It.IsAny<CancellationToken>())
+            )
+            .Callback((BreweryRecord record, CancellationToken _) => breweries.Add(record));
+        Mock<IBreweryOwnerStrategy> strategy = new();
+        strategy
+            .Setup(s => s.SelectOwner(It.IsAny<IReadOnlyList<UserRecord>>(), It.IsAny<int>()))
+            .Returns((IReadOnlyList<UserRecord> candidates, int _) => candidates[^1]);
+
+        await Build(
+                CuratedData(CityIn("Montréal"), CityIn("Quebec City")),
+                exporter,
+                OptionsFor(2),
+                breweryOwnerStrategy: strategy.Object
+            )
+            .RunAsync(TestContext.Current.CancellationToken);
+
+        breweries.Should().HaveCount(2);
+        breweries
+            .Should()
+            .OnlyContain(record => record.PostedByUserAccountId == users[1].UserAccountId);
+        strategy.Verify(s => s.SelectOwner(It.IsAny<IReadOnlyList<UserRecord>>(), 0), Times.Once);
+        strategy.Verify(s => s.SelectOwner(It.IsAny<IReadOnlyList<UserRecord>>(), 1), Times.Once);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenAUserExportFails_DoesNotOfferThatUserAsAnOwner()
+    {
+        List<UserRecord> attempted = [];
+        List<BreweryRecord> breweries = [];
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e => e.ProcessUserAsync(It.IsAny<UserRecord>(), It.IsAny<CancellationToken>()))
+            .Returns(
+                (UserRecord record, CancellationToken _) =>
+                {
+                    attempted.Add(record);
+                    return attempted.Count == 1
+                        ? throw new InvalidOperationException("constraint violation")
+                        : Task.FromResult(attempted.Count);
+                }
+            );
+        exporter
+            .Setup(e =>
+                e.ProcessBreweryAsync(It.IsAny<BreweryRecord>(), It.IsAny<CancellationToken>())
+            )
+            .Callback((BreweryRecord record, CancellationToken _) => breweries.Add(record));
+
+        await Build(CuratedData(CityIn("Montréal"), CityIn("Quebec City")), exporter, OptionsFor(2))
+            .RunAsync(TestContext.Current.CancellationToken);
+
+        breweries.Should().HaveCount(2);
+        breweries
+            .Should()
+            .OnlyContain(record => record.PostedByUserAccountId == attempted[1].UserAccountId);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenNoUserIsExported_FailsTheBreweryBatch()
+    {
+        Guid breweryBatchId = Guid.NewGuid();
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e =>
+                e.BeginGenerationBatchAsync(
+                    "Brewery",
+                    It.IsAny<string>(),
+                    It.IsAny<string>(),
+                    It.IsAny<int>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(breweryBatchId);
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () =>
+                Build(CuratedData(CityIn("Reykjavík", "IS")), exporter, OptionsFor(1))
+                    .RunAsync(TestContext.Current.CancellationToken)
+        );
+
+        exception.Message.Should().Contain("exported no users");
+        exporter.Verify(
+            e =>
+                e.FailGenerationBatchAsync(
+                    breweryBatchId,
+                    exception.Message,
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+        exporter.Verify(
+            e => e.ProcessBreweryAsync(It.IsAny<BreweryRecord>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheOwnerStrategyThrows_FailsTheRun()
+    {
+        Mock<IBreweryOwnerStrategy> strategy = new();
+        strategy
+            .Setup(s => s.SelectOwner(It.IsAny<IReadOnlyList<UserRecord>>(), It.IsAny<int>()))
+            .Throws(new InvalidOperationException("no owner"));
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () =>
+                Build(
+                        CuratedData(CityIn("Montréal")),
+                        new Mock<IExportService>(),
+                        OptionsFor(1),
+                        breweryOwnerStrategy: strategy.Object
+                    )
+                    .RunAsync(TestContext.Current.CancellationToken)
+        );
+
+        exception.Message.Should().Be("no owner");
     }
 
     [Fact]

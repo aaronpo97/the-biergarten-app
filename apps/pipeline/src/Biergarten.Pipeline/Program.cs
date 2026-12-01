@@ -150,6 +150,7 @@ internal static partial class Program
             else
                 builder.AddGenerationServices(options);
 
+            builder.Services.AddSingleton<IBreweryOwnerStrategy, RoundRobinBreweryOwnerStrategy>();
             builder.Services.AddSingleton<PipelineOrchestrator>();
         }
 

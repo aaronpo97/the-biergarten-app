@@ -57,7 +57,12 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
     private SqlServerExportService CreateService(bool truncate = true) =>
         new(fixture.CreateFactory(), NullLogger<SqlServerExportService>.Instance, truncate);
 
-    private static BreweryRecord BreweryIn(City city, string name, GenerationMetadata metadata) =>
+    private static BreweryRecord BreweryIn(
+        City city,
+        string name,
+        Guid ownerId,
+        GenerationMetadata metadata
+    ) =>
         new(
             new BreweryAddress(city, city.Longitude, city.Latitude, "12 Rue Saint-Paul", "H2Y 1G6"),
             new GeneratedBrewery(
@@ -66,6 +71,7 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
                 $"{name} Local",
                 "Une description."
             ),
+            ownerId,
             metadata
         );
 
@@ -99,8 +105,63 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         return new GenerationMetadata(batchId, "mock", "v1");
     }
 
+    private static async Task<Guid> SeedOwnerAsync(SqlServerExportService service)
+    {
+        GenerationMetadata metadata = await BeginBatchAsync(
+            service,
+            "User",
+            TestContext.Current.CancellationToken
+        );
+        UserRecord owner = UserIn(Montreal, "brewery_owner", metadata);
+        await service.ProcessUserAsync(owner, TestContext.Current.CancellationToken);
+        return owner.UserAccountId;
+    }
+
     [Fact]
-    public async Task ProcessBreweryAsync_WritesBreweryAddressAndCity()
+    public async Task ProcessBreweryAsync_WritesBreweryAddressCityAndOwner()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(TestContext.Current.CancellationToken);
+        Guid ownerId = await SeedOwnerAsync(service);
+        GenerationMetadata metadata = await BeginBatchAsync(
+            service,
+            "Brewery",
+            TestContext.Current.CancellationToken
+        );
+
+        int breweryId = await service.ProcessBreweryAsync(
+            BreweryIn(Montreal, "Harbourwall Brewing", ownerId, metadata),
+            TestContext.Current.CancellationToken
+        );
+
+        breweryId.Should().BePositive();
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        var row = await connection.QuerySingleAsync<(
+            string NameEn,
+            string AddressLine1,
+            string CityName,
+            Guid PostedByUserAccountId
+        )>(
+            """
+            SELECT b.[NameEn], b.[AddressLine1], c.[CityName], b.[PostedByUserAccountID]
+            FROM [Generated].[Brewery] b
+            JOIN [Reference].[City] c ON c.[CityID] = b.[CityID]
+            WHERE b.[BreweryID] = @breweryId;
+            """,
+            new { breweryId }
+        );
+
+        row.NameEn.Should().Be("Harbourwall Brewing");
+        row.AddressLine1.Should().Be("12 Rue Saint-Paul");
+        row.CityName.Should().Be("Montréal");
+        row.PostedByUserAccountId.Should().Be(ownerId);
+    }
+
+    [Fact]
+    public async Task ProcessBreweryAsync_WithUnknownOwner_ThrowsAndWritesNothing()
     {
         Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
 
@@ -112,31 +173,19 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
             TestContext.Current.CancellationToken
         );
 
-        int breweryId = await service.ProcessBreweryAsync(
-            BreweryIn(Montreal, "Harbourwall Brewing", metadata),
-            TestContext.Current.CancellationToken
+        SqlException exception = await Assert.ThrowsAsync<SqlException>(() =>
+            service.ProcessBreweryAsync(
+                BreweryIn(Montreal, "Ownerless", Guid.NewGuid(), metadata),
+                TestContext.Current.CancellationToken
+            )
         );
 
-        breweryId.Should().BePositive();
-
+        exception.Message.Should().Contain("FK_GeneratedBrewery_PostedByUser");
         await using SqlConnection connection = new(fixture.ConnectionString);
-        var row = await connection.QuerySingleAsync<(
-            string NameEn,
-            string AddressLine1,
-            string CityName
-        )>(
-            """
-            SELECT b.[NameEn], b.[AddressLine1], c.[CityName]
-            FROM [Generated].[Brewery] b
-            JOIN [Reference].[City] c ON c.[CityID] = b.[CityID]
-            WHERE b.[BreweryID] = @breweryId;
-            """,
-            new { breweryId }
+        int breweryCount = await connection.ExecuteScalarAsync<int>(
+            "SELECT COUNT(*) FROM [Generated].[Brewery];"
         );
-
-        row.NameEn.Should().Be("Harbourwall Brewing");
-        row.AddressLine1.Should().Be("12 Rue Saint-Paul");
-        row.CityName.Should().Be("Montréal");
+        breweryCount.Should().Be(0);
     }
 
     [Fact]
@@ -146,6 +195,7 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
 
         await using SqlServerExportService service = CreateService();
         await service.InitializeAsync(TestContext.Current.CancellationToken);
+        Guid ownerId = await SeedOwnerAsync(service);
         GenerationMetadata breweryMetadata = await BeginBatchAsync(
             service,
             "Brewery",
@@ -158,11 +208,11 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         );
 
         await service.ProcessBreweryAsync(
-            BreweryIn(Montreal, "First", breweryMetadata),
+            BreweryIn(Montreal, "First", ownerId, breweryMetadata),
             TestContext.Current.CancellationToken
         );
         await service.ProcessBreweryAsync(
-            BreweryIn(Montreal, "Second", breweryMetadata),
+            BreweryIn(Montreal, "Second", ownerId, breweryMetadata),
             TestContext.Current.CancellationToken
         );
         await service.ProcessUserAsync(
@@ -170,7 +220,7 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
             TestContext.Current.CancellationToken
         );
         await service.ProcessBreweryAsync(
-            BreweryIn(Brussels, "Third", breweryMetadata),
+            BreweryIn(Brussels, "Third", ownerId, breweryMetadata),
             TestContext.Current.CancellationToken
         );
 
@@ -235,19 +285,21 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         await using (SqlServerExportService first = CreateService())
         {
             await first.InitializeAsync(TestContext.Current.CancellationToken);
+            Guid ownerId = await SeedOwnerAsync(first);
             GenerationMetadata metadata = await BeginBatchAsync(
                 first,
                 "Brewery",
                 TestContext.Current.CancellationToken
             );
             await first.ProcessBreweryAsync(
-                BreweryIn(Montreal, "Stale", metadata),
+                BreweryIn(Montreal, "Stale", ownerId, metadata),
                 TestContext.Current.CancellationToken
             );
         }
 
         await using SqlServerExportService second = CreateService();
         await second.InitializeAsync(TestContext.Current.CancellationToken);
+        Guid secondOwnerId = await SeedOwnerAsync(second);
         GenerationMetadata secondMetadata = await BeginBatchAsync(
             second,
             "Brewery",
@@ -255,7 +307,7 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         );
 
         int breweryId = await second.ProcessBreweryAsync(
-            BreweryIn(Montreal, "Fresh", secondMetadata),
+            BreweryIn(Montreal, "Fresh", secondOwnerId, secondMetadata),
             TestContext.Current.CancellationToken
         );
 
@@ -276,15 +328,16 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
 
         await using SqlServerExportService service = CreateService();
         await service.InitializeAsync(TestContext.Current.CancellationToken);
+        Guid ownerId = await SeedOwnerAsync(service);
         GenerationMetadata metadata = await BeginBatchAsync(
             service,
             "Brewery",
             TestContext.Current.CancellationToken
         );
 
-        BreweryRecord bad = BreweryIn(Montreal, "Doomed", metadata) with
+        BreweryRecord bad = BreweryIn(Montreal, "Doomed", ownerId, metadata) with
         {
-            Address = BreweryIn(Montreal, "Doomed", metadata).Address with
+            Address = BreweryIn(Montreal, "Doomed", ownerId, metadata).Address with
             {
                 AddressLine1 = new string('x', 201),
             },
@@ -312,6 +365,7 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
                 BreweryIn(
                     Montreal,
                     "Too early",
+                    Guid.NewGuid(),
                     new GenerationMetadata(Guid.NewGuid(), "mock", "v1")
                 ),
                 TestContext.Current.CancellationToken
@@ -373,13 +427,14 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
     )
     {
         await service.ExportBeerStylesAsync([Gose], TestContext.Current.CancellationToken);
+        Guid ownerId = await SeedOwnerAsync(service);
         GenerationMetadata breweryMetadata = await BeginBatchAsync(
             service,
             "Brewery",
             TestContext.Current.CancellationToken
         );
         int breweryId = await service.ProcessBreweryAsync(
-            BreweryIn(Montreal, "Harbourwall Brewing", breweryMetadata),
+            BreweryIn(Montreal, "Harbourwall Brewing", ownerId, breweryMetadata),
             TestContext.Current.CancellationToken
         );
         GenerationMetadata beerMetadata = await BeginBatchAsync(

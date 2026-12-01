@@ -51,7 +51,7 @@ flowchart LR
     UserBatchThrew -- no --> BeginBrewBatch["IExportService.BeginGenerationBatchAsync('Brewery', generator.ModelName, generator.BreweryPromptVersion, enriched.Count)"]
 
     BeginBrewBatch --> BrewLoop{For each EnrichedCity}
-    BrewLoop --> BrewGen["IDataGenerator.GenerateBreweryAsync(city)<br/>each source extract is cut to an equal share of GenerationValidation.DefaultMaxTotalContextChars and shown under its IEEE citation; same retry/validation path as user generation"]
+    BrewLoop --> BrewOwner["IBreweryOwnerStrategy.SelectOwner(users, breweryIndex)<br/>a strategy failure or an empty user list fails the brewery batch and ends the run"] --> BrewGen["IDataGenerator.GenerateBreweryAsync(city)<br/>each source extract is cut to an equal share of GenerationValidation.DefaultMaxTotalContextChars and shown under its IEEE citation; same retry/validation path as user generation"]
 
     BrewGen --> BrewGenDone{Generation successful?}
     BrewGenDone -- yes --> BrewJitter["CoordinateJitter.WithinRange (5km jitter)<br/>generation + jitter run inside one try/catch per record"]
@@ -60,7 +60,7 @@ flowchart LR
     BrewJitter --> BrewGeocode["IAddressService.ReverseGeocodeAsync(longitude, latitude)<br/>NominatimAddressService hits the live Nominatim API (shares the 1 req/sec limiter with Wikipedia) and returns null on failure; MockAddressService (--mocked) returns a fixed placeholder address instead"]
     BrewGeocode --> BrewGeocodeFailed{Geocode resolved?}
     BrewGeocodeFailed -- no --> BrewPlaceholder["Log warning: could not reverse geocode; use placeholder AddressLine1, empty PostalCode"] --> BrewExport
-    BrewGeocodeFailed -- yes --> BrewExport["IExportService.ProcessBreweryAsync(BreweryRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.Brewery (FK CityID, GenerationBatchID) in its own transaction"]
+    BrewGeocodeFailed -- yes --> BrewExport["IExportService.ProcessBreweryAsync(BreweryRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.Brewery (FK CityID, PostedByUserAccountID, GenerationBatchID) in its own transaction"]
     BrewExport --> BrewExportFail{Exception during insert?}
     BrewExportFail -- yes --> BrewExportWarn["Log warning: export failed (per-record, pipeline continues)"] --> BrewLoop
     BrewExportFail -- no --> BrewLoop

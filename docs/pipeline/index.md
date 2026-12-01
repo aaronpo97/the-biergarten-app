@@ -196,7 +196,7 @@ in-process, so there's nothing to containerize with CUDA or a bundled model.
 | Sample             | `PipelineOrchestrator.SampleCities()` samples `--location-count` locations per run (default `10`), picking and removing from a shuffled copy of the curated list.                                                                                                                  |
 | Enrich             | `WikipediaEnrichmentService` reads the exact Wikipedia revision of each curated source of the city (city article, regional, country and continental beer articles, local-language articles). A source that cannot be read raises `EnrichmentException`. `--mocked` runs use `MockEnrichmentService` instead and skip Wikipedia entirely. |
 | Generate users     | Samples a persona and a forename/surname pair per sampled city (skipping countries with no name data; a failed enrichment does not skip users), then `ChatClientDataGenerator` or `MockDataGenerator` produces a username, bio, and activity weight around the sampled name.                                               |
-| Generate breweries | `ChatClientDataGenerator`/`MockDataGenerator` produces brewery names and descriptions in English and the local language, then `IAddressService.ReverseGeocodeAsync()` resolves a street address for the brewery's jittered coordinates.                                            |
+| Generate breweries | `ChatClientDataGenerator`/`MockDataGenerator` produces brewery names and descriptions in English and the local language, then `IAddressService.ReverseGeocodeAsync()` resolves a street address for the brewery's jittered coordinates. `IBreweryOwnerStrategy` selects the owner from the users that the run exported.                                            |
 | Generate beers     | For each exported brewery, `BeerSelectionStrategy` picks `--beers-per-brewery` distinct curated styles. `ChatClientDataGenerator` or `MockDataGenerator` then writes a name, description, ABV, and IBU for each, and `GenerationValidation.ValidateBeer` checks them against the style's ranges.|
 | Store              | `SqlServerExportService` writes each successful user, brewery, and beer straight into `Generated.User`/`Generated.Brewery`/`Generated.Beer`, tracking a `Metadata.GenerationBatch` row per entity type per run.                                                                    |
 | Log                | `Microsoft.Extensions.Logging`'s simple console provider writes results and warnings to the console.                                                                                                                                                                               |
@@ -205,13 +205,14 @@ If name sampling, enrichment, or generation fails for a city, that city is
 skipped and the pipeline continues. Users are generated and exported before
 breweries, inside `PipelineOrchestrator.RunAsync()`.
 
-Two failures stop the run at the first record instead, because they affect
-every later record:
+These failures stop the run instead, because they affect every later record:
 
 | Failure | Raised as | Example |
 | --- | --- | --- |
 | The chat endpoint rejects or fails a request | `GenerationEndpointException` | HTTP 400 for an unsupported parameter, a wrong model name or API key, a network fault |
 | The pipeline database fails | `DbException` | A lost connection |
+| The run exported no users to own its breweries | `InvalidOperationException` | No sampled city has name data |
+| The owner strategy fails | The exception from the strategy | An error in a custom `IBreweryOwnerStrategy` |
 
 The current batch is marked `Failed` with the message, and the CLI exits with code 1.
 A model reply that fails validation after three attempts still skips only that record.
@@ -227,6 +228,7 @@ A model reply that fails validation after three attempts still skips only that r
 | `ChatClientDataGenerator`    | Talks to any `Microsoft.Extensions.AI.IChatClient` — the same code path for `--openai` and `--ollama`. Requests schema-constrained JSON (`ChatResponseFormat.ForJsonSchema`) for `GenerateBreweryAsync`, `GenerateUserAsync`, and `GenerateBeerAsync`, and retries malformed responses up to three times with the validation error replayed as corrective feedback.                                                                                                                                                                                                            |
 | `MockDataGenerator`          | Uses stable FNV-hash-based output so the same city/persona/name input always produces the same brewery or user, and the same brewery and style always produce the same beer.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `NominatimAddressService`    | Reverse-geocodes each brewery's jittered coordinates into a street address (`AddressLine1`, `PostalCode`) via the public [Nominatim API](https://nominatim.openstreetmap.org), sharing a one-request-per-second rate limiter with `WikipediaEnrichmentService`. Falls back to a placeholder `AddressLine1` ("Address unavailable") and empty `PostalCode` when the lookup fails. `MockAddressService` is the no-network substitute used in `--mocked` runs. Only breweries get a resolved street address; users carry only a `CityID`, no coordinates at all. |
+| `IBreweryOwnerStrategy`      | Selects the user who owns each brewery. `Program.cs` registers `RoundRobinBreweryOwnerStrategy`, which gives each brewery to the next exported user and starts again after the last user. |
 | `SqlServerExportService`     | Writes each successful user, brewery, and beer into `Generated.User`/`Generated.Brewery`/`Generated.Beer`, upserts curated styles into `Reference.BeerStyle` once per run, and manages `Metadata.GenerationBatch`/`Metadata.GenerationBatchStatus` bookkeeping.                                                                                                                                                                                                                                                                                                                       |
 | Beer payloads                | Beer payloads carry an LLM-generated name, description, ABV, and IBU. The ABV and IBU fall inside the range of the beer's curated style. Each row links to its `Generated.Brewery` and `Reference.BeerStyle` rows. |
 | Brewery/user payloads        | Brewery payloads include English and local-language name and description fields, plus the resolved address and jittered coordinates. User payloads carry a sampled first/last name and gender, an LLM-generated username/bio/activity weight, and a programmatically generated (not LLM-authored) unique email and date of birth. Every row also carries the generation batch id, model name, and prompt version it was produced with.                                                                                                                        |
@@ -258,6 +260,7 @@ intermediate export file.
 | `AddressLine1`                 | Street address resolved via reverse geocoding, or a placeholder if resolution failed. |
 | `PostalCode`                   | Postal code resolved via reverse geocoding, or empty if resolution failed.            |
 | `Longitude`/`Latitude`         | Jittered coordinates within 5 km of the city centre.                                  |
+| `PostedByUserAccountID`        | `UserAccountID` of the `Generated.User` row that owns the brewery.                    |
 
 | Field                  | Meaning                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------- |

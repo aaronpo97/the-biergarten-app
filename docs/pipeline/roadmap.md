@@ -339,8 +339,7 @@ and so on — a second database on the same SQL Server instance, named by
 stored procedures that read through those
 synonyms and insert straight into the app schema (`Geolocation.*`,
 `Auth.UserAccount`, `Brewery.BreweryPost`, `Brewery.BreweryPostLocation`,
-`Beer.BeerStyle`, `Beer.BeerPost`) with plain SQL — window functions for city/user resolution and round-robin owner
-assignment, `NEWID()` for new keys, `geography::Point()` for coordinates. No
+`Beer.BeerStyle`, `Beer.BeerPost`) with plain SQL — joins for city resolution, the staged owner of each brewery, `NEWID()` for new keys, `geography::Point()` for coordinates. No
 MediatR, no `Features.*` repository, no command/validator/notification layer:
 the generated data doesn't need re-validating against user-input rules.
 
@@ -374,12 +373,16 @@ environment's object storage, and loads the result into the app database —
 all inside `apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Program.cs`;
 there's no separate restore project.
 
-- [ ] `Generated.Brewery` → `Brewery.BreweryPost` loading currently assigns
-      `BreweryPost.PostedByID` round-robin across the registered users (via a
-      `ROW_NUMBER() ... % @UserCount` join in `Load.LoadBreweries`), not by any
-      ownership policy. No ownership strategy exists yet; a natural shape
-      would weight the assignment by `Generated.User`'s activity data, the
-      same bias `ActivityWeightedFollowStrategy` (§6/§9, once follows are
+- [x] The generator assigns one owner to each brewery. `PipelineOrchestrator`
+      calls the injected `IBreweryOwnerStrategy` with the users that the run
+      exported. `SqlServerExportService` writes the owner to
+      `Generated.Brewery.PostedByUserAccountID`, which has a foreign key to
+      `Generated.User`. `Load.LoadBreweries` copies this value to
+      `BreweryPost.PostedByID`. `RoundRobinBreweryOwnerStrategy` is the
+      registered strategy. If a run has breweries to generate but exported no
+      users, the brewery batch fails.
+- [ ] Add a strategy that weights the assignment by `Generated.User`'s activity
+      data, the same bias `ActivityWeightedFollowStrategy` (§6/§9, once follows are
       generated) would apply to in-degree instead. Exactly one owner per
       `BreweryPost`; no uniqueness constraint on the user side, so a single
       highly-active user owning several breweries is expected, not a bug.
