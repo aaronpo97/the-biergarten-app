@@ -115,7 +115,7 @@ classDiagram
         +BrewerySystemPrompt string?
         +UserSystemPrompt string?
         +BeerSystemPrompt string?
-        +PrepareBrewery(city) GenerationCall~GeneratedBrewery~
+        +PrepareBrewery(city, brief) GenerationCall~GeneratedBrewery~
         +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
         +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
     }
@@ -128,7 +128,7 @@ classDiagram
         +BrewerySystemPrompt string?
         +UserSystemPrompt string?
         +BeerSystemPrompt string?
-        +PrepareBrewery(city) GenerationCall~GeneratedBrewery~
+        +PrepareBrewery(city, brief) GenerationCall~GeneratedBrewery~
         +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
         +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
         -GenerateAsync~T~(systemPrompt, userPrompt, schema, schemaName, validate, cancellationToken) Task~T~
@@ -140,7 +140,7 @@ classDiagram
         +BrewerySystemPrompt string?
         +UserSystemPrompt string?
         +BeerSystemPrompt string?
-        +PrepareBrewery(city) GenerationCall~GeneratedBrewery~
+        +PrepareBrewery(city, brief) GenerationCall~GeneratedBrewery~
         +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
         +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
         -DeterministicHash(parts) ulong
@@ -221,6 +221,18 @@ classDiagram
         <<record>>
         +string? UserPrompt
         +Func~CancellationToken, Task~T~~ RunAsync
+    }
+
+    class BreweryBrief {
+        <<record>>
+        +string Opening
+        +string BuildingDetail
+        +string EndingPlace
+        +string BrewingMethod
+    }
+
+    class BreweryBriefSelector {
+        +Next() BreweryBrief
     }
 
     class City {
@@ -319,6 +331,8 @@ classDiagram
     PipelineOrchestrator ..> CoordinateJitter : uses
     PipelineOrchestrator ..> UserIdentity : uses
     PipelineOrchestrator ..> PipelineResult : returns
+    PipelineOrchestrator ..> BreweryBriefSelector : uses
+    BreweryBriefSelector ..> BreweryBrief : creates
     IDataGenerator ..> GenerationCall : returns
 
     ICuratedDataService <|.. CuratedJsonDataService : implements

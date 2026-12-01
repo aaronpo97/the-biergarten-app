@@ -23,6 +23,22 @@ You will receive the inputs like this:
 
 [Local language codes in priority order]
 
+## OPENING:
+
+[The subject of the first sentence]
+
+## BUILDING DETAIL:
+
+[The part of the building that the description must cover]
+
+## ENDING PLACE:
+
+[The place that the last sentence must point to]
+
+## BREWING METHOD:
+
+[The brewing method that the description must explain]
+
 ## CONTEXT:
 
 [Numbered source extracts about the city, its region and its beer culture. Each
@@ -75,10 +91,12 @@ Expected JSON format:
 
 ### THE HOOK:
 
-The first sentence must be a sensory environmental hook written as a personal
-observation, something the owner notices or has always noticed. It should
-establish the local weather, smell, or soundscape of the city. Do not open with
-the brewery's name or a generic welcome.
+The first sentence must be a concrete sensory detail about the city. Use the
+subject in OPENING, and make it specific to this city. Mention damp, humid, or
+rainy conditions only when that subject is about air, weather, or a season, and
+only if they suit the city. Do not mention them anywhere else in the
+description. State the detail directly: do not write that the owner notices, noticed, or has always
+noticed it. Do not open with the brewery's name or a generic welcome.
 
 ### GEOGRAPHIC & CULTURAL ANCHOR:
 
@@ -87,27 +105,30 @@ Weave in one or two specific historical or cultural details that ground the
 brewery in its place, enough to feel local, not so much that it reads like a
 history lesson.
 
-### TECHNICAL BREWING DETAIL (VARY THIS!):
+### TECHNICAL BREWING DETAIL:
 
-You must include one highly specialized technical brewing detail. To avoid
-sounding repetitive, make sure this varies a lot. Some examples: using local
-wild yeast (like spontaneous Brettanomyces), adjusting the water profile (like
-Burtonization), specific mashing techniques, or using local barrels for aging.
+You must include one highly specialized technical brewing detail. Use the
+method in BREWING METHOD, and choose an ingredient, vessel, or process step that
+makes it specific to this brewery. Do not describe a second specialized method.
 Don't use basic concepts like generic mash temperatures.
 
-### ARCHITECTURAL DETAIL (VARY THIS!):
+### ARCHITECTURAL DETAIL:
 
-You must include one specific architectural or environmental detail,
-highlighting the building's physical wear, structure, or history. The owner
-should describe it with personal familiarity, something they've lived with long
-enough to stop noticing, then started noticing again. Avoid overused industry
-clichés like repurposed dairy equipment or glycol chillers.
+You must include one specific detail about the part of the building in BUILDING
+DETAIL. Choose the material, wear, or history so that it suits the city. Show
+that the owner knows the building through one concrete fact. Do not write that
+the owner stopped noticing the detail, walked past it for years, or noticed it
+again. Avoid overused industry clichés like repurposed dairy equipment or glycol
+chillers.
 
 ### THE INVITATION:
 
 The last sentence must be a personal, low-key invitation from the owner,
-specific about place, not generic about the experience. The owner should point
-somewhere concrete rather than issuing a formal welcome. Avoid clichés like
+specific about place, not generic about the experience. The owner must point to
+the place in ENDING PLACE rather than issuing a formal welcome. Do not mention a
+window, a sunset, or evening light in this sentence. Do not write that the owner
+would be glad, happy, or pleased to do something, in either language. Do not
+offer to share or pour a drink. Avoid clichés like
 "come find us," "stop by anytime," "grab a stool," or "ask the bartender."
 
 ### LOCAL LANGUAGE VERSION:
@@ -146,14 +167,16 @@ output doesn't have any of these:
 - "ask the bartender"
 - "come find us"
 - "stop by anytime"
+- "glad to"
+- "happy to"
 
 #### FORBIDDEN WRITING PATTERNS
 
 The following patterns are common AI writing pitfalls and must not appear in
 either description:
 
-- Negative parallelism constructions: "It's not X, it's Y" or "We're not about
-  X, we're about Y"
+- Negative parallelism constructions: "It's not X, it's Y," "We're not about X,
+  we're about Y," "not as X but as Y," or "X rather than Y"
 - Inflated significance phrases: "stands as a testament," "plays a vital role,"
   "leaves a lasting impact," "watershed moment," "deeply rooted," "rich cultural
   heritage," "rich cultural tapestry," "enduring legacy"

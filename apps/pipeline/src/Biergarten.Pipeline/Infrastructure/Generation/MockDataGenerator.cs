@@ -171,7 +171,7 @@ public sealed class MockDataGenerator : IDataGenerator
         new(null, _ => Task.FromResult(GenerateBeer(brewery, style)));
 
     /// <inheritdoc />
-    public GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city) =>
+    public GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city, BreweryBrief brief) =>
         new(null, _ => Task.FromResult(GenerateBrewery(city)));
 
     /// <inheritdoc />

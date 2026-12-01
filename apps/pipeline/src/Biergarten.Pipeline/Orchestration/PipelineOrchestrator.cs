@@ -315,6 +315,7 @@ public sealed partial class PipelineOrchestrator(
                     + "to own them."
             );
 
+        BreweryBriefSelector briefs = new(_random);
         int generated = 0;
         int skipped = 0;
 
@@ -326,7 +327,7 @@ public sealed partial class PipelineOrchestrator(
             {
                 ExportedBrewery exported = await RunRequestAsync(
                     batchId,
-                    generator.PrepareBrewery(city),
+                    generator.PrepareBrewery(city, briefs.Next()),
                     async (brewery, requestId) =>
                     {
                         BreweryAddress address = await ResolveAddressAsync(

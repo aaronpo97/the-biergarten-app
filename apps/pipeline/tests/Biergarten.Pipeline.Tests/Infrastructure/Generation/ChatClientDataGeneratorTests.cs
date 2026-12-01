@@ -45,6 +45,13 @@ public class ChatClientDataGeneratorTests
         ]
     );
 
+    private static readonly BreweryBrief Brief = new(
+        "a sound from the street",
+        "a staircase",
+        "the side door",
+        "open fermentation"
+    );
+
     private static readonly UserPersona Persona = new(
         "Hophead Explorer",
         "Chases the newest hops.",
@@ -76,7 +83,7 @@ public class ChatClientDataGeneratorTests
     public async Task PrepareBrewery_ReturnsTheParsedPayload()
     {
         GeneratedBrewery brewery = await Create(new StubChatClient(ValidBrewery))
-            .PrepareBrewery(Montreal)
+            .PrepareBrewery(Montreal, Brief)
             .RunAsync(TestContext.Current.CancellationToken);
 
         brewery.NameEn.Should().Be("Harbourwall Brewing");
@@ -89,7 +96,7 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new(ValidBrewery);
 
         await Create(client)
-            .PrepareBrewery(Montreal)
+            .PrepareBrewery(Montreal, Brief)
             .RunAsync(TestContext.Current.CancellationToken);
 
         IList<ChatMessage> conversation = client.Conversations[0];
@@ -100,6 +107,10 @@ public class ChatClientDataGeneratorTests
         userPrompt.Should().Contain("## CITY:").And.Contain("Montréal");
         userPrompt.Should().Contain("## COUNTRY:").And.Contain("Canada");
         userPrompt.Should().Contain("## LOCAL LANGUAGE CODES:").And.Contain("fr, en");
+        userPrompt.Should().Contain("## OPENING:\na sound from the street");
+        userPrompt.Should().Contain("## BUILDING DETAIL:\na staircase");
+        userPrompt.Should().Contain("## ENDING PLACE:\nthe side door");
+        userPrompt.Should().Contain("## BREWING METHOD:\nopen fermentation");
         userPrompt.Should().Contain("## CONTEXT:");
 
         userPrompt
@@ -127,7 +138,9 @@ public class ChatClientDataGeneratorTests
         };
         StubChatClient client = new(ValidBrewery);
 
-        await Create(client).PrepareBrewery(city).RunAsync(TestContext.Current.CancellationToken);
+        await Create(client)
+            .PrepareBrewery(city, Brief)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         string userPrompt = client.Conversations[0][1].Text!;
         userPrompt.Should().Contain("...").And.Contain("Quebec brews a lot.");
@@ -157,7 +170,9 @@ public class ChatClientDataGeneratorTests
         };
         StubChatClient client = new(ValidBrewery);
 
-        await Create(client).PrepareBrewery(city).RunAsync(TestContext.Current.CancellationToken);
+        await Create(client)
+            .PrepareBrewery(city, Brief)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         string userPrompt = client.Conversations[0][1].Text!;
         string context = userPrompt[
@@ -200,7 +215,7 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new(ValidBrewery);
 
         await Create(client)
-            .PrepareBrewery(Montreal)
+            .PrepareBrewery(Montreal, Brief)
             .RunAsync(TestContext.Current.CancellationToken);
 
         ChatOptions options = client.OptionsSeen[0]!;
@@ -215,7 +230,7 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new(ValidBrewery);
 
         await Create(client, temperature: null, topP: null)
-            .PrepareBrewery(Montreal)
+            .PrepareBrewery(Montreal, Brief)
             .RunAsync(TestContext.Current.CancellationToken);
 
         ChatOptions options = client.OptionsSeen[0]!;
@@ -231,7 +246,7 @@ public class ChatClientDataGeneratorTests
         GenerationEndpointException exception =
             await Assert.ThrowsAsync<GenerationEndpointException>(() =>
                 Create(new ThrowingChatClient(cause))
-                    .PrepareBrewery(Montreal)
+                    .PrepareBrewery(Montreal, Brief)
                     .RunAsync(TestContext.Current.CancellationToken)
             );
 
@@ -246,7 +261,7 @@ public class ChatClientDataGeneratorTests
     {
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             Create(new ThrowingChatClient(new OperationCanceledException()))
-                .PrepareBrewery(Montreal)
+                .PrepareBrewery(Montreal, Brief)
                 .RunAsync(TestContext.Current.CancellationToken)
         );
     }
@@ -257,7 +272,7 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new("""{"name_en":"only one key"}""", ValidBrewery);
 
         GeneratedBrewery brewery = await Create(client)
-            .PrepareBrewery(Montreal)
+            .PrepareBrewery(Montreal, Brief)
             .RunAsync(TestContext.Current.CancellationToken);
 
         brewery.NameEn.Should().Be("Harbourwall Brewing");
@@ -275,7 +290,9 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new("not json at all");
 
         Exception exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Create(client).PrepareBrewery(Montreal).RunAsync(TestContext.Current.CancellationToken)
+            Create(client)
+                .PrepareBrewery(Montreal, Brief)
+                .RunAsync(TestContext.Current.CancellationToken)
         );
 
         client.Conversations.Should().HaveCount(3);
@@ -305,7 +322,7 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new("Sure! Here is the JSON:\n```json\n" + ValidBrewery);
 
         GeneratedBrewery brewery = await Create(client)
-            .PrepareBrewery(Montreal)
+            .PrepareBrewery(Montreal, Brief)
             .RunAsync(TestContext.Current.CancellationToken);
 
         brewery.NameEn.Should().Be("Harbourwall Brewing");
@@ -444,7 +461,7 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new(ValidBrewery);
         ChatClientDataGenerator generator = Create(client);
 
-        GenerationCall<GeneratedBrewery> call = generator.PrepareBrewery(Montreal);
+        GenerationCall<GeneratedBrewery> call = generator.PrepareBrewery(Montreal, Brief);
         client.Conversations.Should().BeEmpty();
         await call.RunAsync(TestContext.Current.CancellationToken);
 

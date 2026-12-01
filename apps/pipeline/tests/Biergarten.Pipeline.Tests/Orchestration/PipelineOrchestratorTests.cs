@@ -761,7 +761,7 @@ public class PipelineOrchestratorTests
                 )
             );
         generator
-            .Setup(g => g.PrepareBrewery(It.IsAny<EnrichedCity>()))
+            .Setup(g => g.PrepareBrewery(It.IsAny<EnrichedCity>(), It.IsAny<BreweryBrief>()))
             .Returns(
                 new GenerationCall<GeneratedBrewery>(
                     "brewery prompt",

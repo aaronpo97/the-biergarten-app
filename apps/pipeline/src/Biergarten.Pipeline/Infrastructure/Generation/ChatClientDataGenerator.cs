@@ -59,10 +59,10 @@ public sealed partial class ChatClientDataGenerator(
         );
 
     /// <inheritdoc />
-    public GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city) =>
+    public GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city, BreweryBrief brief) =>
         Prepare<GeneratedBrewery>(
             BrewerySystemPrompt,
-            BuildBreweryPrompt(city),
+            BuildBreweryPrompt(city, brief),
             BrewerySchema,
             "brewery",
             GenerationValidation.ValidateBrewery
@@ -129,7 +129,7 @@ public sealed partial class ChatClientDataGenerator(
         $"{(min is { } low ? low.ToString(null, CultureInfo.InvariantCulture) : "no minimum")} to "
         + $"{(max is { } high ? high.ToString(null, CultureInfo.InvariantCulture) : "no maximum")}";
 
-    private static string BuildBreweryPrompt(EnrichedCity city)
+    private static string BuildBreweryPrompt(EnrichedCity city, BreweryBrief brief)
     {
         int share = GenerationValidation.ContextShare(city.Context.Count);
         string context = string.Join(
@@ -147,6 +147,14 @@ public sealed partial class ChatClientDataGenerator(
             {city.City.Country}
             ## LOCAL LANGUAGE CODES:
             {string.Join(", ", city.City.LocalLanguages)}
+            ## OPENING:
+            {brief.Opening}
+            ## BUILDING DETAIL:
+            {brief.BuildingDetail}
+            ## ENDING PLACE:
+            {brief.EndingPlace}
+            ## BREWING METHOD:
+            {brief.BrewingMethod}
             ## CONTEXT:
             {context}
             """;

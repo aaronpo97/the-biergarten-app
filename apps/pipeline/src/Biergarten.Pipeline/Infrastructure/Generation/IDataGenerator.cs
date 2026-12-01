@@ -23,8 +23,8 @@ public interface IDataGenerator
     /// <summary>Prepares a beer in <paramref name="style" /> for an exported brewery, with ABV and IBU inside the style's ranges.</summary>
     GenerationCall<GeneratedBeer> PrepareBeer(ExportedBrewery brewery, BeerStyle style);
 
-    /// <summary>Prepares a brewery for <paramref name="city" />.</summary>
-    GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city);
+    /// <summary>Prepares a brewery for <paramref name="city" />. A model-backed generator uses the subjects in <paramref name="brief" />.</summary>
+    GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city, BreweryBrief brief);
 
     /// <summary>Prepares a user profile for a sampled name and persona.</summary>
     GenerationCall<GeneratedUser> PrepareUser(City city, UserPersona persona, SampledName name);
