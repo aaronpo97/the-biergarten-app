@@ -261,6 +261,7 @@ intermediate export file.
 | `PostalCode`                   | Postal code resolved via reverse geocoding, or empty if resolution failed.            |
 | `Longitude`/`Latitude`         | Jittered coordinates within 5 km of the city centre.                                  |
 | `PostedByUserAccountID`        | `UserAccountID` of the `Generated.User` row that owns the brewery.                    |
+| `BreweryPostID`                 | ID that the load gives the brewery post. The database assigns it.                     |
 
 | Field                  | Meaning                                                                                |
 | ---------------------- | -------------------------------------------------------------------------------------- |
@@ -348,7 +349,7 @@ reference.
 | `.../Database.Pipeline.Generation/Infrastructure/Generation/prompts/`                        | System prompts used by `ChatClientDataGenerator`.                                                                                                                     |
 | `apps/database/Biergarten.Database.Pipeline/`                                    | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas.                                                                                              |
 | `apps/database/Biergarten.Database.ApplicationStaging/`                            | SQL Database Project owning the `Load` schema: cross-database synonyms into the pipeline database, plus the stored procedures that load its rows into the app schema. |
-| `apps/pipeline/src/Biergarten.Pipeline.TransformLoad/`                             | Console app that runs `EXEC Load.LoadAll` against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
+| `apps/pipeline/src/Biergarten.Pipeline.TransformLoad/`                             | Console app that runs the `Load.*` stored procedures against the app database (and, when restoring from a backup, re-uploads generated avatars).                                 |
 | `apps/pipeline/tests/Biergarten.Pipeline.Tests/`                          | Unit and live-database tests for the pipeline.                                                                                                                        |
 | `docs/pipeline/diagrams/`                                                                    | Architecture and pipeline diagrams.                                                                                                                                   |
 | `docs/pipeline/ethics-and-known-issues.md`                                                   | Ethics, bias, hallucination analysis, mitigations.                                                                                                                    |
@@ -386,8 +387,8 @@ and concurrency — see [Roadmap](../pipeline/roadmap/).
 ### Loading pipeline output into the app's schema
 
 `Biergarten.Pipeline.TransformLoad` connects to the app database and runs
-`EXEC Load.LoadAll`, a stored procedure defined in
-`Biergarten.Database.ApplicationStaging` that reads `Generated.Brewery`/
+the `Load.*` stored procedures defined in
+`Biergarten.Database.ApplicationStaging`, in order, in one transaction. They read `Generated.Brewery`/
 `Generated.User`/`Generated.Beer`/`Reference.City`/`Reference.BeerStyle` from
 the pipeline database through cross-database synonyms (`Load.StagingBrewery`,
 `Load.StagingUser`, `Load.StagingBeer`, `Load.StagingCity`,
@@ -398,6 +399,11 @@ tables (`Auth.UserAccount`, `Geolocation.*`, `Brewery.BreweryPost`,
 [Roadmap §10](../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)
 for the details. Check-in, rating, and follow loading are unbuilt, since the
 pipeline doesn't generate those entities yet.
+
+The load is idempotent: each procedure inserts only the rows that are not in
+the app schema yet, matched by natural key, so a re-run adds only new data. See
+[Roadmap §10](../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)
+for the key of each table.
 
 ### Beer generation
 

@@ -1,3 +1,4 @@
+using System.Data;
 using Biergarten.Configuration;
 using Biergarten.Data;
 using Biergarten.Pipeline.Infrastructure.Generation;
@@ -10,6 +11,20 @@ using Microsoft.Extensions.Hosting;
 internal class Program
 {
     private const string BackupPipelineFileName = "pipeline.bak";
+
+    private const string StagingLoadLockResource = "Biergarten.StagingLoad";
+
+    // sp_getapplock returns this value when a different session holds the lock.
+    private const int LockTimeoutResult = -1;
+
+    private static readonly string[] StagingLoadProcedures =
+    [
+        "Load.LoadGeography",
+        "Load.LoadUsers",
+        "Load.LoadBreweries",
+        "Load.LoadBeerStyles",
+        "Load.LoadBeers",
+    ];
 
     private sealed record RestorationSettings(
         string BackupPath,
@@ -24,13 +39,19 @@ internal class Program
         builder.Configuration.AddEnvironmentVariables();
         ConfigurationManager configuration = builder.Configuration;
 
+        await using SqlConnection appConnection = new(GetAppDbConnectionString(configuration));
+        await appConnection.OpenAsync();
+
+        // The restore replaces the staging data that a load reads, so the lock must cover both.
+        await AcquireStagingLoadLockAsync(appConnection);
+
         if (File.Exists(BackupPipelineFileName))
         {
             RestorationSettings settings = LoadRestorationSettings(configuration);
             await RestoreSeedDatabaseAsync(settings);
         }
 
-        await RunTransformLoadPipelineAsync(configuration);
+        await RunTransformLoadPipelineAsync(configuration, appConnection);
     }
 
     private static RestorationSettings LoadRestorationSettings(IConfiguration configuration)
@@ -106,7 +127,10 @@ internal class Program
         Console.WriteLine($"Restored '{settings.TargetDatabaseName}' from {settings.BackupPath}.");
     }
 
-    private static async Task RunTransformLoadPipelineAsync(IConfiguration configuration)
+    private static async Task RunTransformLoadPipelineAsync(
+        IConfiguration configuration,
+        SqlConnection appConnection
+    )
     {
         if (File.Exists(BackupPipelineFileName))
         {
@@ -114,7 +138,7 @@ internal class Program
             await GenerateAndUploadAvatarsAsync(configuration, settings);
         }
 
-        await ExecuteStagingLoadAsync(configuration);
+        await ExecuteStagingLoadAsync(appConnection);
     }
 
     private static async Task GenerateAndUploadAvatarsAsync(
@@ -148,7 +172,7 @@ internal class Program
         Console.WriteLine($"Uploaded {avatars.Count} avatar(s) to object storage.");
     }
 
-    private static async Task ExecuteStagingLoadAsync(IConfiguration configuration)
+    private static string GetAppDbConnectionString(IConfiguration configuration)
     {
         if (
             !SqlConnectionStringHelper.TryGetStandardDbConnectionString(
@@ -162,9 +186,70 @@ internal class Program
             );
         }
 
-        await using SqlConnection appConnection = new(appDbConnectionString);
-        await appConnection.OpenAsync();
-        await appConnection.ExecuteAsync("EXEC Load.LoadAll;", commandTimeout: 120);
+        return appDbConnectionString;
+    }
+
+    // The session owns the lock, so it lasts until the connection closes. SqlClient does not
+    // reconnect a session that holds an application lock, so a lost lock fails the load.
+    private static async Task AcquireStagingLoadLockAsync(SqlConnection appConnection)
+    {
+        int lockResult = await appConnection.ExecuteScalarAsync<int>(
+            """
+            DECLARE @Result INT;
+            EXEC @Result = sp_getapplock
+                @Resource = @Resource,
+                @LockMode = N'Exclusive',
+                @LockOwner = N'Session',
+                @LockTimeout = 0;
+            SELECT @Result;
+            """,
+            new { Resource = StagingLoadLockResource }
+        );
+
+        if (lockResult == LockTimeoutResult)
+        {
+            throw new InvalidOperationException(
+                $"Cannot start the staging load: another load holds the '{StagingLoadLockResource}' application lock."
+            );
+        }
+
+        if (lockResult < 0)
+        {
+            throw new InvalidOperationException(
+                $"Cannot start the staging load: the request for the '{StagingLoadLockResource}' application lock failed (sp_getapplock returned {lockResult})."
+            );
+        }
+    }
+
+    private static async Task ExecuteStagingLoadAsync(SqlConnection appConnection)
+    {
+        // The procedures report a designed fallback, such as a skipped duplicate, as a message.
+        appConnection.InfoMessage += (_, e) => Console.Error.WriteLine($"warn: {e.Message}");
+
+        await using SqlTransaction transaction = (SqlTransaction)
+            await appConnection.BeginTransactionAsync();
+
+        foreach (string procedure in StagingLoadProcedures)
+        {
+            try
+            {
+                await appConnection.ExecuteAsync(
+                    procedure,
+                    transaction: transaction,
+                    commandType: CommandType.StoredProcedure,
+                    commandTimeout: 120
+                );
+            }
+            catch (SqlException ex)
+            {
+                throw new InvalidOperationException(
+                    $"Stored procedure {procedure} failed during the staging load. The load was rolled back.",
+                    ex
+                );
+            }
+        }
+
+        await transaction.CommitAsync();
 
         Console.WriteLine("Loaded staging data into the application database.");
     }

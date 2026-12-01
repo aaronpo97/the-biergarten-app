@@ -541,10 +541,10 @@ rows into this app schema; see [Data seeding](#data-seeding)).
 beer records into its own database (a second database on the same SQL Server
 instance, under `Generated`/`Reference`/`Metadata` schemas).
 `Biergarten.Pipeline.TransformLoad` then connects to the app database and runs
-`EXEC Load.LoadAll`, a stored procedure in `Biergarten.Database.ApplicationStaging`
-that reads the pipeline's rows through cross-database synonyms
+the `Load.*` stored procedures in `Biergarten.Database.ApplicationStaging`, in order, in one transaction.
+They read the pipeline's rows through cross-database synonyms
 (`Load.StagingBrewery`, `Load.StagingUser`, `Load.StagingCity`,
-`Load.StagingBeerStyle`, `Load.StagingBeer`) and inserts
+`Load.StagingBeerStyle`, `Load.StagingBeer`) and insert
 them straight into the app schema with plain T-SQL — there's no MediatR or
 `Features.*` repository involved in this path (see
 [Pipeline README](../../pipeline/) and its
@@ -583,7 +583,7 @@ loaded.
 | `schema-application-staging`    | `Load` schema publisher: synonyms into the pipeline database + load procedures |
 | `schema-pipeline`             | Pipeline's own `Generated`/`Reference`/`Metadata` schema publisher            |
 | `pipeline`                      | Pipeline generator, `--mocked --truncate` locally                            |
-| `pipeline-transform-load`       | Runs `Load.LoadAll`; in production, first restores a baked-in pipeline backup and re-uploads avatars |
+| `pipeline-transform-load`       | Runs the `Load.*` stored procedures; in production, first restores a baked-in pipeline backup and re-uploads avatars |
 | `api`                               | ASP.NET Core Web API                                                         |
 | `web`                                    | React Router website (SSR)                                                   |
 | `mailpit`                                | Local dev/test SMTP server + web UI (not used in production)                 |

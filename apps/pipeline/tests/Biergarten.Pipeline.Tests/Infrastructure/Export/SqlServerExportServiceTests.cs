@@ -161,6 +161,39 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task ProcessBreweryAsync_GivesEachBreweryItsOwnBreweryPostId()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(cancellationToken);
+        Guid ownerId = await SeedOwnerAsync(service);
+        foreach (string name in (string[])["First", "Second"])
+        {
+            GenerationMetadata metadata = await BeginBatchAsync(
+                service,
+                "Brewery",
+                cancellationToken
+            );
+            await service.ProcessBreweryAsync(
+                BreweryIn(Montreal, name, ownerId, metadata),
+                cancellationToken
+            );
+        }
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        Guid[] ids =
+        [
+            .. await connection.QueryAsync<Guid>(
+                "SELECT [BreweryPostID] FROM [Generated].[Brewery];"
+            ),
+        ];
+
+        ids.Should().HaveCount(2).And.OnlyHaveUniqueItems().And.NotContain(Guid.Empty);
+    }
+
+    [Fact]
     public async Task ProcessBreweryAsync_WithUnknownOwner_ThrowsAndWritesNothing()
     {
         Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);

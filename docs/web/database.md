@@ -89,7 +89,7 @@ optimistic concurrency on updates
 ### Tables defined in the schema but not yet wired to a feature slice
 
 These exist so the schema can support planned functionality, but have no
-repository yet. `Load.LoadAll` seeds `BeerStyle` and `BeerPost`. The other
+repository yet. `Load.LoadBeerStyles` and `Load.LoadBeers` seed `BeerStyle` and `BeerPost`. The other
 tables have no seed data yet:
 
 | Table                | Purpose (from schema)                                                                                                                                                                                                                                                                                               |
@@ -128,7 +128,7 @@ project against the target database and applies the difference.
 database (a second database on the same SQL Server instance, under
 `Generated`/`Reference`/`Metadata` schemas — see [Pipeline
 README](../../pipeline/)). `Biergarten.Pipeline.TransformLoad` then runs
-`EXEC Load.LoadAll` against the app database (see its
+the `Load.*` stored procedures against the app database (see its
 [Roadmap §10](../../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)):
 a chain of `Load.*` stored procedures, defined in
 `Biergarten.Database.ApplicationStaging`, that read the pipeline's rows through

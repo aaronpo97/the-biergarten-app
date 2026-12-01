@@ -21,4 +21,4 @@ sequenceDiagram
     DbOnlyPipeline->>DbOnlyDB: Generate mocked brewery/user data (pipeline database)
     DbOnlyLoad-->>DbOnlyStaging: depends_on (completed)
     DbOnlyLoad-->>DbOnlyPipeline: depends_on (completed)
-    DbOnlyLoad->>DbOnlyDB: EXEC Load.LoadAll
+    DbOnlyLoad->>DbOnlyDB: Run the Load.* procedures (one transaction)

@@ -24,7 +24,7 @@ sequenceDiagram
     TestPipeline->>TestDB: Generate mocked brewery/user data (pipeline database)
     TestLoad-->>TestStaging: depends_on (completed)
     TestLoad-->>TestPipeline: depends_on (completed)
-    TestLoad->>TestDB: EXEC Load.LoadAll
+    TestLoad->>TestDB: Run the Load.* procedures (one transaction)
 
     par Specs
         Specs-->>TestLoad: depends_on (completed)

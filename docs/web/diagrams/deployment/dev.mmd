@@ -25,7 +25,7 @@ sequenceDiagram
     DevPipeline->>DevDB: Generate mocked brewery/user data (pipeline database)
     DevLoad-->>DevStaging: depends_on (completed)
     DevLoad-->>DevPipeline: depends_on (completed)
-    DevLoad->>DevDB: EXEC Load.LoadAll
+    DevLoad->>DevDB: Run the Load.* procedures (one transaction)
     DevAPI-->>DevLoad: depends_on (completed)
     DevAPI-->>DevSeaweed: depends_on (started)
     DevAPI->>DevDB: Connect and serve

@@ -312,7 +312,7 @@ Production never runs the pipeline's generator live. Instead,
 pipeline database (the Git LFS file `apps/pipeline/seed/pipeline.bak`,
 baked into its own image, `pipeline-transform-load`, by the
 `publish-pipeline-transform-load` CI job in `.github/workflows/publish.yml`), re-uploads the generated users'
-avatars into object storage, and then runs `EXEC Load.LoadAll` to load the
+avatars into object storage, and then runs the `Load.*` stored procedures to load the
 restored data into the app schema — all three steps in one container, one
 run:
 
@@ -373,9 +373,9 @@ docker volume create biergartendata-prod
 SQL Server reads `MSSQL_SA_PASSWORD` only when it first initialises
 `/var/opt/mssql`, so a volume created under an earlier `DB_PASSWORD` keeps the
 old `sa` password and every login fails with `Login failed for user 'sa'`.
-Recreating the volume applies the current `DB_PASSWORD`. A seed run that stopped
-part-way leaves its users behind and the next run fails with
-`Username or email already exists`; the same reset clears it. `down` leaves
+Recreating the volume applies the current `DB_PASSWORD`. If the load step of a
+seed run fails, all its database changes roll back.
+Correct the cause and run the seed job again. `down` leaves
 `seaweedfsdata-prod` in place, so uploaded images survive.
 
 A `DB_PASSWORD` containing `$` is interpolated by Compose; double the character

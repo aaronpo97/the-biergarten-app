@@ -335,7 +335,7 @@ owns a `Load` schema holding cross-database synonyms (`Load.StagingBrewery`,
 `Generated`/`Reference` tables (`[$(PipelineDbName)].[Generated].[Brewery]`,
 and so on — a second database on the same SQL Server instance, named by
 `PIPELINE_DB_NAME`), plus the `Load.LoadGeography`/`Load.LoadUsers`/
-`Load.LoadBreweries`/`Load.LoadBeerStyles`/`Load.LoadBeers`/`Load.LoadAll`
+`Load.LoadBreweries`/`Load.LoadBeerStyles`/`Load.LoadBeers`
 stored procedures that read through those
 synonyms and insert straight into the app schema (`Geolocation.*`,
 `Auth.UserAccount`, `Brewery.BreweryPost`, `Brewery.BreweryPostLocation`,
@@ -344,8 +344,8 @@ MediatR, no `Features.*` repository, no command/validator/notification layer:
 the generated data doesn't need re-validating against user-input rules.
 
 `Biergarten.Pipeline.TransformLoad` is the console app that drives this: it
-connects to the app database and runs `EXEC Load.LoadAll` inside one
-transaction. When a `pipeline.bak` file is present (the production path, see
+connects to the app database and runs each `Load.*` procedure, in order, inside
+one transaction. The procedure list and order are in its `Program.cs`. When a `pipeline.bak` file is present (the production path, see
 below) it first restores the pipeline database from that backup, then
 re-uploads each generated user's avatar directly through
 `Biergarten.Storage.S3FileStorageProvider` (a direct instantiation,
@@ -388,15 +388,45 @@ there's no separate restore project.
       highly-active user owning several breweries is expected, not a bug.
 - [x] `Load.LoadBeerStyles` copies each style name and description into
       `Beer.BeerStyle`. `Load.LoadBeers` loads `Generated.Beer` into
-      `Beer.BeerPost`. `Load.LoadBreweries` writes each staging `BreweryID` and
-      its new `BreweryPostID` to `Load.BreweryMap`, which `Load.LoadAll` clears
-      first. `LoadBeers` finds the brewery through this map and the style by
-      name, and uses the `PostedByID` of the brewery post. If a brewery or
-      style did not load, `LoadBeers` throws an error that names the first
-      affected beer, and `LoadAll` rolls back.
+      `Beer.BeerPost`. `Generated.Brewery.BreweryPostID` is the ID of the brewery
+      post in the app schema. `LoadBeers` finds the brewery through this ID and
+      the style by name, and uses the `PostedByID` of the brewery post. If a brewery
+      or style did not load, `LoadBeers` throws an error that names the first
+      affected beer, and the load rolls back.
+- [x] The load is idempotent. Each procedure inserts only the rows that are not
+      in the app schema yet. It finds existing rows with these keys:
+
+      | Target | Key |
+      | --- | --- |
+      | `Geolocation.Country` / `StateProvince` / `City` | `ISO3166_1` / `ISO3166_2` / `StateProvinceID` + `CityName` |
+      | `Auth.UserAccount`, `UserCredential`, `Social.UserProfile` | `UserAccountID` (provisioned by the pipeline) |
+      | `Media.Photo` / `Social.UserAvatar` | `PhotoID` / the profile has that photo or an active avatar |
+      | `Brewery.BreweryPost` + `BreweryPostLocation` | `BreweryPostID` (assigned in the pipeline database) |
+      | `Beer.BeerStyle` | `StyleName` |
+      | `Beer.BeerPost` | `BrewedByID` + `Name` |
+
+      A re-run against the same staged data adds no rows. A re-run after the
+      pipeline adds data loads only the new rows. A re-run does
+      not update an existing row, and it finds a brewery after a user edits its
+      name or address. The load raises an error when the username or email of a
+      user that is not loaded yet belongs to a different account.
+
+      A regenerated pipeline database gives each user a new `UserAccountID` and
+      each brewery a new `BreweryPostID`, and usernames and emails are unique only in one pipeline run. If it uses
+      the username or email of a loaded account again, the load raises an error
+      and rolls back. `--mocked` runs use a small set of usernames, so load
+      regenerated `--mocked` data into an empty application database.
+
+      Staged beers that have the same key load as one beer post, from the
+      lowest staging `BeerID`. The load writes a warning with the number of
+      skipped rows.
+
+      `Biergarten.Pipeline.TransformLoad` takes an application lock
+      (`sp_getapplock`) before it restores a backup, and holds it until the
+      load ends. A second concurrent run fails immediately.
 - [ ] Check-ins, ratings, and follows aren't loaded, because the pipeline does
-      not generate them yet (§1–§9). Extending `Load.LoadAll` with the matching
-      stored procedures is the natural follow-on once those generation phases
+      not generate them yet (§1–§9). Adding the matching stored procedures to the
+      `Biergarten.Pipeline.TransformLoad` procedure list is the natural follow-on once those generation phases
       land.
 
 ---

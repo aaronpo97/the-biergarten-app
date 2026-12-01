@@ -106,7 +106,7 @@ else each of those pulls in.
     procedures; neither calls into any slice's DI extensions or MediatR
 
 - **Biergarten.Pipeline.TransformLoad**:
-  - connects directly to the app database and runs `EXEC Load.LoadAll` — no
+  - connects directly to the app database and runs the `Load.*` stored procedures — no
     MediatR, no `Features.*` repository, no DI registration for any slice
   - the one exception is avatar re-upload during a backup restore, which
     directly `new`s `Biergarten.Storage.S3FileStorageProvider`

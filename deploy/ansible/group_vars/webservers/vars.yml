@@ -26,7 +26,7 @@ biergarten_env:
   DB_NAME: Biergarten
   # Pipeline staging database: a second database on the same sqlserver instance, populated by
   # restoring the pipeline-transform-load image's backup, then loaded into DB_NAME by
-  # that same image's Load.LoadAll step.
+  # that same image's Load.* stored procedure step.
   PIPELINE_DB_NAME: BiergartenPipeline
   PIPELINE_BAK_RESTORE_PATH: /var/opt/mssql/backup/pipeline.bak
   PIPELINE_DATA_DIRECTORY: /var/opt/mssql/data
