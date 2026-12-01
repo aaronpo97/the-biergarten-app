@@ -543,7 +543,8 @@ instance, under `Generated`/`Reference`/`Metadata` schemas).
 `Biergarten.Pipeline.TransformLoad` then connects to the app database and runs
 `EXEC Load.LoadAll`, a stored procedure in `Biergarten.Database.ApplicationStaging`
 that reads the pipeline's rows through cross-database synonyms
-(`Load.StagingBrewery`, `Load.StagingUser`, `Load.StagingCity`) and inserts
+(`Load.StagingBrewery`, `Load.StagingUser`, `Load.StagingCity`,
+`Load.StagingBeerStyle`, `Load.StagingBeer`) and inserts
 them straight into the app schema with plain T-SQL — there's no MediatR or
 `Features.*` repository involved in this path (see
 [Pipeline README](../../pipeline/) and its
@@ -561,11 +562,13 @@ directly through `Biergarten.Storage.S3FileStorageProvider`.
 - Generated avatar photos for each seeded user (re-uploaded via
   `Biergarten.Storage.S3FileStorageProvider` during backup restore)
 - Brewery posts with locations (`Load.LoadBreweries`)
+- Beer styles (`Load.LoadBeerStyles`)
+- Beer posts (`Load.LoadBeers`, with the `PostedByID` of the brewery post)
 
-Tables that exist in the schema but have no repository yet (`BeerStyle`,
-`BeerPost`, `BeerPostPhoto`, `BeerPostComment`, `BreweryPostPhoto`,
-`BreweryPostComment`, `BreweryPostRating`, `BreweryPostLike`) are not loaded
-either.
+`BeerStyle` and `BeerPost` are loaded but have no repository yet.
+`BeerPostPhoto`, `BeerPostComment`, `BreweryPostPhoto`, `BreweryPostComment`,
+`BreweryPostRating`, and `BreweryPostLike` have no repository and are not
+loaded.
 
 ## Deployment architecture
 

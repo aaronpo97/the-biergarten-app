@@ -6,9 +6,13 @@ BEGIN
 
     BEGIN TRANSACTION;
 
+    DELETE FROM Load.BreweryMap;
+
     EXEC Load.LoadGeography;
     EXEC Load.LoadUsers;
     EXEC Load.LoadBreweries;
+    EXEC Load.LoadBeerStyles;
+    EXEC Load.LoadBeers;
 
     COMMIT TRANSACTION;
 END

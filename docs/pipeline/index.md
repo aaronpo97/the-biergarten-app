@@ -62,12 +62,12 @@ schema (`Auth`, `Brewery`, `Beer`, and so on — see
 | Geospatial brewery experiences   | Latitude, longitude, and country-level metadata                                                   |
 | User accounts and profiles       | Locale-grounded names, bios, and an auth-ready email/date-of-birth pair for seeding real accounts |
 
-**`Generated.Brewery`/`Generated.User` rows are loaded into the app's own
-schema** (`Brewery.BreweryPost`, `Auth.UserAccount`, and so on) by
+**`Generated.Brewery`/`Generated.User`/`Generated.Beer` rows are loaded into
+the app's own schema** (`Brewery.BreweryPost`, `Auth.UserAccount`,
+`Beer.BeerPost`, and so on) by
 `Biergarten.Pipeline.TransformLoad`, which runs the `Load.*` stored procedures
 defined in `Biergarten.Database.ApplicationStaging` — see [Next
-steps](#next-steps). The pipeline also writes `Generated.Beer`, but beer loading
-is still unbuilt. Check-in, rating, and follow loading are unbuilt too, since
+steps](#next-steps). Check-in, rating, and follow loading are unbuilt, since
 the pipeline doesn't generate those entities yet.
 
 ---
@@ -385,15 +385,15 @@ and concurrency — see [Roadmap](../pipeline/roadmap/).
 `Biergarten.Pipeline.TransformLoad` connects to the app database and runs
 `EXEC Load.LoadAll`, a stored procedure defined in
 `Biergarten.Database.ApplicationStaging` that reads `Generated.Brewery`/
-`Generated.User`/`Reference.City` from the pipeline database through
-cross-database synonyms (`Load.StagingBrewery`, `Load.StagingUser`,
-`Load.StagingCity`) and inserts them straight into the app's own domain
+`Generated.User`/`Generated.Beer`/`Reference.City`/`Reference.BeerStyle` from
+the pipeline database through cross-database synonyms (`Load.StagingBrewery`,
+`Load.StagingUser`, `Load.StagingBeer`, `Load.StagingCity`,
+`Load.StagingBeerStyle`) and inserts them straight into the app's own domain
 tables (`Auth.UserAccount`, `Geolocation.*`, `Brewery.BreweryPost`,
-`Brewery.BreweryPostLocation`) with plain T-SQL — there's no MediatR or
+`Brewery.BreweryPostLocation`, `Beer.BeerStyle`, `Beer.BeerPost`) with plain T-SQL — there's no MediatR or
 `Features.*` repository involved in this path. See
 [Roadmap §10](../pipeline/roadmap/#10-promotion--etl-generatedreference--app-schema)
-for the details. Beer loading is still unbuilt, although `Generated.Beer` is
-filled. Check-in, rating, and follow loading are unbuilt too, since the
+for the details. Check-in, rating, and follow loading are unbuilt, since the
 pipeline doesn't generate those entities yet.
 
 ### Beer generation

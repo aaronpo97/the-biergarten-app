@@ -20,6 +20,7 @@ BEGIN
     ),
     RankedBreweries AS (
         SELECT
+            sb.BreweryID,
             sb.NameEn,
             sb.DescriptionEn,
             sb.AddressLine1,
@@ -35,6 +36,7 @@ BEGIN
     SELECT
         NEWID() AS BreweryPostID,
         NEWID() AS BreweryPostLocationID,
+        rb.BreweryID AS StagingBreweryID,
         ru.UserAccountID AS PostedByID,
         rb.NameEn AS BreweryName,
         rb.DescriptionEn AS [Description],
@@ -51,6 +53,11 @@ BEGIN
 
     INSERT INTO Brewery.BreweryPost (BreweryPostID, BreweryName, PostedByID, [Description])
     SELECT BreweryPostID, BreweryName, PostedByID, [Description]
+    FROM #ResolvedBreweries;
+
+    -- Load.LoadBeers uses this map to find the loaded brewery of each staged beer.
+    INSERT INTO Load.BreweryMap (StagingBreweryID, BreweryPostID)
+    SELECT StagingBreweryID, BreweryPostID
     FROM #ResolvedBreweries;
 
     INSERT INTO Brewery.BreweryPostLocation

@@ -330,14 +330,16 @@ inline:
 
 Built: loading is pure T-SQL, not a C# promoter. `Biergarten.Database.ApplicationStaging`
 owns a `Load` schema holding cross-database synonyms (`Load.StagingBrewery`,
-`Load.StagingCity`, `Load.StagingUser`) that point at the pipeline database's
+`Load.StagingCity`, `Load.StagingUser`, `Load.StagingBeerStyle`,
+`Load.StagingBeer`) that point at the pipeline database's
 `Generated`/`Reference` tables (`[$(PipelineDbName)].[Generated].[Brewery]`,
 and so on — a second database on the same SQL Server instance, named by
 `PIPELINE_DB_NAME`), plus the `Load.LoadGeography`/`Load.LoadUsers`/
-`Load.LoadBreweries`/`Load.LoadAll` stored procedures that read through those
+`Load.LoadBreweries`/`Load.LoadBeerStyles`/`Load.LoadBeers`/`Load.LoadAll`
+stored procedures that read through those
 synonyms and insert straight into the app schema (`Geolocation.*`,
-`Auth.UserAccount`, `Brewery.BreweryPost`, `Brewery.BreweryPostLocation`) with
-plain SQL — window functions for city/user resolution and round-robin owner
+`Auth.UserAccount`, `Brewery.BreweryPost`, `Brewery.BreweryPostLocation`,
+`Beer.BeerStyle`, `Beer.BeerPost`) with plain SQL — window functions for city/user resolution and round-robin owner
 assignment, `NEWID()` for new keys, `geography::Point()` for coordinates. No
 MediatR, no `Features.*` repository, no command/validator/notification layer:
 the generated data doesn't need re-validating against user-input rules.
@@ -381,12 +383,14 @@ there's no separate restore project.
       generated) would apply to in-degree instead. Exactly one owner per
       `BreweryPost`; no uniqueness constraint on the user side, so a single
       highly-active user owning several breweries is expected, not a bug.
-- [ ] Beers aren't loaded yet. `Generated.Beer` is filled, but `Load.LoadAll`
-      has no `LoadBeers` procedure or `StagingBeer` synonym. Three gaps block
-      it: `LoadBreweries` mints each `BreweryPostID` with `NEWID()` and does
-      not store it, so beers have no stable key to join on;
-      `Beer.BeerStyle` has no seed path and holds only a name and description;
-      and no policy picks `PostedByID`.
+- [x] `Load.LoadBeerStyles` copies each style name and description into
+      `Beer.BeerStyle`. `Load.LoadBeers` loads `Generated.Beer` into
+      `Beer.BeerPost`. `Load.LoadBreweries` writes each staging `BreweryID` and
+      its new `BreweryPostID` to `Load.BreweryMap`, which `Load.LoadAll` clears
+      first. `LoadBeers` finds the brewery through this map and the style by
+      name, and uses the `PostedByID` of the brewery post. If a brewery or
+      style did not load, `LoadBeers` throws an error that names the first
+      affected beer, and `LoadAll` rolls back.
 - [ ] Check-ins, ratings, and follows aren't loaded, because the pipeline does
       not generate them yet (§1–§9). Extending `Load.LoadAll` with the matching
       stored procedures is the natural follow-on once those generation phases

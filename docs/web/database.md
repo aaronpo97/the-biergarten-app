@@ -89,7 +89,8 @@ optimistic concurrency on updates
 ### Tables defined in the schema but not yet wired to a feature slice
 
 These exist so the schema can support planned functionality, but have no
-repository or seed data yet:
+repository yet. `Load.LoadAll` seeds `BeerStyle` and `BeerPost`. The other
+tables have no seed data yet:
 
 | Table                | Purpose (from schema)                                                                                                                                                                                                                                                                                               |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -133,8 +134,8 @@ a chain of `Load.*` stored procedures, defined in
 `Biergarten.Database.ApplicationStaging`, that read the pipeline's rows through
 cross-database synonyms and insert directly into this schema with plain
 T-SQL — countries, state/provinces, and cities (created on demand while
-resolving each brewery's location), user accounts, and brewery posts with
-locations (generated beers stay in the pipeline database; no `Load.*` procedure loads them yet). There's no MediatR or `Features.*` repository call in this path,
+resolving each brewery's location), user accounts, brewery posts with
+locations, beer styles, and beer posts. There's no MediatR or `Features.*` repository call in this path,
 since the generated data is already machine-generated and doesn't need
 re-validating against user-input rules; the one exception is avatar photos,
 which `Biergarten.Pipeline.TransformLoad` re-uploads directly through
