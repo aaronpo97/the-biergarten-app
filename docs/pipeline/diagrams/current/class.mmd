@@ -64,7 +64,7 @@ classDiagram
         +LoadSurnamesByCountry() IReadOnlyDictionary
         +LoadBeerStyles() IReadOnlyList~BeerStyle~
     }
-    note for CuratedJsonDataService "Takes a CuratedDataFilePaths DTO (locations/citations/personas/forenames/surnames/beer-styles paths) once at construction, not per Load* call. LoadCities validates locations.json and citations.json against their JSON Schemas before it maps them. Each Load* method memoizes its result after its first call. No in-memory substitute exists — --mocked runs still read these files from disk."
+    note for CuratedJsonDataService "Takes a CuratedDataFilePaths DTO (locations/citations/personas/forenames/surnames/wikidata-names/beer-styles paths) once at construction, not per Load* call. LoadCities validates locations.json and citations.json against their JSON Schemas before it maps them. Each Load* method memoizes its result after its first call. No in-memory substitute exists — --mocked runs still read these files from disk."
 
     class NameSampler {
         <<static>>

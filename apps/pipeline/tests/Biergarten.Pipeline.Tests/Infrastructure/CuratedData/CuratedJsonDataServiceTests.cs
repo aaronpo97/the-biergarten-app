@@ -37,6 +37,7 @@ public class CuratedJsonDataServiceTests
                 Path.Combine(JsonRoot, "personas.json"),
                 Path.Combine(JsonRoot, "forenames-by-country.json"),
                 Path.Combine(JsonRoot, "surnames-by-country.json"),
+                Path.Combine(JsonRoot, "wikidata-names-by-country.json"),
                 Path.Combine(JsonRoot, "beer-styles.json")
             )
         );
@@ -54,6 +55,7 @@ public class CuratedJsonDataServiceTests
                 Path.Combine(JsonRoot, "personas.json"),
                 Path.Combine(JsonRoot, "forenames-by-country.json"),
                 Path.Combine(JsonRoot, "surnames-by-country.json"),
+                Path.Combine(JsonRoot, "wikidata-names-by-country.json"),
                 Path.Combine(JsonRoot, "beer-styles.json")
             )
         );
@@ -243,6 +245,7 @@ public class CuratedJsonDataServiceTests
                 "",
                 "",
                 "",
+                "",
                 ""
             )
         );
@@ -357,6 +360,7 @@ public class CuratedJsonDataServiceTests
                     "",
                     "",
                     "",
+                    "",
                     ""
                 )
             ).LoadCities();
@@ -434,5 +438,117 @@ public class CuratedJsonDataServiceTests
         Action act = () => ServiceFor(LocationsJson(), table).LoadCities();
 
         act.Should().Throw<InvalidDataException>().WithMessage("*'wp:en:1001'*en.wikipedia.org*");
+    }
+
+    [Fact]
+    public void LoadNames_WithTheCuratedFiles_AddsTheWikidataCountries()
+    {
+        CuratedJsonDataService service = CreateService();
+
+        var forenames = service.LoadForenamesByCountry();
+        var surnames = service.LoadSurnamesByCountry();
+
+        forenames["KE"].Should().Contain(new ForenameEntry("David", "M"));
+        surnames["KE"].Should().Contain("Mwangi");
+        surnames["ZA"].Should().Contain("Botha");
+        forenames
+            .Values.SelectMany(entries => entries)
+            .Should()
+            .AllSatisfy(entry => entry.Gender.Should().BeOneOf("F", "M"));
+    }
+
+    private static CuratedJsonDataService ServiceForNames(string? wikidataJson)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"curated-names-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        string forenames = Path.Combine(dir, "forenames.json");
+        string surnames = Path.Combine(dir, "surnames.json");
+        string wikidata = Path.Combine(dir, "wikidata.json");
+        File.WriteAllText(
+            forenames,
+            """{"CA":[{"names":[{"gender":"F","romanized":["Marie"]}]}]}"""
+        );
+        File.WriteAllText(surnames, """{"CA":[{"romanized":["Tremblay"]}]}""");
+        if (wikidataJson is not null)
+            File.WriteAllText(wikidata, wikidataJson);
+        return new CuratedJsonDataService(
+            new CuratedDataFilePaths("", "", "", "", "", forenames, surnames, wikidata, "")
+        );
+    }
+
+    [Fact]
+    public void LoadNames_AddsWikidataCountriesToTheVendoredCountries()
+    {
+        CuratedJsonDataService service = ServiceForNames(
+            """
+            {"KE":{"forenames":[{"name":"Grace","gender":"F"}],"surnames":[{"name":"Otieno"}]},
+             "ZA":{"surnames":[{"name":"Botha"}]}}
+            """
+        );
+
+        var forenames = service.LoadForenamesByCountry();
+        var surnames = service.LoadSurnamesByCountry();
+
+        forenames.Keys.Should().BeEquivalentTo("CA", "KE");
+        forenames["KE"].Should().Equal(new ForenameEntry("Grace", "F"));
+        surnames.Keys.Should().BeEquivalentTo("CA", "KE", "ZA");
+        surnames["ZA"].Should().Equal("Botha");
+    }
+
+    [Fact]
+    public void LoadForenamesByCountry_WithACountryInBothFiles_Throws()
+    {
+        CuratedJsonDataService service = ServiceForNames(
+            """{"CA":{"forenames":[{"name":"Grace","gender":"F"}]}}"""
+        );
+
+        Action act = () => service.LoadForenamesByCountry();
+
+        act.Should()
+            .Throw<InvalidDataException>()
+            .WithMessage("*'CA'*forenames.json*wikidata.json*");
+    }
+
+    [Fact]
+    public void LoadSurnamesByCountry_WithACountryInBothFiles_Throws()
+    {
+        CuratedJsonDataService service = ServiceForNames(
+            """{"CA":{"surnames":[{"name":"Otieno"}]}}"""
+        );
+
+        Action act = () => service.LoadSurnamesByCountry();
+
+        act.Should()
+            .Throw<InvalidDataException>()
+            .WithMessage("*'CA'*surnames.json*wikidata.json*");
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("""{"KE":{"forenames":[{"name":"Grace"}]}}""")]
+    [InlineData("""{"KE":{"forenames":[{"name":null,"gender":"F"}]}}""")]
+    [InlineData("""{"KE":{"surnames":[{}]}}""")]
+    public void LoadNames_WithAnInvalidWikidataFile_Throws(string json)
+    {
+        CuratedJsonDataService service = ServiceForNames(json);
+
+        Action loadForenames = () => service.LoadForenamesByCountry();
+        Action loadSurnames = () => service.LoadSurnamesByCountry();
+
+        loadForenames.Should().Throw<InvalidDataException>().WithMessage("*wikidata.json*");
+        loadSurnames.Should().Throw<InvalidDataException>().WithMessage("*wikidata.json*");
+    }
+
+    [Fact]
+    public void LoadNames_WithoutTheWikidataFile_Throws()
+    {
+        CuratedJsonDataService service = ServiceForNames(null);
+
+        Action loadForenames = () => service.LoadForenamesByCountry();
+        Action loadSurnames = () => service.LoadSurnamesByCountry();
+
+        loadForenames.Should().Throw<FileNotFoundException>().WithMessage("*wikidata.json*");
+        loadSurnames.Should().Throw<FileNotFoundException>().WithMessage("*wikidata.json*");
     }
 }

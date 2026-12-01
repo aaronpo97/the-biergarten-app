@@ -16,11 +16,17 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
         PropertyNameCaseInsensitive = true,
     };
+    private static readonly JsonSerializerOptions StrictSerializerOptions = new(SerializerOptions)
+    {
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    };
     private IReadOnlyList<BeerStyle>? _beerStyles;
     private IReadOnlyList<City>? _cities;
     private IReadOnlyDictionary<string, IReadOnlyList<ForenameEntry>>? _forenames;
     private IReadOnlyList<UserPersona>? _personas;
     private IReadOnlyDictionary<string, IReadOnlyList<string>>? _surnames;
+    private Dictionary<string, WikidataCountryDto>? _wikidataNames;
 
     /// <summary>
     ///     Validates the locations and citations files against their JSON Schemas, then reads the
@@ -205,8 +211,10 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     }
 
     /// <returns>Forename entries keyed by ISO 3166-1 alpha-2 country code; entries with no usable name text are dropped.</returns>
-    /// <exception cref="FileNotFoundException">Thrown when the forenames file does not exist.</exception>
-    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON object keyed by country code.</exception>
+    /// <exception cref="FileNotFoundException">Thrown when the forenames file or the Wikidata names file does not exist.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when either file is invalid, or when both files hold forenames for the same country.
+    /// </exception>
     public IReadOnlyDictionary<string, IReadOnlyList<ForenameEntry>> LoadForenamesByCountry()
     {
         if (_forenames is not null)
@@ -218,7 +226,7 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
                 $"Invalid forenames JSON in '{paths.ForenamesPath}': the root must be an object "
                     + "keyed by country code."
             );
-        _forenames = loaded.ToDictionary(
+        Dictionary<string, IReadOnlyList<ForenameEntry>> forenames = loaded.ToDictionary(
             entry => entry.Key,
             entry =>
                 (IReadOnlyList<ForenameEntry>)
@@ -232,12 +240,20 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
                             .Where(name => name.Name.Length > 0),
                     ]
         );
+        AddWikidataNames(
+            forenames,
+            paths.ForenamesPath,
+            country => country.Forenames?.Select(name => new ForenameEntry(name.Name, name.Gender))
+        );
+        _forenames = forenames;
         return _forenames;
     }
 
     /// <returns>Surnames keyed by ISO 3166-1 alpha-2 country code; entries with no usable name text are dropped.</returns>
-    /// <exception cref="FileNotFoundException">Thrown when the surnames file does not exist.</exception>
-    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON object keyed by country code.</exception>
+    /// <exception cref="FileNotFoundException">Thrown when the surnames file or the Wikidata names file does not exist.</exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when either file is invalid, or when both files hold surnames for the same country.
+    /// </exception>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> LoadSurnamesByCountry()
     {
         if (_surnames is not null)
@@ -249,7 +265,7 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
                 $"Invalid surnames JSON in '{paths.SurnamesPath}': the root must be an object "
                     + "keyed by country code."
             );
-        _surnames = loaded.ToDictionary(
+        Dictionary<string, IReadOnlyList<string>> surnames = loaded.ToDictionary(
             entry => entry.Key,
             entry =>
                 (IReadOnlyList<string>)
@@ -261,7 +277,59 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
                             .Where(surname => surname.Length > 0),
                     ]
         );
+        AddWikidataNames(
+            surnames,
+            paths.SurnamesPath,
+            country => country.Surnames?.Select(name => name.Name)
+        );
+        _surnames = surnames;
         return _surnames;
+    }
+
+    private void AddWikidataNames<T>(
+        Dictionary<string, IReadOnlyList<T>> names,
+        string namesPath,
+        Func<WikidataCountryDto, IEnumerable<T>?> select
+    )
+    {
+        foreach ((string code, WikidataCountryDto country) in LoadWikidataNames())
+        {
+            if (select(country) is not { } additions)
+                continue;
+
+            if (names.TryAdd(code, [.. additions]) is false)
+                throw new InvalidDataException(
+                    $"Country '{code}' has names in both '{namesPath}' and "
+                        + $"'{paths.WikidataNamesPath}'."
+                );
+        }
+    }
+
+    private Dictionary<string, WikidataCountryDto> LoadWikidataNames()
+    {
+        if (_wikidataNames is not null)
+            return _wikidataNames;
+
+        try
+        {
+            _wikidataNames =
+                Read<Dictionary<string, WikidataCountryDto>>(
+                    paths.WikidataNamesPath,
+                    StrictSerializerOptions
+                )
+                ?? throw new InvalidDataException(
+                    $"Invalid Wikidata names JSON in '{paths.WikidataNamesPath}': the root must be "
+                        + "an object keyed by country code."
+                );
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidDataException(
+                $"Invalid Wikidata names JSON in '{paths.WikidataNamesPath}': {exception.Message}",
+                exception
+            );
+        }
+        return _wikidataNames;
     }
 
     /// <exception cref="FileNotFoundException">Thrown when the beer styles file does not exist.</exception>
@@ -291,12 +359,12 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return _beerStyles;
     }
 
-    private static T? Read<T>(string path)
+    private static T? Read<T>(string path, JsonSerializerOptions? options = null)
     {
         if (File.Exists(path) is false)
             throw new FileNotFoundException($"Curated data file not found: '{path}'", path);
         using FileStream stream = File.OpenRead(path);
-        return JsonSerializer.Deserialize<T>(stream, SerializerOptions);
+        return JsonSerializer.Deserialize<T>(stream, options ?? SerializerOptions);
     }
 
     private static string FirstOrEmpty(List<string>? romanized, List<string>? localized) =>
@@ -353,6 +421,16 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     );
 
     private sealed record SurnameDto(List<string>? Romanized, List<string>? Localized);
+
+    /// <summary>The names for one country. A list is absent when the vendored file covers that list.</summary>
+    private sealed record WikidataCountryDto(
+        List<WikidataForenameDto>? Forenames = null,
+        List<WikidataSurnameDto>? Surnames = null
+    );
+
+    private sealed record WikidataForenameDto(string Name, string Gender);
+
+    private sealed record WikidataSurnameDto(string Name);
 
     private sealed record BeerStyleDto(
         string Name,

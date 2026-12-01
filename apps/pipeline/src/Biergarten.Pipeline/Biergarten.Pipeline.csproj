@@ -55,6 +55,10 @@
             CopyToOutputDirectory="PreserveNewest"
         />
         <Content
+            Include="Infrastructure\CuratedData\Json\wikidata-names-by-country.json"
+            CopyToOutputDirectory="PreserveNewest"
+        />
+        <Content
             Include="Infrastructure\CuratedData\Json\beer-styles.json"
             CopyToOutputDirectory="PreserveNewest"
         />

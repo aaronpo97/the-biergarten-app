@@ -102,7 +102,8 @@ sqlpackage /Action:Publish \
 
 Run from `apps/pipeline/src/Biergarten.Pipeline/` (or pass `--prompt-dir`/fixture paths
 explicitly) so `locations.json`, `personas.json`, `forenames-by-country.json`,
-`surnames-by-country.json`, `beer-styles.json`, and `prompts/` resolve relative
+`surnames-by-country.json`, `wikidata-names-by-country.json`,
+`beer-styles.json`, and `prompts/` resolve relative
 to the working directory.
 
 ```bash
@@ -191,7 +192,7 @@ in-process, so there's nothing to containerize with CUDA or a bundled model.
 
 | Stage              | Implementation                                                                                                                                                                                                                                                                     |
 | ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Load               | `ICuratedDataService` (`CuratedJsonDataService`) reads `locations.json` (joined to `citations.json`), `personas.json`, `forenames-by-country.json`, `surnames-by-country.json`, and `beer-styles.json` (paths supplied via a `CuratedDataFilePaths` DTO) into typed records, caching each after its first load. |
+| Load               | `ICuratedDataService` (`CuratedJsonDataService`) reads `locations.json` (joined to `citations.json`), `personas.json`, `forenames-by-country.json`, `surnames-by-country.json`, `wikidata-names-by-country.json`, and `beer-styles.json` (paths supplied via a `CuratedDataFilePaths` DTO) into typed records, caching each after its first load. |
 | Sample             | `PipelineOrchestrator.SampleCities()` samples `--location-count` locations per run (default `10`), picking and removing from a shuffled copy of the curated list.                                                                                                                  |
 | Enrich             | `WikipediaEnrichmentService` reads the exact Wikipedia revision of each curated source of the city (city article, regional, country and continental beer articles, local-language articles). A source that cannot be read raises `EnrichmentException`. `--mocked` runs use `MockEnrichmentService` instead and skip Wikipedia entirely. |
 | Generate users     | Samples a persona and a forename/surname pair per sampled city (skipping countries with no name data; a failed enrichment does not skip users), then `ChatClientDataGenerator` or `MockDataGenerator` produces a username, bio, and activity weight around the sampled name.                                               |
@@ -240,7 +241,7 @@ A model reply that fails validation after three attempts still skips only that r
 | `MockDataGenerator`                             | Uses stable hashes for repeatable output in demos and Storybook-style runs.                                                                                                                                                                                                                                                                                                                             |
 | `NominatimAddressService.ReverseGeocodeAsync()` | Shares a single `RateLimitingHandler` (one request per second) with `WikipediaEnrichmentService` via the `"rate-limited"` named `HttpClient` — the same global throttle serializes both kinds of lookup. Returns `null` (logged as a warning, not a skipped city) on failure or when no usable street address is present; the brewery is still generated and exported, just with a placeholder address. |
 | `CuratedJsonDataService`                        | Memoizes each of `LoadCities()`, `LoadPersonas()`, `LoadForenamesByCountry()`, `LoadSurnamesByCountry()`, and `LoadBeerStyles()` independently the first time each is called, since `PipelineOrchestrator` owns a single `ICuratedDataService` instance for the whole run.                                                                                                                              |
-| User generation                                 | Samples a forename/surname pair per city via `NameSampler.Sample()`, keyed by the city's ISO 3166-1 code. Countries present in `locations.json` but absent from either name fixture are skipped, the same way a failed generation call skips a user; see [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s Names-by-Country Dataset section.                           |
+| User generation                                 | Samples a forename/surname pair per city via `NameSampler.Sample()`, keyed by the city's ISO 3166-1 code. Countries present in `locations.json` but without both forenames and surnames in the merged name data are skipped, the same way a failed generation call skips a user; see [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s Names-by-Country Dataset section.                           |
 
 ---
 
@@ -315,7 +316,8 @@ reference.
 - `--openai`/`--ollama` when geographically grounded content matters for demos.
 - Keep `locations.json` structured enough to support discovery and future
   filtering.
-- `personas.json`, `forenames-by-country.json`, `surnames-by-country.json`, and
+- `personas.json`, `forenames-by-country.json`, `surnames-by-country.json`,
+  `wikidata-names-by-country.json`, and
   `beer-styles.json` are curated/vendored fixture data, not LLM-generated; see
   [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s
   Names-by-Country Dataset section for provenance.
@@ -338,6 +340,7 @@ reference.
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/personas.json`             | Curated user persona archetypes, copied to the build output.                                                                                                          |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/forenames-by-country.json` | Vendored (CC0) forename data by ISO 3166-1 country code.                                                                                                              |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/surnames-by-country.json`  | Vendored (CC0) surname data by ISO 3166-1 country code.                                                                                                               |
+| `apps/pipeline/src/Biergarten.Pipeline/Infrastructure/CuratedData/Json/wikidata-names-by-country.json` | Wikidata (CC0) names for the country lists that the vendored files do not have. |
 | `.../Database.Pipeline.Generation/Infrastructure/CuratedData/Json/beer-styles.json`          | Curated beer style reference data, copied to the build output.                                                                                                        |
 | `.../Database.Pipeline.Generation/Infrastructure/Generation/prompts/`                        | System prompts used by `ChatClientDataGenerator`.                                                                                                                     |
 | `apps/database/Biergarten.Database.Pipeline/`                                    | SQL Database Project for the `Generated`/`Reference`/`Metadata` schemas.                                                                                              |

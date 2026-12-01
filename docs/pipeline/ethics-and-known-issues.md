@@ -175,17 +175,78 @@ later.
 
 The full multinational dataset is kept as-is (106 countries for forenames, 75
 for surnames) rather than trimmed to `locations.json`'s current country list, so
-it doesn't need re-sourcing if more countries are added later. `NameSampler.Sample()`
-(a free function in `CuratedData/NameSampler.cs`) returns no result for a
-country present in neither file. That is currently 57 of the 159 countries in
-`locations.json` (most of them in Africa, the Caribbean and the Pacific, plus
-`HK`, `ID`, `KE`, `SE` and `SG`). User generation skips cities in those
-countries the same way brewery generation skips cities whose enrichment lookup
-fails.
+it doesn't need re-sourcing if more countries are added later.
+
+### Wikidata names
+
+`wikidata-names-by-country.json` adds the lists that the vendored files do not
+have, for 79 countries (8,438 forenames and 9,987 surnames).
+The data comes from [Wikidata](https://www.wikidata.org/wiki/Wikidata:Licensing),
+which releases its structured data under **CC0**.
+Each country records its Wikidata item, selection method, citation ID, licence
+and access date.
+Each name records its Wikidata item and its number of bearers (the people in the
+query result who have the name).
+
+`CuratedJsonDataService` merges this file with the vendored files.
+It raises an error if the file is absent or invalid, or if two files hold the
+same list for one country.
+
+Two scripts in `apps/pipeline/scripts/` make the file:
+
+1. `fetch-wikidata-names.py CACHE_DIR` gets up to 300 names for each absent list.
+   It selects people by citizenship. For `AW`, `CW`, `GU`, `HK`, `MO`, `NC`, `PF`
+   and `PR`, it selects them by place of birth.
+2. `build-wikidata-names.py CACHE_DIR` applies the rules below and writes the file.
+
+| Rule | Reason |
+| --- | --- |
+| A name has at least 2 bearers. | This removes names that only one person in the result has. |
+| A label uses Latin script, and is not an initial. | The pipeline uses romanized names. |
+| A forename has a male or a female type, but not both, and is not unisex. | The vendored data uses only `M` and `F`. |
+| A list has at least 10 names, and a forename list has at least 3 for each gender. | Shorter lists repeat the same few names. |
+| Some surnames are excluded, such as the names of ruling families. | These names point to real people. |
+
+The build script leaves out five countries after a review of their names:
+
+| Country | Reason |
+| --- | --- |
+| `ID` | Many people have one name, and many second names are gendered given names. |
+| `MM` | Burmese names have no inherited surname. |
+| `MN` | Mongolian names use a patronymic, which comes before the given name. |
+| `MY` | The Wikidata surnames are mostly Chinese, but the vendored forenames are mostly Malay. |
+| `TH` | A Thai surname usually belongs to one family, so it points to real people. |
+
+For `ET`, the second name is usually the father's name, which agrees with
+Ethiopian custom.
+
+The Wikidata names have these limits:
+
+- They come from people with Wikidata entries. These people are more often
+  notable and male, and some are historical. Of the forenames, 5,929 are male and
+  2,509 are female.
+- `NameSampler` gives each name in a list the same chance. It does not use the
+  number of bearers.
+- A forename and a surname are independent. A pair can mix communities, can have
+  a surname form for another gender, or can match the name of a real person.
+- Some labels use a different romanization from the local one. For example, the
+  `HK` and `SG` lists hold Mandarin forms such as "Chen" with local forms such as
+  "Chan" or "Tan".
+
+### Countries without names
+
+`NameSampler.Sample()` (a free function in `CuratedData/NameSampler.cs`) needs
+forenames and surnames for a country, and returns no result if either is absent.
+That is currently 16 of the 159 countries in `locations.json`, with 119 of its
+2,488 cities: `BN`, `BT`, `GD`, `GU`, `ID`, `KH`, `LA`, `LC`, `LS`, `MM`, `MN`,
+`MO`, `MY`, `SZ`, `TH` and `VU`.
+User generation skips cities in those countries the same way brewery generation
+skips cities whose enrichment lookup fails.
 
 ### Candidate sources for additional names and cities
 
-These sources are not in the repository yet.
+The repository already uses GeoNames for cities and Wikidata for names.
+The other sources are not in the repository yet.
 Each row records the licence and how well the evidence supports it.
 Check the licence on the source page again before you add data.
 
@@ -199,7 +260,7 @@ Check the licence on the source page again before you add data.
 | INSEE, fichier des prénoms | Forenames, France | Not confirmed | The page has no licence text. Licence Ouverte 2.0 is likely but unverified. |
 | Statistics Sweden (SCB) | Names | CC BY 4.0 (CC0 through the API) | Found by web search. SCB stopped name statistics from 2024. |
 | Statistics Norway (SSB) | Names | CC BY 4.0 or NLOD, by dataset | Found by web search. Check the licence of each table. |
-| Wikidata | Given names, family names | CC0 | Wikidata licensing page, found by web search. Not fetched directly. |
+| Wikidata | Given names, family names (in use) | CC0 | Wikidata licensing page, found by web search. Not fetched directly. |
 | Forebears | Surnames | Not known | The terms are unread. Do not use this source until they are read. |
 
 Attribution applies to CC BY 4.0, OGL and the Statistics Canada licence.

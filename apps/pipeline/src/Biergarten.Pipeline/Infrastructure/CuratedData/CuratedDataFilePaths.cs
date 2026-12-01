@@ -4,6 +4,10 @@ namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 /// <param name="CitationsPath">The citation table that the citation IDs in <paramref name="LocationsPath" /> refer to.</param>
 /// <param name="LocationsSchemaPath">The JSON Schema that <paramref name="LocationsPath" /> must match.</param>
 /// <param name="CitationsSchemaPath">The JSON Schema that <paramref name="CitationsPath" /> must match.</param>
+/// <param name="WikidataNamesPath">
+///     The Wikidata names for countries that <paramref name="ForenamesPath" /> or
+///     <paramref name="SurnamesPath" /> does not cover.
+/// </param>
 public sealed record CuratedDataFilePaths(
     string LocationsPath,
     string CitationsPath,
@@ -12,6 +16,7 @@ public sealed record CuratedDataFilePaths(
     string PersonasPath,
     string ForenamesPath,
     string SurnamesPath,
+    string WikidataNamesPath,
     string BeerStylesPath
 )
 {
@@ -37,6 +42,7 @@ public sealed record CuratedDataFilePaths(
             Path.Combine("Infrastructure", "CuratedData", "Json", "personas.json"),
             Path.Combine("Infrastructure", "CuratedData", "Json", "forenames-by-country.json"),
             Path.Combine("Infrastructure", "CuratedData", "Json", "surnames-by-country.json"),
+            Path.Combine("Infrastructure", "CuratedData", "Json", "wikidata-names-by-country.json"),
             Path.Combine("Infrastructure", "CuratedData", "Json", "beer-styles.json")
         );
 }
