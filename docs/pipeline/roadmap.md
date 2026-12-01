@@ -137,7 +137,9 @@ inline:
       `GenerationValidation.ValidateBeer` rejects a payload with a wrong key
       count, an empty or over-long (100 characters) name, an `abv` outside 0–67
       or with more than two decimal places, an `ibu` outside 0–120 or not a
-      whole number, and an `abv` or `ibu` outside the style's own range. The
+      whole number, and an `abv` or `ibu` outside the style's own range. It also
+      rejects a name that the brewery already uses, ignoring letter case and
+      spaces at the start or end. The
       error text goes back to the model as corrective feedback.
 - [ ] No `GenerateCheckinAsync`/`GenerateRatingAsync` on `IDataGenerator`.
 - [x] `prompts/BEER_GENERATION.md` joins `prompts/BREWERY_GENERATION.md` and

@@ -39,7 +39,7 @@ public class BeerValidationTests
     [Fact]
     public void ValidateBeer_WithWellFormedPayload_Succeeds()
     {
-        string? error = GenerationValidation.ValidateBeer(Beer(), Gose, out var beer);
+        string? error = GenerationValidation.ValidateBeer(Beer(), Gose, [], out var beer);
 
         error.Should().BeNull();
         beer.Should().Be(new GeneratedBeer("Salt Spray Gose", "Tart and briny.", 4.5m, 8));
@@ -54,7 +54,7 @@ public class BeerValidationTests
         {
             string raw = """{"name":"Too Strong","description":"Boozy.","abv":9.5,"ibu":8}""";
 
-            string? error = GenerationValidation.ValidateBeer(raw, Gose, out _);
+            string? error = GenerationValidation.ValidateBeer(raw, Gose, [], out _);
 
             error.Should().Contain("9.5").And.Contain("4.2").And.NotContain(",");
         }
@@ -70,6 +70,7 @@ public class BeerValidationTests
         string? error = GenerationValidation.ValidateBeer(
             "Here is the JSON:\n" + Beer(),
             Gose,
+            [],
             out var beer
         );
 
@@ -82,7 +83,12 @@ public class BeerValidationTests
     [InlineData("4.8", "15")]
     public void ValidateBeer_AtTheStyleBounds_Succeeds(string abv, string ibu)
     {
-        string? error = GenerationValidation.ValidateBeer(Beer(abv: abv, ibu: ibu), Gose, out _);
+        string? error = GenerationValidation.ValidateBeer(
+            Beer(abv: abv, ibu: ibu),
+            Gose,
+            [],
+            out _
+        );
 
         error.Should().BeNull();
     }
@@ -93,6 +99,7 @@ public class BeerValidationTests
         string? error = GenerationValidation.ValidateBeer(
             Beer(abv: "12.5", ibu: "90"),
             Unbounded,
+            [],
             out _
         );
 
@@ -129,7 +136,7 @@ public class BeerValidationTests
         string expected
     )
     {
-        string? error = GenerationValidation.ValidateBeer(raw, Gose, out var beer);
+        string? error = GenerationValidation.ValidateBeer(raw, Gose, [], out var beer);
 
         error.Should().Contain(expected);
         beer.Should().BeNull();
@@ -149,6 +156,7 @@ public class BeerValidationTests
         string? error = GenerationValidation.ValidateBeer(
             Beer(abv: abv, ibu: ibu),
             Gose,
+            [],
             out var beer
         );
 
@@ -171,6 +179,7 @@ public class BeerValidationTests
         string? error = GenerationValidation.ValidateBeer(
             Beer(abv: abv, ibu: ibu),
             Unbounded,
+            [],
             out var beer
         );
 
@@ -184,10 +193,29 @@ public class BeerValidationTests
         string? error = GenerationValidation.ValidateBeer(
             Beer(name: new string('x', GenerationValidation.MaxBeerNameLength + 1)),
             Gose,
+            [],
             out var beer
         );
 
         error.Should().Contain("name must be at most 100 characters, found 101");
         beer.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Salt Spray Gose")]
+    [InlineData("SALT SPRAY GOSE")]
+    [InlineData("Salt Spray Gose ")]
+    public void ValidateBeer_WithAUsedName_IsRejected(string usedName)
+    {
+        string? error = GenerationValidation.ValidateBeer(Beer(), Gose, [usedName], out var beer);
+
+        error.Should().Contain("'Salt Spray Gose' is already used");
+        beer.Should().BeNull();
+    }
+
+    [Fact]
+    public void ValidateBeer_WithADifferentUsedName_Succeeds()
+    {
+        GenerationValidation.ValidateBeer(Beer(), Gose, ["Salt Spray"], out _).Should().BeNull();
     }
 }

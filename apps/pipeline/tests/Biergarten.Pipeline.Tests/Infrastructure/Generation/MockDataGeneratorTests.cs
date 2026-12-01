@@ -42,10 +42,10 @@ public class MockDataGeneratorTests
         MockDataGenerator generator = new();
 
         GeneratedBeer first = await generator
-            .PrepareBeer(Harbourwall, Gose)
+            .PrepareBeer(Harbourwall, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
         GeneratedBeer second = await generator
-            .PrepareBeer(Harbourwall, Gose)
+            .PrepareBeer(Harbourwall, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
 
         first.Should().Be(second);
@@ -57,10 +57,10 @@ public class MockDataGeneratorTests
         MockDataGenerator generator = new();
 
         GeneratedBeer first = await generator
-            .PrepareBeer(Harbourwall, Gose)
+            .PrepareBeer(Harbourwall, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
         GeneratedBeer second = await generator
-            .PrepareBeer(Harbourwall with { BreweryId = 2 }, Gose)
+            .PrepareBeer(Harbourwall with { BreweryId = 2 }, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
 
         first.Should().NotBe(second);
@@ -70,11 +70,11 @@ public class MockDataGeneratorTests
     public async Task PrepareBeer_ProducesABeerThatPassesValidation()
     {
         GeneratedBeer beer = await new MockDataGenerator()
-            .PrepareBeer(Harbourwall, Gose)
+            .PrepareBeer(Harbourwall, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
 
         string json = System.Text.Json.JsonSerializer.Serialize(beer);
-        GenerationValidation.ValidateBeer(json, Gose, out _).Should().BeNull();
+        GenerationValidation.ValidateBeer(json, Gose, [], out _).Should().BeNull();
         beer.Name.Should().Contain("Gose");
     }
 
@@ -86,7 +86,7 @@ public class MockDataGeneratorTests
         InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () =>
                 new MockDataGenerator()
-                    .PrepareBeer(Harbourwall, noRange)
+                    .PrepareBeer(Harbourwall, noRange, [])
                     .RunAsync(TestContext.Current.CancellationToken)
         );
 
@@ -101,6 +101,6 @@ public class MockDataGeneratorTests
         generator.UserSystemPrompt.Should().BeNull();
         generator.BrewerySystemPrompt.Should().BeNull();
         generator.BeerSystemPrompt.Should().BeNull();
-        generator.PrepareBeer(Harbourwall, Gose).UserPrompt.Should().BeNull();
+        generator.PrepareBeer(Harbourwall, Gose, []).UserPrompt.Should().BeNull();
     }
 }

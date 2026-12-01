@@ -117,7 +117,7 @@ classDiagram
         +BeerSystemPrompt string?
         +PrepareBrewery(city, brief) GenerationCall~GeneratedBrewery~
         +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
-        +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
+        +PrepareBeer(brewery, style, usedNames) GenerationCall~GeneratedBeer~
     }
 
     class ChatClientDataGenerator {
@@ -130,7 +130,7 @@ classDiagram
         +BeerSystemPrompt string?
         +PrepareBrewery(city, brief) GenerationCall~GeneratedBrewery~
         +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
-        +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
+        +PrepareBeer(brewery, style, usedNames) GenerationCall~GeneratedBeer~
         -GenerateAsync~T~(systemPrompt, userPrompt, schema, schemaName, validate, cancellationToken) Task~T~
     }
     note for ChatClientDataGenerator "One implementation serves both --openai and --ollama, since both are OpenAI-compatible chat endpoints behind IChatClient. Requests schema-constrained JSON via ChatResponseFormat.ForJsonSchema — no grammar or chat-template compatibility concern. Each Prepare method returns the exact user prompt that its call sends."
@@ -142,7 +142,7 @@ classDiagram
         +BeerSystemPrompt string?
         +PrepareBrewery(city, brief) GenerationCall~GeneratedBrewery~
         +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
-        +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
+        +PrepareBeer(brewery, style, usedNames) GenerationCall~GeneratedBeer~
         -DeterministicHash(parts) ulong
     }
 

@@ -405,6 +405,7 @@ public sealed partial class PipelineOrchestrator(
                 options.Pipeline.BeersPerBrewery,
                 _random
             );
+            List<string> usedNames = [];
 
             foreach (BeerStyle style in selected)
             {
@@ -413,7 +414,7 @@ public sealed partial class PipelineOrchestrator(
                 {
                     GeneratedBeer beer = await RunRequestAsync(
                         batchId,
-                        generator.PrepareBeer(brewery, style),
+                        generator.PrepareBeer(brewery, style, usedNames),
                         async (payload, requestId) =>
                         {
                             await exporter.ProcessBeerAsync(
@@ -424,6 +425,7 @@ public sealed partial class PipelineOrchestrator(
                         },
                         cancellationToken
                     );
+                    usedNames.Add(beer.Name);
                     generated++;
                     LogBeerGenerated(beer.Name, style.StyleName, brewery.Brewery.NameEn, generated);
                 }

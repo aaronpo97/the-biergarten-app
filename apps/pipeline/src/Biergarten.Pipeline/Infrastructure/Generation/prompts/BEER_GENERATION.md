@@ -41,6 +41,10 @@ You will receive the inputs like this:
 
 [Minimum and maximum International Bitterness Units]
 
+## NAMES ALREADY USED:
+
+[Names of this brewery's other beers, one on each line, or "none"]
+
 ## CRITICAL OUTPUT FORMAT (READ CAREFULLY):
 
 ABSOLUTELY NO MARKDOWN FORMATTING. Do NOT wrap your response in json or ```
@@ -77,7 +81,9 @@ Expected JSON format:
 The name must be at most 100 characters. It should sound like a real product
 from this brewery, with a link to the place, the building, the trade, or the
 brewing method. Do not include the style name as the whole name. Do not reuse
-the brewery's name as the beer's name.
+the brewery's name as the beer's name. Do not use a name from NAMES ALREADY USED,
+even with different capital letters, and build the name on a different detail
+from those names.
 
 ### DESCRIPTION:
 

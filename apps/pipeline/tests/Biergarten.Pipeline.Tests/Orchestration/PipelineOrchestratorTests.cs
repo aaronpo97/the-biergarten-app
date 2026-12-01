@@ -848,6 +848,67 @@ public class PipelineOrchestratorTests
     }
 
     [Fact]
+    public async Task RunAsync_GivesEachBeerTheEarlierNamesFromItsOwnBrewery()
+    {
+        MockDataGenerator mock = new();
+        List<(string Brewery, string[] UsedNames)> calls = [];
+        int beerNumber = 0;
+        Mock<IDataGenerator> generator = new();
+        generator.SetupGet(g => g.ModelName).Returns("stub");
+        generator
+            .Setup(g =>
+                g.PrepareUser(It.IsAny<City>(), It.IsAny<UserPersona>(), It.IsAny<SampledName>())
+            )
+            .Returns(mock.PrepareUser);
+        generator
+            .Setup(g => g.PrepareBrewery(It.IsAny<EnrichedCity>(), It.IsAny<BreweryBrief>()))
+            .Returns(mock.PrepareBrewery);
+        generator
+            .Setup(g =>
+                g.PrepareBeer(
+                    It.IsAny<ExportedBrewery>(),
+                    It.IsAny<BeerStyle>(),
+                    It.IsAny<IReadOnlyCollection<string>>()
+                )
+            )
+            .Returns(
+                (ExportedBrewery brewery, BeerStyle _, IReadOnlyCollection<string> usedNames) =>
+                {
+                    calls.Add((brewery.City.CityName, [.. usedNames]));
+                    GeneratedBeer beer = new($"Beer {++beerNumber}", "d", 4.5m, 8);
+                    // The first beer fails, so its name stays available.
+                    return new GenerationCall<GeneratedBeer>(
+                        null,
+                        _ =>
+                            beer.Name == "Beer 1"
+                                ? Task.FromException<GeneratedBeer>(
+                                    new InvalidOperationException("invalid beer")
+                                )
+                                : Task.FromResult(beer)
+                    );
+                }
+            );
+
+        await Build(
+                CuratedData(CityIn("Montréal"), CityIn("Quebec City")),
+                new Mock<IExportService>(),
+                OptionsFor(2),
+                generator: generator.Object
+            )
+            .RunAsync(TestContext.Current.CancellationToken);
+
+        calls.Should().HaveCount(6);
+        calls[..3].Select(call => call.Brewery).Distinct().Should().ContainSingle();
+        calls[3].Brewery.Should().NotBe(calls[0].Brewery);
+        calls[0].UsedNames.Should().BeEmpty();
+        calls[1].UsedNames.Should().BeEmpty();
+        calls[2].UsedNames.Should().Equal("Beer 2");
+        calls[3].UsedNames.Should().BeEmpty();
+        calls[4].UsedNames.Should().Equal("Beer 4");
+        calls[5].UsedNames.Should().Equal("Beer 4", "Beer 5");
+    }
+
+    [Fact]
     public async Task RunAsync_SetsTheRequestIdOnEachRecord()
     {
         List<Guid> requestIds = [];

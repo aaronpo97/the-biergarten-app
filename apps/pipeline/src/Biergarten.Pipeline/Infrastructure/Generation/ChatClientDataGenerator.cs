@@ -48,14 +48,18 @@ public sealed partial class ChatClientDataGenerator(
     public string BeerSystemPrompt => prompts.Load(PromptDirectory.BeerGeneration);
 
     /// <inheritdoc />
-    public GenerationCall<GeneratedBeer> PrepareBeer(ExportedBrewery brewery, BeerStyle style) =>
+    public GenerationCall<GeneratedBeer> PrepareBeer(
+        ExportedBrewery brewery,
+        BeerStyle style,
+        IReadOnlyCollection<string> usedNames
+    ) =>
         Prepare<GeneratedBeer>(
             BeerSystemPrompt,
-            BuildBeerPrompt(brewery, style),
+            BuildBeerPrompt(brewery, style, usedNames),
             BeerSchema,
             "beer",
             (string raw, out GeneratedBeer? value) =>
-                GenerationValidation.ValidateBeer(raw, style, out value)
+                GenerationValidation.ValidateBeer(raw, style, usedNames, out value)
         );
 
     /// <inheritdoc />
@@ -103,7 +107,11 @@ public sealed partial class ChatClientDataGenerator(
                 )
         );
 
-    private static string BuildBeerPrompt(ExportedBrewery brewery, BeerStyle style) =>
+    private static string BuildBeerPrompt(
+        ExportedBrewery brewery,
+        BeerStyle style,
+        IReadOnlyCollection<string> usedNames
+    ) =>
         $"""
             ## BREWERY:
             {brewery.Brewery.NameEn}
@@ -121,6 +129,8 @@ public sealed partial class ChatClientDataGenerator(
             {FormatRange(style.MinAbv, style.MaxAbv)}
             ## STYLE IBU RANGE:
             {FormatRange(style.MinIbu, style.MaxIbu)}
+            ## NAMES ALREADY USED:
+            {(usedNames.Count == 0 ? "none" : string.Join("\n", usedNames))}
             """;
 
     // Invariant culture: a comma decimal separator would corrupt the prompt and the JSON reply.

@@ -353,7 +353,7 @@ public class ChatClientDataGeneratorTests
     public async Task PrepareBeer_ReturnsTheParsedPayload()
     {
         GeneratedBeer beer = await Create(new StubChatClient(ValidBeer))
-            .PrepareBeer(Harbourwall, Gose)
+            .PrepareBeer(Harbourwall, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
 
         beer.Name.Should().Be("Salt Spray Gose");
@@ -367,7 +367,7 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new(ValidBeer);
 
         await Create(client)
-            .PrepareBeer(Harbourwall, Gose)
+            .PrepareBeer(Harbourwall, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
 
         IList<ChatMessage> conversation = client.Conversations[0];
@@ -385,6 +385,7 @@ public class ChatClientDataGeneratorTests
             .And.Contain("A sour, salty wheat beer.");
         userPrompt.Should().Contain("## STYLE ABV RANGE:").And.Contain("4.2 to 4.8");
         userPrompt.Should().Contain("## STYLE IBU RANGE:").And.Contain("5 to 15");
+        userPrompt.Should().Contain("## NAMES ALREADY USED:\nnone");
     }
 
     [Fact]
@@ -397,7 +398,7 @@ public class ChatClientDataGeneratorTests
             StubChatClient client = new(ValidBeer);
 
             await Create(client)
-                .PrepareBeer(Harbourwall, Gose)
+                .PrepareBeer(Harbourwall, Gose, [])
                 .RunAsync(TestContext.Current.CancellationToken);
 
             client.Conversations[0][1].Text.Should().Contain("4.2 to 4.8").And.NotContain("4,2");
@@ -414,7 +415,7 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new(ValidBeer);
 
         await Create(client)
-            .PrepareBeer(Harbourwall, Gose)
+            .PrepareBeer(Harbourwall, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
 
         client.OptionsSeen[0]!.ResponseFormat.Should().BeOfType<ChatResponseFormatJson>();
@@ -429,7 +430,7 @@ public class ChatClientDataGeneratorTests
         );
 
         GeneratedBeer beer = await Create(client)
-            .PrepareBeer(Harbourwall, Gose)
+            .PrepareBeer(Harbourwall, Gose, [])
             .RunAsync(TestContext.Current.CancellationToken);
 
         beer.Name.Should().Be("Salt Spray Gose");
@@ -446,7 +447,7 @@ public class ChatClientDataGeneratorTests
 
         Exception exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Create(client)
-                .PrepareBeer(Harbourwall, Gose)
+                .PrepareBeer(Harbourwall, Gose, [])
                 .RunAsync(TestContext.Current.CancellationToken)
         );
 
@@ -492,11 +493,46 @@ public class ChatClientDataGeneratorTests
         StubChatClient client = new(ValidBeer);
         ChatClientDataGenerator generator = Create(client);
 
-        GenerationCall<GeneratedBeer> call = generator.PrepareBeer(Harbourwall, Gose);
+        GenerationCall<GeneratedBeer> call = generator.PrepareBeer(Harbourwall, Gose, []);
         await call.RunAsync(TestContext.Current.CancellationToken);
 
         client.Conversations[0][0].Text.Should().Be(generator.BeerSystemPrompt);
         client.Conversations[0][1].Text.Should().Be(call.UserPrompt);
+    }
+
+    [Fact]
+    public async Task PrepareBeer_WhenTheNameIsAlreadyUsed_RetriesWithTheFailureAsFeedback()
+    {
+        StubChatClient client = new(
+            """{"name":"Harbour Light","description":"d","abv":4.5,"ibu":8}""",
+            ValidBeer
+        );
+
+        GeneratedBeer beer = await Create(client)
+            .PrepareBeer(Harbourwall, Gose, ["Harbour Light", "Fog Bell"])
+            .RunAsync(TestContext.Current.CancellationToken);
+
+        beer.Name.Should().Be("Salt Spray Gose");
+        client
+            .Conversations[0][1]
+            .Text.Should()
+            .Contain("## NAMES ALREADY USED:\nHarbour Light\nFog Bell");
+        client.Conversations[1][3].Text.Should().Contain("'Harbour Light' is already used");
+    }
+
+    [Fact]
+    public async Task PrepareBeer_WhenEveryReplyRepeatsAUsedName_Throws()
+    {
+        StubChatClient client = new(ValidBeer);
+
+        Exception exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            Create(client)
+                .PrepareBeer(Harbourwall, Gose, ["Salt Spray Gose"])
+                .RunAsync(TestContext.Current.CancellationToken)
+        );
+
+        client.Conversations.Should().HaveCount(3);
+        exception.Message.Should().Contain("'Salt Spray Gose' is already used");
     }
 
     private sealed class StubChatClient(params string[] responses) : IChatClient

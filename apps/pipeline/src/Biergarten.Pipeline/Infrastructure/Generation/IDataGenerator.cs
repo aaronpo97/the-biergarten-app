@@ -21,7 +21,12 @@ public interface IDataGenerator
     string? BeerSystemPrompt { get; }
 
     /// <summary>Prepares a beer in <paramref name="style" /> for an exported brewery, with ABV and IBU inside the style's ranges.</summary>
-    GenerationCall<GeneratedBeer> PrepareBeer(ExportedBrewery brewery, BeerStyle style);
+    /// <param name="usedNames">Names of the brewery's other beers. A model-backed generator rejects a reply that uses one of them.</param>
+    GenerationCall<GeneratedBeer> PrepareBeer(
+        ExportedBrewery brewery,
+        BeerStyle style,
+        IReadOnlyCollection<string> usedNames
+    );
 
     /// <summary>Prepares a brewery for <paramref name="city" />. A model-backed generator uses the subjects in <paramref name="brief" />.</summary>
     GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city, BreweryBrief brief);

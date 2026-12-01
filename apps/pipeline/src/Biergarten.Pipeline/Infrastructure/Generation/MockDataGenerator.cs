@@ -166,9 +166,12 @@ public sealed class MockDataGenerator : IDataGenerator
     public string? BeerSystemPrompt => null;
 
     /// <inheritdoc />
-    /// <remarks>The call throws <see cref="InvalidOperationException" /> when <paramref name="style" /> has no ABV or IBU range.</remarks>
-    public GenerationCall<GeneratedBeer> PrepareBeer(ExportedBrewery brewery, BeerStyle style) =>
-        new(null, _ => Task.FromResult(GenerateBeer(brewery, style)));
+    /// <remarks>Each name contains the style name, so one brewery's beers have different names when their styles differ. The call throws <see cref="InvalidOperationException" /> when <paramref name="style" /> has no ABV or IBU range.</remarks>
+    public GenerationCall<GeneratedBeer> PrepareBeer(
+        ExportedBrewery brewery,
+        BeerStyle style,
+        IReadOnlyCollection<string> usedNames
+    ) => new(null, _ => Task.FromResult(GenerateBeer(brewery, style)));
 
     /// <inheritdoc />
     public GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city, BreweryBrief brief) =>

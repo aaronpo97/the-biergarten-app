@@ -151,6 +151,7 @@ public static class GenerationValidation
     public static string? ValidateBeer(
         string raw,
         BeerStyle style,
+        IReadOnlyCollection<string> usedNames,
         [NotNullWhen(true)] out GeneratedBeer? beer
     )
     {
@@ -164,6 +165,14 @@ public static class GenerationValidation
             return error;
         if (name.Length > MaxBeerNameLength)
             return $"name must be at most {MaxBeerNameLength} characters, found {name.Length}";
+        // Load.LoadBeers loads one beer per brewery and name. SQL Server compares names without
+        // case or trailing spaces, so this check does too.
+        if (
+            usedNames.Any(used =>
+                string.Equals(used.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)
+            )
+        )
+            return $"name '{name}' is already used by another beer from this brewery";
         if (ReadRequiredString(root, "description", out string description, out error) is false)
             return error;
         if (
