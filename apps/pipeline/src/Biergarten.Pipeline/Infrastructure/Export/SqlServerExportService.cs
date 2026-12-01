@@ -1,4 +1,6 @@
 using System.Data.Common;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using Biergarten.Data;
 using Biergarten.Pipeline.Domain.Models.Beers;
@@ -17,7 +19,8 @@ namespace Biergarten.Pipeline.Infrastructure.Export;
 /// </summary>
 /// <param name="truncateBeforeRun">
 ///     When <see langword="true" />, <see cref="InitializeAsync" /> deletes all previously
-///     generated and city reference data (but not beer styles) before the run starts.
+///     generated and city reference data (but not beer styles or system prompts) before the run
+///     starts.
 /// </param>
 public sealed partial class SqlServerExportService(
     ISqlConnectionFactory connectionFactory,
@@ -82,18 +85,21 @@ public sealed partial class SqlServerExportService(
     public async Task<Guid> BeginGenerationBatchAsync(
         string entityType,
         string model,
-        string promptVersion,
+        string? systemPrompt,
         int recordsRequested,
         CancellationToken cancellationToken = default
     )
     {
+        int? systemPromptId = systemPrompt is null
+            ? null
+            : await ResolveSystemPromptIdAsync(systemPrompt, cancellationToken);
         const string insert = """
             INSERT INTO [Metadata].[GenerationBatch]
-                ([EntityType], [GenerationModel], [GenerationPromptVersion],
+                ([EntityType], [GenerationModel], [SystemPromptID],
                  [GenerationBatchStatusID], [RecordsRequested], [StartedAt])
             OUTPUT INSERTED.[GenerationBatchID]
             VALUES
-                (@EntityType, @Model, @PromptVersion, @StatusRunning, @RecordsRequested,
+                (@EntityType, @Model, @SystemPromptId, @StatusRunning, @RecordsRequested,
                  SYSUTCDATETIME());
             """;
         return await Connection.QuerySingleAsync<Guid>(
@@ -103,13 +109,60 @@ public sealed partial class SqlServerExportService(
                 {
                     EntityType = entityType,
                     Model = model,
-                    PromptVersion = promptVersion,
+                    SystemPromptId = systemPromptId,
                     StatusRunning,
                     RecordsRequested = recordsRequested,
                 },
                 cancellationToken: cancellationToken
             )
         );
+    }
+
+    /// <inheritdoc />
+    public async Task<Guid> BeginGenerationRequestAsync(
+        Guid generationBatchId,
+        string? userPrompt,
+        CancellationToken cancellationToken = default
+    )
+    {
+        const string insert = """
+            INSERT INTO [Metadata].[GenerationRequest] ([GenerationBatchID], [UserPrompt])
+            OUTPUT INSERTED.[GenerationRequestID]
+            VALUES (@GenerationBatchId, @UserPrompt);
+            """;
+        return await Connection.QuerySingleAsync<Guid>(
+            new CommandDefinition(
+                insert,
+                new { GenerationBatchId = generationBatchId, UserPrompt = userPrompt },
+                cancellationToken: cancellationToken
+            )
+        );
+    }
+
+    /// <inheritdoc />
+    public async Task FailGenerationRequestAsync(
+        Guid generationRequestId,
+        string errorMessage,
+        CancellationToken cancellationToken = default
+    )
+    {
+        const string update = """
+            UPDATE [Metadata].[GenerationRequest]
+            SET [ErrorMessage] = @ErrorMessage
+            WHERE [GenerationRequestID] = @GenerationRequestId;
+            """;
+        int updated = await Connection.ExecuteAsync(
+            new CommandDefinition(
+                update,
+                new { GenerationRequestId = generationRequestId, ErrorMessage = errorMessage },
+                cancellationToken: cancellationToken
+            )
+        );
+        if (updated == 0)
+            throw new InvalidOperationException(
+                $"Cannot record the failure of generation request {generationRequestId}: "
+                    + "it has no Metadata.GenerationRequest row."
+            );
     }
 
     /// <inheritdoc />
@@ -195,12 +248,12 @@ public sealed partial class SqlServerExportService(
                 INSERT INTO [Generated].[Brewery]
                     ([CityID], [NameEn], [DescriptionEn], [NameLocal], [DescriptionLocal],
                      [AddressLine1], [PostalCode], [Longitude], [Latitude], [PostedByUserAccountID],
-                     [GenerationBatchID], [GenerationModel], [GenerationPromptVersion])
+                     [GenerationRequestID])
                 OUTPUT INSERTED.[BreweryID]
                 VALUES
                     (@CityId, @NameEn, @DescriptionEn, @NameLocal, @DescriptionLocal,
                      @AddressLine1, @PostalCode, @Longitude, @Latitude, @PostedByUserAccountId,
-                     @GenerationBatchId, @GenerationModel, @GenerationPromptVersion);
+                     @GenerationRequestId);
                 """;
             int breweryId = await Connection.QuerySingleAsync<int>(
                 new CommandDefinition(
@@ -217,9 +270,7 @@ public sealed partial class SqlServerExportService(
                         record.Address.Longitude,
                         record.Address.Latitude,
                         record.PostedByUserAccountId,
-                        GenerationBatchId = record.Metadata.BatchId,
-                        GenerationModel = record.Metadata.Model,
-                        GenerationPromptVersion = record.Metadata.PromptVersion,
+                        record.GenerationRequestId,
                     },
                     transaction,
                     cancellationToken: cancellationToken
@@ -246,11 +297,11 @@ public sealed partial class SqlServerExportService(
         const string insertBeer = """
             INSERT INTO [Generated].[Beer]
                 ([BreweryID], [BeerStyleID], [Name], [Description], [Abv], [Ibu],
-                 [GenerationBatchID], [GenerationModel], [GenerationPromptVersion])
+                 [GenerationRequestID])
             OUTPUT INSERTED.[BeerID]
             SELECT
                 @BreweryId, s.[BeerStyleID], @Name, @Description, @Abv, @Ibu,
-                @GenerationBatchId, @GenerationModel, @GenerationPromptVersion
+                @GenerationRequestId
             FROM [Reference].[BeerStyle] s
             WHERE s.[StyleName] = @StyleName;
             """;
@@ -270,9 +321,7 @@ public sealed partial class SqlServerExportService(
                         record.Beer.Description,
                         record.Beer.Abv,
                         record.Beer.Ibu,
-                        GenerationBatchId = record.Metadata.BatchId,
-                        GenerationModel = record.Metadata.Model,
-                        GenerationPromptVersion = record.Metadata.PromptVersion,
+                        record.GenerationRequestId,
                     },
                     transaction,
                     cancellationToken: cancellationToken
@@ -316,13 +365,13 @@ public sealed partial class SqlServerExportService(
                     ([CityID], [FirstName], [LastName], [Gender], [Username], [Bio],
                      [ActivityWeight], [Email], [DateOfBirth],
                      [UserAccountID], [AvatarPhotoID], [AvatarKey], [PasswordHash],
-                     [GenerationBatchID], [GenerationModel], [GenerationPromptVersion])
+                     [GenerationRequestID])
                 OUTPUT INSERTED.[UserID]
                 VALUES
                     (@CityId, @FirstName, @LastName, @Gender, @Username, @Bio,
                      @ActivityWeight, @Email, @DateOfBirth,
                      @UserAccountId, @AvatarPhotoId, @AvatarKey, @PasswordHash,
-                     @GenerationBatchId, @GenerationModel, @GenerationPromptVersion);
+                     @GenerationRequestId);
                 """;
             int userId = await Connection.QuerySingleAsync<int>(
                 new CommandDefinition(
@@ -342,9 +391,7 @@ public sealed partial class SqlServerExportService(
                         record.AvatarPhotoId,
                         record.AvatarKey,
                         record.PasswordHash,
-                        GenerationBatchId = record.Metadata.BatchId,
-                        GenerationModel = record.Metadata.Model,
-                        GenerationPromptVersion = record.Metadata.PromptVersion,
+                        record.GenerationRequestId,
                     },
                     transaction,
                     cancellationToken: cancellationToken
@@ -442,12 +489,42 @@ public sealed partial class SqlServerExportService(
         return (cityId, key);
     }
 
+    private async Task<int> ResolveSystemPromptIdAsync(
+        string systemPrompt,
+        CancellationToken cancellationToken
+    )
+    {
+        // The range lock stops a concurrent run from inserting the same hash after the check.
+        const string resolve = """
+            INSERT INTO [Metadata].[SystemPrompt] ([ContentHash], [Content])
+            SELECT @ContentHash, @Content
+            WHERE NOT EXISTS (
+                SELECT 1 FROM [Metadata].[SystemPrompt] WITH (UPDLOCK, HOLDLOCK)
+                WHERE [ContentHash] = @ContentHash);
+
+            SELECT [SystemPromptID] FROM [Metadata].[SystemPrompt]
+            WHERE [ContentHash] = @ContentHash;
+            """;
+        return await Connection.QuerySingleAsync<int>(
+            new CommandDefinition(
+                resolve,
+                new
+                {
+                    ContentHash = SHA256.HashData(Encoding.UTF8.GetBytes(systemPrompt)),
+                    Content = systemPrompt,
+                },
+                cancellationToken: cancellationToken
+            )
+        );
+    }
+
     private async Task ClearAsync(CancellationToken cancellationToken)
     {
         const string clear = """
             DELETE FROM [Generated].[Beer];
             DELETE FROM [Generated].[Brewery];
             DELETE FROM [Generated].[User];
+            DELETE FROM [Metadata].[GenerationRequest];
             DELETE FROM [Metadata].[GenerationBatch];
             DELETE FROM [Reference].[City];
             -- RESEED 0 on a table that never held a row makes the next identity 0, not 1.

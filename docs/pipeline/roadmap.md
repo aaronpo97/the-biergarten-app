@@ -28,12 +28,11 @@ concurrency would actually buy here and what it would take.
 
 `apps/pipeline/src/Biergarten.Pipeline/Domain/Models/`.
 
-- [x] `GenerationMetadata` (`BatchId`, `Model`, `PromptVersion`) travels with
-      every `BreweryRecord`/`UserRecord` and lands denormalized onto each
-      `Generated.Brewery`/`Generated.User` row, not just on the
-      `Metadata.GenerationBatch` row it points back to.
+- [x] Each `UserRecord`, `BreweryRecord`, and `BeerRecord` has a
+      `GenerationRequestId`. It identifies the `Metadata.GenerationRequest` row,
+      which leads to the user prompt, batch, model, and system prompt.
 - [x] `UserRecord` is
-      `(City, SampledName, GeneratedUser, Email, DateOfBirth,     GenerationMetadata)`
+      `(City, SampledName, GeneratedUser, Email, DateOfBirth, GenerationRequestId, ...)`
       — the sampled name and the LLM-authored profile are separate fields;
       `GeneratedUser` (`Username`, `Bio`, `ActivityWeight`) never carries
       identity fields, those live on `SampledName` (`FirstName`, `LastName`,
@@ -49,7 +48,7 @@ concurrency would actually buy here and what it would take.
       it by style name.
 - [x] `GeneratedBeer` (`Name`, `Description`, `Abv`, `Ibu`) is the LLM payload.
       `BeerRecord` carries it with its brewery id, `BeerStyle`, and
-      `GenerationMetadata` to the export service. `ExportedBrewery` keeps the
+      `GenerationRequestId` to the export service. `ExportedBrewery` keeps the
       database id, city, and generated content of each exported brewery so the
       beer stage can attach to it.
 - [x] Structured location context. `EnrichedCity.Context` holds one
@@ -130,12 +129,11 @@ inline:
 - [x] Retry: up to three attempts per call, with the rejected response and the
       validation error replayed into the conversation as corrective feedback
       (`GenerationValidation.ValidateBrewery`/`ValidateUser`).
-- [x] `ModelName` and per-entity `BreweryPromptVersion`/`UserPromptVersion` are
-      exposed on `IDataGenerator`. `ChatClientDataGenerator` self-versions each
-      prompt as a SHA-256 hash of the prompt file's contents, so editing a
-      prompt's wording changes the recorded version with no manual bump
-      required.
-- [x] `GenerateBeerAsync` and `BeerPromptVersion` on `IDataGenerator`.
+- [x] `IDataGenerator` exposes `ModelName` and one system prompt per entity
+      type. `PrepareUser`, `PrepareBrewery`, and `PrepareBeer` each return a
+      `GenerationCall` that has the exact user prompt it will send. The
+      orchestrator saves this prompt before it runs the call.
+- [x] `PrepareBeer` and `BeerSystemPrompt` on `IDataGenerator`.
       `GenerationValidation.ValidateBeer` rejects a payload with a wrong key
       count, an empty or over-long (100 characters) name, an `abv` outside 0–67
       or with more than two decimal places, an `ibu` outside 0–120 or not a
@@ -160,6 +158,10 @@ inline:
       `RunGenerationBatchAsync` helper marks the batch `Failed` (with the
       exception message recorded) if generation throws before completing,
       instead of leaving it stuck `Running` forever.
+- [x] One `Metadata.GenerationRequest` row per attempt to generate a record,
+      with the user prompt and any error. `Metadata.SystemPrompt` has one row
+      per system prompt text, found by its SHA-256 hash. See
+      [Saved prompts](../pipeline/#saved-prompts).
 - [x] `ExportBeerStylesAsync` upserts curated styles once per run, keyed by
       `StyleName` — safe to call on every run, not just the first.
 - [x] `ProcessBeerAsync` writes `Generated.Beer` (`BreweryID` foreign key to
@@ -317,7 +319,7 @@ inline:
       `NominatimAddressService` (public Nominatim API, over the shared
       rate-limited `HttpClient`, `null` on failure or no usable address), and
       `MockAddressService` (fixed placeholder for `--mocked`). Called once per
-      brewery, after `GenerateBreweryAsync` and before export, to resolve
+      brewery, after the brewery `GenerationCall` and before export, to resolve
       `BreweryAddress.AddressLine1`/`PostalCode`. Users are never geocoded —
       `Generated.User` carries only a `CityID`, no coordinates at all.
 - [ ] Reverse geocoding runs inline in the same sequential brewery loop as

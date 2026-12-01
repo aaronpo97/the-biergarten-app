@@ -512,13 +512,7 @@ public class PipelineOrchestratorTests
 
         exporter.Verify(
             e =>
-                e.BeginGenerationBatchAsync(
-                    "User",
-                    "mock",
-                    "mock",
-                    2,
-                    It.IsAny<CancellationToken>()
-                ),
+                e.BeginGenerationBatchAsync("User", "mock", null, 2, It.IsAny<CancellationToken>()),
             Times.Once
         );
         exporter.Verify(
@@ -526,7 +520,7 @@ public class PipelineOrchestratorTests
                 e.BeginGenerationBatchAsync(
                     "Brewery",
                     "mock",
-                    "mock",
+                    null,
                     2,
                     It.IsAny<CancellationToken>()
                 ),
@@ -534,13 +528,7 @@ public class PipelineOrchestratorTests
         );
         exporter.Verify(
             e =>
-                e.BeginGenerationBatchAsync(
-                    "Beer",
-                    "mock",
-                    "mock",
-                    6,
-                    It.IsAny<CancellationToken>()
-                ),
+                e.BeginGenerationBatchAsync("Beer", "mock", null, 6, It.IsAny<CancellationToken>()),
             Times.Once
         );
         exporter.Verify(
@@ -759,24 +747,27 @@ public class PipelineOrchestratorTests
         );
         Mock<IDataGenerator> generator = new();
         generator.SetupGet(g => g.ModelName).Returns("gpt-5");
-        generator.SetupGet(g => g.UserPromptVersion).Returns("u");
-        generator.SetupGet(g => g.BreweryPromptVersion).Returns("b");
-        generator.SetupGet(g => g.BeerPromptVersion).Returns("r");
+        generator.SetupGet(g => g.UserSystemPrompt).Returns("u");
+        generator.SetupGet(g => g.BrewerySystemPrompt).Returns("b");
+        generator.SetupGet(g => g.BeerSystemPrompt).Returns("r");
         generator
             .Setup(g =>
-                g.GenerateUserAsync(
-                    It.IsAny<City>(),
-                    It.IsAny<UserPersona>(),
-                    It.IsAny<SampledName>(),
-                    It.IsAny<CancellationToken>()
+                g.PrepareUser(It.IsAny<City>(), It.IsAny<UserPersona>(), It.IsAny<SampledName>())
+            )
+            .Returns(
+                new GenerationCall<GeneratedUser>(
+                    "user prompt",
+                    _ => Task.FromException<GeneratedUser>(failure)
                 )
-            )
-            .ThrowsAsync(failure);
+            );
         generator
-            .Setup(g =>
-                g.GenerateBreweryAsync(It.IsAny<EnrichedCity>(), It.IsAny<CancellationToken>())
-            )
-            .ThrowsAsync(failure);
+            .Setup(g => g.PrepareBrewery(It.IsAny<EnrichedCity>()))
+            .Returns(
+                new GenerationCall<GeneratedBrewery>(
+                    "brewery prompt",
+                    _ => Task.FromException<GeneratedBrewery>(failure)
+                )
+            );
         return generator;
     }
 
@@ -797,13 +788,7 @@ public class PipelineOrchestratorTests
         );
 
         generator.Verify(
-            g =>
-                g.GenerateUserAsync(
-                    It.IsAny<City>(),
-                    It.IsAny<UserPersona>(),
-                    It.IsAny<SampledName>(),
-                    It.IsAny<CancellationToken>()
-                ),
+            g => g.PrepareUser(It.IsAny<City>(), It.IsAny<UserPersona>(), It.IsAny<SampledName>()),
             Times.Once
         );
         exporter.Verify(
@@ -816,6 +801,106 @@ public class PipelineOrchestratorTests
             Times.Once
         );
         exporter.Verify(e => e.FinalizeAsync(It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheChatEndpointFails_KeepsThePromptsAndTheError()
+    {
+        Guid batchId = Guid.NewGuid();
+        Guid requestId = Guid.NewGuid();
+        Mock<IExportService> exporter = new(MockBehavior.Loose);
+        exporter
+            .Setup(e =>
+                e.BeginGenerationBatchAsync(
+                    "User",
+                    "gpt-5",
+                    "u",
+                    It.IsAny<int>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(batchId);
+        exporter
+            .Setup(e =>
+                e.BeginGenerationRequestAsync(batchId, "user prompt", It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync(requestId);
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal")),
+            exporter,
+            OptionsFor(1),
+            generator: EndpointFailingGenerator().Object
+        );
+
+        await Assert.ThrowsAsync<GenerationEndpointException>(() =>
+            orchestrator.RunAsync(TestContext.Current.CancellationToken)
+        );
+
+        exporter.Verify(
+            e =>
+                e.FailGenerationRequestAsync(
+                    requestId,
+                    It.Is<string>(message => message.Contains("top_p")),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
+
+    [Fact]
+    public async Task RunAsync_SetsTheRequestIdOnEachRecord()
+    {
+        List<Guid> requestIds = [];
+        List<Guid> recordRequestIds = [];
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e =>
+                e.BeginGenerationRequestAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<string?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .ReturnsAsync(() =>
+            {
+                Guid requestId = Guid.NewGuid();
+                requestIds.Add(requestId);
+                return requestId;
+            });
+        exporter
+            .Setup(e => e.ProcessUserAsync(It.IsAny<UserRecord>(), It.IsAny<CancellationToken>()))
+            .Callback<UserRecord, CancellationToken>(
+                (record, _) => recordRequestIds.Add(record.GenerationRequestId)
+            )
+            .ReturnsAsync(1);
+        exporter
+            .Setup(e =>
+                e.ProcessBreweryAsync(It.IsAny<BreweryRecord>(), It.IsAny<CancellationToken>())
+            )
+            .Callback<BreweryRecord, CancellationToken>(
+                (record, _) => recordRequestIds.Add(record.GenerationRequestId)
+            )
+            .ReturnsAsync(1);
+        exporter
+            .Setup(e => e.ProcessBeerAsync(It.IsAny<BeerRecord>(), It.IsAny<CancellationToken>()))
+            .Callback<BeerRecord, CancellationToken>(
+                (record, _) => recordRequestIds.Add(record.GenerationRequestId)
+            )
+            .ReturnsAsync(1);
+
+        await Build(CuratedData(CityIn("Montréal")), exporter, OptionsFor(1))
+            .RunAsync(TestContext.Current.CancellationToken);
+
+        recordRequestIds.Should().HaveCountGreaterThan(2).And.Equal(requestIds);
+        exporter.Verify(
+            e =>
+                e.FailGenerationRequestAsync(
+                    It.IsAny<Guid>(),
+                    It.IsAny<string>(),
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Never
+        );
     }
 
     [Fact]

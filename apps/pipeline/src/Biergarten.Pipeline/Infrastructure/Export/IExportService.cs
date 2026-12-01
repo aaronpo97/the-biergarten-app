@@ -16,13 +16,30 @@ public interface IExportService : IAsyncDisposable
         CancellationToken cancellationToken = default
     );
 
-    /// <summary>Records the start of a batch of generated records of one entity type.</summary>
-    /// <returns>The new batch's identifier, to pass to <see cref="ProcessBreweryAsync" />/<see cref="ProcessUserAsync" /> records and the completion methods.</returns>
+    /// <summary>Records the start of a batch of generated records of one entity type. Batches with the same system prompt share one saved copy.</summary>
+    /// <param name="systemPrompt">System prompt of every request in the batch, or <see langword="null" /> when the generator uses no prompt.</param>
+    /// <returns>The new batch's identifier, to pass to <see cref="BeginGenerationRequestAsync" /> and the completion methods.</returns>
     Task<Guid> BeginGenerationBatchAsync(
         string entityType,
         string model,
-        string promptVersion,
+        string? systemPrompt,
         int recordsRequested,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>Saves one request before its generation starts, so that a failed request keeps its prompt.</summary>
+    /// <param name="userPrompt">First user message of the request, or <see langword="null" /> when the generator uses no prompt.</param>
+    /// <returns>The new request's identifier, to set on the generated record.</returns>
+    Task<Guid> BeginGenerationRequestAsync(
+        Guid generationBatchId,
+        string? userPrompt,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>Records why a request produced no exported record.</summary>
+    Task FailGenerationRequestAsync(
+        Guid generationRequestId,
+        string errorMessage,
         CancellationToken cancellationToken = default
     );
 

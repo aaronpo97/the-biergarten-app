@@ -8,15 +8,14 @@ CREATE TABLE [Generated].[Beer] (
    -- Matches Beer.BeerPost.ABV / IBU; bounds mirror Reference.BeerStyle checks.
    [Abv]                     DECIMAL (4, 2)   NOT NULL,
    [Ibu]                     INT              NOT NULL,
-   -- Generation metadata.
-   [GenerationBatchID]       UNIQUEIDENTIFIER NOT NULL,
-   [GenerationModel]         NVARCHAR (100)   NOT NULL,
-   [GenerationPromptVersion] NVARCHAR (50)    NOT NULL,
+   -- The request leads to the prompts, the batch, and the model.
+   [GenerationRequestID]     UNIQUEIDENTIFIER NOT NULL,
    [GeneratedAt]             DATETIME2        DEFAULT SYSUTCDATETIME() NOT NULL,
    CONSTRAINT PK_GeneratedBeer PRIMARY KEY ([BeerID]),
    CONSTRAINT FK_GeneratedBeer_Brewery FOREIGN KEY ([BreweryID]) REFERENCES [Generated].[Brewery] ([BreweryID]),
    CONSTRAINT FK_GeneratedBeer_BeerStyle FOREIGN KEY ([BeerStyleID]) REFERENCES [Reference].[BeerStyle] ([BeerStyleID]),
-   CONSTRAINT FK_GeneratedBeer_GenerationBatch FOREIGN KEY ([GenerationBatchID]) REFERENCES [Metadata].[GenerationBatch] ([GenerationBatchID]),
+   CONSTRAINT AK_GeneratedBeerGenerationRequestID UNIQUE ([GenerationRequestID]),
+   CONSTRAINT FK_GeneratedBeer_GenerationRequest FOREIGN KEY ([GenerationRequestID]) REFERENCES [Metadata].[GenerationRequest] ([GenerationRequestID]),
    CONSTRAINT CK_GeneratedBeerAbv CHECK ([Abv] BETWEEN 0 AND 67),
    CONSTRAINT CK_GeneratedBeerIbu CHECK ([Ibu] BETWEEN 0 AND 120)
 );
@@ -30,8 +29,3 @@ CREATE INDEX IX_GeneratedBeer_BreweryID
 GO
 CREATE INDEX IX_GeneratedBeer_BeerStyleID
    ON [Generated].[Beer]([BeerStyleID]);
-
-
-GO
-CREATE INDEX IX_GeneratedBeer_GenerationBatchID
-   ON [Generated].[Beer]([GenerationBatchID]);

@@ -157,21 +157,31 @@ public sealed class MockDataGenerator : IDataGenerator
     public string ModelName => "mock";
 
     /// <inheritdoc />
-    public string BreweryPromptVersion => "mock";
+    public string? BrewerySystemPrompt => null;
 
     /// <inheritdoc />
-    public string UserPromptVersion => "mock";
+    public string? UserSystemPrompt => null;
 
     /// <inheritdoc />
-    public string BeerPromptVersion => "mock";
+    public string? BeerSystemPrompt => null;
 
     /// <inheritdoc />
-    /// <exception cref="InvalidOperationException"><paramref name="style" /> has no ABV or IBU range to draw from.</exception>
-    public Task<GeneratedBeer> GenerateBeerAsync(
-        ExportedBrewery brewery,
-        BeerStyle style,
-        CancellationToken cancellationToken = default
-    )
+    /// <remarks>The call throws <see cref="InvalidOperationException" /> when <paramref name="style" /> has no ABV or IBU range.</remarks>
+    public GenerationCall<GeneratedBeer> PrepareBeer(ExportedBrewery brewery, BeerStyle style) =>
+        new(null, _ => Task.FromResult(GenerateBeer(brewery, style)));
+
+    /// <inheritdoc />
+    public GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city) =>
+        new(null, _ => Task.FromResult(GenerateBrewery(city)));
+
+    /// <inheritdoc />
+    public GenerationCall<GeneratedUser> PrepareUser(
+        City city,
+        UserPersona persona,
+        SampledName name
+    ) => new(null, _ => Task.FromResult(GenerateUser(city, persona, name)));
+
+    private static GeneratedBeer GenerateBeer(ExportedBrewery brewery, BeerStyle style)
     {
         if (
             style
@@ -200,21 +210,15 @@ public sealed class MockDataGenerator : IDataGenerator
             (decimal)(hash / IbuHashStride % StrengthHashRange) / StrengthHashRange;
         decimal abv = decimal.Round(minAbv + (maxAbv - minAbv) * abvFraction, 2);
         int ibu = (int)decimal.Round(minIbu + (maxIbu - minIbu) * ibuFraction);
-        return Task.FromResult(
-            new GeneratedBeer(
-                $"{prefix} {style.StyleName}",
-                $"{description} A {style.StyleName} from {brewery.Brewery.NameEn}.",
-                abv,
-                ibu
-            )
+        return new GeneratedBeer(
+            $"{prefix} {style.StyleName}",
+            $"{description} A {style.StyleName} from {brewery.Brewery.NameEn}.",
+            abv,
+            ibu
         );
     }
 
-    /// <inheritdoc />
-    public Task<GeneratedBrewery> GenerateBreweryAsync(
-        EnrichedCity city,
-        CancellationToken cancellationToken = default
-    )
+    private static GeneratedBrewery GenerateBrewery(EnrichedCity city)
     {
         City location = city.City;
         ulong hash = DeterministicHash(location.CityName, location.Country);
@@ -228,16 +232,10 @@ public sealed class MockDataGenerator : IDataGenerator
             location.Country.Length == 0 ? string.Empty : $", {location.Country}";
         string description =
             $"{baseDescription} Located in {location.CityName}{stateSuffix}{countrySuffix}.";
-        return Task.FromResult(new GeneratedBrewery(name, description, name, description));
+        return new GeneratedBrewery(name, description, name, description);
     }
 
-    /// <inheritdoc />
-    public Task<GeneratedUser> GenerateUserAsync(
-        City city,
-        UserPersona persona,
-        SampledName name,
-        CancellationToken cancellationToken = default
-    )
+    private static GeneratedUser GenerateUser(City city, UserPersona persona, SampledName name)
     {
         ulong hash = DeterministicHash(
             city.CityName,
@@ -251,7 +249,7 @@ public sealed class MockDataGenerator : IDataGenerator
         double activityWeight =
             (double)(hash / ActivityWeightHashStride % ActivityWeightHashRange)
             / ActivityWeightHashRange;
-        return Task.FromResult(new GeneratedUser(username, bio, activityWeight));
+        return new GeneratedUser(username, bio, activityWeight);
     }
 
     private static string Pick(string[] catalog, ulong hash) =>

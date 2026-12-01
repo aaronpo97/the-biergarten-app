@@ -38,6 +38,7 @@ rest of the app uses, under its own `Generated`/`Reference`/`Metadata` schemas.
   - [Key components](#key-components)
   - [Runtime behaviour](#runtime-behaviour)
 - [Generated output](#generated-output)
+  - [Saved prompts](#saved-prompts)
 - [Tech stack](#tech-stack)
 - [Fixture strategy](#fixture-strategy)
 - [Repo layout](#repo-layout)
@@ -198,7 +199,7 @@ in-process, so there's nothing to containerize with CUDA or a bundled model.
 | Generate users     | Samples a persona and a forename/surname pair per sampled city (skipping countries with no name data; a failed enrichment does not skip users), then `ChatClientDataGenerator` or `MockDataGenerator` produces a username, bio, and activity weight around the sampled name.                                               |
 | Generate breweries | `ChatClientDataGenerator`/`MockDataGenerator` produces brewery names and descriptions in English and the local language, then `IAddressService.ReverseGeocodeAsync()` resolves a street address for the brewery's jittered coordinates. `IBreweryOwnerStrategy` selects the owner from the users that the run exported.                                            |
 | Generate beers     | For each exported brewery, `BeerSelectionStrategy` picks `--beers-per-brewery` distinct curated styles. `ChatClientDataGenerator` or `MockDataGenerator` then writes a name, description, ABV, and IBU for each, and `GenerationValidation.ValidateBeer` checks them against the style's ranges.|
-| Store              | `SqlServerExportService` writes each successful user, brewery, and beer straight into `Generated.User`/`Generated.Brewery`/`Generated.Beer`, tracking a `Metadata.GenerationBatch` row per entity type per run.                                                                    |
+| Store              | `SqlServerExportService` writes each successful user, brewery, and beer straight into `Generated.User`/`Generated.Brewery`/`Generated.Beer`, tracking a `Metadata.GenerationBatch` row per entity type per run and a `Metadata.GenerationRequest` row per record. See [Saved prompts](#saved-prompts).                                                                    |
 | Log                | `Microsoft.Extensions.Logging`'s simple console provider writes results and warnings to the console.                                                                                                                                                                               |
 
 If name sampling, enrichment, or generation fails for a city, that city is
@@ -225,11 +226,11 @@ A model reply that fails validation after three attempts still skips only that r
 | `PipelineOrchestrator`       | Samples cities, runs enrichment, drives user, brewery, and beer generation, and wraps each entity type's run in a `Metadata.GenerationBatch` that's marked `Running` → `Completed`, or `Failed` with the exception message recorded if generation throws.                                                                                                                                                                                                                                                                                                            |
 | `CuratedJsonDataService`     | Implements `ICuratedDataService`; takes a `CuratedDataFilePaths` DTO (locations/citations/personas/forenames/surnames/beer-styles paths) in its constructor and memoizes each `Load*()` result after its first call. There is no in-memory substitute — `--mocked` runs still read these JSON files from disk.                                                                                                                                                                                                                                                          |
 | `WikipediaEnrichmentService` | Reads the pinned revision (`Citation.Revision`) of each entry in `City.Sources` from `https://{lang}.wikipedia.org/w/rest.php/v1/revision/{id}/html` and keeps the paragraph text (`WikipediaHtml.ToPlainText`). Caches each revision in the git-ignored `.cache/wikipedia/<lang>/<revid>.json`, so repeat runs make no requests. `MockEnrichmentService` is the no-network substitute used in `--mocked` runs. |
-| `ChatClientDataGenerator`    | Talks to any `Microsoft.Extensions.AI.IChatClient` — the same code path for `--openai` and `--ollama`. Requests schema-constrained JSON (`ChatResponseFormat.ForJsonSchema`) for `GenerateBreweryAsync`, `GenerateUserAsync`, and `GenerateBeerAsync`, and retries malformed responses up to three times with the validation error replayed as corrective feedback.                                                                                                                                                                                                            |
+| `ChatClientDataGenerator`    | Talks to any `Microsoft.Extensions.AI.IChatClient` — the same code path for `--openai` and `--ollama`. Requests schema-constrained JSON (`ChatResponseFormat.ForJsonSchema`) for the calls from `PrepareBrewery`, `PrepareUser`, and `PrepareBeer`, and retries malformed responses up to three times with the validation error replayed as corrective feedback.                                                                                                                                                                                                            |
 | `MockDataGenerator`          | Uses stable FNV-hash-based output so the same city/persona/name input always produces the same brewery or user, and the same brewery and style always produce the same beer.                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `NominatimAddressService`    | Reverse-geocodes each brewery's jittered coordinates into a street address (`AddressLine1`, `PostalCode`) via the public [Nominatim API](https://nominatim.openstreetmap.org), sharing a one-request-per-second rate limiter with `WikipediaEnrichmentService`. Falls back to a placeholder `AddressLine1` ("Address unavailable") and empty `PostalCode` when the lookup fails. `MockAddressService` is the no-network substitute used in `--mocked` runs. Only breweries get a resolved street address; users carry only a `CityID`, no coordinates at all. |
 | `IBreweryOwnerStrategy`      | Selects the user who owns each brewery. `Program.cs` registers `RoundRobinBreweryOwnerStrategy`, which gives each brewery to the next exported user and starts again after the last user. |
-| `SqlServerExportService`     | Writes each successful user, brewery, and beer into `Generated.User`/`Generated.Brewery`/`Generated.Beer`, upserts curated styles into `Reference.BeerStyle` once per run, and manages `Metadata.GenerationBatch`/`Metadata.GenerationBatchStatus` bookkeeping.                                                                                                                                                                                                                                                                                                                       |
+| `SqlServerExportService`     | Writes each successful user, brewery, and beer into `Generated.User`/`Generated.Brewery`/`Generated.Beer`, upserts curated styles into `Reference.BeerStyle` once per run, and manages the `Metadata` tables: `GenerationBatch`, `GenerationBatchStatus`, `GenerationRequest`, and `SystemPrompt`.                                                                                                                                                                                                                                                                                                                       |
 | Beer payloads                | Beer payloads carry an LLM-generated name, description, ABV, and IBU. The ABV and IBU fall inside the range of the beer's curated style. Each row links to its `Generated.Brewery` and `Reference.BeerStyle` rows. |
 | Brewery/user payloads        | Brewery payloads include English and local-language name and description fields, plus the resolved address and jittered coordinates. User payloads carry a sampled first/last name and gender, an LLM-generated username/bio/activity weight, and a programmatically generated (not LLM-authored) unique email and date of birth. Every row also carries the generation batch id, model name, and prompt version it was produced with.                                                                                                                        |
 
@@ -273,10 +274,30 @@ intermediate export file.
 | `Email`                | Unique `@thebiergarten.app` address, generated programmatically from the sampled name. |
 | `DateOfBirth`          | Randomized date of birth (age 19-48), generated programmatically.                      |
 
-Both rows also carry `GenerationBatchID`, `GenerationModel`,
-`GenerationPromptVersion`, and `GeneratedAt`, and both are tied to a `CityID` in
-`Reference.City`. Users carry no coordinate pair at all — only the city
+Both rows also carry `GenerationRequestID` and `GeneratedAt`, and both are tied
+to a `CityID` in `Reference.City`. Users carry no coordinate pair at all — only the city
 reference.
+
+### Saved prompts
+
+Each `Generated.User`, `Generated.Brewery`, and `Generated.Beer` row has a unique
+`GenerationRequestID`. This ID leads to the prompts and the model:
+
+| Table | Contents |
+| --- | --- |
+| `Metadata.GenerationRequest` | One row per attempt to generate a record. It has the first user message (`UserPrompt`) and, after a failure, `ErrorMessage`. |
+| `Metadata.GenerationBatch` | The model and `SystemPromptID` for all requests of one entity type in a run. |
+| `Metadata.SystemPrompt` | One row per system prompt text. The SHA-256 `ContentHash` is unique, so batches with the same text share a row. |
+
+- The pipeline saves the request before it calls the model, so a failed request
+  keeps its prompt. A request that stops because of a database fault or a
+  cancellation has no `ErrorMessage`. The batch has the error.
+- `UserPrompt` contains the first user message only. It does not contain
+  rejected replies or correction messages from retries.
+- Both prompts are `NULL` for `--mocked` runs.
+- `--truncate` deletes the requests and batches, and keeps the system prompts.
+- Brewery prompts contain Wikipedia extracts and their citations. A database
+  backup contains this text too.
 
 ### Consumer data shape
 

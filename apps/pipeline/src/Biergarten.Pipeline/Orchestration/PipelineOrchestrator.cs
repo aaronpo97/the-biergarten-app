@@ -78,25 +78,25 @@ public sealed partial class PipelineOrchestrator(
         List<UserRecord> exportedUsers = [];
         (int users, int userSkips) = await RunGenerationBatchAsync(
             "User",
-            generator.UserPromptVersion,
+            generator.UserSystemPrompt,
             sampled.Count,
             // Users come from every sampled city: the user prompt does not use the source text,
             // so a city whose enrichment failed still gets users.
-            metadata => GenerateUsersAsync(sampled, exportedUsers, metadata, cancellationToken),
+            batchId => GenerateUsersAsync(sampled, exportedUsers, batchId, cancellationToken),
             cancellationToken
         );
 
         List<ExportedBrewery> exportedBreweries = [];
         (int breweries, int brewerySkips) = await RunGenerationBatchAsync(
             "Brewery",
-            generator.BreweryPromptVersion,
+            generator.BrewerySystemPrompt,
             enriched.Count,
-            metadata =>
+            batchId =>
                 GenerateBreweriesAsync(
                     enriched,
                     exportedUsers,
                     exportedBreweries,
-                    metadata,
+                    batchId,
                     cancellationToken
                 ),
             cancellationToken
@@ -104,10 +104,10 @@ public sealed partial class PipelineOrchestrator(
 
         (int beers, int beerSkips) = await RunGenerationBatchAsync(
             "Beer",
-            generator.BeerPromptVersion,
+            generator.BeerSystemPrompt,
             exportedBreweries.Count * options.Pipeline.BeersPerBrewery,
-            metadata =>
-                GenerateBeersAsync(exportedBreweries, beerStyles, metadata, cancellationToken),
+            batchId =>
+                GenerateBeersAsync(exportedBreweries, beerStyles, batchId, cancellationToken),
             cancellationToken
         );
 
@@ -138,24 +138,23 @@ public sealed partial class PipelineOrchestrator(
 
     private async Task<(int Generated, int Skipped)> RunGenerationBatchAsync(
         string entityType,
-        string promptVersion,
+        string? systemPrompt,
         int recordsRequested,
-        Func<GenerationMetadata, Task<(int Generated, int Skipped)>> generate,
+        Func<Guid, Task<(int Generated, int Skipped)>> generate,
         CancellationToken cancellationToken
     )
     {
         Guid batchId = await exporter.BeginGenerationBatchAsync(
             entityType,
             generator.ModelName,
-            promptVersion,
+            systemPrompt,
             recordsRequested,
             cancellationToken
         );
-        GenerationMetadata metadata = new(batchId, generator.ModelName, promptVersion);
 
         try
         {
-            (int generated, int skipped) = await generate(metadata);
+            (int generated, int skipped) = await generate(batchId);
             await exporter.CompleteGenerationBatchAsync(
                 batchId,
                 generated + skipped,
@@ -168,6 +167,37 @@ public sealed partial class PipelineOrchestrator(
         catch (Exception exception)
         {
             await exporter.FailGenerationBatchAsync(batchId, exception.Message, cancellationToken);
+            throw;
+        }
+    }
+
+    // Saves the request before the model call, so a failed request keeps its prompt. A database
+    // fault is not recorded on the request, because the same connection would have to save it.
+    private async Task<TResult> RunRequestAsync<T, TResult>(
+        Guid batchId,
+        GenerationCall<T> call,
+        Func<T, Guid, Task<TResult>> export,
+        CancellationToken cancellationToken
+    )
+    {
+        Guid requestId = await exporter.BeginGenerationRequestAsync(
+            batchId,
+            call.UserPrompt,
+            cancellationToken
+        );
+        try
+        {
+            T generated = await call.RunAsync(cancellationToken);
+            return await export(generated, requestId);
+        }
+        catch (Exception exception)
+            when (exception is not (OperationCanceledException or DbException))
+        {
+            await exporter.FailGenerationRequestAsync(
+                requestId,
+                exception.Message,
+                cancellationToken
+            );
             throw;
         }
     }
@@ -198,7 +228,7 @@ public sealed partial class PipelineOrchestrator(
     private async Task<(int Generated, int Skipped)> GenerateUsersAsync(
         IReadOnlyList<City> cities,
         List<UserRecord> exportedUsers,
-        GenerationMetadata metadata,
+        Guid batchId,
         CancellationToken cancellationToken
     )
     {
@@ -229,35 +259,37 @@ public sealed partial class PipelineOrchestrator(
 
             try
             {
-                GeneratedUser profile = await generator.GenerateUserAsync(
-                    city,
-                    persona,
-                    name,
+                UserRecord record = await RunRequestAsync(
+                    batchId,
+                    generator.PrepareUser(city, persona, name),
+                    async (profile, requestId) =>
+                    {
+                        profile = profile with
+                        {
+                            Username = UserIdentity.BuildUsername(profile.Username, usedUsernames),
+                        };
+                        ProvisionedUserAccount account =
+                            await userAccountProvisioner.ProvisionAsync(cancellationToken);
+                        UserRecord user = new(
+                            city,
+                            name,
+                            profile,
+                            UserIdentity.BuildEmail(name, usedEmailLocalParts),
+                            UserIdentity.GenerateDateOfBirth(_random, today),
+                            requestId,
+                            account.UserAccountId,
+                            account.AvatarPhotoId,
+                            account.AvatarKey,
+                            account.PasswordHash
+                        );
+                        await exporter.ProcessUserAsync(user, cancellationToken);
+                        return user;
+                    },
                     cancellationToken
                 );
-                profile = profile with
-                {
-                    Username = UserIdentity.BuildUsername(profile.Username, usedUsernames),
-                };
-                ProvisionedUserAccount account = await userAccountProvisioner.ProvisionAsync(
-                    cancellationToken
-                );
-                UserRecord record = new(
-                    city,
-                    name,
-                    profile,
-                    UserIdentity.BuildEmail(name, usedEmailLocalParts),
-                    UserIdentity.GenerateDateOfBirth(_random, today),
-                    metadata,
-                    account.UserAccountId,
-                    account.AvatarPhotoId,
-                    account.AvatarKey,
-                    account.PasswordHash
-                );
-                await exporter.ProcessUserAsync(record, cancellationToken);
                 exportedUsers.Add(record);
                 generated++;
-                LogUserGenerated(profile.Username, city.CityName, city.Country, generated);
+                LogUserGenerated(record.Profile.Username, city.CityName, city.Country, generated);
             }
             catch (Exception exception) when (IsSkippable(exception))
             {
@@ -273,7 +305,7 @@ public sealed partial class PipelineOrchestrator(
         IReadOnlyList<EnrichedCity> cities,
         IReadOnlyList<UserRecord> users,
         List<ExportedBrewery> exportedBreweries,
-        GenerationMetadata metadata,
+        Guid batchId,
         CancellationToken cancellationToken
     )
     {
@@ -292,44 +324,27 @@ public sealed partial class PipelineOrchestrator(
             UserRecord owner = breweryOwnerStrategy.SelectOwner(users, generated);
             try
             {
-                GeneratedBrewery brewery = await generator.GenerateBreweryAsync(
-                    city,
+                ExportedBrewery exported = await RunRequestAsync(
+                    batchId,
+                    generator.PrepareBrewery(city),
+                    async (brewery, requestId) =>
+                    {
+                        BreweryAddress address = await ResolveAddressAsync(
+                            city.City,
+                            cancellationToken
+                        );
+                        int breweryId = await exporter.ProcessBreweryAsync(
+                            new BreweryRecord(address, brewery, owner.UserAccountId, requestId),
+                            cancellationToken
+                        );
+                        return new ExportedBrewery(breweryId, city.City, brewery);
+                    },
                     cancellationToken
                 );
-                GeoCoordinates coordinates = CoordinateJitter.WithinRange(
-                    new GeoCoordinates(city.City.Longitude, city.City.Latitude),
-                    CoordinateJitter.MaxDistanceFromCentreKm,
-                    _random
-                );
-                AddressLookupResult? geocoded = await addressService.ReverseGeocodeAsync(
-                    coordinates.Longitude,
-                    coordinates.Latitude,
-                    cancellationToken
-                );
-                if (geocoded is null)
-                    LogGeocodeMissing(
-                        city.City.CityName,
-                        coordinates.Latitude,
-                        coordinates.Longitude
-                    );
-
-                BreweryRecord record = new(
-                    new BreweryAddress(
-                        city.City,
-                        coordinates.Longitude,
-                        coordinates.Latitude,
-                        geocoded?.AddressLine1 ?? PlaceholderAddressLine1,
-                        geocoded?.PostalCode ?? string.Empty
-                    ),
-                    brewery,
-                    owner.UserAccountId,
-                    metadata
-                );
-                int breweryId = await exporter.ProcessBreweryAsync(record, cancellationToken);
-                exportedBreweries.Add(new ExportedBrewery(breweryId, city.City, brewery));
+                exportedBreweries.Add(exported);
                 generated++;
                 LogBreweryGenerated(
-                    brewery.NameEn,
+                    exported.Brewery.NameEn,
                     city.City.CityName,
                     city.City.Country,
                     generated
@@ -345,10 +360,37 @@ public sealed partial class PipelineOrchestrator(
         return (generated, skipped);
     }
 
+    private async Task<BreweryAddress> ResolveAddressAsync(
+        City city,
+        CancellationToken cancellationToken
+    )
+    {
+        GeoCoordinates coordinates = CoordinateJitter.WithinRange(
+            new GeoCoordinates(city.Longitude, city.Latitude),
+            CoordinateJitter.MaxDistanceFromCentreKm,
+            _random
+        );
+        AddressLookupResult? geocoded = await addressService.ReverseGeocodeAsync(
+            coordinates.Longitude,
+            coordinates.Latitude,
+            cancellationToken
+        );
+        if (geocoded is null)
+            LogGeocodeMissing(city.CityName, coordinates.Latitude, coordinates.Longitude);
+
+        return new BreweryAddress(
+            city,
+            coordinates.Longitude,
+            coordinates.Latitude,
+            geocoded?.AddressLine1 ?? PlaceholderAddressLine1,
+            geocoded?.PostalCode ?? string.Empty
+        );
+    }
+
     private async Task<(int Generated, int Skipped)> GenerateBeersAsync(
         IReadOnlyList<ExportedBrewery> breweries,
         IReadOnlyList<BeerStyle> styles,
-        GenerationMetadata metadata,
+        Guid batchId,
         CancellationToken cancellationToken
     )
     {
@@ -368,13 +410,17 @@ public sealed partial class PipelineOrchestrator(
                 cancellationToken.ThrowIfCancellationRequested();
                 try
                 {
-                    GeneratedBeer beer = await generator.GenerateBeerAsync(
-                        brewery,
-                        style,
-                        cancellationToken
-                    );
-                    await exporter.ProcessBeerAsync(
-                        new BeerRecord(brewery.BreweryId, style, beer, metadata),
+                    GeneratedBeer beer = await RunRequestAsync(
+                        batchId,
+                        generator.PrepareBeer(brewery, style),
+                        async (payload, requestId) =>
+                        {
+                            await exporter.ProcessBeerAsync(
+                                new BeerRecord(brewery.BreweryId, style, payload, requestId),
+                                cancellationToken
+                            );
+                            return payload;
+                        },
                         cancellationToken
                     );
                     generated++;

@@ -16,17 +16,16 @@ CREATE TABLE [Generated].[User] (
    [AvatarPhotoID]           UNIQUEIDENTIFIER NOT NULL,
    [AvatarKey]               NVARCHAR (256)   NOT NULL,
    [PasswordHash]            NVARCHAR (256)   NOT NULL,
-   -- Generation metadata.
-   [GenerationBatchID]       UNIQUEIDENTIFIER NOT NULL,
-   [GenerationModel]         NVARCHAR (100)   NOT NULL,
-   [GenerationPromptVersion] NVARCHAR (50)    NOT NULL,
+   -- The request leads to the prompts, the batch, and the model.
+   [GenerationRequestID]     UNIQUEIDENTIFIER NOT NULL,
    [GeneratedAt]             DATETIME2        DEFAULT SYSUTCDATETIME() NOT NULL,
    CONSTRAINT PK_GeneratedUser PRIMARY KEY ([UserID]),
    CONSTRAINT AK_GeneratedUserEmail UNIQUE ([Email]),
    CONSTRAINT AK_GeneratedUserUserAccountID UNIQUE ([UserAccountID]),
    CONSTRAINT AK_GeneratedUserAvatarPhotoID UNIQUE ([AvatarPhotoID]),
    CONSTRAINT FK_GeneratedUser_City FOREIGN KEY ([CityID]) REFERENCES [Reference].[City] ([CityID]),
-   CONSTRAINT FK_GeneratedUser_GenerationBatch FOREIGN KEY ([GenerationBatchID]) REFERENCES [Metadata].[GenerationBatch] ([GenerationBatchID]),
+   CONSTRAINT AK_GeneratedUserGenerationRequestID UNIQUE ([GenerationRequestID]),
+   CONSTRAINT FK_GeneratedUser_GenerationRequest FOREIGN KEY ([GenerationRequestID]) REFERENCES [Metadata].[GenerationRequest] ([GenerationRequestID]),
    CONSTRAINT CK_GeneratedUserActivityWeight CHECK ([ActivityWeight] BETWEEN 0 AND 1)
 );
 
@@ -34,8 +33,3 @@ CREATE TABLE [Generated].[User] (
 GO
 CREATE INDEX IX_GeneratedUser_CityID
    ON [Generated].[User]([CityID]);
-
-
-GO
-CREATE INDEX IX_GeneratedUser_GenerationBatchID
-   ON [Generated].[User]([GenerationBatchID]);

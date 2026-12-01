@@ -5,36 +5,27 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
-/// <summary>Generates brewery and user content, recording the model and prompt version used so output stays traceable.</summary>
+/// <summary>Generates brewery, user, and beer content, and exposes the model and prompts so output stays traceable.</summary>
 public interface IDataGenerator
 {
-    /// <summary>Gets the identifier of the model backing this generator, recorded in <see cref="Biergarten.Pipeline.Domain.Models.GenerationMetadata" />.</summary>
+    /// <summary>Gets the identifier of the model backing this generator, recorded on each generation batch.</summary>
     string ModelName { get; }
 
-    /// <summary>Gets a short, stable identifier for the brewery prompt's current content, changing whenever the prompt text changes.</summary>
-    string BreweryPromptVersion { get; }
+    /// <summary>Gets the system prompt of every brewery call, or <see langword="null" /> when the generator uses no prompt.</summary>
+    string? BrewerySystemPrompt { get; }
 
-    /// <summary>Gets a short, stable identifier for the user prompt's current content, changing whenever the prompt text changes.</summary>
-    string UserPromptVersion { get; }
+    /// <summary>Gets the system prompt of every user call, or <see langword="null" /> when the generator uses no prompt.</summary>
+    string? UserSystemPrompt { get; }
 
-    /// <summary>Gets a short, stable identifier for the beer prompt's current content, changing whenever the prompt text changes.</summary>
-    string BeerPromptVersion { get; }
+    /// <summary>Gets the system prompt of every beer call, or <see langword="null" /> when the generator uses no prompt.</summary>
+    string? BeerSystemPrompt { get; }
 
-    /// <summary>Generates a beer in <paramref name="style" /> for an exported brewery, with ABV and IBU inside the style's ranges.</summary>
-    Task<GeneratedBeer> GenerateBeerAsync(
-        ExportedBrewery brewery,
-        BeerStyle style,
-        CancellationToken cancellationToken = default
-    );
+    /// <summary>Prepares a beer in <paramref name="style" /> for an exported brewery, with ABV and IBU inside the style's ranges.</summary>
+    GenerationCall<GeneratedBeer> PrepareBeer(ExportedBrewery brewery, BeerStyle style);
 
-    Task<GeneratedBrewery> GenerateBreweryAsync(
-        EnrichedCity city,
-        CancellationToken cancellationToken = default
-    );
-    Task<GeneratedUser> GenerateUserAsync(
-        City city,
-        UserPersona persona,
-        SampledName name,
-        CancellationToken cancellationToken = default
-    );
+    /// <summary>Prepares a brewery for <paramref name="city" />.</summary>
+    GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city);
+
+    /// <summary>Prepares a user profile for a sampled name and persona.</summary>
+    GenerationCall<GeneratedUser> PrepareUser(City city, UserPersona persona, SampledName name);
 }

@@ -10,7 +10,7 @@ flowchart LR
     BuildHost --> CreateOrch["Program.cs: host.Services.GetRequiredService&lt;PipelineOrchestrator&gt;()"]
     CreateOrch --> Run["PipelineOrchestrator.RunAsync()"]
 
-    Run --> ExpInit["IExportService.InitializeAsync()<br/>SqlServerExportService seeds Metadata.GenerationBatchStatus if missing; if --truncate, clears Generated.Brewery/User, Metadata.GenerationBatch, and Reference.City"]
+    Run --> ExpInit["IExportService.InitializeAsync()<br/>SqlServerExportService seeds Metadata.GenerationBatchStatus if missing; if --truncate, clears Generated.Beer/Brewery/User, Metadata.GenerationRequest/GenerationBatch, and Reference.City, and keeps Metadata.SystemPrompt"]
     ExpInit --> ExpStyles["IExportService.ExportBeerStylesAsync(curatedData.LoadBeerStyles())<br/>upserts Reference.BeerStyle rows by StyleName, idempotent on every run"]
     ExpStyles --> SampleLoc["PipelineOrchestrator.SampleCities()<br/>ICuratedDataService.LoadCities(), pick-and-remove sample of --location-count (default 10)"]
 
@@ -19,7 +19,7 @@ flowchart LR
     GetContext --> LookupFailed{Any source failed?}
     LookupFailed -- yes --> SkipCity1[Log warning, skip the city's brewery] --> EnrichLoop
     LookupFailed -- no --> StoreEnriched["Store EnrichedCity{City, Context: one SourceExtract per source}"] --> EnrichLoop
-    EnrichLoop -- done --> BeginUserBatch["IExportService.BeginGenerationBatchAsync('User', generator.ModelName, generator.UserPromptVersion, sampled.Count)<br/>users need no source text, so every sampled city gets users"]
+    EnrichLoop -- done --> BeginUserBatch["IExportService.BeginGenerationBatchAsync('User', generator.ModelName, generator.UserSystemPrompt, sampled.Count)<br/>users need no source text, so every sampled city gets users"]
     SkipCity1 ~~~ BeginUserBatch
     StoreEnriched ~~~ BeginUserBatch
 
@@ -30,13 +30,13 @@ flowchart LR
     SampleName --> NamesAvail{Names available for country?}
     NamesAvail -- no --> SkipCity2[Log warning, skip city] --> UserLoop
     NamesAvail -- yes --> SamplePersona["Sample UserPersona (uniform random)"]
-    SamplePersona --> UserGen["IDataGenerator.GenerateUserAsync(city, persona, name)<br/>ChatClientDataGenerator requests schema-constrained JSON via IChatClient (--openai/--ollama), retries up to 3 attempts with the validation error replayed as feedback; MockDataGenerator (--mocked) returns deterministic hash-based output instead"]
+    SamplePersona --> UserGen["IDataGenerator.PrepareUser(city, persona, name)<br/>IExportService.BeginGenerationRequestAsync saves the user prompt, then GenerationCall.RunAsync starts<br/>ChatClientDataGenerator requests schema-constrained JSON via IChatClient (--openai/--ollama), retries up to 3 attempts with the validation error replayed as feedback; MockDataGenerator (--mocked) returns deterministic hash-based output instead"]
 
     UserGen --> UserGenDone{Generation successful?}
     UserGenDone -- yes --> UserPostProc["UserIdentity.BuildEmail(name), UserIdentity.GenerateDateOfBirth(random, today)<br/>email and date_of_birth are generated programmatically, never LLM-authored; generation + export run inside one try/catch per record"]
-    UserGenDone -- no --> UserGenFail["Log warning: generation failed, skipping"] --> UserLoop
+    UserGenDone -- no --> UserGenFail["FailGenerationRequestAsync records the error; log warning: generation failed, skipping"] --> UserLoop
 
-    UserPostProc --> UserExport["IExportService.ProcessUserAsync(UserRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.User (FK CityID, GenerationBatchID) in its own transaction"]
+    UserPostProc --> UserExport["IExportService.ProcessUserAsync(UserRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.User (FK CityID, GenerationRequestID) in its own transaction"]
     UserExport --> UserExportFail{Exception during insert?}
     UserExportFail -- yes --> UserExportWarn["Log warning: export failed"] --> UserLoop
     UserExportFail -- no --> UserLoop
@@ -48,19 +48,19 @@ flowchart LR
 
     CompleteUserBatch --> UserBatchThrew{RunAsync threw before completing?}
     UserBatchThrew -- yes --> FailUserBatch["IExportService.FailGenerationBatchAsync(userBatchId, exception.Message)<br/>sets status to Failed, records CompletedAt and ErrorMessage, then rethrows"] --> Stop1
-    UserBatchThrew -- no --> BeginBrewBatch["IExportService.BeginGenerationBatchAsync('Brewery', generator.ModelName, generator.BreweryPromptVersion, enriched.Count)"]
+    UserBatchThrew -- no --> BeginBrewBatch["IExportService.BeginGenerationBatchAsync('Brewery', generator.ModelName, generator.BrewerySystemPrompt, enriched.Count)"]
 
     BeginBrewBatch --> BrewLoop{For each EnrichedCity}
-    BrewLoop --> BrewOwner["IBreweryOwnerStrategy.SelectOwner(users, breweryIndex)<br/>a strategy failure or an empty user list fails the brewery batch and ends the run"] --> BrewGen["IDataGenerator.GenerateBreweryAsync(city)<br/>each source extract is cut to an equal share of GenerationValidation.DefaultMaxTotalContextChars and shown under its IEEE citation; same retry/validation path as user generation"]
+    BrewLoop --> BrewOwner["IBreweryOwnerStrategy.SelectOwner(users, breweryIndex)<br/>a strategy failure or an empty user list fails the brewery batch and ends the run"] --> BrewGen["IDataGenerator.PrepareBrewery(city)<br/>IExportService.BeginGenerationRequestAsync saves the user prompt, then GenerationCall.RunAsync starts<br/>each source extract is cut to an equal share of GenerationValidation.DefaultMaxTotalContextChars and shown under its IEEE citation; same retry/validation path as user generation"]
 
     BrewGen --> BrewGenDone{Generation successful?}
     BrewGenDone -- yes --> BrewJitter["CoordinateJitter.WithinRange (5km jitter)<br/>generation + jitter run inside one try/catch per record"]
-    BrewGenDone -- no --> BrewGenFail["Log warning: generation failed, skipping"] --> BrewLoop
+    BrewGenDone -- no --> BrewGenFail["FailGenerationRequestAsync records the error; log warning: generation failed, skipping"] --> BrewLoop
 
     BrewJitter --> BrewGeocode["IAddressService.ReverseGeocodeAsync(longitude, latitude)<br/>NominatimAddressService hits the live Nominatim API (shares the 1 req/sec limiter with Wikipedia) and returns null on failure; MockAddressService (--mocked) returns a fixed placeholder address instead"]
     BrewGeocode --> BrewGeocodeFailed{Geocode resolved?}
     BrewGeocodeFailed -- no --> BrewPlaceholder["Log warning: could not reverse geocode; use placeholder AddressLine1, empty PostalCode"] --> BrewExport
-    BrewGeocodeFailed -- yes --> BrewExport["IExportService.ProcessBreweryAsync(BreweryRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.Brewery (FK CityID, PostedByUserAccountID, GenerationBatchID) in its own transaction"]
+    BrewGeocodeFailed -- yes --> BrewExport["IExportService.ProcessBreweryAsync(BreweryRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.Brewery (FK CityID, PostedByUserAccountID, GenerationRequestID) in its own transaction"]
     BrewExport --> BrewExportFail{Exception during insert?}
     BrewExportFail -- yes --> BrewExportWarn["Log warning: export failed (per-record, pipeline continues)"] --> BrewLoop
     BrewExportFail -- no --> BrewLoop

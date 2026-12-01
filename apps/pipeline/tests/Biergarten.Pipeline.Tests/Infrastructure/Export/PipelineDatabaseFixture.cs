@@ -6,6 +6,7 @@ namespace Biergarten.Pipeline.Tests.Infrastructure.Export;
 public sealed class PipelineDatabaseFixture : IAsyncLifetime
 {
     private const string ConnectionVariable = "PIPELINE_TEST_DB_CONNECTION";
+    private const int ExpectedTableCount = 9;
 
     public string? SkipReason { get; private set; }
 
@@ -34,9 +35,9 @@ public sealed class PipelineDatabaseFixture : IAsyncLifetime
                 + "WHERE SCHEMA_NAME(schema_id) IN ('Generated', 'Metadata', 'Reference');";
 
             int tableCount = Convert.ToInt32(await command.ExecuteScalarAsync());
-            if (tableCount < 6)
+            if (tableCount < ExpectedTableCount)
                 SkipReason =
-                    $"the Pipeline schema is not published (found {tableCount} of 6 tables)";
+                    $"the Pipeline schema is not published (found {tableCount} of {ExpectedTableCount} tables)";
         }
         catch (SqlException exception)
         {

@@ -16,16 +16,15 @@ CREATE TABLE [Generated].[Brewery] (
    -- The load uses this value as Brewery.BreweryPost.BreweryPostID, so it finds the same post
    -- after a user edits it. The default also gives an ID to rows from before this column.
    [BreweryPostID]           UNIQUEIDENTIFIER CONSTRAINT DF_GeneratedBrewery_BreweryPostID DEFAULT NEWID() NOT NULL,
-   -- Generation metadata.
-   [GenerationBatchID]       UNIQUEIDENTIFIER NOT NULL,
-   [GenerationModel]         NVARCHAR (100)   NOT NULL,
-   [GenerationPromptVersion] NVARCHAR (50)    NOT NULL,
+   -- The request leads to the prompts, the batch, and the model.
+   [GenerationRequestID]     UNIQUEIDENTIFIER NOT NULL,
    [GeneratedAt]             DATETIME2        DEFAULT SYSUTCDATETIME() NOT NULL,
    CONSTRAINT PK_GeneratedBrewery PRIMARY KEY ([BreweryID]),
    CONSTRAINT FK_GeneratedBrewery_City FOREIGN KEY ([CityID]) REFERENCES [Reference].[City] ([CityID]),
    CONSTRAINT FK_GeneratedBrewery_PostedByUser FOREIGN KEY ([PostedByUserAccountID]) REFERENCES [Generated].[User] ([UserAccountID]),
    CONSTRAINT AK_GeneratedBreweryBreweryPostID UNIQUE ([BreweryPostID]),
-   CONSTRAINT FK_GeneratedBrewery_GenerationBatch FOREIGN KEY ([GenerationBatchID]) REFERENCES [Metadata].[GenerationBatch] ([GenerationBatchID]),
+   CONSTRAINT AK_GeneratedBreweryGenerationRequestID UNIQUE ([GenerationRequestID]),
+   CONSTRAINT FK_GeneratedBrewery_GenerationRequest FOREIGN KEY ([GenerationRequestID]) REFERENCES [Metadata].[GenerationRequest] ([GenerationRequestID]),
    CONSTRAINT CK_GeneratedBreweryLongitude CHECK ([Longitude] BETWEEN -180 AND 180),
    CONSTRAINT CK_GeneratedBreweryLatitude CHECK ([Latitude] BETWEEN -90 AND 90)
 );
@@ -39,8 +38,3 @@ CREATE INDEX IX_GeneratedBrewery_CityID
 GO
 CREATE INDEX IX_GeneratedBrewery_PostedByUserAccountID
    ON [Generated].[Brewery]([PostedByUserAccountID]);
-
-
-GO
-CREATE INDEX IX_GeneratedBrewery_GenerationBatchID
-   ON [Generated].[Brewery]([GenerationBatchID]);

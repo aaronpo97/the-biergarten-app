@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Biergarten.Pipeline.Domain.Models.Beers;
@@ -40,72 +39,69 @@ public sealed partial class ChatClientDataGenerator(
     public string ModelName => options.Model;
 
     /// <inheritdoc />
-    public string BreweryPromptVersion =>
-        HashPrompt(prompts.Load(PromptDirectory.BreweryGeneration));
+    public string BrewerySystemPrompt => prompts.Load(PromptDirectory.BreweryGeneration);
 
     /// <inheritdoc />
-    public string UserPromptVersion => HashPrompt(prompts.Load(PromptDirectory.UserGeneration));
+    public string UserSystemPrompt => prompts.Load(PromptDirectory.UserGeneration);
 
     /// <inheritdoc />
-    public string BeerPromptVersion => HashPrompt(prompts.Load(PromptDirectory.BeerGeneration));
+    public string BeerSystemPrompt => prompts.Load(PromptDirectory.BeerGeneration);
 
     /// <inheritdoc />
-    public Task<GeneratedBeer> GenerateBeerAsync(
-        ExportedBrewery brewery,
-        BeerStyle style,
-        CancellationToken cancellationToken = default
-    )
-    {
-        string systemPrompt = prompts.Load(PromptDirectory.BeerGeneration);
-        string userPrompt = BuildBeerPrompt(brewery, style);
-        return GenerateAsync<GeneratedBeer>(
-            systemPrompt,
-            userPrompt,
+    public GenerationCall<GeneratedBeer> PrepareBeer(ExportedBrewery brewery, BeerStyle style) =>
+        Prepare<GeneratedBeer>(
+            BeerSystemPrompt,
+            BuildBeerPrompt(brewery, style),
             BeerSchema,
             "beer",
             (string raw, out GeneratedBeer? value) =>
-                GenerationValidation.ValidateBeer(raw, style, out value),
-            cancellationToken
+                GenerationValidation.ValidateBeer(raw, style, out value)
         );
-    }
 
     /// <inheritdoc />
-    public Task<GeneratedBrewery> GenerateBreweryAsync(
-        EnrichedCity city,
-        CancellationToken cancellationToken = default
-    )
-    {
-        string systemPrompt = prompts.Load(PromptDirectory.BreweryGeneration);
-        string userPrompt = BuildBreweryPrompt(city);
-        return GenerateAsync<GeneratedBrewery>(
-            systemPrompt,
-            userPrompt,
+    public GenerationCall<GeneratedBrewery> PrepareBrewery(EnrichedCity city) =>
+        Prepare<GeneratedBrewery>(
+            BrewerySystemPrompt,
+            BuildBreweryPrompt(city),
             BrewerySchema,
             "brewery",
-            GenerationValidation.ValidateBrewery,
-            cancellationToken
+            GenerationValidation.ValidateBrewery
         );
-    }
 
     /// <inheritdoc />
-    public Task<GeneratedUser> GenerateUserAsync(
+    public GenerationCall<GeneratedUser> PrepareUser(
         City city,
         UserPersona persona,
-        SampledName name,
-        CancellationToken cancellationToken = default
-    )
-    {
-        string systemPrompt = prompts.Load(PromptDirectory.UserGeneration);
-        string userPrompt = BuildUserPrompt(city, persona, name);
-        return GenerateAsync<GeneratedUser>(
-            systemPrompt,
-            userPrompt,
+        SampledName name
+    ) =>
+        Prepare<GeneratedUser>(
+            UserSystemPrompt,
+            BuildUserPrompt(city, persona, name),
             UserSchema,
             "user",
-            GenerationValidation.ValidateUser,
-            cancellationToken
+            GenerationValidation.ValidateUser
         );
-    }
+
+    private GenerationCall<T> Prepare<T>(
+        string systemPrompt,
+        string userPrompt,
+        JsonElement schema,
+        string schemaName,
+        Validator<T> validate
+    )
+        where T : class =>
+        new(
+            userPrompt,
+            cancellationToken =>
+                GenerateAsync(
+                    systemPrompt,
+                    userPrompt,
+                    schema,
+                    schemaName,
+                    validate,
+                    cancellationToken
+                )
+        );
 
     private static string BuildBeerPrompt(ExportedBrewery brewery, BeerStyle style) =>
         $"""
@@ -242,9 +238,6 @@ public sealed partial class ChatClientDataGenerator(
                 + failures.ToString().TrimEnd()
         );
     }
-
-    private static string HashPrompt(string prompt) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(prompt)))[..12];
 
     private delegate string? Validator<T>(string raw, out T? value);
 

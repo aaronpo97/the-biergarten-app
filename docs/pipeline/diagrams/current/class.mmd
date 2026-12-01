@@ -17,9 +17,10 @@ classDiagram
         -Random _random
         +RunAsync(cancellationToken) Task~PipelineResult~
         -SampleCities() IReadOnlyList~City~
-        -RunGenerationBatchAsync(entityType, promptVersion, recordsRequested, generate, cancellationToken) Task~(int, int)~
-        -GenerateUsersAsync(cities, exportedUsers, metadata, cancellationToken) Task~(int, int)~
-        -GenerateBreweriesAsync(cities, users, exportedBreweries, metadata, cancellationToken) Task~(int, int)~
+        -RunGenerationBatchAsync(entityType, systemPrompt, recordsRequested, generate, cancellationToken) Task~(int, int)~
+        -GenerateUsersAsync(cities, exportedUsers, batchId, cancellationToken) Task~(int, int)~
+        -GenerateBreweriesAsync(cities, users, exportedBreweries, batchId, cancellationToken) Task~(int, int)~
+        -RunRequestAsync~T, TResult~(batchId, call, export, cancellationToken) Task~TResult~
     }
     note for PipelineOrchestrator "GenerateUsersAsync/GenerateBreweriesAsync jitter each brewery's address via CoordinateJitter.WithinRange(), uniformly within 5km of the city centre. GenerateBreweriesAsync additionally reverse-geocodes the jittered coordinates via addressService. Users carry no coordinate pair at all."
 
@@ -111,10 +112,12 @@ classDiagram
     class IDataGenerator {
         <<interface>>
         +ModelName string
-        +BreweryPromptVersion string
-        +UserPromptVersion string
-        +GenerateBreweryAsync(city, cancellationToken) Task~GeneratedBrewery~
-        +GenerateUserAsync(city, persona, name, cancellationToken) Task~GeneratedUser~
+        +BrewerySystemPrompt string?
+        +UserSystemPrompt string?
+        +BeerSystemPrompt string?
+        +PrepareBrewery(city) GenerationCall~GeneratedBrewery~
+        +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
+        +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
     }
 
     class ChatClientDataGenerator {
@@ -122,21 +125,24 @@ classDiagram
         -IPromptDirectory prompts
         -GeneratorOptions options
         +ModelName string
-        +BreweryPromptVersion string
-        +UserPromptVersion string
-        +GenerateBreweryAsync(city, cancellationToken) Task~GeneratedBrewery~
-        +GenerateUserAsync(city, persona, name, cancellationToken) Task~GeneratedUser~
+        +BrewerySystemPrompt string?
+        +UserSystemPrompt string?
+        +BeerSystemPrompt string?
+        +PrepareBrewery(city) GenerationCall~GeneratedBrewery~
+        +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
+        +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
         -GenerateAsync~T~(systemPrompt, userPrompt, schema, schemaName, validate, cancellationToken) Task~T~
-        -HashPrompt(prompt) string
     }
-    note for ChatClientDataGenerator "One implementation serves both --openai and --ollama, since both are OpenAI-compatible chat endpoints behind IChatClient. Requests schema-constrained JSON via ChatResponseFormat.ForJsonSchema — no grammar or chat-template compatibility concern. BreweryPromptVersion/UserPromptVersion self-version as a SHA-256 hash of the prompt file's contents."
+    note for ChatClientDataGenerator "One implementation serves both --openai and --ollama, since both are OpenAI-compatible chat endpoints behind IChatClient. Requests schema-constrained JSON via ChatResponseFormat.ForJsonSchema — no grammar or chat-template compatibility concern. Each Prepare method returns the exact user prompt that its call sends."
 
     class MockDataGenerator {
         +ModelName string
-        +BreweryPromptVersion string
-        +UserPromptVersion string
-        +GenerateBreweryAsync(city, cancellationToken) Task~GeneratedBrewery~
-        +GenerateUserAsync(city, persona, name, cancellationToken) Task~GeneratedUser~
+        +BrewerySystemPrompt string?
+        +UserSystemPrompt string?
+        +BeerSystemPrompt string?
+        +PrepareBrewery(city) GenerationCall~GeneratedBrewery~
+        +PrepareUser(city, persona, name) GenerationCall~GeneratedUser~
+        +PrepareBeer(brewery, style) GenerationCall~GeneratedBeer~
         -DeterministicHash(parts) ulong
     }
 
@@ -181,7 +187,9 @@ classDiagram
         <<interface>>
         +InitializeAsync(cancellationToken) Task
         +ExportBeerStylesAsync(styles, cancellationToken) Task
-        +BeginGenerationBatchAsync(entityType, model, promptVersion, recordsRequested, cancellationToken) Task~Guid~
+        +BeginGenerationBatchAsync(entityType, model, systemPrompt, recordsRequested, cancellationToken) Task~Guid~
+        +BeginGenerationRequestAsync(batchId, userPrompt, cancellationToken) Task~Guid~
+        +FailGenerationRequestAsync(requestId, errorMessage, cancellationToken) Task
         +CompleteGenerationBatchAsync(batchId, generated, accepted, rejected, cancellationToken) Task
         +FailGenerationBatchAsync(batchId, errorMessage, cancellationToken) Task
         +ProcessBreweryAsync(record, cancellationToken) Task~int~
@@ -195,6 +203,8 @@ classDiagram
         +InitializeAsync(cancellationToken) Task
         +ExportBeerStylesAsync(styles, cancellationToken) Task
         +BeginGenerationBatchAsync(...) Task~Guid~
+        +BeginGenerationRequestAsync(...) Task~Guid~
+        +FailGenerationRequestAsync(...) Task
         +CompleteGenerationBatchAsync(...) Task
         +FailGenerationBatchAsync(...) Task
         +ProcessBreweryAsync(record, cancellationToken) Task~int~
@@ -202,15 +212,15 @@ classDiagram
         +FinalizeAsync(cancellationToken) Task
         -EnsureGenerationBatchStatusesSeededAsync(cancellationToken) Task
         -ResolveCityIdAsync(city, transaction, cancellationToken) Task~int~
+        -ResolveSystemPromptIdAsync(systemPrompt, cancellationToken) Task~int~
         -ClearAsync(cancellationToken) Task
     }
     note for SqlServerExportService "Writes directly into Generated/Reference/Metadata on SQL Server — no intermediate file. Opens one transaction per ProcessBreweryAsync/ProcessUserAsync call, not a batched per-phase commit."
 
-    class GenerationMetadata {
+    class GenerationCall~T~ {
         <<record>>
-        +Guid BatchId
-        +string Model
-        +string PromptVersion
+        +string? UserPrompt
+        +Func~CancellationToken, Task~T~~ RunAsync
     }
 
     class City {
@@ -261,7 +271,7 @@ classDiagram
         +BreweryAddress Address
         +GeneratedBrewery Brewery
         +Guid PostedByUserAccountId
-        +GenerationMetadata Metadata
+        +Guid GenerationRequestId
     }
 
     class GeneratedBrewery {
@@ -279,7 +289,7 @@ classDiagram
         +GeneratedUser Profile
         +string Email
         +DateOnly DateOfBirth
-        +GenerationMetadata Metadata
+        +Guid GenerationRequestId
     }
 
     class GeneratedUser {
@@ -309,6 +319,7 @@ classDiagram
     PipelineOrchestrator ..> CoordinateJitter : uses
     PipelineOrchestrator ..> UserIdentity : uses
     PipelineOrchestrator ..> PipelineResult : returns
+    IDataGenerator ..> GenerationCall : returns
 
     ICuratedDataService <|.. CuratedJsonDataService : implements
     CuratedJsonDataService ..> NameSampler : uses indirectly via orchestrator
@@ -339,7 +350,5 @@ classDiagram
     City *-- Citation
     Citation *-- WikipediaRevision
     BreweryRecord *-- GeneratedBrewery
-    BreweryRecord *-- GenerationMetadata
     UserRecord *-- GeneratedUser
-    UserRecord *-- GenerationMetadata
     UserRecord *-- City

@@ -73,21 +73,24 @@ public class ChatClientDataGeneratorTests
         );
 
     [Fact]
-    public async Task GenerateBreweryAsync_ReturnsTheParsedPayload()
+    public async Task PrepareBrewery_ReturnsTheParsedPayload()
     {
         GeneratedBrewery brewery = await Create(new StubChatClient(ValidBrewery))
-            .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken);
+            .PrepareBrewery(Montreal)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         brewery.NameEn.Should().Be("Harbourwall Brewing");
         brewery.NameLocal.Should().Be("Brasserie du Port");
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_ComposesThePromptAgainstTheDocumentedHeadings()
+    public async Task PrepareBrewery_ComposesThePromptAgainstTheDocumentedHeadings()
     {
         StubChatClient client = new(ValidBrewery);
 
-        await Create(client).GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken);
+        await Create(client)
+            .PrepareBrewery(Montreal)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         IList<ChatMessage> conversation = client.Conversations[0];
         conversation[0].Role.Should().Be(ChatRole.System);
@@ -108,7 +111,7 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_CapsEachSourceOnItsOwn()
+    public async Task PrepareBrewery_CapsEachSourceOnItsOwn()
     {
         string longText = string.Join(' ', Enumerable.Repeat("word", 1000));
         EnrichedCity city = Montreal with
@@ -124,14 +127,14 @@ public class ChatClientDataGeneratorTests
         };
         StubChatClient client = new(ValidBrewery);
 
-        await Create(client).GenerateBreweryAsync(city, TestContext.Current.CancellationToken);
+        await Create(client).PrepareBrewery(city).RunAsync(TestContext.Current.CancellationToken);
 
         string userPrompt = client.Conversations[0][1].Text!;
         userPrompt.Should().Contain("...").And.Contain("Quebec brews a lot.");
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_KeepsAllSourcesInsideTheTotalContextBudget()
+    public async Task PrepareBrewery_KeepsAllSourcesInsideTheTotalContextBudget()
     {
         Citation[] sources =
         [
@@ -154,7 +157,7 @@ public class ChatClientDataGeneratorTests
         };
         StubChatClient client = new(ValidBrewery);
 
-        await Create(client).GenerateBreweryAsync(city, TestContext.Current.CancellationToken);
+        await Create(client).PrepareBrewery(city).RunAsync(TestContext.Current.CancellationToken);
 
         string userPrompt = client.Conversations[0][1].Text!;
         string context = userPrompt[
@@ -175,17 +178,13 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateUserAsync_ComposesThePromptAgainstTheDocumentedHeadings()
+    public async Task PrepareUser_ComposesThePromptAgainstTheDocumentedHeadings()
     {
         StubChatClient client = new(ValidUser);
 
         await Create(client)
-            .GenerateUserAsync(
-                Montreal.City,
-                Persona,
-                SampledName,
-                TestContext.Current.CancellationToken
-            );
+            .PrepareUser(Montreal.City, Persona, SampledName)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         string userPrompt = client.Conversations[0][1].Text!;
         userPrompt.Should().Contain("## NAME:").And.Contain("Marie Tremblay");
@@ -196,11 +195,13 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_RequestsSchemaConstrainedOutput()
+    public async Task PrepareBrewery_RequestsSchemaConstrainedOutput()
     {
         StubChatClient client = new(ValidBrewery);
 
-        await Create(client).GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken);
+        await Create(client)
+            .PrepareBrewery(Montreal)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         ChatOptions options = client.OptionsSeen[0]!;
         options.Temperature.Should().Be(0.8f);
@@ -209,12 +210,13 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_WithoutSamplingOptions_OmitsThemFromTheRequest()
+    public async Task PrepareBrewery_WithoutSamplingOptions_OmitsThemFromTheRequest()
     {
         StubChatClient client = new(ValidBrewery);
 
         await Create(client, temperature: null, topP: null)
-            .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken);
+            .PrepareBrewery(Montreal)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         ChatOptions options = client.OptionsSeen[0]!;
         options.Temperature.Should().BeNull();
@@ -222,14 +224,15 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_WhenTheEndpointThrows_ThrowsAGenerationEndpointException()
+    public async Task PrepareBrewery_WhenTheEndpointThrows_ThrowsAGenerationEndpointException()
     {
         HttpRequestException cause = new("HTTP 400 unsupported_parameter top_p");
 
         GenerationEndpointException exception =
             await Assert.ThrowsAsync<GenerationEndpointException>(() =>
                 Create(new ThrowingChatClient(cause))
-                    .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken)
+                    .PrepareBrewery(Montreal)
+                    .RunAsync(TestContext.Current.CancellationToken)
             );
 
         exception.InnerException.Should().BeSameAs(cause);
@@ -239,21 +242,23 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_WhenCancelled_DoesNotWrapTheCancellation()
+    public async Task PrepareBrewery_WhenCancelled_DoesNotWrapTheCancellation()
     {
         await Assert.ThrowsAsync<OperationCanceledException>(() =>
             Create(new ThrowingChatClient(new OperationCanceledException()))
-                .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken)
+                .PrepareBrewery(Montreal)
+                .RunAsync(TestContext.Current.CancellationToken)
         );
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_WithInvalidFirstResponse_RetriesWithTheFailureAsFeedback()
+    public async Task PrepareBrewery_WithInvalidFirstResponse_RetriesWithTheFailureAsFeedback()
     {
         StubChatClient client = new("""{"name_en":"only one key"}""", ValidBrewery);
 
         GeneratedBrewery brewery = await Create(client)
-            .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken);
+            .PrepareBrewery(Montreal)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         brewery.NameEn.Should().Be("Harbourwall Brewing");
         client.Conversations.Should().HaveCount(2);
@@ -265,12 +270,12 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_AfterThreeFailures_Throws()
+    public async Task PrepareBrewery_AfterThreeFailures_Throws()
     {
         StubChatClient client = new("not json at all");
 
         Exception exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            Create(client).GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken)
+            Create(client).PrepareBrewery(Montreal).RunAsync(TestContext.Current.CancellationToken)
         );
 
         client.Conversations.Should().HaveCount(3);
@@ -279,7 +284,7 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateUserAsync_WhenActivityWeightIsOutOfRange_Retries()
+    public async Task PrepareUser_WhenActivityWeightIsOutOfRange_Retries()
     {
         StubChatClient client = new(
             """{"username":"u","bio":"b","activity_weight":4.2}""",
@@ -287,24 +292,21 @@ public class ChatClientDataGeneratorTests
         );
 
         GeneratedUser user = await Create(client)
-            .GenerateUserAsync(
-                Montreal.City,
-                Persona,
-                SampledName,
-                TestContext.Current.CancellationToken
-            );
+            .PrepareUser(Montreal.City, Persona, SampledName)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         user.ActivityWeight.Should().Be(0.62);
         client.Conversations[1][3].Text.Should().Contain("activity_weight must be between 0 and 1");
     }
 
     [Fact]
-    public async Task GenerateBreweryAsync_ToleratesAProsePreamble()
+    public async Task PrepareBrewery_ToleratesAProsePreamble()
     {
         StubChatClient client = new("Sure! Here is the JSON:\n```json\n" + ValidBrewery);
 
         GeneratedBrewery brewery = await Create(client)
-            .GenerateBreweryAsync(Montreal, TestContext.Current.CancellationToken);
+            .PrepareBrewery(Montreal)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         brewery.NameEn.Should().Be("Harbourwall Brewing");
         client.Conversations.Should().HaveCount(1);
@@ -331,10 +333,11 @@ public class ChatClientDataGeneratorTests
     );
 
     [Fact]
-    public async Task GenerateBeerAsync_ReturnsTheParsedPayload()
+    public async Task PrepareBeer_ReturnsTheParsedPayload()
     {
         GeneratedBeer beer = await Create(new StubChatClient(ValidBeer))
-            .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+            .PrepareBeer(Harbourwall, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         beer.Name.Should().Be("Salt Spray Gose");
         beer.Abv.Should().Be(4.5m);
@@ -342,12 +345,13 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBeerAsync_ComposesThePromptAgainstTheDocumentedHeadings()
+    public async Task PrepareBeer_ComposesThePromptAgainstTheDocumentedHeadings()
     {
         StubChatClient client = new(ValidBeer);
 
         await Create(client)
-            .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+            .PrepareBeer(Harbourwall, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         IList<ChatMessage> conversation = client.Conversations[0];
         conversation[0].Text.Should().Be("SYSTEM PROMPT FOR BEER_GENERATION");
@@ -367,7 +371,7 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBeerAsync_UnderACommaDecimalCulture_StillWritesDotDecimals()
+    public async Task PrepareBeer_UnderACommaDecimalCulture_StillWritesDotDecimals()
     {
         CultureInfo original = CultureInfo.CurrentCulture;
         CultureInfo.CurrentCulture = new CultureInfo("de-DE");
@@ -376,7 +380,8 @@ public class ChatClientDataGeneratorTests
             StubChatClient client = new(ValidBeer);
 
             await Create(client)
-                .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+                .PrepareBeer(Harbourwall, Gose)
+                .RunAsync(TestContext.Current.CancellationToken);
 
             client.Conversations[0][1].Text.Should().Contain("4.2 to 4.8").And.NotContain("4,2");
         }
@@ -387,18 +392,19 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBeerAsync_RequestsSchemaConstrainedOutput()
+    public async Task PrepareBeer_RequestsSchemaConstrainedOutput()
     {
         StubChatClient client = new(ValidBeer);
 
         await Create(client)
-            .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+            .PrepareBeer(Harbourwall, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         client.OptionsSeen[0]!.ResponseFormat.Should().BeOfType<ChatResponseFormatJson>();
     }
 
     [Fact]
-    public async Task GenerateBeerAsync_WhenAbvIsOutsideTheStyleRange_RetriesWithTheFailureAsFeedback()
+    public async Task PrepareBeer_WhenAbvIsOutsideTheStyleRange_RetriesWithTheFailureAsFeedback()
     {
         StubChatClient client = new(
             """{"name":"Too Strong","description":"d","abv":9.0,"ibu":8}""",
@@ -406,7 +412,8 @@ public class ChatClientDataGeneratorTests
         );
 
         GeneratedBeer beer = await Create(client)
-            .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken);
+            .PrepareBeer(Harbourwall, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         beer.Name.Should().Be("Salt Spray Gose");
         client.Conversations.Should().HaveCount(2);
@@ -414,7 +421,7 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBeerAsync_AfterThreeInvalidResponses_Throws()
+    public async Task PrepareBeer_AfterThreeInvalidResponses_Throws()
     {
         StubChatClient client = new(
             """{"name":"Too Bitter","description":"d","abv":4.5,"ibu":90}"""
@@ -422,7 +429,8 @@ public class ChatClientDataGeneratorTests
 
         Exception exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
             Create(client)
-                .GenerateBeerAsync(Harbourwall, Gose, TestContext.Current.CancellationToken)
+                .PrepareBeer(Harbourwall, Gose)
+                .RunAsync(TestContext.Current.CancellationToken)
         );
 
         client.Conversations.Should().HaveCount(3);
@@ -431,12 +439,47 @@ public class ChatClientDataGeneratorTests
     }
 
     [Fact]
-    public void BeerPromptVersion_ChangesWithThePromptText()
+    public async Task PrepareBrewery_ExposesTheExactPromptsThatItSends()
     {
-        ChatClientDataGenerator generator = Create(new StubChatClient(ValidBeer));
+        StubChatClient client = new(ValidBrewery);
+        ChatClientDataGenerator generator = Create(client);
 
-        generator.BeerPromptVersion.Should().HaveLength(12);
-        generator.BeerPromptVersion.Should().NotBe(generator.BreweryPromptVersion);
+        GenerationCall<GeneratedBrewery> call = generator.PrepareBrewery(Montreal);
+        client.Conversations.Should().BeEmpty();
+        await call.RunAsync(TestContext.Current.CancellationToken);
+
+        client.Conversations[0][0].Text.Should().Be(generator.BrewerySystemPrompt);
+        client.Conversations[0][1].Text.Should().Be(call.UserPrompt);
+    }
+
+    [Fact]
+    public async Task PrepareUser_ExposesTheExactPromptsThatItSends()
+    {
+        StubChatClient client = new(ValidUser);
+        ChatClientDataGenerator generator = Create(client);
+
+        GenerationCall<GeneratedUser> call = generator.PrepareUser(
+            Montreal.City,
+            Persona,
+            SampledName
+        );
+        await call.RunAsync(TestContext.Current.CancellationToken);
+
+        client.Conversations[0][0].Text.Should().Be(generator.UserSystemPrompt);
+        client.Conversations[0][1].Text.Should().Be(call.UserPrompt);
+    }
+
+    [Fact]
+    public async Task PrepareBeer_ExposesTheExactPromptsThatItSends()
+    {
+        StubChatClient client = new(ValidBeer);
+        ChatClientDataGenerator generator = Create(client);
+
+        GenerationCall<GeneratedBeer> call = generator.PrepareBeer(Harbourwall, Gose);
+        await call.RunAsync(TestContext.Current.CancellationToken);
+
+        client.Conversations[0][0].Text.Should().Be(generator.BeerSystemPrompt);
+        client.Conversations[0][1].Text.Should().Be(call.UserPrompt);
     }
 
     private sealed class StubChatClient(params string[] responses) : IChatClient

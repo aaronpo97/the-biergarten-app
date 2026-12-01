@@ -1,5 +1,4 @@
 using AwesomeAssertions;
-using Biergarten.Pipeline.Domain.Models;
 using Biergarten.Pipeline.Domain.Models.Cities;
 using Biergarten.Pipeline.Domain.Models.Users;
 using Biergarten.Pipeline.Orchestration;
@@ -31,7 +30,7 @@ public class RoundRobinBreweryOwnerStrategyTests
             new GeneratedUser(username, "I drink saisons.", 0.5),
             $"{username}@example.test",
             new DateOnly(1991, 4, 17),
-            new GenerationMetadata(Guid.NewGuid(), "mock", "v1"),
+            Guid.NewGuid(),
             Guid.NewGuid(),
             Guid.NewGuid(),
             $"avatars/{username}",

@@ -37,54 +37,41 @@ public class MockDataGeneratorTests
     );
 
     [Fact]
-    public async Task GenerateBeerAsync_ReturnsTheSameBeerForTheSameInputs()
+    public async Task PrepareBeer_ReturnsTheSameBeerForTheSameInputs()
     {
         MockDataGenerator generator = new();
 
-        GeneratedBeer first = await generator.GenerateBeerAsync(
-            Harbourwall,
-            Gose,
-            TestContext.Current.CancellationToken
-        );
-        GeneratedBeer second = await generator.GenerateBeerAsync(
-            Harbourwall,
-            Gose,
-            TestContext.Current.CancellationToken
-        );
+        GeneratedBeer first = await generator
+            .PrepareBeer(Harbourwall, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
+        GeneratedBeer second = await generator
+            .PrepareBeer(Harbourwall, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         first.Should().Be(second);
     }
 
     [Fact]
-    public async Task GenerateBeerAsync_ForTwoBreweriesWithTheSameName_ReturnsDifferentBeers()
+    public async Task PrepareBeer_ForTwoBreweriesWithTheSameName_ReturnsDifferentBeers()
     {
         MockDataGenerator generator = new();
 
-        GeneratedBeer first = await generator.GenerateBeerAsync(
-            Harbourwall,
-            Gose,
-            TestContext.Current.CancellationToken
-        );
-        GeneratedBeer second = await generator.GenerateBeerAsync(
-            Harbourwall with
-            {
-                BreweryId = 2,
-            },
-            Gose,
-            TestContext.Current.CancellationToken
-        );
+        GeneratedBeer first = await generator
+            .PrepareBeer(Harbourwall, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
+        GeneratedBeer second = await generator
+            .PrepareBeer(Harbourwall with { BreweryId = 2 }, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         first.Should().NotBe(second);
     }
 
     [Fact]
-    public async Task GenerateBeerAsync_ProducesABeerThatPassesValidation()
+    public async Task PrepareBeer_ProducesABeerThatPassesValidation()
     {
-        GeneratedBeer beer = await new MockDataGenerator().GenerateBeerAsync(
-            Harbourwall,
-            Gose,
-            TestContext.Current.CancellationToken
-        );
+        GeneratedBeer beer = await new MockDataGenerator()
+            .PrepareBeer(Harbourwall, Gose)
+            .RunAsync(TestContext.Current.CancellationToken);
 
         string json = System.Text.Json.JsonSerializer.Serialize(beer);
         GenerationValidation.ValidateBeer(json, Gose, out _).Should().BeNull();
@@ -92,19 +79,28 @@ public class MockDataGeneratorTests
     }
 
     [Fact]
-    public async Task GenerateBeerAsync_WithAStyleMissingARange_ThrowsNamingTheStyle()
+    public async Task PrepareBeer_WithAStyleMissingARange_ThrowsNamingTheStyle()
     {
         BeerStyle noRange = Gose with { MinAbv = null };
 
         InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
             () =>
-                new MockDataGenerator().GenerateBeerAsync(
-                    Harbourwall,
-                    noRange,
-                    TestContext.Current.CancellationToken
-                )
+                new MockDataGenerator()
+                    .PrepareBeer(Harbourwall, noRange)
+                    .RunAsync(TestContext.Current.CancellationToken)
         );
 
         exception.Message.Should().Contain("Gose").And.Contain("ABV and IBU ranges");
+    }
+
+    [Fact]
+    public void Prompts_AreNull()
+    {
+        MockDataGenerator generator = new();
+
+        generator.UserSystemPrompt.Should().BeNull();
+        generator.BrewerySystemPrompt.Should().BeNull();
+        generator.BeerSystemPrompt.Should().BeNull();
+        generator.PrepareBeer(Harbourwall, Gose).UserPrompt.Should().BeNull();
     }
 }
