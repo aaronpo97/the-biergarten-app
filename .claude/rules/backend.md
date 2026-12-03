@@ -38,7 +38,7 @@ dotnet tool restore && dotnet csharpier format --config-path .csharpierrc.json .
 ## Architecture
 
 Vertical-slice: one `Biergarten.Api.Features` project (`apps/api/src/Biergarten.Api.Features/`) holds one folder per
-capability (`Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`, `Users/`). Each folder owns
+capability (`Beers/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`, `Users/`). Each folder owns
 its MediatR commands/queries/handlers, FluentValidation validators, Dapper repository, and DTOs
 end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...`).
 
@@ -60,7 +60,6 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
 - `Biergarten.Api.Features/Common/` holds `ResponseBody`, the claims helpers and the MediatR pipeline behaviors,
   including
   `UnhandledExceptionLoggingBehavior`, which redacts properties named `password`/`token`.
-- There is no beers slice yet. `BeerPost` and `BeerStyle` exist only as entities and tables.
 
 ## Testing
 

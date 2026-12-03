@@ -18,7 +18,7 @@ public sealed class BeerPost
 
     // Audit Fields
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
-    public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
+    public DateTime? UpdatedAt { get; set; }
     public byte[]? RowVersion { get; set; }
 
     // Navigation Properties

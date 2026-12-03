@@ -45,7 +45,7 @@ else each of those pulls in.
 - **Biergarten.Api**: Program.cs wiring only
   - MediatR, FluentValidation and `AddApplicationPart` for the one `Biergarten.Api.Features` assembly
   - OpenAPI document, Swagger UI (non-Production only), health checks, JWT auth middleware, global exception filter
-  - Controllers live in `Users/`, `Breweries/` and `Locations/`;
+  - Controllers live in `Users/`, `Beers/`, `Breweries/` and `Locations/`;
     `PhotoUpload/` and `Emails/` have MediatR handlers only
 
 - **Feature slices** (folders in the `Biergarten.Api.Features` project): each owns its own controller (where present),
@@ -57,7 +57,9 @@ else each of those pulls in.
   - `Biergarten.Api.Features.Locations` exposes `CityController`, which `Biergarten.Api` references
     and registers; `Geolocation.*` rows are also written directly by
     `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)
-  - There is no beers slice yet
+  - `Biergarten.Api.Features.Beers` exposes `BeerController` (`/api/beer`): create a beer post.
+    It reads `Brewery.BreweryPost` with its own SQL and uses no type from
+    `Biergarten.Api.Features.Breweries`
 
 - **The exceptions to slice isolation**:
   - `Biergarten.Api.Features.Users` uses types from `Biergarten.Api.Features.PhotoUpload`

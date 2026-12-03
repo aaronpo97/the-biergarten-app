@@ -1,5 +1,6 @@
 using System.Reflection;
 using Biergarten.Api.Authentication;
+using Biergarten.Api.Features.Beers.DependencyInjection;
 using Biergarten.Api.Features.Breweries.Controllers;
 using Biergarten.Api.Features.Breweries.DependencyInjection;
 using Biergarten.Api.Features.Common.Behaviors;
@@ -116,6 +117,7 @@ internal static class ServiceCollectionExtensions
             services
                 .AddDatabaseConnection()
                 .AddFeaturesBreweries()
+                .AddFeaturesBeers()
                 .AddFeaturesUsers()
                 .AddFeaturesEmails()
                 .AddFeaturesPhotoUpload()

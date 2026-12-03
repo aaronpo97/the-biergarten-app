@@ -50,7 +50,7 @@ Authentication workflow diagrams, one per flow, under
 The backend organizes business capabilities as feature slices instead of
 technical layers.
 
-Each feature (`Biergarten.Api.Features.Users`, `Biergarten.Api.Features.Breweries`, `Biergarten.Api.Features.Emails`,
+Each feature (`Biergarten.Api.Features.Users`, `Biergarten.Api.Features.Beers`, `Biergarten.Api.Features.Breweries`, `Biergarten.Api.Features.Emails`,
 `Biergarten.Api.Features.Locations`, `Biergarten.Api.Features.PhotoUpload`) is a single project that owns its
 own MediatR commands/queries/handlers, validators, and repository end to end.
 
@@ -76,6 +76,7 @@ flowchart TB
         S3["Biergarten.Api.Features.Emails<br/>(internal only)<br/>Notifications,<br/>EmailDispatcher"]
         S4["Biergarten.Api.Features.Locations<br/>CityController, Queries,<br/>Repository"]
         S5["Biergarten.Api.Features.PhotoUpload<br/>(internal only)<br/>Commands, Handlers,<br/>Repository"]
+        S6["Biergarten.Api.Features.Beers<br/>Controller, Commands/Queries,<br/>Handlers, Repository"]
     end
 
     subgraph SHARED["Biergarten.Api.Features/Common (cross-slice code)"]
@@ -138,7 +139,7 @@ below for what it deliberately excludes)
 - No controllers, no business logic, no feature-specific contracts
 - Exists purely to host and wire up the feature slices
 
-#### Feature slices (`Biergarten.Api.Features.Users`, `Biergarten.Api.Features.Breweries`, `Biergarten.Api.Features.Emails`, `Biergarten.Api.Features.Locations`, `Biergarten.Api.Features.PhotoUpload`)
+#### Feature slices (`Biergarten.Api.Features.Users`, `Biergarten.Api.Features.Beers`, `Biergarten.Api.Features.Breweries`, `Biergarten.Api.Features.Emails`, `Biergarten.Api.Features.Locations`, `Biergarten.Api.Features.PhotoUpload`)
 
 **Purpose**: Each slice is the complete vertical for one business capability
 

@@ -1,0 +1,156 @@
+using System.Data.Common;
+using System.Net.Http.Json;
+using System.Text.Json;
+using AwesomeAssertions;
+using Biergarten.Data;
+using Dapper;
+using Microsoft.Extensions.DependencyInjection;
+using Reqnroll;
+
+namespace Biergarten.Api.Specs.Steps;
+
+[Binding]
+public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
+{
+    // Shared with BrewerySteps and AuthSteps through the scenario context.
+    private const string AccessTokenKey = "accessToken";
+    private const string CityIdKey = "cityId";
+    private const string BreweryPostIdKey = "breweryPostId";
+
+    private const string BeerStyleIdKey = "beerStyleId";
+    private const string BeerPostIdKey = "beerPostId";
+
+    private const string FixtureBeerStyleName = "Fixture Style";
+
+    private HttpRequestMessage NewRequest(HttpMethod method, string url, bool authenticated)
+    {
+        HttpRequestMessage requestMessage = new(method, url);
+        if (authenticated && Scenario.TryGetValue<string>(AccessTokenKey, out string? accessToken))
+            requestMessage.Headers.Add("Authorization", $"Bearer {accessToken}");
+        return requestMessage;
+    }
+
+    private async Task SendAsync(HttpRequestMessage requestMessage)
+    {
+        HttpResponseMessage response = await GetClient().SendAsync(requestMessage);
+        Scenario[ResponseKey] = response;
+        Scenario[ResponseBodyKey] = await response.Content.ReadAsStringAsync();
+    }
+
+    private Guid Required(string key) =>
+        Scenario.TryGetValue(key, out Guid id)
+            ? id
+            : throw new InvalidOperationException($"{key} not found in scenario");
+
+    private JsonElement ResponsePayload()
+    {
+        Scenario.TryGetValue<string>(ResponseBodyKey, out string? body).Should().BeTrue();
+        using JsonDocument doc = JsonDocument.Parse(body!);
+        return doc.RootElement.GetProperty("payload").Clone();
+    }
+
+    private async Task CreateBeerAsync(
+        string name,
+        string description,
+        decimal abv,
+        int ibu,
+        Guid breweryPostId,
+        Guid beerStyleId
+    )
+    {
+        HttpRequestMessage requestMessage = NewRequest(HttpMethod.Post, "/api/beer", true);
+        requestMessage.Content = JsonContent.Create(
+            new
+            {
+                name,
+                description,
+                abv,
+                ibu,
+                breweryPostId,
+                beerStyleId,
+            }
+        );
+        await SendAsync(requestMessage);
+    }
+
+    [Given("a beer style exists")]
+    public async Task GivenABeerStyleExists()
+    {
+        ISqlConnectionFactory connectionFactory = GetFactory()
+            .Services.GetRequiredService<ISqlConnectionFactory>();
+        await using DbConnection connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        Scenario[BeerStyleIdKey] = await connection.ExecuteScalarAsync<Guid>(
+            """
+            IF NOT EXISTS (SELECT 1 FROM Beer.BeerStyle WHERE StyleName = @StyleName)
+                INSERT INTO Beer.BeerStyle (StyleName, Description)
+                VALUES (@StyleName, N'A beer style for the integration tests.');
+
+            SELECT BeerStyleID FROM Beer.BeerStyle WHERE StyleName = @StyleName;
+            """,
+            new { StyleName = FixtureBeerStyleName }
+        );
+    }
+
+    [When("I create a beer with values:")]
+    public async Task WhenICreateABeerWithValues(Table table)
+    {
+        DataTableRow row = table.Rows[0];
+        await CreateBeerAsync(
+            row["Name"] ?? "",
+            row["Description"] ?? "",
+            decimal.Parse(row["Abv"], System.Globalization.CultureInfo.InvariantCulture),
+            int.Parse(row["Ibu"]),
+            Required(BreweryPostIdKey),
+            Required(BeerStyleIdKey)
+        );
+    }
+
+    [When("I create a beer for a non-existent brewery")]
+    public async Task WhenICreateABeerForANonExistentBrewery()
+    {
+        await CreateBeerAsync(
+            "Ghost Beer",
+            "A beer from a brewery that does not exist",
+            5m,
+            20,
+            Guid.NewGuid(),
+            Required(BeerStyleIdKey)
+        );
+    }
+
+    [When("I create a beer with a non-existent beer style")]
+    public async Task WhenICreateABeerWithANonExistentBeerStyle()
+    {
+        await CreateBeerAsync(
+            "Styleless Beer",
+            "A beer with a style that does not exist",
+            5m,
+            20,
+            Required(BreweryPostIdKey),
+            Guid.NewGuid()
+        );
+    }
+
+    [Given("I have created a beer")]
+    public async Task GivenIHaveCreatedABeer()
+    {
+        await CreateBeerAsync(
+            "Test Beer",
+            "A test beer",
+            5.2m,
+            30,
+            Required(BreweryPostIdKey),
+            Required(BeerStyleIdKey)
+        );
+
+        Scenario
+            .TryGetValue<HttpResponseMessage>(ResponseKey, out HttpResponseMessage? response)
+            .Should()
+            .BeTrue();
+        ((int)response!.StatusCode).Should().Be(201, "fixture beer creation must succeed");
+
+        Scenario[BeerPostIdKey] = ResponsePayload().GetProperty("beerPostId").GetGuid();
+    }
+}

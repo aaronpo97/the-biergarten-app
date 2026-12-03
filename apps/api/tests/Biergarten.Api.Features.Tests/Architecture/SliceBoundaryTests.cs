@@ -19,6 +19,7 @@ public class SliceBoundaryTests
 
     private static readonly string[] Slices =
     [
+        "Beers",
         "Breweries",
         "Emails",
         "Locations",

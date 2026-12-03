@@ -21,7 +21,7 @@ The project uses a multi-layered testing approach across backend and frontend:
 | Suite                          | Purpose                                                                                                                                                                                                                                                                                             |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Biergarten.Api.Specs**                  | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                                                 |
-| **Biergarten.Api.Features.Tests** | One unit test project for all backend feature slices, with one folder per slice (`Users/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`), covering each slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
+| **Biergarten.Api.Features.Tests** | One unit test project for all backend feature slices, with one folder per slice (`Users/`, `Beers/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`), covering each slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
 | **Storybook Vitest project**   | Browser-based interaction tests for shared website stories                                                                                                                                                                                                                                          |
 | **Storybook Playwright suite** | Browser checks against Storybook-rendered components                                                                                                                                                                                                                                                |
 
@@ -341,6 +341,7 @@ Biergarten.Api.Specs/
 │   ├── ResendConfirmation.feature      # Resend-confirmation scenarios, including a failing mail server
 │   ├── TokenRefresh.feature            # Refresh token scenarios
 │   ├── AccessTokenValidation.feature   # Protected endpoint access scenarios
+│   ├── Beers.feature                   # Beer create scenarios
 │   ├── Breweries.feature               # Brewery create/read/update/delete and count scenarios
 │   ├── NotFound.feature                # 404 handling
 │   ├── AccountManagement.feature       # Username, email, password, profile updates and account deletion
@@ -352,6 +353,7 @@ Biergarten.Api.Specs/
 │   ├── AccountSteps.cs                 # Step definitions for the account management feature
 │   ├── EmailSteps.cs                   # Step definitions for email dispatch assertions and mail-server failures
 │   ├── FollowSteps.cs                  # Step definitions for the follow feature
+│   ├── BeerSteps.cs                    # Step definitions for the Beers feature
 │   ├── BrewerySteps.cs                 # Step definitions for the Breweries feature
 │   └── ApiGeneralSteps.cs              # Shared/general step definitions
 ├── Registration/
@@ -428,7 +430,7 @@ Biergarten.Api.Features.Tests/Users/
 └── TestSupport/                        # shared test fixtures/helpers
 ```
 
-`Breweries/`, `Locations/` and `PhotoUpload/` in `Biergarten.Api.Features.Tests` follow the same
+`Beers/`, `Breweries/`, `Locations/` and `PhotoUpload/` in `Biergarten.Api.Features.Tests` follow the same
 shape: a `Commands/`/`Queries/`
 folder with one test file per handler, plus a `*ValidatorTests.cs` file beside
 each handler whose command or query has a FluentValidation validator

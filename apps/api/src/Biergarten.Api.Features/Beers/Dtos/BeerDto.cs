@@ -1,0 +1,57 @@
+namespace Biergarten.Api.Features.Beers.Dtos;
+
+/// <summary>
+///     Identifies the brewery that brews a beer, with the place of its location.
+/// </summary>
+/// <param name="CityName">
+///     Contains the city of the brewery location, or null when the brewery has no location.
+/// </param>
+/// <param name="StateProvinceName">
+///     Contains the state or province of the brewery location, or null when the brewery has no
+///     location.
+/// </param>
+/// <param name="CountryName">
+///     Contains the country of the brewery location, or null when the brewery has no location.
+/// </param>
+public record BeerBreweryDto(
+    Guid BreweryPostId,
+    string BreweryName,
+    string? CityName,
+    string? StateProvinceName,
+    string? CountryName
+);
+
+/// <summary>
+///     Identifies the style of a beer.
+/// </summary>
+public record BeerStyleSummaryDto(Guid BeerStyleId, string StyleName);
+
+/// <summary>
+///     Represents a beer post returned by the API.
+/// </summary>
+/// <param name="Abv">
+///     Contains the alcohol by volume, as a percentage from 0 to 67.
+/// </param>
+/// <param name="Ibu">
+///     Contains the International Bitterness Units, from 0 to 120.
+/// </param>
+/// <param name="UpdatedAt">
+///     Records the most recent update time, or null when the post has not been updated.
+/// </param>
+/// <param name="RowVersion">
+///     Provides the concurrency token required for updates.
+/// </param>
+public record BeerDto(
+    Guid BeerPostId,
+    string Name,
+    string Description,
+    decimal Abv,
+    int Ibu,
+    Guid PostedById,
+    string PostedByUsername,
+    BeerBreweryDto Brewery,
+    BeerStyleSummaryDto Style,
+    DateTime CreatedAt,
+    DateTime? UpdatedAt,
+    byte[]? RowVersion
+);

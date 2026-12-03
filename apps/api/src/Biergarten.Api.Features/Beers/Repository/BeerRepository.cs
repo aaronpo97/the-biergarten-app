@@ -1,0 +1,228 @@
+using System.Data.Common;
+using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Data;
+using Dapper;
+
+namespace Biergarten.Api.Features.Beers.Repository;
+
+/// <summary>
+///     Implements beer persistence with Dapper.
+/// </summary>
+public class BeerRepository(ISqlConnectionFactory connectionFactory)
+    : DapperRepository(connectionFactory),
+        IBeerRepository
+{
+    /// <summary>
+    ///     Selects one row per beer post with its poster, brewery, brewery place and style.
+    ///     Every brewery has at most one location, so the location joins add no rows.
+    /// </summary>
+    private const string SelectBeerSql = """
+        SELECT
+            bp.BeerPostID AS BeerPostId,
+            bp.Name,
+            bp.Description,
+            bp.ABV AS Abv,
+            bp.IBU AS Ibu,
+            bp.PostedByID AS PostedById,
+            ua.Username AS PostedByUsername,
+            bp.BrewedByID AS BrewedById,
+            br.BreweryName,
+            cd.CityName,
+            cd.StateProvinceName,
+            cd.CountryName,
+            bp.BeerStyleID AS BeerStyleId,
+            bs.StyleName,
+            bp.CreatedAt,
+            bp.UpdatedAt,
+            bp.RowVersion
+        FROM Beer.BeerPost bp
+        INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
+        INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
+        INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
+        LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
+        LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
+        """;
+
+    /// <inheritdoc />
+    public async Task<BeerPost?> GetByIdAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+        BeerRow? row = await connection.QuerySingleOrDefaultAsync<BeerRow>(
+            new CommandDefinition(
+                $"""
+                {SelectBeerSql}
+                WHERE bp.BeerPostID = @BeerPostId
+                """,
+                new { BeerPostId = id },
+                cancellationToken: cancellationToken
+            )
+        );
+
+        return row?.ToEntity();
+    }
+
+    /// <inheritdoc />
+    public async Task CreateAsync(BeerPost beer, CancellationToken cancellationToken = default)
+    {
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+        await using DbTransaction transaction = await connection.BeginTransactionAsync(
+            cancellationToken
+        );
+
+        try
+        {
+            // REPEATABLEREAD holds the shared locks until commit. Without it, a concurrent delete
+            // between this check and the INSERT raises FK error 547, which surfaces as a 503.
+            ReferenceRow references = await connection.QuerySingleAsync<ReferenceRow>(
+                new CommandDefinition(
+                    """
+                    SELECT
+                        CAST(CASE WHEN EXISTS (
+                            SELECT 1 FROM Auth.UserAccount WITH (REPEATABLEREAD)
+                            WHERE UserAccountID = @PostedById
+                        ) THEN 1 ELSE 0 END AS BIT) AS UserExists,
+                        CAST(CASE WHEN EXISTS (
+                            SELECT 1 FROM Brewery.BreweryPost WITH (REPEATABLEREAD)
+                            WHERE BreweryPostID = @BrewedById
+                        ) THEN 1 ELSE 0 END AS BIT) AS BreweryExists,
+                        CAST(CASE WHEN EXISTS (
+                            SELECT 1 FROM Beer.BeerStyle WITH (REPEATABLEREAD)
+                            WHERE BeerStyleID = @BeerStyleId
+                        ) THEN 1 ELSE 0 END AS BIT) AS StyleExists
+                    """,
+                    new
+                    {
+                        beer.PostedById,
+                        beer.BrewedById,
+                        beer.BeerStyleId,
+                    },
+                    transaction,
+                    cancellationToken: cancellationToken
+                )
+            );
+
+            if (!references.UserExists)
+                throw new NotFoundException($"User with ID {beer.PostedById} not found.");
+            if (!references.BreweryExists)
+                throw new NotFoundException($"Brewery with ID {beer.BrewedById} not found.");
+            if (!references.StyleExists)
+                throw new NotFoundException($"Beer style with ID {beer.BeerStyleId} not found.");
+
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    """
+                    INSERT INTO Beer.BeerPost
+                        (BeerPostID, Name, Description, ABV, IBU, PostedByID, BeerStyleID,
+                         BrewedByID)
+                    VALUES
+                        (@BeerPostId, @Name, @Description, @Abv, @Ibu, @PostedById, @BeerStyleId,
+                         @BrewedById)
+                    """,
+                    new
+                    {
+                        beer.BeerPostId,
+                        beer.Name,
+                        beer.Description,
+                        beer.Abv,
+                        beer.Ibu,
+                        beer.PostedById,
+                        beer.BeerStyleId,
+                        beer.BrewedById,
+                    },
+                    transaction,
+                    cancellationToken: cancellationToken
+                )
+            );
+
+            await transaction.CommitAsync(cancellationToken);
+        }
+        catch
+        {
+            await RollbackQuietlyAsync(transaction);
+            throw;
+        }
+    }
+
+    /// <summary>
+    ///     Holds the existence check of the rows that a new beer post references.
+    /// </summary>
+    private sealed class ReferenceRow
+    {
+        public bool UserExists { get; set; }
+        public bool BreweryExists { get; set; }
+        public bool StyleExists { get; set; }
+    }
+
+    /// <summary>
+    ///     Holds one row of <see cref="SelectBeerSql" />.
+    /// </summary>
+    private sealed class BeerRow
+    {
+        public Guid BeerPostId { get; set; }
+        public string Name { get; set; } = string.Empty;
+        public string Description { get; set; } = string.Empty;
+        public decimal Abv { get; set; }
+        public int Ibu { get; set; }
+        public Guid PostedById { get; set; }
+        public string PostedByUsername { get; set; } = string.Empty;
+        public Guid BrewedById { get; set; }
+        public string BreweryName { get; set; } = string.Empty;
+        public string? CityName { get; set; }
+        public string? StateProvinceName { get; set; }
+        public string? CountryName { get; set; }
+        public Guid BeerStyleId { get; set; }
+        public string StyleName { get; set; } = string.Empty;
+        public DateTime CreatedAt { get; set; }
+        public DateTime? UpdatedAt { get; set; }
+        public byte[]? RowVersion { get; set; }
+
+        public BeerPost ToEntity() =>
+            new()
+            {
+                BeerPostId = BeerPostId,
+                Name = Name,
+                Description = Description,
+                Abv = Abv,
+                Ibu = Ibu,
+                PostedById = PostedById,
+                PostedBy = new UserAccount
+                {
+                    UserAccountId = PostedById,
+                    Username = PostedByUsername,
+                },
+                BrewedById = BrewedById,
+                BrewedBy = new BreweryPost
+                {
+                    BreweryPostId = BrewedById,
+                    BreweryName = BreweryName,
+                    Location = CityName is null
+                        ? null
+                        : new BreweryPostLocation
+                        {
+                            BreweryPostId = BrewedById,
+                            City = new City
+                            {
+                                CityName = CityName,
+                                StateProvince = new StateProvince
+                                {
+                                    StateProvinceName = StateProvinceName ?? string.Empty,
+                                    Country = new Country
+                                    {
+                                        CountryName = CountryName ?? string.Empty,
+                                    },
+                                },
+                            },
+                        },
+                },
+                BeerStyleId = BeerStyleId,
+                BeerStyle = new BeerStyle { BeerStyleId = BeerStyleId, BeerStyleName = StyleName },
+                CreatedAt = CreatedAt,
+                UpdatedAt = UpdatedAt,
+                RowVersion = RowVersion,
+            };
+    }
+}

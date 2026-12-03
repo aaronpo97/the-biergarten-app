@@ -12,6 +12,7 @@ Storage["Biergarten.Storage<br/>(S3 client)"]
 subgraph SLICES["Feature Slices"]
 direction LR
 UsersSlice["Biergarten.Api.Features.Users<br/>(controller)"]
+BeerSlice["Biergarten.Api.Features.Beers<br/>(controller)"]
 BrewerySlice["Biergarten.Api.Features.Breweries<br/>(controller)"]
 PhotoSlice["Biergarten.Api.Features.PhotoUpload<br/>(MediatR only)"]
 EmailsSlice["Biergarten.Api.Features.Emails<br/>(MediatR only)"]
@@ -19,6 +20,7 @@ LocationsSlice["Biergarten.Api.Features.Locations<br/>(controller)"]
 end
 
 API -->|AddApplicationPart + MediatR scan| UsersSlice
+API -->|AddApplicationPart + MediatR scan| BeerSlice
 API -->|AddApplicationPart + MediatR scan| BrewerySlice
 API -->|AddApplicationPart + MediatR scan| LocationsSlice
 API -->|MediatR scan only| PhotoSlice

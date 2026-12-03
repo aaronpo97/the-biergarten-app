@@ -6,6 +6,7 @@ config:
 flowchart TB
 subgraph SLICES["Biergarten.Api.Features project (one folder per slice)"]
 direction LR
+BeerSlice["Biergarten.Api.Features.Beers"]
 BrewerySlice["Biergarten.Api.Features.Breweries"]
 LocationsSlice["Biergarten.Api.Features.Locations"]
 PhotoSlice["Biergarten.Api.Features.PhotoUpload"]
@@ -24,6 +25,7 @@ EmailTemplates["Biergarten.Api.EmailTemplates"]
 
 UsersSlice == uses UploadPhotoCommand ==> PhotoSlice
 EmailsSlice == handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification ==> UsersSlice
+BeerSlice --> FOUNDATION
 BrewerySlice --> FOUNDATION
 LocationsSlice --> FOUNDATION
 PhotoSlice --> FOUNDATION
