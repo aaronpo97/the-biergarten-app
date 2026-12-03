@@ -1,5 +1,8 @@
 using Biergarten.Api.Features.Beers.Commands.CreateBeer;
 using Biergarten.Api.Features.Beers.Dtos;
+using Biergarten.Api.Features.Beers.Queries.GetAllBeers;
+using Biergarten.Api.Features.Beers.Queries.GetBeerById;
+using Biergarten.Api.Features.Beers.Queries.GetBreweryBeers;
 using Biergarten.Api.Features.Common;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -8,7 +11,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Biergarten.Api.Features.Beers.Controllers;
 
 /// <summary>
-///     Provides HTTP endpoints for managing beer posts.
+///     Provides HTTP endpoints for reading and managing beer posts.
 /// </summary>
 /// <remarks>
 ///     Requests require JWT authentication unless the endpoint allows anonymous access.
@@ -18,6 +21,93 @@ namespace Biergarten.Api.Features.Beers.Controllers;
 [Authorize(AuthenticationSchemes = "JWT")]
 public class BeerController(IMediator mediator) : ControllerBase
 {
+    /// <summary>
+    ///     Returns the beer post identified by <paramref name="id" />.
+    /// </summary>
+    /// <remarks>This endpoint permits anonymous access.</remarks>
+    /// <returns>
+    ///     A successful response containing the post, or <c>404 Not Found</c> when it is absent.
+    /// </returns>
+    [AllowAnonymous]
+    [HttpGet("{id:guid}")]
+    public async Task<ActionResult<ResponseBody<BeerDto>>> GetById(
+        Guid id,
+        CancellationToken cancellationToken
+    )
+    {
+        BeerDto? beer = await mediator.Send(new GetBeerByIdQuery(id), cancellationToken);
+        if (beer is null)
+            return NotFound(new ResponseBody { Message = $"Beer with ID {id} not found." });
+
+        return Ok(
+            new ResponseBody<BeerDto> { Message = "Beer retrieved successfully.", Payload = beer }
+        );
+    }
+
+    /// <summary>
+    ///     Returns one page of the beer posts of all breweries, newest first.
+    /// </summary>
+    /// <param name="limit">
+    ///     Sets the page size, from 1 to 100; <see langword="null" /> means 50.
+    /// </param>
+    /// <param name="offset">Skips this many posts; <see langword="null" /> means none.</param>
+    /// <remarks>This endpoint permits anonymous access.</remarks>
+    [AllowAnonymous]
+    [HttpGet]
+    public async Task<ActionResult<ResponseBody<IEnumerable<BeerDto>>>> GetAll(
+        [FromQuery] int? limit,
+        [FromQuery] int? offset,
+        CancellationToken cancellationToken
+    )
+    {
+        IEnumerable<BeerDto> beers = await mediator.Send(
+            new GetAllBeersQuery(limit, offset),
+            cancellationToken
+        );
+        return Ok(
+            new ResponseBody<IEnumerable<BeerDto>>
+            {
+                Message = "Beers retrieved successfully.",
+                Payload = beers,
+            }
+        );
+    }
+
+    /// <summary>
+    ///     Returns one page of the beer posts of one brewery, newest first.
+    /// </summary>
+    /// <param name="breweryId">Identifies the brewery.</param>
+    /// <param name="limit">
+    ///     Sets the page size, from 1 to 100; <see langword="null" /> means 50.
+    /// </param>
+    /// <param name="offset">Skips this many posts; <see langword="null" /> means none.</param>
+    /// <remarks>This endpoint permits anonymous access.</remarks>
+    /// <returns>
+    ///     A successful response containing the page, or <c>404 Not Found</c> when the brewery
+    ///     does not exist.
+    /// </returns>
+    [AllowAnonymous]
+    [HttpGet("/api/brewery/{breweryId:guid}/beers")]
+    public async Task<ActionResult<ResponseBody<IEnumerable<BeerDto>>>> GetByBrewery(
+        Guid breweryId,
+        [FromQuery] int? limit,
+        [FromQuery] int? offset,
+        CancellationToken cancellationToken
+    )
+    {
+        IEnumerable<BeerDto> beers = await mediator.Send(
+            new GetBreweryBeersQuery(breweryId, limit, offset),
+            cancellationToken
+        );
+        return Ok(
+            new ResponseBody<IEnumerable<BeerDto>>
+            {
+                Message = "Beers retrieved successfully.",
+                Payload = beers,
+            }
+        );
+    }
+
     /// <summary>
     ///     Creates a beer post for the authenticated user.
     /// </summary>

@@ -153,4 +153,92 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         Scenario[BeerPostIdKey] = ResponsePayload().GetProperty("beerPostId").GetGuid();
     }
+
+    [Given("another brewery has a beer")]
+    public async Task GivenAnotherBreweryHasABeer()
+    {
+        HttpRequestMessage breweryRequest = NewRequest(HttpMethod.Post, "/api/brewery", true);
+        breweryRequest.Content = JsonContent.Create(
+            new
+            {
+                breweryName = "Other Brewery",
+                description = "A second brewery",
+                location = new
+                {
+                    cityId = Required(CityIdKey),
+                    addressLine1 = "1 Other St",
+                    addressLine2 = (string?)null,
+                    postalCode = "00000",
+                    coordinates = (object?)null,
+                },
+            }
+        );
+        await SendAsync(breweryRequest);
+        Guid otherBreweryId = ResponsePayload().GetProperty("breweryPostId").GetGuid();
+
+        await CreateBeerAsync(
+            "Other Beer",
+            "A beer from the other brewery",
+            6m,
+            40,
+            otherBreweryId,
+            Required(BeerStyleIdKey)
+        );
+        ((int)((HttpResponseMessage)Scenario[ResponseKey]).StatusCode)
+            .Should()
+            .Be(201, "fixture beer creation must succeed");
+    }
+
+    [When("an anonymous visitor retrieves the beer by ID")]
+    public async Task WhenAnAnonymousVisitorRetrievesTheBeerById()
+    {
+        await SendAsync(NewRequest(HttpMethod.Get, $"/api/beer/{Required(BeerPostIdKey)}", false));
+    }
+
+    [When("an anonymous visitor retrieves a beer by a non-existent ID")]
+    public async Task WhenAnAnonymousVisitorRetrievesABeerByANonExistentId()
+    {
+        await SendAsync(NewRequest(HttpMethod.Get, $"/api/beer/{Guid.NewGuid()}", false));
+    }
+
+    [When("an anonymous visitor lists the beers of the brewery")]
+    public async Task WhenAnAnonymousVisitorListsTheBeersOfTheBrewery()
+    {
+        await SendAsync(
+            NewRequest(HttpMethod.Get, $"/api/brewery/{Required(BreweryPostIdKey)}/beers", false)
+        );
+    }
+
+    [When("an anonymous visitor lists the beers of a non-existent brewery")]
+    public async Task WhenAnAnonymousVisitorListsTheBeersOfANonExistentBrewery()
+    {
+        await SendAsync(NewRequest(HttpMethod.Get, $"/api/brewery/{Guid.NewGuid()}/beers", false));
+    }
+
+    [Then("every listed beer belongs to the brewery")]
+    public void ThenEveryListedBeerBelongsToTheBrewery()
+    {
+        Guid breweryPostId = Required(BreweryPostIdKey);
+        JsonElement payload = ResponsePayload();
+
+        payload.GetArrayLength().Should().BeGreaterThan(0);
+        foreach (JsonElement beer in payload.EnumerateArray())
+            beer.GetProperty("brewery")
+                .GetProperty("breweryPostId")
+                .GetGuid()
+                .Should()
+                .Be(breweryPostId);
+    }
+
+    [Then("the listed beers include the created beer")]
+    public void ThenTheListedBeersIncludeTheCreatedBeer()
+    {
+        Guid beerPostId = Required(BeerPostIdKey);
+
+        ResponsePayload()
+            .EnumerateArray()
+            .Select(beer => beer.GetProperty("beerPostId").GetGuid())
+            .Should()
+            .Contain(beerPostId);
+    }
 }

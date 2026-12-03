@@ -49,8 +49,10 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
   enforces this with NetArchTest. A new exception goes in its `AllowedDependencies` list. `Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no `Controllers/`; other slices
   reach them via MediatR/DI.
 - One folder per operation under `Commands/<Op>/` or `Queries/<Op>/`: the record, its
-  `IRequestHandler`, and (for commands) a validator. Controllers bind straight to the
-  Command/Query, except authenticated routes that need the caller's id injected from the JWT.
+  `IRequestHandler`, and (for commands) a validator. Controllers bind a request body straight
+  to its Command, except authenticated routes that need the caller's id injected from the JWT.
+  Query-string and route values bind to explicit action parameters, and the action builds the
+  Query record.
 - Queries return a dedicated `Dto`, never a domain entity.
 - Repositories are raw Dapper/ADO.NET SQL, one per slice, on `DapperRepository`. Optimistic
   concurrency goes through `UPDATE ... WHERE ... AND RowVersion = @RowVersion`.

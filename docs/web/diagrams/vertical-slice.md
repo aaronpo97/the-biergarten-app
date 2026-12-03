@@ -57,9 +57,10 @@ else each of those pulls in.
   - `Biergarten.Api.Features.Locations` exposes `CityController`, which `Biergarten.Api` references
     and registers; `Geolocation.*` rows are also written directly by
     `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)
-  - `Biergarten.Api.Features.Beers` exposes `BeerController` (`/api/beer`): create a beer post.
-    It reads `Brewery.BreweryPost` with its own SQL and uses no type from
-    `Biergarten.Api.Features.Breweries`
+  - `Biergarten.Api.Features.Beers` exposes `BeerController` (`/api/beer`): create a beer post,
+    read one by ID, and list beer posts newest first, for all breweries or for one brewery
+    (`/api/brewery/{breweryId}/beers`). It reads
+    `Brewery.BreweryPost` with its own SQL and uses no type from `Biergarten.Api.Features.Breweries`
 
 - **The exceptions to slice isolation**:
   - `Biergarten.Api.Features.Users` uses types from `Biergarten.Api.Features.PhotoUpload`

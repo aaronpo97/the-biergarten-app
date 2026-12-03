@@ -147,7 +147,7 @@ below for what it deliberately excludes)
 
 | Component                                          | Description                                                                                                                                |
 | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Controllers/`                                     | HTTP endpoints, binding directly to Command/Query types as the request contract                                                            |
+| `Controllers/`                                     | HTTP endpoints; bodies bind to Command types, and reads build Query types from parameters                                                  |
 | `Commands/<Operation>/` and `Queries/<Operation>/` | One folder per operation, each containing the Command/Query record, its `IRequestHandler`, and (for commands) a FluentValidation validator |
 | `Repository/`                                      | The slice's own Dapper repository implementation                                                                                           |
 | `Dtos/`                                            | Response shapes returned by query handlers (never the raw domain entity)                                                                   |
@@ -271,11 +271,12 @@ of the `Biergarten.Api.Features` project
 - Each HTTP write operation is a `Command` (for example, `CreateBreweryCommand`
   in `Biergarten.Api.Features.Breweries/Commands/CreateBrewery/`); each read operation is a
   `Query` (for example, `GetBreweryByIdQuery`)
-- Controllers generally bind directly to the Command/Query as the request body;
+- Controllers bind a request body directly to its Command;
   there is no separate request DTO + mapping step for writes
   - The exception to this is for authenticated routes, when the current user id
-    needs to be extracted from the authentication token to be used in a command
-    or query.
+    needs to be extracted from the authentication token to be used in a command.
+- Reads take query-string and route values as explicit action parameters, and the
+  action builds the Query (for example, `new GetAllBeersQuery(limit, offset)`)
 - A single shared `ValidationBehavior<TRequest,TResponse>`
   (`Biergarten.Api.Features/Common/Behaviors/`) runs FluentValidation validators in the
   MediatR pipeline before any handler executes

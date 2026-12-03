@@ -13,36 +13,8 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IBeerRepository
 {
-    /// <summary>
-    ///     Selects one row per beer post with its poster, brewery, brewery place and style.
-    ///     Every brewery has at most one location, so the location joins add no rows.
-    /// </summary>
-    private const string SelectBeerSql = """
-        SELECT
-            bp.BeerPostID AS BeerPostId,
-            bp.Name,
-            bp.Description,
-            bp.ABV AS Abv,
-            bp.IBU AS Ibu,
-            bp.PostedByID AS PostedById,
-            ua.Username AS PostedByUsername,
-            bp.BrewedByID AS BrewedById,
-            br.BreweryName,
-            cd.CityName,
-            cd.StateProvinceName,
-            cd.CountryName,
-            bp.BeerStyleID AS BeerStyleId,
-            bs.StyleName,
-            bp.CreatedAt,
-            bp.UpdatedAt,
-            bp.RowVersion
-        FROM Beer.BeerPost bp
-        INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
-        INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
-        INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
-        LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
-        LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
-        """;
+    // Each statement is one complete SQL literal, with no shared fragments. Every brewery has at
+    // most one location, so the location joins add no rows.
 
     /// <inheritdoc />
     public async Task<BeerPost?> GetByIdAsync(
@@ -53,8 +25,31 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
         await using DbConnection connection = await CreateConnection(cancellationToken);
         BeerRow? row = await connection.QuerySingleOrDefaultAsync<BeerRow>(
             new CommandDefinition(
-                $"""
-                {SelectBeerSql}
+                """
+                SELECT
+                    bp.BeerPostID AS BeerPostId,
+                    bp.Name,
+                    bp.Description,
+                    bp.ABV AS Abv,
+                    bp.IBU AS Ibu,
+                    bp.PostedByID AS PostedById,
+                    ua.Username AS PostedByUsername,
+                    bp.BrewedByID AS BrewedById,
+                    br.BreweryName,
+                    cd.CityName,
+                    cd.StateProvinceName,
+                    cd.CountryName,
+                    bp.BeerStyleID AS BeerStyleId,
+                    bs.StyleName,
+                    bp.CreatedAt,
+                    bp.UpdatedAt,
+                    bp.RowVersion
+                FROM Beer.BeerPost bp
+                INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
+                INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
+                INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
+                LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
+                LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
                 WHERE bp.BeerPostID = @BeerPostId
                 """,
                 new { BeerPostId = id },
@@ -63,6 +58,119 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
         );
 
         return row?.ToEntity();
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<BeerPost>> GetAllAsync(
+        int limit,
+        int offset,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+
+        // BeerPostID breaks ties between posts with the same CreatedAt (for example, posts from
+        // one seed load), so that the pages do not overlap.
+        IEnumerable<BeerRow> rows = await connection.QueryAsync<BeerRow>(
+            new CommandDefinition(
+                """
+                SELECT
+                    bp.BeerPostID AS BeerPostId,
+                    bp.Name,
+                    bp.Description,
+                    bp.ABV AS Abv,
+                    bp.IBU AS Ibu,
+                    bp.PostedByID AS PostedById,
+                    ua.Username AS PostedByUsername,
+                    bp.BrewedByID AS BrewedById,
+                    br.BreweryName,
+                    cd.CityName,
+                    cd.StateProvinceName,
+                    cd.CountryName,
+                    bp.BeerStyleID AS BeerStyleId,
+                    bs.StyleName,
+                    bp.CreatedAt,
+                    bp.UpdatedAt,
+                    bp.RowVersion
+                FROM Beer.BeerPost bp
+                INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
+                INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
+                INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
+                LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
+                LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
+                ORDER BY bp.CreatedAt DESC, bp.BeerPostID DESC
+                OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
+                """,
+                new { Offset = offset, Limit = limit },
+                cancellationToken: cancellationToken
+            )
+        );
+
+        return rows.Select(row => row.ToEntity());
+    }
+
+    /// <inheritdoc />
+    public async Task<IEnumerable<BeerPost>> GetByBreweryAsync(
+        Guid breweryPostId,
+        int limit,
+        int offset,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+
+        // One batch, one round trip: the existence check tells an unknown brewery (404) from a
+        // brewery with no beers (empty list). The ORDER BY matches GetAllAsync.
+        await using SqlMapper.GridReader results = await connection.QueryMultipleAsync(
+            new CommandDefinition(
+                """
+                SELECT CAST(CASE WHEN EXISTS (
+                    SELECT 1 FROM Brewery.BreweryPost WHERE BreweryPostID = @BreweryPostId
+                ) THEN 1 ELSE 0 END AS BIT);
+
+                SELECT
+                    bp.BeerPostID AS BeerPostId,
+                    bp.Name,
+                    bp.Description,
+                    bp.ABV AS Abv,
+                    bp.IBU AS Ibu,
+                    bp.PostedByID AS PostedById,
+                    ua.Username AS PostedByUsername,
+                    bp.BrewedByID AS BrewedById,
+                    br.BreweryName,
+                    cd.CityName,
+                    cd.StateProvinceName,
+                    cd.CountryName,
+                    bp.BeerStyleID AS BeerStyleId,
+                    bs.StyleName,
+                    bp.CreatedAt,
+                    bp.UpdatedAt,
+                    bp.RowVersion
+                FROM Beer.BeerPost bp
+                INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
+                INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
+                INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
+                LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
+                LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
+                WHERE bp.BrewedByID = @BreweryPostId
+                ORDER BY bp.CreatedAt DESC, bp.BeerPostID DESC
+                OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
+                """,
+                new
+                {
+                    BreweryPostId = breweryPostId,
+                    Offset = offset,
+                    Limit = limit,
+                },
+                cancellationToken: cancellationToken
+            )
+        );
+
+        if (!await results.ReadSingleAsync<bool>())
+            throw new NotFoundException($"Brewery with ID {breweryPostId} not found.");
+
+        IEnumerable<BeerRow> rows = await results.ReadAsync<BeerRow>();
+        return rows.Select(row => row.ToEntity()).ToList();
     }
 
     /// <inheritdoc />
@@ -158,7 +266,7 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>
-    ///     Holds one row of <see cref="SelectBeerSql" />.
+    ///     Holds one beer post row with its poster, brewery, brewery place and style.
     /// </summary>
     private sealed class BeerRow
     {
