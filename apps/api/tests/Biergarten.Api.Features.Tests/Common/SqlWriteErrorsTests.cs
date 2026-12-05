@@ -8,7 +8,6 @@ public class SqlWriteErrorsTests
 {
     [Theory]
     [InlineData(SqlWriteErrors.Unauthorized, typeof(UnauthorizedException))]
-    [InlineData(SqlWriteErrors.Forbidden, typeof(ForbiddenException))]
     [InlineData(SqlWriteErrors.NotFound, typeof(NotFoundException))]
     [InlineData(SqlWriteErrors.Conflict, typeof(ConflictException))]
     public void ToDomainException_KnownNumber_ReturnsMappedTypeWithMessage(
@@ -26,6 +25,7 @@ public class SqlWriteErrorsTests
     [InlineData(547)]
     [InlineData(2627)]
     [InlineData(50000)]
+    [InlineData(50403)]
     public void ToDomainException_OtherNumber_ReturnsNull(int number)
     {
         SqlWriteErrors.ToDomainException(number, "Any message.").Should().BeNull();

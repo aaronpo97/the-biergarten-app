@@ -341,7 +341,7 @@ Biergarten.Api.Specs/
 │   ├── ResendConfirmation.feature      # Resend-confirmation scenarios, including a failing mail server
 │   ├── TokenRefresh.feature            # Refresh token scenarios
 │   ├── AccessTokenValidation.feature   # Protected endpoint access scenarios
-│   ├── Beers.feature                   # Beer create/read/update, per-brewery list and style list scenarios
+│   ├── Beers.feature                   # Beer create/read/update/delete, per-brewery list and style list scenarios
 │   ├── Breweries.feature               # Brewery create/read/update/delete and count scenarios
 │   ├── NotFound.feature                # 404 handling
 │   ├── AccountManagement.feature       # Username, email, password, profile updates and account deletion

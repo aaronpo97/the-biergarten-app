@@ -50,23 +50,38 @@ public interface IBeerRepository
 
     /// <summary>
     ///     Saves the name, description, ABV, IBU and style of a beer post with optimistic
-    ///     concurrency, and returns the post as stored. One SQL batch checks ownership, the
-    ///     style and the row version.
+    ///     concurrency, and returns the post as stored. One SQL batch checks the style and the row
+    ///     version. The caller checks authorization first.
     /// </summary>
     /// <param name="beer">The new values, with the key and the row version that the caller read.</param>
-    /// <param name="requestingUserId">The caller, who must be the poster.</param>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the beer post or the beer style cannot be found.
-    /// </exception>
-    /// <exception cref="Biergarten.Api.Domain.Exceptions.ForbiddenException">
-    ///     Thrown if the caller did not create the beer post.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
     ///     Thrown if the supplied row version is no longer current.
     /// </exception>
-    Task<BeerPost> UpdateAsync(
-        BeerPost beer,
-        Guid requestingUserId,
+    Task<BeerPost> UpdateAsync(BeerPost beer, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Gets the owner and the current row version of a beer post, for an authorization check.
+    /// </summary>
+    /// <returns>The ownership, or <see langword="null" /> when the post does not exist.</returns>
+    Task<BeerPostOwnership?> GetOwnershipAsync(
+        Guid id,
         CancellationToken cancellationToken = default
     );
+
+    /// <summary>
+    ///     Deletes a beer post if its row version is still the one supplied. Its comments and
+    ///     photo links go with it through <c>ON DELETE CASCADE</c>.
+    /// </summary>
+    /// <param name="id">Identifies the beer post.</param>
+    /// <param name="rowVersion">The row version that the authorization check read.</param>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
+    ///     Thrown if the beer post cannot be found.
+    /// </exception>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
+    ///     Thrown if the supplied row version is no longer current.
+    /// </exception>
+    Task DeleteAsync(Guid id, byte[] rowVersion, CancellationToken cancellationToken = default);
 }

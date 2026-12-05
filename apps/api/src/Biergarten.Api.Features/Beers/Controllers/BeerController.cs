@@ -1,4 +1,5 @@
 using Biergarten.Api.Features.Beers.Commands.CreateBeer;
+using Biergarten.Api.Features.Beers.Commands.DeleteBeer;
 using Biergarten.Api.Features.Beers.Commands.UpdateBeer;
 using Biergarten.Api.Features.Beers.Dtos;
 using Biergarten.Api.Features.Beers.Queries.GetAllBeers;
@@ -174,5 +175,25 @@ public class BeerController(IMediator mediator) : ControllerBase
         return Ok(
             new ResponseBody<BeerDto> { Message = "Beer updated successfully.", Payload = beer }
         );
+    }
+
+    /// <summary>
+    ///     Deletes a beer post owned by the authenticated user.
+    /// </summary>
+    /// <returns>
+    ///     A confirmation response, <c>403 Forbidden</c> if the caller does not own the post, or
+    ///     <c>404 Not Found</c> if the post is absent.
+    /// </returns>
+    [HttpDelete("{id:guid}")]
+    public async Task<ActionResult<ResponseBody>> Delete(
+        Guid id,
+        CancellationToken cancellationToken
+    )
+    {
+        await mediator.Send(
+            new DeleteBeerCommand(id, User.GetAuthenticatedUserId()),
+            cancellationToken
+        );
+        return Ok(new ResponseBody { Message = "Beer deleted successfully." });
     }
 }

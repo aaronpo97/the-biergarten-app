@@ -275,5 +275,5 @@ Ref: BeerPost.BeerStyleID > BeerStyle.BeerStyleID
 Ref: BeerPost.BrewedByID > BreweryPost.BreweryPostID
 Ref: BeerPostPhoto.BeerPostID > BeerPost.BeerPostID [delete: cascade]
 Ref: BeerPostPhoto.PhotoID > Photo.PhotoID [delete: cascade]
-Ref: BeerPostComment.BeerPostID > BeerPost.BeerPostID
+Ref: BeerPostComment.BeerPostID > BeerPost.BeerPostID [delete: cascade]
 Ref: BeerPostComment.CommentedByID > UserAccount.UserAccountID [delete: no action]

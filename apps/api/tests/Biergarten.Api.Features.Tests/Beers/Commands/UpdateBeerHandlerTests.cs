@@ -30,17 +30,23 @@ public class UpdateBeerHandlerTests
             Guid.NewGuid()
         );
 
+    private void SetupOwnership(Guid beerPostId, BeerPostOwnership? ownership) =>
+        _repoMock
+            .Setup(r => r.GetOwnershipAsync(beerPostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ownership);
+
     [Fact]
     public async Task Handle_SavesTheChangesForTheCaller()
     {
         Guid beerPostId = Guid.NewGuid();
         Guid userId = Guid.NewGuid();
         UpdateBeerCommand command = CommandFor(beerPostId, userId);
+        SetupOwnership(beerPostId, new BeerPostOwnership(userId, [9, 9, 9]));
 
         BeerPost? saved = null;
         _repoMock
-            .Setup(r => r.UpdateAsync(It.IsAny<BeerPost>(), userId, It.IsAny<CancellationToken>()))
-            .Callback<BeerPost, Guid, CancellationToken>((b, _, _) => saved = b)
+            .Setup(r => r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()))
+            .Callback<BeerPost, CancellationToken>((b, _) => saved = b)
             .ReturnsAsync(() => BeerFixtures.LoadedBeer(beerPostId, "Renamed Lager"));
 
         BeerDto result = await _handler.Handle(command, CancellationToken.None);
@@ -56,10 +62,41 @@ public class UpdateBeerHandlerTests
         result.Name.Should().Be("Renamed Lager");
     }
 
+    [Fact]
+    public async Task Handle_ThrowsNotFound_WhenTheBeerDoesNotExist()
+    {
+        Guid beerPostId = Guid.NewGuid();
+        SetupOwnership(beerPostId, null);
+
+        Func<Task> act = () =>
+            _handler.Handle(CommandFor(beerPostId, Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        _repoMock.Verify(
+            r => r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
+    [Fact]
+    public async Task Handle_ThrowsForbidden_WhenTheCallerDidNotCreateTheBeer()
+    {
+        Guid beerPostId = Guid.NewGuid();
+        SetupOwnership(beerPostId, new BeerPostOwnership(Guid.NewGuid(), [1]));
+
+        Func<Task> act = () =>
+            _handler.Handle(CommandFor(beerPostId, Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+        _repoMock.Verify(
+            r => r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+    }
+
     public static TheoryData<Exception> RepositoryFailures =>
         [
-            new NotFoundException("Beer not found."),
-            new ForbiddenException("You are not authorized to modify this beer."),
+            new NotFoundException("Beer style not found."),
             new ConflictException("Beer was modified by another request."),
         ];
 
@@ -67,14 +104,15 @@ public class UpdateBeerHandlerTests
     [MemberData(nameof(RepositoryFailures))]
     public async Task Handle_PropagatesTheRepositoryFailure(Exception failure)
     {
+        Guid beerPostId = Guid.NewGuid();
+        Guid userId = Guid.NewGuid();
+        SetupOwnership(beerPostId, new BeerPostOwnership(userId, [1]));
         _repoMock
-            .Setup(r =>
-                r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<Guid>(), It.IsAny<CancellationToken>())
-            )
+            .Setup(r => r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()))
             .ThrowsAsync(failure);
 
         Func<Task> act = () =>
-            _handler.Handle(CommandFor(Guid.NewGuid(), Guid.NewGuid()), CancellationToken.None);
+            _handler.Handle(CommandFor(beerPostId, userId), CancellationToken.None);
 
         (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
     }

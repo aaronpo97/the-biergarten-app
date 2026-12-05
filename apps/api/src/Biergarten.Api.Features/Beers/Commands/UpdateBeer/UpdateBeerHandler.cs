@@ -12,7 +12,8 @@ public class UpdateBeerHandler(IBeerRepository repository)
     : IRequestHandler<UpdateBeerCommand, BeerDto>
 {
     /// <summary>
-    ///     Updates the post. The repository checks in the same batch that the caller owns it.
+    ///     Checks that the caller can change the post, then saves it with the row version that the
+    ///     client read.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the beer post or the requested beer style cannot be found.
@@ -28,6 +29,14 @@ public class UpdateBeerHandler(IBeerRepository repository)
         CancellationToken cancellationToken
     )
     {
+        // The client's row version guards the write, so the one that the check read is not
+        // needed: a change after the check makes the client's version stale.
+        await repository.AuthorizeChangeAsync(
+            request.BeerPostId,
+            request.RequestingUserId,
+            cancellationToken
+        );
+
         BeerPost updated = await repository.UpdateAsync(
             new BeerPost
             {
@@ -39,7 +48,6 @@ public class UpdateBeerHandler(IBeerRepository repository)
                 Ibu = request.Ibu,
                 BeerStyleId = request.BeerStyleId,
             },
-            request.RequestingUserId,
             cancellationToken
         );
 

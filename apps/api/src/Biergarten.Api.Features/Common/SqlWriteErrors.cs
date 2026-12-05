@@ -18,9 +18,6 @@ public static class SqlWriteErrors
     /// <summary>The batch rejected the caller's credentials. Maps to 401.</summary>
     public const int Unauthorized = 50401;
 
-    /// <summary>The caller does not own the row. Maps to 403.</summary>
-    public const int Forbidden = 50403;
-
     /// <summary>The row, or a row that it references, does not exist. Maps to 404.</summary>
     public const int NotFound = 50404;
 
@@ -52,7 +49,6 @@ public static class SqlWriteErrors
         number switch
         {
             Unauthorized => new UnauthorizedException(message),
-            Forbidden => new ForbiddenException(message),
             NotFound => new NotFoundException(message),
             Conflict => new ConflictException(message),
             _ => null,

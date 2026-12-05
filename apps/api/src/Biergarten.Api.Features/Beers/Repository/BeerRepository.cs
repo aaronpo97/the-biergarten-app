@@ -260,7 +260,6 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     public async Task<BeerPost> UpdateAsync(
         BeerPost beer,
-        Guid requestingUserId,
         CancellationToken cancellationToken = default
     )
     {
@@ -283,18 +282,12 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                         UpdatedAt = SYSUTCDATETIME()
                     WHERE BeerPostID = @BeerPostId
                       AND RowVersion = @RowVersion
-                      AND PostedByID = @RequestingUserId
                       AND EXISTS (SELECT 1 FROM Beer.BeerStyle WHERE BeerStyleID = @BeerStyleId);
 
                     IF @@ROWCOUNT = 0
                     BEGIN
                         IF NOT EXISTS (SELECT 1 FROM Beer.BeerPost WHERE BeerPostID = @BeerPostId)
                             THROW 50404, 'Beer not found.', 1;
-                        IF NOT EXISTS (
-                            SELECT 1 FROM Beer.BeerPost
-                            WHERE BeerPostID = @BeerPostId AND PostedByID = @RequestingUserId
-                        )
-                            THROW 50403, 'You are not authorized to modify this beer.', 1;
                         IF NOT EXISTS (SELECT 1 FROM Beer.BeerStyle WHERE BeerStyleID = @BeerStyleId)
                             THROW 50404, 'Beer style not found.', 1;
                         THROW 50409, 'Beer was modified by another request. Reload and try again.', 1;
@@ -337,13 +330,70 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                         beer.Ibu,
                         beer.BeerStyleId,
                         beer.RowVersion,
-                        RequestingUserId = requestingUserId,
                     },
                     cancellationToken: cancellationToken
                 )
             );
 
             return row.ToEntity();
+        }
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
+        {
+            throw domainException;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<BeerPostOwnership?> GetOwnershipAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<BeerPostOwnership>(
+            new CommandDefinition(
+                """
+                SELECT PostedByID AS PostedById, RowVersion
+                FROM Beer.BeerPost
+                WHERE BeerPostID = @BeerPostId;
+                """,
+                new { BeerPostId = id },
+                cancellationToken: cancellationToken
+            )
+        );
+    }
+
+    /// <inheritdoc />
+    public async Task DeleteAsync(
+        Guid id,
+        byte[] rowVersion,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+
+        try
+        {
+            // Comments and photo links go with the post through ON DELETE CASCADE.
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    """
+                    DELETE FROM Beer.BeerPost
+                    WHERE BeerPostID = @BeerPostId
+                      AND RowVersion = @RowVersion;
+
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF NOT EXISTS (SELECT 1 FROM Beer.BeerPost WHERE BeerPostID = @BeerPostId)
+                            THROW 50404, 'Beer not found.', 1;
+                        THROW 50409, 'Beer was modified by another request. Reload and try again.', 1;
+                    END;
+                    """,
+                    new { BeerPostId = id, RowVersion = rowVersion },
+                    cancellationToken: cancellationToken
+                )
+            );
         }
         catch (SqlException ex)
             when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))

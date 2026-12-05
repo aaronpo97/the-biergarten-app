@@ -180,3 +180,44 @@ Scenario: Updating a beer with a non-existent beer style returns not found
     And I have created a beer
     When I update the beer with a non-existent beer style
     Then the response has HTTP status 404
+
+Scenario: Owner can delete their beer
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I delete the beer
+    Then the response has HTTP status 200
+    And retrieving the beer by ID should now return HTTP status 404
+
+Scenario: Owner can delete their beer when it has comments
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And the beer has a comment
+    When I delete the beer
+    Then the response has HTTP status 200
+    And retrieving the beer by ID should now return HTTP status 404
+
+Scenario: A different user cannot delete someone else's beer
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I am logged in as a different user
+    When I delete the beer
+    Then the response has HTTP status 403
+    And retrieving the beer by ID should now return HTTP status 200
+
+Scenario: Deleting a non-existent beer returns not found
+    Given I have an existing account
+    And I am logged in
+    When I delete a non-existent beer
+    Then the response has HTTP status 404

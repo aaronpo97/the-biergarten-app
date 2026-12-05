@@ -379,4 +379,46 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             Guid.NewGuid()
         );
     }
+
+    [When("I delete the beer")]
+    public async Task WhenIDeleteTheBeer()
+    {
+        await SendAsync(
+            NewRequest(HttpMethod.Delete, $"/api/beer/{Required(BeerPostIdKey)}", true)
+        );
+    }
+
+    [When("I delete a non-existent beer")]
+    public async Task WhenIDeleteANonExistentBeer()
+    {
+        await SendAsync(NewRequest(HttpMethod.Delete, $"/api/beer/{Guid.NewGuid()}", true));
+    }
+
+    [Then("retrieving the beer by ID should now return HTTP status {int}")]
+    public async Task ThenRetrievingTheBeerByIdShouldNowReturnHttpStatus(int expectedStatus)
+    {
+        HttpResponseMessage response = await GetClient()
+            .GetAsync($"/api/beer/{Required(BeerPostIdKey)}");
+        ((int)response.StatusCode).Should().Be(expectedStatus);
+    }
+
+    [Given("the beer has a comment")]
+    public async Task GivenTheBeerHasAComment()
+    {
+        // No endpoint writes beer comments yet, so the fixture inserts one directly.
+        ISqlConnectionFactory connectionFactory = GetFactory()
+            .Services.GetRequiredService<ISqlConnectionFactory>();
+        await using DbConnection connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO Beer.BeerPostComment (Comment, BeerPostID, CommentedByID, Rating)
+            SELECT N'A fixture comment.', bp.BeerPostID, bp.PostedByID, 4
+            FROM Beer.BeerPost bp
+            WHERE bp.BeerPostID = @BeerPostId;
+            """,
+            new { BeerPostId = Required(BeerPostIdKey) }
+        );
+    }
 }
