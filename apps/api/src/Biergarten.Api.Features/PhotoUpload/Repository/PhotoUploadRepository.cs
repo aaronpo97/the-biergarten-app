@@ -1,8 +1,9 @@
 using System.Data.Common;
 using Biergarten.Api.Domain.Entities;
-using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Api.Features.Common;
 using Biergarten.Data;
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.PhotoUpload.Repository;
 
@@ -30,37 +31,28 @@ public class PhotoUploadRepository(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     public async Task CreateAsync(Photo photo, CancellationToken cancellationToken)
     {
-        await using DbConnection connection = await CreateConnection();
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
+        await using DbConnection connection = await CreateConnection(cancellationToken);
 
         try
         {
-            bool userExists =
-                await connection.ExecuteScalarAsync<int?>(
-                    new CommandDefinition(
-                        """
-                                    SELECT 1
-                                    FROM
-                                        Auth.UserAccount
-                                    WHERE
-                                        UserAccountID = @UploadedById
-                        """,
-                        new { photo.UploadedById },
-                        transaction
-                    )
-                )
-                is not null;
-
-            if (!userExists)
-                throw new NotFoundException("User not found.");
-
+            // The foreign key checks the user in the same statement as the INSERT, so no lock is
+            // needed. Error 547 is re-raised when the user exists.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
-                    INSERT INTO Media.Photo (PhotoID, Hyperlink, UploadedByID)
-                    VALUES (@PhotoId, @Hyperlink, @UploadedById)
+                    SET XACT_ABORT ON;
+
+                    BEGIN TRY
+                        INSERT INTO Media.Photo (PhotoID, Hyperlink, UploadedByID)
+                        VALUES (@PhotoId, @Hyperlink, @UploadedById);
+                    END TRY
+                    BEGIN CATCH
+                        IF ERROR_NUMBER() = 547 AND NOT EXISTS (
+                            SELECT 1 FROM Auth.UserAccount WHERE UserAccountID = @UploadedById
+                        )
+                            THROW 50404, 'User not found.', 1;
+                        THROW;
+                    END CATCH;
                     """,
                     new
                     {
@@ -68,16 +60,14 @@ public class PhotoUploadRepository(ISqlConnectionFactory connectionFactory)
                         photo.Hyperlink,
                         photo.UploadedById,
                     },
-                    transaction
+                    cancellationToken: cancellationToken
                 )
             );
-
-            await transaction.CommitAsync(cancellationToken);
         }
-        catch
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
         {
-            await RollbackQuietlyAsync(transaction);
-            throw;
+            throw domainException;
         }
     }
 }

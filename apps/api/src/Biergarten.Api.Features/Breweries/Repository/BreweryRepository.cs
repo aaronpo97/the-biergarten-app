@@ -1,8 +1,10 @@
 using System.Data.Common;
 using Biergarten.Api.Domain.Entities;
 using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Api.Features.Common;
 using Biergarten.Data;
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Breweries.Repository;
 
@@ -517,59 +519,61 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
             throw new ArgumentException("Location must be provided when creating a brewery.");
 
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
 
         try
         {
-            bool userExists =
-                await connection.ExecuteScalarAsync<int?>(
-                    new CommandDefinition(
-                        """
-                                    SELECT 1
-                                    FROM
-                                        Auth.UserAccount
-                                    WHERE
-                                        UserAccountID = @PostedById
-                        """,
-                        new { brewery.PostedById },
-                        transaction,
-                        cancellationToken: cancellationToken
-                    )
-                )
-                is not null;
-
-            if (!userExists)
-                throw new NotFoundException("User not found.");
-
-            bool cityExists =
-                await connection.ExecuteScalarAsync<int?>(
-                    new CommandDefinition(
-                        """
-                                    SELECT 1
-                                    FROM
-                                        Geolocation.City
-                                    WHERE
-                                        CityID = @CityId
-                        """,
-                        new { brewery.Location.CityId },
-                        transaction,
-                        cancellationToken: cancellationToken
-                    )
-                )
-                is not null;
-
-            if (!cityExists)
-                throw new NotFoundException("City not found.");
-
+            // The foreign keys check the user and the city in the same statements as the INSERTs,
+            // so no lock is needed. After an error the transaction can only roll back, so the
+            // CATCH does that before it reads. Error 547 also covers CHECK constraints, so the
+            // CATCH re-raises it when every referenced row exists.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
-                    INSERT INTO Brewery.BreweryPost
-                        (BreweryPostID, BreweryName, Description, PostedByID)
-                    VALUES
-                        (@BreweryPostId, @BreweryName, @Description, @PostedById)
+                    SET XACT_ABORT ON;
+
+                    BEGIN TRY
+                        BEGIN TRAN;
+
+                        INSERT INTO Brewery.BreweryPost
+                            (BreweryPostID, BreweryName, Description, PostedByID)
+                        VALUES
+                            (@BreweryPostId, @BreweryName, @Description, @PostedById);
+
+                        INSERT INTO Brewery.BreweryPostLocation
+                            (BreweryPostLocationID,
+                             BreweryPostID,
+                             CityID,
+                             AddressLine1,
+                             AddressLine2,
+                             PostalCode,
+                             Coordinates)
+                        VALUES (@BreweryPostLocationId,
+                                @BreweryPostId,
+                                @CityId,
+                                @AddressLine1,
+                                @AddressLine2,
+                                @PostalCode,
+                                CASE
+                                    WHEN @Latitude IS NULL THEN NULL
+                                    ELSE geography::Point(@Latitude, @Longitude, @Srid)
+                                END);
+
+                        COMMIT;
+                    END TRY
+                    BEGIN CATCH
+                        IF XACT_STATE() <> 0
+                            ROLLBACK;
+                        IF ERROR_NUMBER() = 547
+                        BEGIN
+                            IF NOT EXISTS (
+                                SELECT 1 FROM Auth.UserAccount WHERE UserAccountID = @PostedById
+                            )
+                                THROW 50404, 'User not found.', 1;
+                            IF NOT EXISTS (SELECT 1 FROM Geolocation.City WHERE CityID = @CityId)
+                                THROW 50404, 'City not found.', 1;
+                        END;
+                        THROW;
+                    END CATCH;
                     """,
                     new
                     {
@@ -577,38 +581,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         brewery.BreweryName,
                         brewery.Description,
                         brewery.PostedById,
-                    },
-                    transaction,
-                    cancellationToken: cancellationToken
-                )
-            );
-
-            await connection.ExecuteAsync(
-                new CommandDefinition(
-                    """
-                    INSERT INTO Brewery.BreweryPostLocation
-                        (BreweryPostLocationID,
-                         BreweryPostID,
-                         CityID,
-                         AddressLine1,
-                         AddressLine2,
-                         PostalCode,
-                         Coordinates)
-                    VALUES (@BreweryPostLocationId,
-                            @BreweryPostId,
-                            @CityId,
-                            @AddressLine1,
-                            @AddressLine2,
-                            @PostalCode,
-                            CASE
-                                WHEN @Latitude IS NULL THEN NULL
-                                ELSE geography::Point(@Latitude, @Longitude, @Srid)
-                            END)
-                    """,
-                    new
-                    {
                         brewery.Location.BreweryPostLocationId,
-                        brewery.BreweryPostId,
                         brewery.Location.CityId,
                         brewery.Location.AddressLine1,
                         brewery.Location.AddressLine2,
@@ -617,17 +590,14 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         brewery.Location.Coordinates?.Longitude,
                         Srid = GeographySrid,
                     },
-                    transaction,
                     cancellationToken: cancellationToken
                 )
             );
-
-            await transaction.CommitAsync(cancellationToken);
         }
-        catch
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
         {
-            await RollbackQuietlyAsync(transaction);
-            throw;
+            throw domainException;
         }
     }
 

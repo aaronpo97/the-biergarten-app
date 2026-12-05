@@ -179,58 +179,43 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     public async Task CreateAsync(BeerPost beer, CancellationToken cancellationToken = default)
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
 
         try
         {
-            // REPEATABLEREAD holds the shared locks until commit. Without it, a concurrent delete
-            // between this check and the INSERT raises FK error 547, which surfaces as a 503.
-            ReferenceRow references = await connection.QuerySingleAsync<ReferenceRow>(
-                new CommandDefinition(
-                    """
-                    SELECT
-                        CAST(CASE WHEN EXISTS (
-                            SELECT 1 FROM Auth.UserAccount WITH (REPEATABLEREAD)
-                            WHERE UserAccountID = @PostedById
-                        ) THEN 1 ELSE 0 END AS BIT) AS UserExists,
-                        CAST(CASE WHEN EXISTS (
-                            SELECT 1 FROM Brewery.BreweryPost WITH (REPEATABLEREAD)
-                            WHERE BreweryPostID = @BrewedById
-                        ) THEN 1 ELSE 0 END AS BIT) AS BreweryExists,
-                        CAST(CASE WHEN EXISTS (
-                            SELECT 1 FROM Beer.BeerStyle WITH (REPEATABLEREAD)
-                            WHERE BeerStyleID = @BeerStyleId
-                        ) THEN 1 ELSE 0 END AS BIT) AS StyleExists
-                    """,
-                    new
-                    {
-                        beer.PostedById,
-                        beer.BrewedById,
-                        beer.BeerStyleId,
-                    },
-                    transaction,
-                    cancellationToken: cancellationToken
-                )
-            );
-
-            if (!references.UserExists)
-                throw new NotFoundException($"User with ID {beer.PostedById} not found.");
-            if (!references.BreweryExists)
-                throw new NotFoundException($"Brewery with ID {beer.BrewedById} not found.");
-            if (!references.StyleExists)
-                throw new NotFoundException($"Beer style with ID {beer.BeerStyleId} not found.");
-
+            // The foreign keys check the user, brewery and style in the same statement as the
+            // INSERT, so no lock is needed. Error 547 also covers CHECK constraints, so the
+            // CATCH re-raises it when every referenced row exists.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
-                    INSERT INTO Beer.BeerPost
-                        (BeerPostID, Name, Description, ABV, IBU, PostedByID, BeerStyleID,
-                         BrewedByID)
-                    VALUES
-                        (@BeerPostId, @Name, @Description, @Abv, @Ibu, @PostedById, @BeerStyleId,
-                         @BrewedById)
+                    SET XACT_ABORT ON;
+
+                    BEGIN TRY
+                        INSERT INTO Beer.BeerPost
+                            (BeerPostID, Name, Description, ABV, IBU, PostedByID, BeerStyleID,
+                             BrewedByID)
+                        VALUES
+                            (@BeerPostId, @Name, @Description, @Abv, @Ibu, @PostedById,
+                             @BeerStyleId, @BrewedById);
+                    END TRY
+                    BEGIN CATCH
+                        IF ERROR_NUMBER() = 547
+                        BEGIN
+                            IF NOT EXISTS (
+                                SELECT 1 FROM Auth.UserAccount WHERE UserAccountID = @PostedById
+                            )
+                                THROW 50404, 'User not found.', 1;
+                            IF NOT EXISTS (
+                                SELECT 1 FROM Brewery.BreweryPost WHERE BreweryPostID = @BrewedById
+                            )
+                                THROW 50404, 'Brewery not found.', 1;
+                            IF NOT EXISTS (
+                                SELECT 1 FROM Beer.BeerStyle WHERE BeerStyleID = @BeerStyleId
+                            )
+                                THROW 50404, 'Beer style not found.', 1;
+                        END;
+                        THROW;
+                    END CATCH;
                     """,
                     new
                     {
@@ -243,17 +228,14 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                         beer.BeerStyleId,
                         beer.BrewedById,
                     },
-                    transaction,
                     cancellationToken: cancellationToken
                 )
             );
-
-            await transaction.CommitAsync(cancellationToken);
         }
-        catch
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
         {
-            await RollbackQuietlyAsync(transaction);
-            throw;
+            throw domainException;
         }
     }
 
@@ -400,16 +382,6 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
         {
             throw domainException;
         }
-    }
-
-    /// <summary>
-    ///     Holds the existence check of the rows that a new beer post references.
-    /// </summary>
-    private sealed class ReferenceRow
-    {
-        public bool UserExists { get; set; }
-        public bool BreweryExists { get; set; }
-        public bool StyleExists { get; set; }
     }
 
     /// <summary>

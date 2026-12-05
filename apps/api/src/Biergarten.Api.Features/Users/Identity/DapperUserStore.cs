@@ -70,8 +70,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Inserts the account and its initial credential within a single database transaction,
-    ///     mirroring the previous <c>AuthRepository.RegisterUserAsync</c> behavior.
+    ///     Inserts the account and its initial credential in one SQL batch and one transaction.
     ///     <see cref="UserManager{TUser}" /> already checks username/email uniqueness before
     ///     calling this method, so the duplicate-key branch here only guards against a genuine race
     ///     between two concurrent registrations.
@@ -82,18 +81,27 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
 
         try
         {
-            Guid userAccountId = await connection.ExecuteScalarAsync<Guid>(
+            user.Id = await connection.ExecuteScalarAsync<Guid>(
                 new CommandDefinition(
                     """
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
+
+                    DECLARE @Created TABLE (UserAccountID UNIQUEIDENTIFIER NOT NULL);
+
                     INSERT INTO Auth.UserAccount (Username, FirstName, LastName, DateOfBirth, Email)
-                    OUTPUT INSERTED.UserAccountID
+                    OUTPUT INSERTED.UserAccountID INTO @Created
                     VALUES (@UserName, @FirstName, @LastName, @DateOfBirth, @Email);
+
+                    INSERT INTO Auth.UserCredential (UserAccountId, Hash)
+                    SELECT UserAccountID, @Hash FROM @Created;
+
+                    COMMIT;
+
+                    SELECT UserAccountID FROM @Created;
                     """,
                     new
                     {
@@ -102,30 +110,15 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
                         user.LastName,
                         user.DateOfBirth,
                         user.Email,
+                        Hash = user.PasswordHash,
                     },
-                    transaction,
                     cancellationToken: cancellationToken
                 )
             );
-
-            await connection.ExecuteAsync(
-                new CommandDefinition(
-                    """
-                    INSERT INTO Auth.UserCredential (UserAccountId, Hash)
-                    VALUES (@UserAccountId, @Hash);
-                    """,
-                    new { UserAccountId = userAccountId, Hash = user.PasswordHash },
-                    transaction,
-                    cancellationToken: cancellationToken
-                )
-            );
-
-            await transaction.CommitAsync(cancellationToken);
-            user.Id = userAccountId;
         }
         catch (SqlException ex) when (IsDuplicateKeyViolation(ex))
         {
-            await transaction.RollbackAsync(cancellationToken);
+            // XACT_ABORT has already rolled back the batch.
             return IdentityResult.Failed(
                 new IdentityError
                 {
@@ -133,11 +126,6 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
                     Description = "Username or email already exists.",
                 }
             );
-        }
-        catch
-        {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
         }
 
         return IdentityResult.Success;

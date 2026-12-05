@@ -3,7 +3,7 @@ title: SQL Server database schema, migrations, and error handling
 description:
   "SQL Server 2025 schema, migration approach, and the app's SQL error-handling
   convention."
-lastUpdated: 2026-11-07
+lastUpdated: 2026-12-04
 tags:
   - sql
   - repository
@@ -148,9 +148,10 @@ slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
 
 ## Writes
 
-Every update and delete in a repository is one SQL batch, sent in one round trip.
+Every create, update and delete in a repository is one SQL batch, sent in one round trip.
 The batch tries the write first.
-It finds the reason for a failure only when the write changes no rows.
+It finds the reason for a failure only when the write fails.
+[Write design decisions](../write-design/) gives the reasons for these rules and their sources.
 
 The rules:
 
@@ -210,6 +211,25 @@ A single statement with only one failure reason (for example, an `UPDATE` by key
 A delete of a relationship row (`UnfollowAsync`) is idempotent: a missing row is an expected
 condition, not an error.
 
+### Creates
+
+A create does not check the referenced rows (user, brewery, style, city) before the `INSERT`, and
+it takes no lock.
+The foreign keys check them in the same statement.
+
+- Put the `INSERT` in a `TRY` block.
+  If the create writes more than one table, put `BEGIN TRAN` and `COMMIT` inside the `TRY`.
+- In the `CATCH`, roll back first if a transaction is open (`IF XACT_STATE() <> 0 ROLLBACK;`).
+- If `ERROR_NUMBER() = 547`, find the missing referenced row and `THROW 50404`.
+- End the `CATCH` with `THROW;`.
+  Error 547 also covers `CHECK` violations, so the original error is raised when every
+  referenced row exists.
+- The batch does not translate a duplicate key (2601, 2627).
+  The repository handles it in C# where the caller expects it (`DapperUserStore.CreateAsync`).
+
+See [D4 in Write design decisions](../write-design/#d4-creates-rely-on-the-foreign-key-with-no-lock)
+for an example and the reasons.
+
 ### Authorization of writes
 
 The handler decides who can change or delete a row.
@@ -228,8 +248,8 @@ The SQL only checks that the row did not change after that decision.
 All rules are in one place in C#, and unit tests cover them.
 A new rule (for example, an admin can delete any post) changes only the handler side.
 The `RowVersion` guard prevents a write that is based on a decision made from old data.
-This follows
-[resource-based authorization in ASP.NET Core](https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased).
+[D3 in Write design decisions](../write-design/#d3-authorization-in-the-handler-rowversion-guard-in-sql)
+gives the options and the sources.
 
 ## Database error handling
 

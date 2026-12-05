@@ -49,6 +49,7 @@ export default defineConfig({
             { label: 'Architecture', slug: 'web/architecture' },
             { label: 'Getting Started', slug: 'web/getting-started' },
             { label: 'Database', slug: 'web/database' },
+            { label: 'Write Design Decisions', slug: 'web/write-design' },
             { label: 'Ansible', slug: 'web/ansible' },
             { label: 'Docker', slug: 'web/docker' },
             { label: 'Environment Variables', slug: 'web/environment-variables' },
