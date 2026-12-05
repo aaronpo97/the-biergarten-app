@@ -47,4 +47,26 @@ public interface IBeerRepository
     ///     Thrown if the posting user, the brewery or the beer style cannot be found.
     /// </exception>
     Task CreateAsync(BeerPost beer, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    ///     Saves the name, description, ABV, IBU and style of a beer post with optimistic
+    ///     concurrency, and returns the post as stored. One SQL batch checks ownership, the
+    ///     style and the row version.
+    /// </summary>
+    /// <param name="beer">The new values, with the key and the row version that the caller read.</param>
+    /// <param name="requestingUserId">The caller, who must be the poster.</param>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
+    ///     Thrown if the beer post or the beer style cannot be found.
+    /// </exception>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ForbiddenException">
+    ///     Thrown if the caller did not create the beer post.
+    /// </exception>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
+    ///     Thrown if the supplied row version is no longer current.
+    /// </exception>
+    Task<BeerPost> UpdateAsync(
+        BeerPost beer,
+        Guid requestingUserId,
+        CancellationToken cancellationToken = default
+    );
 }

@@ -1,4 +1,5 @@
 using Biergarten.Api.Features.Beers.Commands.CreateBeer;
+using Biergarten.Api.Features.Beers.Commands.UpdateBeer;
 using Biergarten.Api.Features.Beers.Dtos;
 using Biergarten.Api.Features.Beers.Queries.GetAllBeers;
 using Biergarten.Api.Features.Beers.Queries.GetBeerById;
@@ -133,6 +134,45 @@ public class BeerController(IMediator mediator) : ControllerBase
         return Created(
             $"/api/beer/{beer.BeerPostId}",
             new ResponseBody<BeerDto> { Message = "Beer created successfully.", Payload = beer }
+        );
+    }
+
+    /// <summary>
+    ///     Updates a beer post owned by the authenticated user.
+    /// </summary>
+    /// <param name="id">
+    ///     Must equal the beer post identifier in <paramref name="request" />.
+    /// </param>
+    /// <returns>
+    ///     A successful response containing the updated post, or an error for an invalid ID,
+    ///     a missing resource, a caller who does not own the post, or a stale row version.
+    /// </returns>
+    [HttpPut("{id:guid}")]
+    public async Task<ActionResult<ResponseBody<BeerDto>>> Update(
+        Guid id,
+        [FromBody] UpdateBeerRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        if (request.BeerPostId != id)
+            return BadRequest(new ResponseBody { Message = "Route ID does not match payload ID." });
+
+        BeerDto beer = await mediator.Send(
+            new UpdateBeerCommand(
+                request.BeerPostId,
+                User.GetAuthenticatedUserId(),
+                request.RowVersion,
+                request.Name,
+                request.Description,
+                request.Abv,
+                request.Ibu,
+                request.BeerStyleId
+            ),
+            cancellationToken
+        );
+
+        return Ok(
+            new ResponseBody<BeerDto> { Message = "Beer updated successfully.", Payload = beer }
         );
     }
 }

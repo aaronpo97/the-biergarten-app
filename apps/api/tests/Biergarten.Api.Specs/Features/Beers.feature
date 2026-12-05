@@ -92,3 +92,91 @@ Scenario: Anonymous visitors can list beer styles
     When an anonymous visitor lists the beer styles
     Then the response has HTTP status 200
     And the listed beer styles include the fixture style
+
+Scenario: Owner can update their beer
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I update the beer with values:
+        | Name         | Description       | Abv | Ibu |
+        | Renamed Beer | A new description | 6.5 | 45  |
+    Then the response has HTTP status 200
+    And the response JSON should have "name" equal "Renamed Beer"
+
+Scenario: A different user cannot update someone else's beer
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I am logged in as a different user
+    When I update the beer with values:
+        | Name     | Description | Abv | Ibu |
+        | Hijacked | Nope        | 5   | 20  |
+    Then the response has HTTP status 403
+
+Scenario: Updating a beer with a stale row version is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I have updated the beer once
+    When I update the beer with values:
+        | Name        | Description   | Abv | Ibu |
+        | Stale Write | Stale details | 5   | 20  |
+    Then the response has HTTP status 409
+
+Scenario: Updating a beer with an ID that does not match the route is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I update the beer with a mismatched ID
+    Then the response has HTTP status 400
+
+Scenario: Updating a beer requires authentication
+    When an anonymous visitor updates a beer
+    Then the response has HTTP status 401
+
+Scenario Outline: Updating a beer fails with invalid values
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I update the beer with values:
+        | Name   | Description   | Abv   | Ibu   |
+        | <Name> | A description | <Abv> | <Ibu> |
+    Then the response has HTTP status 400
+
+    Examples:
+        | Name     | Abv  | Ibu |
+        |          | 5    | 20  |
+        | Too Hot  | 67.5 | 20  |
+        | Too Sour | 5    | 121 |
+
+Scenario: Updating a non-existent beer returns not found
+    Given I have an existing account
+    And I am logged in
+    And a beer style exists
+    When I update a non-existent beer
+    Then the response has HTTP status 404
+
+Scenario: Updating a beer with a non-existent beer style returns not found
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I update the beer with a non-existent beer style
+    Then the response has HTTP status 404

@@ -19,6 +19,7 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
     private const string BeerStyleIdKey = "beerStyleId";
     private const string BeerPostIdKey = "beerPostId";
+    private const string BeerRowVersionKey = "beerRowVersion";
 
     private const string FixtureBeerStyleName = "Fixture Style";
 
@@ -151,7 +152,11 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             .BeTrue();
         ((int)response!.StatusCode).Should().Be(201, "fixture beer creation must succeed");
 
-        Scenario[BeerPostIdKey] = ResponsePayload().GetProperty("beerPostId").GetGuid();
+        JsonElement payload = ResponsePayload();
+        Scenario[BeerPostIdKey] = payload.GetProperty("beerPostId").GetGuid();
+        Scenario[BeerRowVersionKey] =
+            payload.GetProperty("rowVersion").GetString()
+            ?? throw new InvalidOperationException("rowVersion missing from created beer");
     }
 
     [Given("another brewery has a beer")]
@@ -256,5 +261,122 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             .Select(style => style.GetProperty("styleName").GetString())
             .Should()
             .Contain(FixtureBeerStyleName);
+    }
+
+    private async Task UpdateBeerAsync(
+        Guid routeId,
+        Guid payloadId,
+        string name,
+        string description,
+        decimal abv,
+        int ibu,
+        Guid? beerStyleId = null,
+        string? rowVersion = null,
+        bool authenticated = true
+    )
+    {
+        HttpRequestMessage requestMessage = NewRequest(
+            HttpMethod.Put,
+            $"/api/beer/{routeId}",
+            authenticated
+        );
+        requestMessage.Content = JsonContent.Create(
+            new
+            {
+                beerPostId = payloadId,
+                rowVersion = rowVersion ?? (string)Scenario[BeerRowVersionKey],
+                name,
+                description,
+                abv,
+                ibu,
+                beerStyleId = beerStyleId ?? Required(BeerStyleIdKey),
+            }
+        );
+        await SendAsync(requestMessage);
+    }
+
+    [When("I update the beer with values:")]
+    public async Task WhenIUpdateTheBeerWithValues(Table table)
+    {
+        DataTableRow row = table.Rows[0];
+        Guid beerPostId = Required(BeerPostIdKey);
+        await UpdateBeerAsync(
+            beerPostId,
+            beerPostId,
+            row["Name"] ?? "",
+            row["Description"] ?? "",
+            decimal.Parse(row["Abv"], System.Globalization.CultureInfo.InvariantCulture),
+            int.Parse(row["Ibu"])
+        );
+    }
+
+    [Given("I have updated the beer once")]
+    public async Task GivenIHaveUpdatedTheBeerOnce()
+    {
+        Guid beerPostId = Required(BeerPostIdKey);
+        await UpdateBeerAsync(beerPostId, beerPostId, "First Write", "First details", 5m, 20);
+        ((int)((HttpResponseMessage)Scenario[ResponseKey]).StatusCode)
+            .Should()
+            .Be(200, "the first update must succeed");
+    }
+
+    [When("I update the beer with a mismatched ID")]
+    public async Task WhenIUpdateTheBeerWithAMismatchedId()
+    {
+        await UpdateBeerAsync(
+            Required(BeerPostIdKey),
+            Guid.NewGuid(),
+            "Mismatch",
+            "Mismatch",
+            5m,
+            20
+        );
+    }
+
+    [When("an anonymous visitor updates a beer")]
+    public async Task WhenAnAnonymousVisitorUpdatesABeer()
+    {
+        Guid beerPostId = Guid.NewGuid();
+        await UpdateBeerAsync(
+            beerPostId,
+            beerPostId,
+            "Anonymous Edit",
+            "Anonymous Edit",
+            5m,
+            20,
+            Guid.NewGuid(),
+            Convert.ToBase64String([0x00, 0x00, 0x00, 0x00]),
+            authenticated: false
+        );
+    }
+
+    [When("I update a non-existent beer")]
+    public async Task WhenIUpdateANonExistentBeer()
+    {
+        Guid beerPostId = Guid.NewGuid();
+        await UpdateBeerAsync(
+            beerPostId,
+            beerPostId,
+            "Ghost Beer",
+            "A beer that does not exist",
+            5m,
+            20,
+            rowVersion: Convert.ToBase64String([0x00, 0x00, 0x00, 0x00])
+        );
+    }
+
+    [When("I update the beer with a non-existent beer style")]
+    public async Task WhenIUpdateTheBeerWithANonExistentBeerStyle()
+    {
+        Guid beerPostId = Required(BeerPostIdKey);
+        await UpdateBeerAsync(
+            beerPostId,
+            beerPostId,
+            "Styleless Beer",
+            "A beer with a style that does not exist",
+            5m,
+            20,
+            Guid.NewGuid()
+        );
     }
 }

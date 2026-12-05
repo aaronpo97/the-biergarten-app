@@ -1,8 +1,10 @@
 using System.Data.Common;
 using Biergarten.Api.Domain.Entities;
 using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Api.Features.Common;
 using Biergarten.Data;
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Beers.Repository;
 
@@ -252,6 +254,101 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
         {
             await RollbackQuietlyAsync(transaction);
             throw;
+        }
+    }
+
+    /// <inheritdoc />
+    public async Task<BeerPost> UpdateAsync(
+        BeerPost beer,
+        Guid requestingUserId,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+
+        try
+        {
+            BeerRow row = await connection.QuerySingleAsync<BeerRow>(
+                new CommandDefinition(
+                    """
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
+
+                    UPDATE Beer.BeerPost
+                    SET Name = @Name,
+                        Description = @Description,
+                        ABV = @Abv,
+                        IBU = @Ibu,
+                        BeerStyleID = @BeerStyleId,
+                        UpdatedAt = SYSUTCDATETIME()
+                    WHERE BeerPostID = @BeerPostId
+                      AND RowVersion = @RowVersion
+                      AND PostedByID = @RequestingUserId
+                      AND EXISTS (SELECT 1 FROM Beer.BeerStyle WHERE BeerStyleID = @BeerStyleId);
+
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF NOT EXISTS (SELECT 1 FROM Beer.BeerPost WHERE BeerPostID = @BeerPostId)
+                            THROW 50404, 'Beer not found.', 1;
+                        IF NOT EXISTS (
+                            SELECT 1 FROM Beer.BeerPost
+                            WHERE BeerPostID = @BeerPostId AND PostedByID = @RequestingUserId
+                        )
+                            THROW 50403, 'You are not authorized to modify this beer.', 1;
+                        IF NOT EXISTS (SELECT 1 FROM Beer.BeerStyle WHERE BeerStyleID = @BeerStyleId)
+                            THROW 50404, 'Beer style not found.', 1;
+                        THROW 50409, 'Beer was modified by another request. Reload and try again.', 1;
+                    END;
+
+                    COMMIT;
+
+                    SELECT
+                        bp.BeerPostID AS BeerPostId,
+                        bp.Name,
+                        bp.Description,
+                        bp.ABV AS Abv,
+                        bp.IBU AS Ibu,
+                        bp.PostedByID AS PostedById,
+                        ua.Username AS PostedByUsername,
+                        bp.BrewedByID AS BrewedById,
+                        br.BreweryName,
+                        cd.CityName,
+                        cd.StateProvinceName,
+                        cd.CountryName,
+                        bp.BeerStyleID AS BeerStyleId,
+                        bs.StyleName,
+                        bp.CreatedAt,
+                        bp.UpdatedAt,
+                        bp.RowVersion
+                    FROM Beer.BeerPost bp
+                    INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
+                    INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
+                    INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
+                    LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
+                    LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
+                    WHERE bp.BeerPostID = @BeerPostId;
+                    """,
+                    new
+                    {
+                        beer.BeerPostId,
+                        beer.Name,
+                        beer.Description,
+                        beer.Abv,
+                        beer.Ibu,
+                        beer.BeerStyleId,
+                        beer.RowVersion,
+                        RequestingUserId = requestingUserId,
+                    },
+                    cancellationToken: cancellationToken
+                )
+            );
+
+            return row.ToEntity();
+        }
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
+        {
+            throw domainException;
         }
     }
 

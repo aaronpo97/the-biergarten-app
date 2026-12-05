@@ -78,7 +78,7 @@ optimistic concurrency on updates
 | `UserProfile`         | `Biergarten.Api.Domain.Entities.UserProfile`, `Biergarten.Api.Features.Users`             | 1:1 with `UserAccount`; holds the user's biography; written via `IUserProfileRepository`, read via `IUserListRepository`'s left joins in both `GetByIdAsync` and `GetAllAsync`                                                                                                                                                                                                                     |
 | `UserAvatar`          | `Biergarten.Api.Domain.Entities.UserAvatar`, `Biergarten.Api.Features.Users`              | Links a `UserProfile` to a `Photo` as its avatar; written via `IUserProfileRepository.SaveAvatarAsync`, read via `IUserListRepository`'s `ValidTo IS NULL` join for the active avatar; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) (`WHERE ValidTo IS NULL`) enforces at most one active avatar per profile                    |
 | `UserFollow`          | `Biergarten.Api.Features.Users`                                            | One user following another; the `(UserAccountID, FollowingID)` index is unique and `CannotFollowOwnAccount` blocks self-follows; written via `IUserFollowRepository`, counted in `IUserListRepository`'s queries, and listed via `IUserListRepository.GetFollowingAsync`; an account's rows are removed in both directions by `DapperUserStore.DeleteAsync`                                        |
-| `BeerPost`            | `Biergarten.Api.Domain.Entities.BeerPost`, `Biergarten.Api.Features.Beers` | A beer listing, linked to a `BreweryPost` and `BeerStyle`; `ABV`/`IBU` are constrained (`0-67`, `0-120`); written via `IBeerRepository.CreateAsync`, read with its poster, brewery place and style by `IBeerRepository`; seeded by `Load.LoadBeers` |
+| `BeerPost`            | `Biergarten.Api.Domain.Entities.BeerPost`, `Biergarten.Api.Features.Beers` | A beer listing, linked to a `BreweryPost` and `BeerStyle`; `ABV`/`IBU` are constrained (`0-67`, `0-120`); written via `IBeerRepository.CreateAsync`/`UpdateAsync` (optimistic concurrency on `RowVersion`), read with its poster, brewery place and style by `IBeerRepository`; seeded by `Load.LoadBeers` |
 | `BreweryPost`         | `Biergarten.Api.Domain.Entities.BreweryPost`, `Biergarten.Api.Features.Breweries`         | A user-submitted brewery listing                                                                                                                                                                                                                                                                                                                                                                   |
 | `BreweryPostLocation` | `Biergarten.Api.Domain.Entities.BreweryPostLocation`, `Biergarten.Api.Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                                          |
 | `City`                | `Biergarten.Api.Domain.Entities.City`, `Biergarten.Api.Features.Locations`                | Referenced by `BreweryPostLocation.CityID`; `CityName` and `StateProvinceID` together are unique; read via `ILocationRepository` and `IBreweryRepository`'s location joins, currently written only by `Load.LoadGeography`                                                                                                                                                                             |
@@ -146,10 +146,81 @@ have no repository or seed data yet (see [Tables defined in the schema but
 not yet wired to a feature
 slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
 
+## Writes
+
+Every update and delete in a repository is one SQL batch, sent in one round trip.
+The batch tries the write first.
+It finds the reason for a failure only when the write changes no rows.
+
+The rules:
+
+- Start the batch with `SET XACT_ABORT ON;` and put the writes between `BEGIN TRAN;` and `COMMIT;`
+  in the batch text.
+  Do not use a `DbTransaction`: `BeginTransactionAsync` and `CommitAsync` are each one more round
+  trip.
+  With `XACT_ABORT ON`, an error or a client cancel rolls back the transaction and releases its
+  locks.
+- Put every condition of the write in its `WHERE` clause: the key, `RowVersion = @RowVersion`
+  where the table has one, the owner (`PostedByID = @RequestingUserId`) where only the owner can
+  write, and an `EXISTS` for each referenced row that the request changes.
+- After the write, `IF @@ROWCOUNT = 0`, check the conditions in the order of the table below, and
+  `THROW` the first that fails.
+  The last `THROW` is the conflict, because every other condition passed.
+- Use `THROW`, not `RAISERROR`: only `THROW` obeys `XACT_ABORT`.
+- If the operation returns the row, read it back with a `SELECT` after `COMMIT` in the same batch.
+- The repository catches the error with `SqlWriteErrors.TryTranslate`
+  (`Biergarten.Api.Features/Common/SqlWriteErrors.cs`) and throws the domain exception.
+  Handlers do not do a separate ownership or existence read before the write.
+
+| Check, in order | `THROW` number | Domain exception | HTTP |
+| --- | --- | --- | --- |
+| The row does not exist | `50404` | `NotFoundException` | 404 |
+| The caller does not own the row | `50403` | `ForbiddenException` | 403 |
+| A referenced row (style, city) does not exist | `50404` | `NotFoundException` | 404 |
+| A credential row is revoked (refresh-token rotation) | `50401` | `UnauthorizedException` | 401 |
+| All other conditions passed (stale `RowVersion`) | `50409` | `ConflictException` | 409 |
+
+```sql
+SET XACT_ABORT ON;
+BEGIN TRAN;
+
+UPDATE Beer.BeerPost
+SET Name = @Name, UpdatedAt = SYSUTCDATETIME()
+WHERE BeerPostID = @BeerPostId
+  AND RowVersion = @RowVersion
+  AND PostedByID = @RequestingUserId;
+
+IF @@ROWCOUNT = 0
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM Beer.BeerPost WHERE BeerPostID = @BeerPostId)
+        THROW 50404, 'Beer not found.', 1;
+    IF NOT EXISTS (
+        SELECT 1 FROM Beer.BeerPost
+        WHERE BeerPostID = @BeerPostId AND PostedByID = @RequestingUserId
+    )
+        THROW 50403, 'You are not authorized to modify this beer.', 1;
+    THROW 50409, 'Beer was modified by another request. Reload and try again.', 1;
+END;
+
+COMMIT;
+```
+
+```csharp
+catch (SqlException ex) when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
+{
+    throw domainException;
+}
+```
+
+A single statement with only one failure reason (for example, an `UPDATE` by key with no
+`RowVersion` and no owner) can check the affected-row count in C# instead.
+A delete of a relationship row (`UnfollowAsync`) is idempotent: a missing row is an expected
+condition, not an error.
+
 ## Database error handling
 
 - Optimistic-concurrency conflicts are detected by an `UPDATE` affecting zero
-  rows against the `RowVersion` column.
+  rows against the `RowVersion` column, as described in [Writes](#writes).
 - On failure, the repository throws a `Biergarten.Api.Domain.Exceptions` type directly:
   `NotFoundException` (404), `ConflictException` (409), `UnauthorizedException`
   (401), `ForbiddenException` (403), or `ValidationException` (400).
@@ -160,7 +231,9 @@ slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
   to the default case and returns 500; an unmapped `SqlException` (for example,
   a genuine connectivity or constraint-violation failure) maps to 503.
 
-  - One exception: `Biergarten.Api.Features.Users`' `DapperUserStore` does catch `SqlException`
+  - Write batches raise `THROW` numbers `50401`–`50409`, which `SqlWriteErrors.TryTranslate`
+    converts to domain exceptions in the repository; see [Writes](#writes).
+  - `Biergarten.Api.Features.Users`' `DapperUserStore` also catches `SqlException`
     directly, to detect a duplicate-key race (SQL Server error 2601 or 2627)
     when two requests try to verify the same account concurrently; see
     `DapperUserStore.IsDuplicateKeyViolation`.

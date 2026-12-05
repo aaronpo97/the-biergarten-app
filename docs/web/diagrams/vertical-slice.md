@@ -57,9 +57,9 @@ else each of those pulls in.
   - `Biergarten.Api.Features.Locations` exposes `CityController`, which `Biergarten.Api` references
     and registers; `Geolocation.*` rows are also written directly by
     `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)
-  - `Biergarten.Api.Features.Beers` exposes `BeerController` (`/api/beer`): create a beer post,
-    read one by ID, and list beer posts newest first, for all breweries or for one brewery
-    (`/api/brewery/{breweryId}/beers`).
+  - `Biergarten.Api.Features.Beers` exposes `BeerController` (`/api/beer`): create and update a beer
+    post (only its poster can change it), read one by ID, and list beer posts newest first, for
+    all breweries or for one brewery (`/api/brewery/{breweryId}/beers`).
     `BeerStyleController` (`/api/beer-style`) lists beer styles by name. It reads
     `Brewery.BreweryPost` with its own SQL and uses no type from `Biergarten.Api.Features.Breweries`
 
