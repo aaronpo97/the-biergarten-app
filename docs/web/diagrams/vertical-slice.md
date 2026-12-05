@@ -59,7 +59,8 @@ else each of those pulls in.
     `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)
   - `Biergarten.Api.Features.Beers` exposes `BeerController` (`/api/beer`): create a beer post,
     read one by ID, and list beer posts newest first, for all breweries or for one brewery
-    (`/api/brewery/{breweryId}/beers`). It reads
+    (`/api/brewery/{breweryId}/beers`).
+    `BeerStyleController` (`/api/beer-style`) lists beer styles by name. It reads
     `Brewery.BreweryPost` with its own SQL and uses no type from `Biergarten.Api.Features.Breweries`
 
 - **The exceptions to slice isolation**:

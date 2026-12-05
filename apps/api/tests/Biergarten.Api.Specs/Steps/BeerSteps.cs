@@ -241,4 +241,20 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             .Should()
             .Contain(beerPostId);
     }
+
+    [When("an anonymous visitor lists the beer styles")]
+    public async Task WhenAnAnonymousVisitorListsTheBeerStyles()
+    {
+        await SendAsync(NewRequest(HttpMethod.Get, "/api/beer-style", false));
+    }
+
+    [Then("the listed beer styles include the fixture style")]
+    public void ThenTheListedBeerStylesIncludeTheFixtureStyle()
+    {
+        ResponsePayload()
+            .EnumerateArray()
+            .Select(style => style.GetProperty("styleName").GetString())
+            .Should()
+            .Contain(FixtureBeerStyleName);
+    }
 }

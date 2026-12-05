@@ -86,3 +86,9 @@ Scenario: Anonymous visitors can list the beers of one brewery
 Scenario: Listing the beers of a non-existent brewery returns not found
     When an anonymous visitor lists the beers of a non-existent brewery
     Then the response has HTTP status 404
+
+Scenario: Anonymous visitors can list beer styles
+    Given a beer style exists
+    When an anonymous visitor lists the beer styles
+    Then the response has HTTP status 200
+    And the listed beer styles include the fixture style
