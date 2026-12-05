@@ -21,7 +21,8 @@ CREATE TABLE [Brewery].[BreweryPostComment]
 
     CONSTRAINT FK_BreweryPostComment_BreweryPost
         FOREIGN KEY ([BreweryPostID])
-            REFERENCES [Brewery].[BreweryPost] ([BreweryPostID]),
+            REFERENCES [Brewery].[BreweryPost] ([BreweryPostID])
+            ON DELETE CASCADE,
 
     CONSTRAINT FK_BreweryPostComment_UserAccount
         FOREIGN KEY ([CommentedByID])

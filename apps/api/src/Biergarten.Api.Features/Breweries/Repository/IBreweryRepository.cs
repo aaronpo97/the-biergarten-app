@@ -88,9 +88,9 @@ public interface IBreweryRepository
     );
 
     /// <summary>
-    ///     Deletes a brewery post with its ratings, comments and likes, in one SQL batch, if its
-    ///     row version is still the one supplied. Its location and photo links go with it
-    ///     through <c>ON DELETE CASCADE</c>.
+    ///     Deletes a brewery post in one SQL batch if its row version is still the one supplied.
+    ///     Its location, photo links, ratings, comments and likes go with it through
+    ///     <c>ON DELETE CASCADE</c>.
     /// </summary>
     /// <param name="id">Identifies the brewery post.</param>
     /// <param name="rowVersion">The row version that the authorization check read.</param>

@@ -19,7 +19,8 @@ CREATE TABLE [Brewery].[BreweryPostLike]
 
     CONSTRAINT FK_BreweryPostLike_BreweryPost
         FOREIGN KEY ([BreweryPostID])
-            REFERENCES [Brewery].[BreweryPost] ([BreweryPostID]),
+            REFERENCES [Brewery].[BreweryPost] ([BreweryPostID])
+            ON DELETE CASCADE,
 
     CONSTRAINT FK_BreweryPostLike_UserAccount
         FOREIGN KEY ([LikedByID])

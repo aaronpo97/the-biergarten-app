@@ -152,8 +152,8 @@ Limits of the evidence:
 
 A row that is part of a post uses `ON DELETE CASCADE` on its foreign key to the post.
 Deleting the post removes the row in the same statement.
-Beer comments, beer photo links, brewery photo links and brewery locations cascade today.
-The brewery rating, comment and like foreign keys do not cascade yet.
+Beer comments, beer photo links, brewery photo links, brewery locations, brewery ratings,
+brewery comments and brewery likes cascade.
 
 - SQL Server allows a cascade chain: a table can cascade from a table that itself cascades [21].
 - SQL Server rejects a foreign key that makes a second cascade path to the same table [22].

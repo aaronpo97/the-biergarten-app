@@ -456,9 +456,9 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The rating, comment and like foreign keys have no ON DELETE CASCADE, so those rows
-            // go first, and the checks run before them. XLOCK on the brewery row blocks a new
-            // child row until COMMIT. The location and photo links cascade.
+            // The location, photo links, ratings, comments and likes go with the post through
+            // ON DELETE CASCADE, so a child row inserted concurrently cannot block this delete.
+            // XLOCK holds the brewery row from the checks until COMMIT.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
@@ -483,9 +483,6 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     )
                         THROW 50409, 'Delete the beers of this brewery first.', 1;
 
-                    DELETE FROM Brewery.BreweryPostRating WHERE BreweryPostID = @BreweryPostId;
-                    DELETE FROM Brewery.BreweryPostComment WHERE BreweryPostID = @BreweryPostId;
-                    DELETE FROM Brewery.BreweryPostLike WHERE BreweryPostID = @BreweryPostId;
                     DELETE FROM Brewery.BreweryPost WHERE BreweryPostID = @BreweryPostId;
 
                     COMMIT;
