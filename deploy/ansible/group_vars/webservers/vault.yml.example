@@ -1,8 +1,8 @@
 ---
 # Copy to vault.yml (gitignored), fill in, then: ansible-vault encrypt group_vars/webservers/vault.yml
-# GHCR: PAT with ONLY the read:packages scope.
-vault_ghcr_username: your-github-username
-vault_ghcr_token: ghp_replace_me
+# GitLab container registry: a project deploy token with ONLY the read_registry scope.
+vault_registry_username: gitlab+deploy-token-replace-me
+vault_registry_token: gldt-replace-me
 
 # .env.prod secrets. Generate with: openssl rand -base64 32
 # Values must not contain a single quote or a newline.

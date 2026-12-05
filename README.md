@@ -78,7 +78,7 @@ This section is the shortest path to a working dev environment.
 ### Full stack (Docker)
 
 ```bash
-git clone https://github.com/aaronpo97/the-biergarten-app
+git clone https://gitlab.com/aaronpo97/the-biergarten-app
 cd the-biergarten-app
 
 cd deploy/compose && ./generate-env.sh .env.dev && cd ../..
@@ -157,9 +157,9 @@ and pipeline jobs (`schema-application`, `schema-pipeline`,
 other test containers, which would end the run early. See
 [Docker](docs/web/docker.md) for the reasoning.
 
-[`.github/workflows/tests.yml`](.github/workflows/tests.yml) runs the same
-test Docker Compose configuration on every push and pull request to `main`,
-but not these exact commands: it path-filters by diff, building and waiting on
+[`.gitlab/ci/tests.yml`](.gitlab/ci/tests.yml) runs the same
+test Docker Compose configuration on every push to `main` and on every merge request,
+but not these exact commands: in a merge request it path-filters by diff, building and waiting on
 only the `api-specs`/`unit-tests` or `web-tests` containers a given change
 actually touches. See [Testing](docs/web/testing.md) for
 the full CI command list.
@@ -183,12 +183,12 @@ See [Environment Variables](docs/web/environment-variables.md) for details.
 4. Run the checks in [Testing](docs/web/testing.md) (backend tests,
    `npm run lint`, `npm run typecheck`)
 5. Push to the branch (`git push origin feature/amazing-feature`)
-6. Open a Pull Request
+6. Open a Merge Request
 
 ## Support
 
 Report bugs and request features via
-[GitHub Issues](https://github.com/aaronpo97/the-biergarten-app/issues).
+[GitLab Issues](https://gitlab.com/aaronpo97/the-biergarten-app/-/issues).
 
 ## License
 

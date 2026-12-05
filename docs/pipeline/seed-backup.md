@@ -312,7 +312,7 @@ before you release the backup. To find out how the load works, see
     ```
 
 The schema in the backup must match the load procedures in the same release. The
-`publish-pipeline-transform-load` job in `.github/workflows/publish.yml` puts
+`publish-pipeline-transform-load` job in `.gitlab/ci/publish.yml` puts
 the backup in the `pipeline-transform-load` image.
 
 :::caution

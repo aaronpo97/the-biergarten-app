@@ -365,8 +365,8 @@ and `pipeline` completing before it loads.
 Production never runs the generator live. The seed is a native SQL Server
 backup committed as `apps/pipeline/seed/pipeline.bak` (tracked with Git LFS).
 To create it, see [Create the seed backup](../seed-backup/).
-The `publish-pipeline-transform-load` CI job (`.github/workflows/publish.yml`)
-checks it out with `lfs: true` and bakes it as `pipeline.bak` into the
+The `publish-pipeline-transform-load` CI job (`.gitlab/ci/publish.yml`)
+pulls it with `git lfs pull` and bakes it as `pipeline.bak` into the
 `pipeline-transform-load` image. In production,
 `docker-compose.prod.migrate.yaml` publishes `schema-application` and
 `schema-application-staging`, then `docker-compose.prod.seed.yaml`'s

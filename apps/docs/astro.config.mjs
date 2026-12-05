@@ -9,8 +9,9 @@ const docsDir = fileURLToPath(new URL('../../docs', import.meta.url));
 
 // https://astro.build/config
 export default defineConfig({
-  // GitHub Pages project site: https://aaronpo97.github.io/the-biergarten-app/
-  site: 'https://aaronpo97.github.io',
+  // GitLab Pages project site: https://aaronpo97.gitlab.io/the-biergarten-app/
+  // The base path holds only while the project's Pages "unique domain" setting is off.
+  site: 'https://aaronpo97.gitlab.io',
   base: '/the-biergarten-app',
   markdown: {
     // Lets a page inline a sibling Mermaid source at build time:
@@ -30,9 +31,9 @@ export default defineConfig({
       markdown: { processedDirs: ['../../docs'] },
       social: [
         {
-          icon: 'github',
-          label: 'GitHub',
-          href: 'https://github.com/aaronpo97/the-biergarten-app',
+          icon: 'gitlab',
+          label: 'GitLab',
+          href: 'https://gitlab.com/aaronpo97/the-biergarten-app',
         },
       ],
       customCss: [

@@ -1,0 +1,146 @@
+# Test suites. In a merge request, a suite runs only when its inputs change
+# (rules:changes compares with the target branch). On the default branch, all suites run.
+# A failed job fails the pipeline, so no separate gate job is needed.
+
+.compose-tests:
+  stage: test
+  # The compose test stack uses fixed container names and one compose project, so
+  # two jobs that use it at the same time would stop each other's containers.
+  resource_group: compose-test-env
+  variables:
+    COMPOSE: docker compose --env-file .env.test -f docker-compose.test.yaml
+  before_script:
+    - cd deploy/compose
+    - ./generate-env.sh .env.test
+    # A job that stopped before its after_script leaves the stack and its volumes. The SQL
+    # Server volume keeps the old SA password, and generate-env.sh makes a new one.
+    - $COMPOSE down -v
+  after_script:
+    - cd deploy/compose
+    - |
+      if [ "$CI_JOB_STATUS" = "failed" ]; then
+        $COMPOSE logs || echo "WARNING: could not read the compose service logs." >&2
+      fi
+    - $COMPOSE down -v
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - deploy/compose/test-results/
+
+backend-tests:
+  extends: .compose-tests
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        paths:
+          - .gitlab-ci.yml
+          - .gitlab/ci/tests.yml
+          - deploy/compose/docker-compose*.yaml
+          - deploy/compose/generate-env.sh
+          - apps/api/**/*
+          - apps/pipeline/**/*
+          - apps/database/**/*
+          - libs/**/*
+          - Biergarten.slnx
+          - Directory.Build.props
+          - Directory.Packages.props
+          - global.json
+          - .dockerignore
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  cache:
+    key:
+      files: [.gitlab/ci/scripts/cobertura-to-markdown.sh]
+      prefix: saxon
+    paths: [.ci-cache/saxon]
+  script:
+    - $COMPOSE build --with-dependencies api-specs unit-tests
+    - $CI_PROJECT_DIR/.gitlab/ci/scripts/run-and-wait.sh api-specs unit-tests
+    - >-
+      $CI_PROJECT_DIR/.gitlab/ci/scripts/check-exit-codes.sh
+      test-env-schema-application test-env-schema-pipeline test-env-schema-application-staging
+      test-env-pipeline test-env-pipeline-transform-load test-env-api-specs test-env-unit-tests
+  after_script:
+    - cd deploy/compose
+    # The coverage summary is informational: a failure here does not change the job result,
+    # but it is reported.
+    - |
+      if find test-results -name '*.cobertura.xml' -print -quit 2>/dev/null | grep -q .; then
+        SAXON_CACHE="$CI_PROJECT_DIR/.ci-cache/saxon" \
+          "$CI_PROJECT_DIR/.gitlab/ci/scripts/cobertura-to-markdown.sh" test-results "$CI_PROJECT_DIR/coverage.md" \
+          || echo "WARNING: could not render the coverage summary." >&2
+      else
+        echo "No Cobertura reports found; skipping coverage summary."
+      fi
+    - |
+      if [ "$CI_JOB_STATUS" = "failed" ]; then
+        $COMPOSE logs || echo "WARNING: could not read the compose service logs." >&2
+      fi
+    - $COMPOSE down -v
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - deploy/compose/test-results/
+      - coverage.md
+    reports:
+      coverage_report:
+        coverage_format: cobertura
+        path: deploy/compose/test-results/**/*.cobertura.xml
+
+frontend-tests:
+  extends: .compose-tests
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        paths:
+          - .gitlab-ci.yml
+          - .gitlab/ci/tests.yml
+          - deploy/compose/docker-compose*.yaml
+          - deploy/compose/generate-env.sh
+          - apps/web/**/*
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  script:
+    - $COMPOSE build web-tests
+    - $CI_PROJECT_DIR/.gitlab/ci/scripts/run-and-wait.sh web-tests
+    - $CI_PROJECT_DIR/.gitlab/ci/scripts/check-exit-codes.sh test-env-web-tests
+
+pipeline-tests:
+  stage: test
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+      changes:
+        paths:
+          - .gitlab-ci.yml
+          - .gitlab/ci/tests.yml
+          - .gitlab/ci/scripts/pipeline-tests.sh
+          - deploy/compose/docker-compose*.yaml
+          - deploy/compose/generate-env.sh
+          - apps/pipeline/**/*
+          - apps/database/Biergarten.Database.Pipeline/**/*
+          - apps/database/Biergarten.Database.ApplicationStaging/**/*
+          - libs/src/Biergarten.Data/**/*
+          - libs/src/Biergarten.Security/**/*
+          - libs/src/Biergarten.Storage/**/*
+          - libs/src/Biergarten.Configuration/**/*
+          - Biergarten.slnx
+          - Directory.Build.props
+          - Directory.Packages.props
+          - global.json
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+  variables:
+    SQL_NETWORK: pipeline-tests-$CI_JOB_ID
+    SQL_CONTAINER: pipeline-tests-sql-$CI_JOB_ID
+  cache:
+    key: nuget
+    paths: [.ci-cache/nuget]
+  script:
+    - .gitlab/ci/scripts/pipeline-tests.sh
+  after_script:
+    - docker rm -f "$SQL_CONTAINER" || true
+    - docker network rm "$SQL_NETWORK" || true
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - apps/pipeline/tests/Biergarten.Pipeline.Tests/bin/Release/net10.0/TestResults/

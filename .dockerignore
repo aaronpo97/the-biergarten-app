@@ -28,5 +28,10 @@ apps/web/
 apps/docs/
 docs/
 deploy/
-.github/
+.gitlab/
+.gitlab-ci.yml
 .claude/
+
+# GitLab CI caches and scratch files
+.ci-cache/
+.ci-tmp/

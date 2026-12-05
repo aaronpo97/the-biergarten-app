@@ -9,7 +9,7 @@ out="${2:-/dev/stdout}"
 
 saxon_version="12.5"
 resolver_version="5.2.2"
-cache="${SAXON_CACHE:-${RUNNER_TEMP:-${TMPDIR:-/tmp}}/saxon}"
+cache="${SAXON_CACHE:-${TMPDIR:-/tmp}/saxon}"
 mkdir -p "$cache"
 
 fetch() { # <path> <sha1>

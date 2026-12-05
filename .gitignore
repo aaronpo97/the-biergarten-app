@@ -520,3 +520,8 @@ deploy/ansible/.vault_pass
 
 # Written by `npx skills add` (.claude/fetch_skills.sh); the repo root has no package.json
 /package-lock.json
+
+# GitLab CI caches and scratch files
+/.ci-cache/
+/.ci-tmp/
+/coverage.md

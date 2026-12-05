@@ -1,10 +1,4 @@
----
-name: Bug Report
-about: Report behaviour that differs from what the code or docs say it should do
-title: "[Bug] "
-labels: ["bug"]
-assignees: []
----
+<!-- Bug report: behaviour that differs from what the code or docs say it should do. Title prefix: "[Bug] ". -->
 
 ## Summary
 
@@ -38,4 +32,6 @@ What happens instead. Include exact error text, status codes or log lines.
 
 ## Context
 
-Links, screenshots, related issues or PRs.
+Links, screenshots, related issues or MRs.
+
+/label ~bug

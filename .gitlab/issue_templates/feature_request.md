@@ -1,10 +1,4 @@
----
-name: Feature Request (BDD)
-about: Create a new feature using user story + BDD acceptance criteria
-title: "[Feature] "
-labels: ["feature", "BDD"]
-assignees: []
----
+<!-- Feature request: a new feature as a user story with BDD acceptance criteria. Title prefix: "[Feature] ". -->
 
 ## User Story
 
@@ -31,3 +25,5 @@ Given ... When ... Then ...
 - [ ] Task 1
 - [ ] Task 2
 - [ ] Task 3
+
+/label ~feature ~BDD

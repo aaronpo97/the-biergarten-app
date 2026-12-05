@@ -251,17 +251,18 @@ pipeline behaviours can be assessed separately without extra tooling.
 
 The `backend-tests` job converts every `*.cobertura.xml` under `test-results/`
 into one Markdown report using an XSLT 3.0 stylesheet
-(`.github/scripts/cobertura-to-markdown.xsl`, run by Saxon-HE through
-`.github/scripts/cobertura-to-markdown.sh`). The report is appended to the
-GitHub job summary and uploaded as `coverage.md` in the
-`coverage-report-backend` artifact. It contains a summary table per project, a
+(`.gitlab/ci/scripts/cobertura-to-markdown.xsl`, run by Saxon-HE through
+`.gitlab/ci/scripts/cobertura-to-markdown.sh`). The report is kept as
+`coverage.md` in the `backend-tests` job artifacts. GitLab also reads the
+Cobertura files as a coverage report and shows line coverage in the merge
+request diff. It contains a summary table per project, a
 package breakdown, and the lowest-covered classes; rows below the threshold
 (default 50% line coverage) are marked with "(low)".
 
 To render a local report from downloaded artifacts:
 
 ```bash
-.github/scripts/cobertura-to-markdown.sh path/to/test-results coverage.md
+.gitlab/ci/scripts/cobertura-to-markdown.sh path/to/test-results coverage.md
 ```
 
 Set `COVERAGE_THRESHOLD` to change the flag threshold. Java 11 or later is
@@ -480,15 +481,14 @@ Scenario: User login with valid credentials
 
 ## Continuous integration
 
-The `.github/workflows/tests.yml` GitHub Actions workflow runs on every push and
-pull request to `main`. It runs the same test Docker Compose configuration used
-locally, so backend and frontend tests execute in the same containerized
-environment in CI as they do on a developer machine.
+GitLab CI/CD (`.gitlab-ci.yml`, with the jobs in `.gitlab/ci/`) runs the test
+jobs on every push to `main` and in every merge request. The jobs use the same
+test Docker Compose configuration as local runs, so backend and frontend tests
+execute in the same containerized environment in CI as on a developer machine.
 
-A `changes` job diffs the pull request against its base branch (pushes to `main`
-always take the full-suite path) and sets `backend`/`frontend` outputs based on
-which paths changed. Two downstream jobs each run only when their output is
-`true`:
+In a merge request, each test job has `rules:changes`, which compares the
+branch with the target branch. A job runs only when its paths change. On
+`main`, every test job runs:
 
 - `backend-tests` builds and runs `api-specs` and `unit-tests` (and, as their
   compose dependencies, `schema-application`/`schema-application-staging`/
@@ -496,19 +496,22 @@ which paths changed. Two downstream jobs each run only when their output is
   `pipeline-transform-load`), triggered by changes under
   `apps/api/**`, `apps/pipeline/**`, `apps/database/**`, `libs/**` or the root
   .NET build files.
-- `web-tests` builds and runs `web-tests`, triggered by changes under
+- `frontend-tests` builds and runs `web-tests`, triggered by changes under
   `apps/web/**`.
+- `pipeline-tests` runs the pipeline tests against a SQL Server container that
+  the job starts, triggered by changes under `apps/pipeline/**`, the pipeline
+  database projects, or the shared libraries that the pipeline uses.
 
-Changes to shared inputs - the compose files, `generate-env.sh`, or the
-workflow file itself - set both outputs to
-`true` regardless of what else changed. A final `tests-passed` job always runs
-(even when one or both test jobs were skipped) and fails only if a job that did
-run actually failed; this is the job to mark as a required status check in
-branch protection, since the individual test jobs may legitimately not run at
-all for a given diff.
+Changes to shared inputs (the compose files, `generate-env.sh`, `.gitlab-ci.yml`
+or `.gitlab/ci/tests.yml`) start all the test jobs. A failed job fails the
+pipeline, so no separate gate job is needed. To block merges on failures, turn
+on **Pipelines must succeed** in the project's merge request settings.
 
-Each test job builds only the services it needs and waits on just the containers
-it started, for example:
+The two compose jobs share `resource_group: compose-test-env`, because the test
+stack uses fixed container names. GitLab runs them one at a time.
+
+Each compose job builds only the services it needs and waits on just the
+containers it started, for example:
 
 ```bash
 # backend-tests
@@ -520,9 +523,8 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
 
 Each job inspects the exit code of the test containers it started (for example
 `test-env-api-specs` and `test-env-unit-tests` for `backend-tests`) after `wait`
-returns and fails if any of them is non-zero. `./test-results/` is uploaded as a
-build artifact (`test-results-backend` or `test-results-frontend`) regardless of
-outcome.
+returns and fails if any of them is non-zero. `deploy/compose/test-results/` is
+kept as a job artifact regardless of outcome.
 
 `up -d` + `wait` keeps container teardown independent of any single container's
 exit. In `backend-tests`, the one-shot `schema-application`/
@@ -538,7 +540,7 @@ Exit codes:
 
 The frontend's Storybook Vitest and Playwright suites run inside the
 `web-tests` container (see [Docker Guide](../../web/docker/)), built and
-run by the `web-tests` CI job rather than a separate test runner step. To
+run by the `frontend-tests` CI job rather than a separate test runner step. To
 run them locally without Docker:
 
 ```bash
@@ -548,55 +550,15 @@ npm run test:storybook
 npm run test:storybook:playwright
 ```
 
-### Running the workflow locally with `act`
+### Reproducing a CI run locally
 
-[`act`](https://github.com/nektos/act) replays `.github/workflows/*.yml` on your
-own machine using Docker, so you can reproduce a CI run (or a fix for one)
-without pushing a branch.
-
-**Install** (macOS):
-
-```bash
-brew install act
-```
-
-**Run the workflow** from the repo root:
-
-```bash
-act push \
-  -j backend-tests \
-  -W .github/workflows/tests.yml \
-  -P ubuntu-26.04=catthehacker/ubuntu:act-latest \
-  --container-architecture linux/amd64
-```
-
-- `-j backend-tests` runs that job plus the `changes` job it depends on (act
-  resolves the `needs` chain automatically); swap in `web-tests` to run the
-  other one. Omitting `-j` runs every job, with `changes` deciding via its
-  outputs whether `backend-tests`/`web-tests` actually execute.
-- `-P ubuntu-26.04=catthehacker/ubuntu:act-latest` pins the runner image act
-  uses to impersonate `ubuntu-26.04`, which is what every job in this workflow
-  declares via `runs-on`. The label has to match exactly: mapping
-  `ubuntu-latest` instead leaves `ubuntu-26.04` unmapped, and act's first run
-  prompts interactively to choose a default image size, which hangs/fails under
-  a non-interactive shell.
-- `--container-architecture linux/amd64` is required on Apple Silicon: the
-  `sqlserver` service's image is amd64-only, and act needs to know to emulate
-  that platform for the whole job container, not just that one service.
-- No secrets or `.actrc` are needed: `generate-env.sh` creates its own
-  `.env.test` with freshly randomized values, same as in real CI.
-
-**Known act-only limitation**: the "Upload test results" step
-(`actions/upload-artifact@v4`) fails locally with
-`Unable to get the ACTIONS_RUNTIME_TOKEN env variable`. act doesn't provide a
-real Actions artifact backend, so this step, and only this step, is expected to
-fail under act even when everything else passes. It works normally on
-GitHub-hosted runners.
+The compose jobs run the commands above on the runner host, so the commands in
+[Running tests with Docker](#running-tests-with-docker-recommended) reproduce a
+CI run on your own machine.
 
 **Stale local state**: `docker-compose.test.yaml` uses fixed container names and
 named volumes (`sqlserverdata-test`, `seaweedfsdata-test`) scoped to the `biergarten-test`
-compose project. If a previous local run (via `act` or a manual `docker compose`
-invocation) didn't get torn down, its SQL Server volume can persist with an old
+compose project. If a previous local run didn't get torn down, its SQL Server volume can persist with an old
 `sa` password baked in, while a fresh `.env.test` generates a new one each run,
 causing `Login failed for user 'sa'` errors that look like a test bug but are
 really a leftover volume. Clear it before re-running:

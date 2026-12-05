@@ -1,7 +1,7 @@
 ---
-- name: Log in to GHCR with docker
+- name: Log in to the GitLab container registry with docker
   ansible.builtin.command:
-    argv: [docker, login, "{{ ghcr_registry }}", -u, "{{ vault_ghcr_username }}", --password-stdin]
-    stdin: "{{ vault_ghcr_token }}"
+    argv: [docker, login, "{{ container_registry }}", -u, "{{ vault_registry_username }}", --password-stdin]
+    stdin: "{{ vault_registry_token }}"
   changed_when: false
   no_log: true

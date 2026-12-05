@@ -1,0 +1,22 @@
+# Builds the Astro Starlight docs site and deploys it to GitLab Pages.
+
+docs-pages:
+  stage: deploy
+  interruptible: false
+  resource_group: pages
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "docs"
+      changes:
+        paths:
+          - apps/docs/**/*
+          - docs/**/*
+          - .gitlab/ci/docs.yml
+    - if: $CI_PIPELINE_SOURCE == "web"
+  cache:
+    key: npm
+    paths: [.ci-cache/npm]
+  script:
+    - cd apps/docs
+    - $CI_PROJECT_DIR/.gitlab/ci/scripts/in-container.sh "$NODE_IMAGE" "npm ci && npm run build"
+  pages:
+    publish: apps/docs/dist

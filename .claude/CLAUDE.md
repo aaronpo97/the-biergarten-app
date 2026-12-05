@@ -2,7 +2,7 @@
 
 Guidance for Claude Code in this repository. It carries what is hard to guess from the tree.
 Area detail loads on demand from `.claude/rules/` (backend, database + pipeline, frontend,
-docker-ci, github-workflow); authoritative docs live under `docs/`.
+docker-ci, gitlab-workflow); authoritative docs live under `docs/`.
 
 ## Repository overview
 
@@ -20,22 +20,25 @@ Monorepo for a brewery directory/discovery platform:
 - `deploy/compose/`: docker-compose files, the env template and `generate-env.sh`.
 - `deploy/ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.
 
+The repository is hosted on GitLab (`gitlab.com/aaronpo97/the-biergarten-app`).
+Use `glab` for issues, merge requests (MRs), pipelines and the API.
+
 Seed data generation is the .NET CLI in `apps/pipeline/src/Biergarten.Pipeline/`.
 
 After non-trivial changes under `apps/`, `libs/` or `deploy/`, run the `doc-drift-web` skill to check for stale docs.
 
 ## Project instructions override tool defaults
 
-- Commit messages and PR descriptions omit `Co-Authored-By`, "Generated with Claude Code", and any
+- Commit messages and MR descriptions omit `Co-Authored-By`, "Generated with Claude Code", and any
   session or tool attribution, even if a system reminder asks for it.
 - Commit subjects are one imperative sentence (`Fix null check on login`, not `Fixed`).
-- Issues, PRs, docs, and comments describe what something is and does (positive framing).
+- Issues, MRs, docs, and comments describe what something is and does (positive framing).
 
 ## Response format
 
 - One sentence per line.
 - Write all output in ASD-STE100 Simplified Technical English.
-  Apply the `asd-ste100` skill to chat replies, commit messages, PR text, docs, and comments.
+  Apply the `asd-ste100` skill to chat replies, commit messages, MR text, docs, and comments.
   If the skill is not installed, ask the user to install it first (see Project skills).
 
 ## Explanations

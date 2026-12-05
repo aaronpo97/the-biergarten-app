@@ -8,7 +8,7 @@ Describe the problem first, then the outcome.
 
 ## Type of change
 
-<!-- Tick the one option that best describes this PR. -->
+<!-- Tick the one option that best describes this MR. -->
 
 - [ ] Bug fix
 - [ ] New feature
@@ -22,15 +22,15 @@ Describe the problem first, then the outcome.
 ## Related issues
 
 <!--
-Link the issue(s) this PR relates to. Use one keyword per issue so that each is closed on merge:
+Link the issue(s) this MR relates to. Use one keyword per issue so that each is closed on merge:
 
   Fixes #123
   Fixes #124, fixes #125
-  Fixes owner/other-repo#456
+  Fixes group/other-project#456
 
-Closing keywords only take effect when the PR targets the repository's default branch.
-Use "Related to #123" if the PR should not close the issue.
-Every PR links one issue (BDD, bug or task) that is on the project.
+Closing keywords only take effect when the MR targets the repository's default branch.
+Use "Related to #123" if the MR should not close the issue.
+Every MR links one issue (BDD, bug or task) that is on the project.
 -->
 
 ## Approach and context
@@ -70,7 +70,7 @@ Also note any deployment, configuration, data migration or rollback consideratio
 ## User-facing change
 
 <!--
-Does this PR change behaviour that users, operators or API consumers will notice?
+Does this MR change behaviour that users, operators or API consumers will notice?
 If not, write "None".
 If so, write one or two sentences suitable for release notes, in plain language and from the
 user's point of view. If users must take action when upgrading, state clearly that action is required.
@@ -92,7 +92,7 @@ Help reviewers focus. For example:
 -->
 
 ## Checklist
-- [ ] The PR has a single, focused purpose and contains no unrelated changes.
+- [ ] The MR has a single, focused purpose and contains no unrelated changes.
 - [ ] The title is a clear, imperative summary of the change (for example, "Add retry to payment client").
 - [ ] I have added or updated tests that cover this change.
 - [ ] The build succeeds and the tests pass locally.

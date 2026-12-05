@@ -3,7 +3,8 @@ paths:
   - "deploy/compose/docker-compose*.yaml"
   - "deploy/compose/generate-env.sh"
   - "deploy/compose/.env*"
-  - ".github/workflows/**"
+  - ".gitlab-ci.yml"
+  - ".gitlab/ci/**"
 ---
 
 # Docker and CI
@@ -29,5 +30,9 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
 - `--abort-on-container-exit` is deliberately avoided: the one-shot `schema-application*`,
   `pipeline`, and `pipeline-transform-load` jobs exit mid-run and would end the
   run early.
-- `tests.yml` path-filters by diff, so a test job may legitimately not run; `tests-passed` is the
-  required status check. `format.yml` lints only changed files, per language.
+- CI is `.gitlab-ci.yml` plus `.gitlab/ci/*.yml`, on a self-hosted shell-executor runner tagged
+  `self-hosted`. .NET and Node run in containers through `.gitlab/ci/scripts/in-container.sh`.
+- In an MR, `.gitlab/ci/tests.yml` runs a suite only when its paths change, so a test job may
+  legitimately not run. All suites run on `main`. `format` checks only changed files, per language.
+- The compose test jobs share `resource_group: compose-test-env` because the stack uses fixed
+  container names.

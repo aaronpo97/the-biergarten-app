@@ -4,7 +4,7 @@
 # it with -e image_tag=... on every run.
 
 biergarten_deploy_dir: /srv/docker/the-biergarten-app
-ghcr_registry: ghcr.io
+container_registry: registry.gitlab.com
 
 # Copied from <repo>/deploy/compose/ to biergarten_deploy_dir.
 biergarten_compose_files:

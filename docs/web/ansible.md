@@ -30,7 +30,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 ## What it does
 
 - Deploys `deploy/compose/docker-compose.prod.yaml` to a VPS.
-- Uses images already published to GHCR by `.github/workflows/publish.yml`.
+- Uses images already published to the GitLab container registry by `.gitlab/ci/publish.yml`.
 - Drives Docker through the `docker` CLI. The host needs Docker and the Compose plugin. No Python Docker SDK.
 - Uses `ansible.builtin` modules only. `requirements.yml` lists no collections.
 - Run from `deploy/ansible/` so `ansible.cfg` applies (inventory, `roles_path`, pipelining).
@@ -69,7 +69,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 - `biergarten_image_tag_pattern`: regex that validates `image_tag`.
 - `biergarten_compose_files`: prod, migrate and seed compose files.
 - `biergarten_volumes`: `biergartendata-prod`, `seaweedfsdata-prod`, `dataprotection-prod`.
-- `ghcr_registry`: `ghcr.io`.
+- `container_registry`: `registry.gitlab.com`.
 
 ### `biergarten_env`
 
@@ -81,7 +81,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 ### Vault secrets
 
-- `vault_ghcr_username`, `vault_ghcr_token` (PAT with only `read:packages`).
+- `vault_registry_username`, `vault_registry_token` (GitLab project deploy token with only `read_registry`).
 - `vault_db_password`, `vault_access_token_secret`, `vault_refresh_token_secret`, `vault_confirmation_token_secret`, `vault_session_secret`.
 - `vault_smtp_username`, `vault_smtp_password`.
 - `vault_seaweedfs_access_key_id`, `vault_seaweedfs_secret_access_key`.
@@ -110,7 +110,7 @@ Tasks run in this order (`roles/biergarten/tasks/main.yml`):
 | --------------- | ----------- | ------------------------------------------------------------------------------------- |
 | `preflight.yml` | `preflight` | Validates tag, flags, required settings, secret characters, Docker and Compose        |
 | `files.yml`     | `files`     | Creates the deploy dir (`0750`), copies compose files, templates `.env.prod` (`0600`) |
-| `login.yml`     | `login`     | `docker login ghcr.io` from Vault. Credentials persist in root's Docker config        |
+| `login.yml`     | `login`     | `docker login registry.gitlab.com` from Vault. Credentials persist in root's Docker config |
 | `pull.yml`      | `pull`      | Pulls images for all three compose files                                              |
 | `init.yml`      | `init`      | Only with `biergarten_init`. Creates missing external volumes                         |
 | `up_db.yml`     | `up`        | `up -d --wait sqlserver seaweedfs`                                                    |
@@ -189,4 +189,4 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 
 - Never run the nginx playbook against the shared host.
 - The reset playbook is destructive and unrecoverable without a backup.
-- The GHCR token lives in `/root/.docker/config.json`. Keep it read-only.
+- The registry deploy token lives in `/root/.docker/config.json`. Keep it read-only.

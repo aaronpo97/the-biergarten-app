@@ -31,7 +31,7 @@ services:
 
   api:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/api:${IMAGE_TAG:-latest}
+    image: registry.gitlab.com/aaronpo97/the-biergarten-app/api:${IMAGE_TAG:-latest}
     container_name: prod-env-api
     depends_on:
       seaweedfs:
@@ -100,7 +100,7 @@ services:
 
   web:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/web:${IMAGE_TAG:-latest}
+    image: registry.gitlab.com/aaronpo97/the-biergarten-app/web:${IMAGE_TAG:-latest}
     container_name: prod-env-web
     depends_on:
       api:

@@ -195,22 +195,22 @@ Docker seeds each volume with the ownership the image expects and labels it for
 SELinux, so the host needs no `chown` and no `:z`/`:Z` mount options on
 enforcing distributions such as RHEL, AlmaLinux and Fedora.
 
-#### Publishing images (`.github/workflows/publish.yml`)
+#### Publishing images (`.gitlab/ci/publish.yml`)
 
 `api`, `schema-application`, `schema-application-staging`,
 `schema-pipeline`, `pipeline`,
 `pipeline-transform-load`, and `web` each carry an `image:`
 reference alongside their `build:` section, so the same compose files either
-build locally or pull a published image without edits. The `publish` workflow
-builds and pushes six of these to GHCR from one matrix job;
+build locally or pull a published image without edits. The `publish` job
+builds and pushes six of these to the GitLab container registry from one matrix job;
 `pipeline-transform-load` is published separately by the
 `publish-pipeline-transform-load` job, which also bakes the Git LFS seed
 `apps/pipeline/seed/pipeline.bak` into its image as `pipeline.bak` (see [Production data](#production-data)):
 
-| Trigger            | Tags applied                                                           |
-| ------------------ | ---------------------------------------------------------------------- |
-| Push to `main`     | the commit SHA (`ghcr.io/aaronpo97/the-biergarten-app/<image>:<sha>`)  |
-| Push of a `v*` tag | the SHA, the version from the tag (leading `v` stripped), and `latest` |
+| Trigger            | Tags applied                                                                          |
+| ------------------ | ------------------------------------------------------------------------------------- |
+| Push to `main`     | the commit SHA (`registry.gitlab.com/aaronpo97/the-biergarten-app/<image>:sha-<sha>`) |
+| Push of a `v*` tag | the SHA, the version from the tag (leading `v` stripped), and `latest`                |
 
 `IMAGE_TAG` selects which tag the prod compose files pull; it defaults to
 `latest` when unset. The semver tag drops the git tag's leading `v`, so pulling
@@ -222,23 +222,24 @@ IMAGE_TAG=1.4.0 docker compose --env-file deploy/compose/.env.prod -f deploy/com
 ```
 
 Building locally still works with `docker compose build` or `up --build`; it
-just tags the result with the same `ghcr.io/...` name as the published image.
+just tags the result with the same `registry.gitlab.com/...` name as the published image.
 
 `latest` only exists once a `v*` tag has been pushed, so deploying the newest
 `main` build before the first release means naming its commit tag explicitly:
 `sha-<40-hex commit>`.
 
-The packages are private, so Docker needs a GHCR login (a token with
-`read:packages`, separate from any `gh` CLI auth) before a pull:
+The registry is private, so Docker needs a login before a pull. Use a GitLab
+project deploy token with only the `read_registry` scope (separate from any
+`glab` CLI auth):
 
 ```bash
-echo "$GITHUB_TOKEN" | docker login ghcr.io -u <github-username> --password-stdin
+echo "$DEPLOY_TOKEN" | docker login registry.gitlab.com -u <deploy-token-username> --password-stdin
 ```
 
 #### Deploying with Ansible
 
 The `deploy/ansible/` directory at the repository root automates this on the VPS: it
-logs in to GHCR from a Vault-stored token, pulls the images for a required
+logs in to the GitLab container registry from a Vault-stored deploy token, pulls the images for a required
 `-e image_tag=...`, templates `.env.prod`, runs both schema migrations
 (`schema-application`, then `schema-application-staging`) on every
 deploy, and brings the stack up. The first deploy additionally creates the
@@ -311,7 +312,7 @@ Production never runs the pipeline's generator live. Instead,
 `pipeline-transform-load` restores a pre-built backup of the
 pipeline database (the Git LFS file `apps/pipeline/seed/pipeline.bak`,
 baked into its own image, `pipeline-transform-load`, by the
-`publish-pipeline-transform-load` CI job in `.github/workflows/publish.yml`), re-uploads the generated users'
+`publish-pipeline-transform-load` CI job in `.gitlab/ci/publish.yml`), re-uploads the generated users'
 avatars into object storage, and then runs the `Load.*` stored procedures to load the
 restored data into the app schema — all three steps in one container, one
 run:

@@ -5,7 +5,7 @@ name: biergarten-prod-migrate
 services:
   schema-application:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/schema-application:${IMAGE_TAG:-latest}
+    image: registry.gitlab.com/aaronpo97/the-biergarten-app/schema-application:${IMAGE_TAG:-latest}
     container_name: prod-env-schema-application
     build:
       context: ../..
@@ -28,7 +28,7 @@ services:
   # schema-application migration above; must run after it.
   schema-application-staging:
     env_file: ".env.prod"
-    image: ghcr.io/aaronpo97/the-biergarten-app/schema-application-staging:${IMAGE_TAG:-latest}
+    image: registry.gitlab.com/aaronpo97/the-biergarten-app/schema-application-staging:${IMAGE_TAG:-latest}
     container_name: prod-env-schema-application-staging
     build:
       context: ../..

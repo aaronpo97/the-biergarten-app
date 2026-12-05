@@ -24,7 +24,7 @@ This guide covers local setup for the Biergarten stack: the .NET backend in
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/aaronpo97/the-biergarten-app
+git clone https://gitlab.com/aaronpo97/the-biergarten-app
 cd the-biergarten-app
 ```
 
