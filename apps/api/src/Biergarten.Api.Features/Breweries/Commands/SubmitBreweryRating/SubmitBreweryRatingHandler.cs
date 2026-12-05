@@ -1,26 +1,25 @@
-using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Breweries.Repository;
 using MediatR;
 
 namespace Biergarten.Api.Features.Breweries.Commands.SubmitBreweryRating;
 
-public class SubmitBreweryRatingHandler(
-    IBreweryRepository breweryRepository,
-    IBreweryRatingRepository breweryRatingRepository
-) : IRequestHandler<SubmitBreweryRatingCommand, Unit>
+/// <summary>
+///     Processes <see cref="SubmitBreweryRatingCommand" /> requests.
+/// </summary>
+public class SubmitBreweryRatingHandler(IBreweryRatingRepository breweryRatingRepository)
+    : IRequestHandler<SubmitBreweryRatingCommand, Unit>
 {
+    /// <summary>
+    ///     Records the rating. The repository checks in the same batch that the brewery exists.
+    /// </summary>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
+    ///     Thrown if the brewery post does not exist.
+    /// </exception>
     public async Task<Unit> Handle(
         SubmitBreweryRatingCommand request,
         CancellationToken cancellationToken
     )
     {
-        Guid? postedById = await breweryRepository.GetPostedByIdAsync(
-            request.BreweryPostId,
-            cancellationToken
-        );
-        if (postedById is null)
-            throw new NotFoundException($"Brewery with ID {request.BreweryPostId} not found.");
-
         await breweryRatingRepository.UpsertAsync(
             request.BreweryPostId,
             request.RatedById,

@@ -12,10 +12,14 @@ public class UpdateBreweryHandler(IBreweryRepository repository)
     : IRequestHandler<UpdateBreweryCommand, BreweryDto>
 {
     /// <summary>
-    ///     Updates the post after confirming that the caller owns it.
+    ///     Checks that the caller can change the post, then saves it with the row version that the
+    ///     client read.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the brewery post or its requested city cannot be found.
+    /// </exception>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ForbiddenException">
+    ///     Thrown if the caller did not create the brewery post.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
     ///     Thrown if the post has changed since its supplied row version was read.
@@ -25,7 +29,9 @@ public class UpdateBreweryHandler(IBreweryRepository repository)
         CancellationToken cancellationToken
     )
     {
-        await repository.EnsureCallerOwnsBreweryAsync(
+        // The client's row version guards the write, so the one that the check read is not
+        // needed: a change after the check makes the client's version stale.
+        await repository.AuthorizeChangeAsync(
             request.BreweryPostId,
             request.RequestingUserId,
             cancellationToken

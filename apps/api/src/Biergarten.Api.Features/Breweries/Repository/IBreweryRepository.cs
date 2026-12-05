@@ -21,11 +21,6 @@ public interface IBreweryRepository
     );
 
     /// <summary>
-    ///     Gets the identifier of the user who created a brewery post.
-    /// </summary>
-    Task<Guid?> GetPostedByIdAsync(Guid id, CancellationToken cancellationToken = default);
-
-    /// <summary>
     ///     Gets the total number of brewery posts.
     /// </summary>
     Task<int> GetCountAsync(CancellationToken cancellationToken = default);
@@ -67,8 +62,10 @@ public interface IBreweryRepository
     Task<IEnumerable<BreweryPost>> GetAllLocations(CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Saves a brewery post and its location using optimistic concurrency.
+    ///     Saves a brewery post and its location using optimistic concurrency, in one SQL batch
+    ///     that checks the city and the row version. The caller checks authorization first.
     /// </summary>
+    /// <param name="brewery">The new values, with the key and the row version that the caller read.</param>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the brewery post or its requested city cannot be found.
     /// </exception>
@@ -81,12 +78,30 @@ public interface IBreweryRepository
     );
 
     /// <summary>
-    ///     Deletes a brewery post and its dependent records.
+    ///     Gets the owner and the current row version of a brewery post, for an authorization
+    ///     check.
     /// </summary>
+    /// <returns>The ownership, or <see langword="null" /> when the post does not exist.</returns>
+    Task<BreweryPostOwnership?> GetOwnershipAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    ///     Deletes a brewery post with its ratings, comments and likes, in one SQL batch, if its
+    ///     row version is still the one supplied. Its location and photo links go with it
+    ///     through <c>ON DELETE CASCADE</c>.
+    /// </summary>
+    /// <param name="id">Identifies the brewery post.</param>
+    /// <param name="rowVersion">The row version that the authorization check read.</param>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown if the brewery post cannot be found.
     /// </exception>
-    Task DeleteAsync(Guid id, CancellationToken cancellationToken = default);
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
+    ///     Thrown if the supplied row version is no longer current, or if beer posts still
+    ///     reference the brewery.
+    /// </exception>
+    Task DeleteAsync(Guid id, byte[] rowVersion, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Creates a brewery post and its required location.

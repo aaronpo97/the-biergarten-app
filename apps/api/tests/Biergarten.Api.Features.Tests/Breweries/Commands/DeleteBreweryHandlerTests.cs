@@ -16,51 +16,94 @@ public class DeleteBreweryHandlerTests
         _handler = new DeleteBreweryHandler(_repoMock.Object);
     }
 
-    private void SetUpExistingBrewery(Guid breweryPostId, Guid postedById)
-    {
+    private void SetupOwnership(Guid breweryPostId, BreweryPostOwnership? ownership) =>
         _repoMock
-            .Setup(r => r.GetPostedByIdAsync(breweryPostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(postedById);
-    }
+            .Setup(r => r.GetOwnershipAsync(breweryPostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ownership);
+
+    private void VerifyNoDelete() =>
+        _repoMock.Verify(
+            r => r.DeleteAsync(It.IsAny<Guid>(), It.IsAny<byte[]>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
 
     [Fact]
-    public async Task Handle_DelegatesToRepository_WhenRequestingUserIsThePoster()
+    public async Task Handle_DeletesTheRowVersionThatTheCheckRead()
     {
         Guid breweryPostId = Guid.NewGuid();
         Guid requestingUserId = Guid.NewGuid();
-        SetUpExistingBrewery(breweryPostId, requestingUserId);
-        _repoMock.Setup(r => r.DeleteAsync(breweryPostId)).Returns(Task.CompletedTask);
+        byte[] rowVersion = [1, 2, 3];
+        SetupOwnership(breweryPostId, new BreweryPostOwnership(requestingUserId, rowVersion));
 
         await _handler.Handle(
             new DeleteBreweryCommand(breweryPostId, requestingUserId),
             CancellationToken.None
         );
 
-        _repoMock.Verify(r => r.DeleteAsync(breweryPostId), Times.Once);
+        _repoMock.Verify(
+            r => r.DeleteAsync(breweryPostId, rowVersion, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Fact]
-    public async Task Handle_ThrowsNotFoundException_WhenBreweryDoesNotExist()
-    {
-        DeleteBreweryCommand command = new(Guid.NewGuid(), Guid.NewGuid());
-
-        Func<Task> act = () => _handler.Handle(command, CancellationToken.None);
-
-        await act.Should().ThrowAsync<NotFoundException>();
-        _repoMock.Verify(r => r.DeleteAsync(It.IsAny<Guid>()), Times.Never);
-    }
-
-    [Fact]
-    public async Task Handle_ThrowsForbiddenException_WhenRequestingUserIsNotThePoster()
+    public async Task Handle_ThrowsNotFound_WhenTheBreweryDoesNotExist()
     {
         Guid breweryPostId = Guid.NewGuid();
-        SetUpExistingBrewery(breweryPostId, Guid.NewGuid());
+        SetupOwnership(breweryPostId, null);
 
-        DeleteBreweryCommand command = new(breweryPostId, Guid.NewGuid());
+        Func<Task> act = () =>
+            _handler.Handle(
+                new DeleteBreweryCommand(breweryPostId, Guid.NewGuid()),
+                CancellationToken.None
+            );
 
-        Func<Task> act = () => _handler.Handle(command, CancellationToken.None);
+        await act.Should().ThrowAsync<NotFoundException>();
+        VerifyNoDelete();
+    }
+
+    [Fact]
+    public async Task Handle_ThrowsForbidden_WhenTheCallerDidNotCreateTheBrewery()
+    {
+        Guid breweryPostId = Guid.NewGuid();
+        SetupOwnership(breweryPostId, new BreweryPostOwnership(Guid.NewGuid(), [1]));
+
+        Func<Task> act = () =>
+            _handler.Handle(
+                new DeleteBreweryCommand(breweryPostId, Guid.NewGuid()),
+                CancellationToken.None
+            );
 
         await act.Should().ThrowAsync<ForbiddenException>();
-        _repoMock.Verify(r => r.DeleteAsync(It.IsAny<Guid>()), Times.Never);
+        VerifyNoDelete();
+    }
+
+    public static TheoryData<Exception> RepositoryFailures =>
+        [
+            new NotFoundException("Brewery not found."),
+            new ConflictException("Brewery was modified by another request."),
+            new ConflictException("Delete the beers of this brewery first."),
+        ];
+
+    [Theory]
+    [MemberData(nameof(RepositoryFailures))]
+    public async Task Handle_PropagatesTheRepositoryFailure(Exception failure)
+    {
+        Guid breweryPostId = Guid.NewGuid();
+        Guid requestingUserId = Guid.NewGuid();
+        SetupOwnership(breweryPostId, new BreweryPostOwnership(requestingUserId, [1]));
+        _repoMock
+            .Setup(r =>
+                r.DeleteAsync(It.IsAny<Guid>(), It.IsAny<byte[]>(), It.IsAny<CancellationToken>())
+            )
+            .ThrowsAsync(failure);
+
+        Func<Task> act = () =>
+            _handler.Handle(
+                new DeleteBreweryCommand(breweryPostId, requestingUserId),
+                CancellationToken.None
+            );
+
+        (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
     }
 }

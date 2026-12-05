@@ -92,22 +92,6 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<Guid?> GetPostedByIdAsync(
-        Guid id,
-        CancellationToken cancellationToken = default
-    )
-    {
-        await using DbConnection connection = await CreateConnection();
-        return await connection.ExecuteScalarAsync<Guid?>(
-            new CommandDefinition(
-                "SELECT PostedByID FROM Brewery.BreweryPost WHERE BreweryPostID = @BreweryPostId",
-                new { BreweryPostId = id },
-                cancellationToken: cancellationToken
-            )
-        );
-    }
-
-    /// <inheritdoc />
     public async Task<int> GetCountAsync(CancellationToken cancellationToken = default)
     {
         await using DbConnection connection = await CreateConnection();
@@ -298,144 +282,65 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
         CancellationToken cancellationToken = default
     )
     {
-        await using DbConnection connection = await CreateConnection();
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
+        await using DbConnection connection = await CreateConnection(cancellationToken);
 
         try
         {
-            bool breweryExists =
-                await connection.ExecuteScalarAsync<int?>(
-                    new CommandDefinition(
-                        """
-                        SELECT 1 FROM
-                            Brewery.BreweryPost
-                        WHERE
-                            BreweryPostID = @BreweryPostId
-                        """,
-                        new { brewery.BreweryPostId },
-                        transaction,
-                        cancellationToken: cancellationToken
-                    )
-                )
-                is not null;
-
-            if (!breweryExists)
-                throw new NotFoundException("Brewery not found.");
-
-            if (brewery.Location is not null)
-            {
-                bool cityExists =
-                    await connection.ExecuteScalarAsync<int?>(
-                        new CommandDefinition(
-                            "SELECT 1 FROM Geolocation.City WHERE CityID = @CityId",
-                            new { brewery.Location.CityId },
-                            transaction,
-                            cancellationToken: cancellationToken
-                        )
-                    )
-                    is not null;
-
-                if (!cityExists)
-                    throw new NotFoundException("City not found.");
-            }
-
-            int updatedRows = await connection.ExecuteAsync(
+            IEnumerable<BreweryPost> rows = await connection.QueryAsync<
+                BreweryPost,
+                BreweryPostLocation,
+                City,
+                StateProvince,
+                Country,
+                RatingRow,
+                BreweryPost
+            >(
                 new CommandDefinition(
                     """
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
+
                     UPDATE Brewery.BreweryPost
                     SET BreweryName = @BreweryName,
                         Description = @Description,
-                        UpdatedAt = GETDATE()
-                    WHERE
-                        BreweryPostID = @BreweryPostId
+                        UpdatedAt = SYSUTCDATETIME()
+                    WHERE BreweryPostID = @BreweryPostId
                       AND RowVersion = @RowVersion
-                    """,
-                    new
-                    {
-                        brewery.BreweryPostId,
-                        brewery.BreweryName,
-                        brewery.Description,
-                        brewery.RowVersion,
-                    },
-                    transaction,
-                    cancellationToken: cancellationToken
-                )
-            );
+                      AND (
+                          @HasLocation = 0
+                          OR EXISTS (SELECT 1 FROM Geolocation.City WHERE CityID = @CityId)
+                      );
 
-            if (updatedRows == 0)
-                throw new ConflictException(
-                    "Brewery was modified by another request. Reload and try again."
-                );
-
-            if (brewery.Location is null)
-            {
-                // No location supplied: clear any existing location for this brewery.
-                await connection.ExecuteAsync(
-                    new CommandDefinition(
-                        """
-                        DELETE FROM
-                            Brewery.BreweryPostLocation
-                        WHERE BreweryPostID = @BreweryPostId
-                        """,
-                        new { brewery.BreweryPostId },
-                        transaction,
-                        cancellationToken: cancellationToken
-                    )
-                );
-            }
-            else
-            {
-                bool locationExists =
-                    await connection.ExecuteScalarAsync<int?>(
-                        new CommandDefinition(
-                            """
-                            SELECT 1
-                            FROM Brewery.BreweryPostLocation
-                            WHERE BreweryPostID = @BreweryPostId
-                            """,
-                            new { brewery.BreweryPostId },
-                            transaction,
-                            cancellationToken: cancellationToken
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF NOT EXISTS (
+                            SELECT 1 FROM Brewery.BreweryPost WHERE BreweryPostID = @BreweryPostId
                         )
-                    )
-                    is not null;
-
-                if (locationExists)
-                    await connection.ExecuteAsync(
-                        new CommandDefinition(
-                            """
-                            UPDATE Brewery.BreweryPostLocation
-                            SET CityID = @CityId,
-                                AddressLine1 = @AddressLine1,
-                                AddressLine2 = @AddressLine2,
-                                PostalCode = @PostalCode,
-                                Coordinates = CASE
-                                    WHEN @Latitude IS NULL THEN NULL
-                                    ELSE geography::Point(@Latitude, @Longitude, @Srid)
-                                END
-                            WHERE BreweryPostID = @BreweryPostId
-                            """,
-                            new
-                            {
-                                brewery.BreweryPostId,
-                                brewery.Location.CityId,
-                                brewery.Location.AddressLine1,
-                                brewery.Location.AddressLine2,
-                                brewery.Location.PostalCode,
-                                brewery.Location.Coordinates?.Latitude,
-                                brewery.Location.Coordinates?.Longitude,
-                                Srid = GeographySrid,
-                            },
-                            transaction,
-                            cancellationToken: cancellationToken
+                            THROW 50404, 'Brewery not found.', 1;
+                        IF @HasLocation = 1 AND NOT EXISTS (
+                            SELECT 1 FROM Geolocation.City WHERE CityID = @CityId
                         )
-                    );
-                else
-                    await connection.ExecuteAsync(
-                        new CommandDefinition(
-                            """
+                            THROW 50404, 'City not found.', 1;
+                        THROW 50409, 'Brewery was modified by another request. Reload and try again.', 1;
+                    END;
+
+                    IF @HasLocation = 0
+                        DELETE FROM Brewery.BreweryPostLocation
+                        WHERE BreweryPostID = @BreweryPostId;
+                    ELSE
+                    BEGIN
+                        UPDATE Brewery.BreweryPostLocation
+                        SET CityID = @CityId,
+                            AddressLine1 = @AddressLine1,
+                            AddressLine2 = @AddressLine2,
+                            PostalCode = @PostalCode,
+                            Coordinates = CASE
+                                WHEN @Latitude IS NULL THEN NULL
+                                ELSE geography::Point(@Latitude, @Longitude, @Srid)
+                            END
+                        WHERE BreweryPostID = @BreweryPostId;
+
+                        IF @@ROWCOUNT = 0
                             INSERT INTO Brewery.BreweryPostLocation
                                 (BreweryPostLocationID,
                                  BreweryPostID,
@@ -445,68 +350,156 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                                  PostalCode,
                                  Coordinates)
                             VALUES
-                                   (@BreweryPostLocationId,
-                                    @BreweryPostId,
-                                    @CityId,
-                                    @AddressLine1,
-                                    @AddressLine2,
-                                    @PostalCode,
-                                    CASE
-                                        WHEN @Latitude IS NULL THEN NULL
-                                        ELSE geography::Point(@Latitude, @Longitude, @Srid)
-                                    END)
-                            """,
-                            new
-                            {
-                                brewery.Location.BreweryPostLocationId,
-                                brewery.BreweryPostId,
-                                brewery.Location.CityId,
-                                brewery.Location.AddressLine1,
-                                brewery.Location.AddressLine2,
-                                brewery.Location.PostalCode,
-                                brewery.Location.Coordinates?.Latitude,
-                                brewery.Location.Coordinates?.Longitude,
-                                Srid = GeographySrid,
-                            },
-                            transaction,
-                            cancellationToken: cancellationToken
-                        )
-                    );
-            }
+                                (@BreweryPostLocationId,
+                                 @BreweryPostId,
+                                 @CityId,
+                                 @AddressLine1,
+                                 @AddressLine2,
+                                 @PostalCode,
+                                 CASE
+                                     WHEN @Latitude IS NULL THEN NULL
+                                     ELSE geography::Point(@Latitude, @Longitude, @Srid)
+                                 END);
+                    END;
 
-            await transaction.CommitAsync(cancellationToken);
-        }
-        catch
-        {
-            await RollbackQuietlyAsync(transaction);
-            throw;
-        }
+                    COMMIT;
 
-        return await GetByIdAsync(brewery.BreweryPostId, cancellationToken: cancellationToken)
-            ?? throw new InvalidOperationException(
-                $"Brewery '{brewery.BreweryPostId}' was not found after a successful update."
+                    SELECT
+                        bp.BreweryPostID,
+                        bp.PostedByID,
+                        bp.BreweryName,
+                        bp.Description,
+                        bp.CreatedAt,
+                        bp.UpdatedAt,
+                        bp.RowVersion,
+                        bpl.BreweryPostLocationID,
+                        bpl.AddressLine1,
+                        bpl.AddressLine2,
+                        bpl.PostalCode,
+                        CONVERT(varbinary(max), bpl.Coordinates) AS Coordinates,
+                        cd.CityID,
+                        cd.CityName,
+                        cd.StateProvinceID,
+                        cd.StateProvinceName,
+                        cd.ISO3166_2 AS Iso31662,
+                        cd.CountryID,
+                        cd.CountryName,
+                        cd.ISO3166_1 AS Iso31661,
+                        pr.AverageRating,
+                        pr.RatingCount,
+                        CAST(NULL AS INT) AS YourRating
+                    FROM Brewery.BreweryPost bp
+                    LEFT JOIN Brewery.BreweryPostLocation bpl ON bp.BreweryPostID = bpl.BreweryPostID
+                    LEFT JOIN Geolocation.CityDetail cd ON bpl.CityID = cd.CityID
+                    LEFT JOIN Brewery.BreweryPostAverageRating pr ON pr.BreweryPostID = bp.BreweryPostID
+                    WHERE bp.BreweryPostID = @BreweryPostId;
+                    """,
+                    new
+                    {
+                        brewery.BreweryPostId,
+                        brewery.BreweryName,
+                        brewery.Description,
+                        brewery.RowVersion,
+                        HasLocation = brewery.Location is not null,
+                        brewery.Location?.BreweryPostLocationId,
+                        brewery.Location?.CityId,
+                        brewery.Location?.AddressLine1,
+                        brewery.Location?.AddressLine2,
+                        brewery.Location?.PostalCode,
+                        brewery.Location?.Coordinates?.Latitude,
+                        brewery.Location?.Coordinates?.Longitude,
+                        Srid = GeographySrid,
+                    },
+                    cancellationToken: cancellationToken
+                ),
+                MapBreweryRowWithRating,
+                RatingSplitOn
             );
+
+            return rows.Single();
+        }
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
+        {
+            throw domainException;
+        }
     }
 
     /// <inheritdoc />
-    public async Task DeleteAsync(Guid id, CancellationToken cancellationToken = default)
+    public async Task<BreweryPostOwnership?> GetOwnershipAsync(
+        Guid id,
+        CancellationToken cancellationToken = default
+    )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        int rows = await connection.ExecuteAsync(
+        return await connection.QuerySingleOrDefaultAsync<BreweryPostOwnership>(
             new CommandDefinition(
                 """
-                DELETE FROM
-                    Brewery.BreweryPost
-                WHERE
-                    BreweryPostID = @BreweryPostId
+                SELECT PostedByID AS PostedById, RowVersion
+                FROM Brewery.BreweryPost
+                WHERE BreweryPostID = @BreweryPostId;
                 """,
                 new { BreweryPostId = id },
                 cancellationToken: cancellationToken
             )
         );
+    }
 
-        if (rows == 0)
-            throw new NotFoundException("Brewery not found.");
+    /// <inheritdoc />
+    public async Task DeleteAsync(
+        Guid id,
+        byte[] rowVersion,
+        CancellationToken cancellationToken = default
+    )
+    {
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+
+        try
+        {
+            // The rating, comment and like foreign keys have no ON DELETE CASCADE, so those rows
+            // go first, and the checks run before them. XLOCK on the brewery row blocks a new
+            // child row until COMMIT. The location and photo links cascade.
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    """
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
+
+                    IF NOT EXISTS (
+                        SELECT 1 FROM Brewery.BreweryPost WITH (XLOCK, HOLDLOCK)
+                        WHERE BreweryPostID = @BreweryPostId AND RowVersion = @RowVersion
+                    )
+                    BEGIN
+                        IF NOT EXISTS (
+                            SELECT 1 FROM Brewery.BreweryPost WHERE BreweryPostID = @BreweryPostId
+                        )
+                            THROW 50404, 'Brewery not found.', 1;
+                        THROW 50409, 'Brewery was modified by another request. Reload and try again.', 1;
+                    END;
+
+                    IF EXISTS (
+                        SELECT 1 FROM Beer.BeerPost WITH (UPDLOCK, HOLDLOCK)
+                        WHERE BrewedByID = @BreweryPostId
+                    )
+                        THROW 50409, 'Delete the beers of this brewery first.', 1;
+
+                    DELETE FROM Brewery.BreweryPostRating WHERE BreweryPostID = @BreweryPostId;
+                    DELETE FROM Brewery.BreweryPostComment WHERE BreweryPostID = @BreweryPostId;
+                    DELETE FROM Brewery.BreweryPostLike WHERE BreweryPostID = @BreweryPostId;
+                    DELETE FROM Brewery.BreweryPost WHERE BreweryPostID = @BreweryPostId;
+
+                    COMMIT;
+                    """,
+                    new { BreweryPostId = id, RowVersion = rowVersion },
+                    cancellationToken: cancellationToken
+                )
+            );
+        }
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
+        {
+            throw domainException;
+        }
     }
 
     /// <inheritdoc />

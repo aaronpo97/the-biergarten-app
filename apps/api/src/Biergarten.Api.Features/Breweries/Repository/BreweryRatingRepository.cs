@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Biergarten.Api.Features.Common;
 using Biergarten.Data;
 using Dapper;
 using Microsoft.Data.SqlClient;
@@ -25,15 +26,23 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
 
         try
         {
+            // UPDLOCK on the brewery row makes a concurrent DeleteAsync wait, so the INSERT never
+            // meets a deleted brewery.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
+
+                    IF NOT EXISTS (
+                        SELECT 1 FROM Brewery.BreweryPost WITH (UPDLOCK, HOLDLOCK)
+                        WHERE BreweryPostID = @BreweryPostId
+                    )
+                        THROW 50404, 'Brewery not found.', 1;
+
                     IF NOT EXISTS (
                         SELECT 1 FROM Brewery.BreweryPostRating WITH (UPDLOCK, HOLDLOCK)
                         WHERE BreweryPostID = @BreweryPostId
@@ -50,7 +59,9 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
 
                         INSERT INTO Brewery.BreweryPostRating (BreweryPostID, RatedByID, Rating)
                         VALUES (@BreweryPostId, @UserId, @Rating);
-                    END
+                    END;
+
+                    COMMIT;
                     """,
                     new
                     {
@@ -58,23 +69,20 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
                         UserId = userId,
                         Rating = rating,
                     },
-                    transaction: transaction,
                     cancellationToken: cancellationToken
                 )
             );
-
-            await transaction.CommitAsync(cancellationToken);
         }
         catch (SqlException ex) when (IsDuplicateKeyViolation(ex))
         {
             // A concurrent request for the same (brewery, user) pair committed its active rating
-            // row first. Keep behavior idempotent rather than surfacing the unique index violation.
-            await RollbackQuietlyAsync(transaction);
+            // row first. XACT_ABORT rolled this batch back. Keep behavior idempotent rather than
+            // surfacing the unique index violation.
         }
-        catch
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
         {
-            await RollbackQuietlyAsync(transaction);
-            throw;
+            throw domainException;
         }
     }
 

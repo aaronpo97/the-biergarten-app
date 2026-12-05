@@ -79,6 +79,25 @@ Scenario: Updating a non-existent brewery returns not found
     When I update a non-existent brewery
     Then the response has HTTP status 404
 
+Scenario: Updating a brewery with a stale row version is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And I have updated the brewery once
+    When I update the brewery with values:
+        | BreweryName | Description   |
+        | Stale Write | Stale details |
+    Then the response has HTTP status 409
+
+Scenario: Updating a brewery with a non-existent city returns not found
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    When I update the brewery with a non-existent city
+    Then the response has HTTP status 404
+
 Scenario: Owner can delete their brewery
     Given I have an existing account
     And I am logged in
@@ -87,6 +106,26 @@ Scenario: Owner can delete their brewery
     When I delete the brewery
     Then the response has HTTP status 200
     And retrieving the brewery by ID should now return HTTP status 404
+
+Scenario: Owner can delete their brewery when it has ratings
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And I rate the brewery 4
+    When I delete the brewery
+    Then the response has HTTP status 200
+    And retrieving the brewery by ID should now return HTTP status 404
+
+Scenario: Deleting a brewery that still has beers is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And the brewery has a beer
+    When I delete the brewery
+    Then the response has HTTP status 409
+    And retrieving the brewery by ID should now return HTTP status 200
 
 Scenario: A different user cannot delete someone else's brewery
     Given I have an existing account

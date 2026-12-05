@@ -1,8 +1,10 @@
+using System.Data.Common;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
 using Biergarten.Api.Features.Locations.Repository;
 using Biergarten.Data;
+using Dapper;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 
@@ -197,10 +199,8 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await SendAsync(requestMessage);
     }
 
-    [When("I update the brewery with values:")]
-    public async Task WhenIUpdateTheBreweryWithValues(Table table)
+    private async Task UpdateBreweryAsync(string breweryName, string description, object? location)
     {
-        DataTableRow row = table.Rows[0];
         Guid breweryPostId = GetCreatedBreweryPostId();
         string rowVersion = Scenario.TryGetValue<string>(BreweryRowVersionKey, out string? rv)
             ? rv
@@ -210,9 +210,9 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         {
             breweryPostId,
             rowVersion,
-            breweryName = row["BreweryName"] ?? "",
-            description = row["Description"] ?? "",
-            location = (object?)null,
+            breweryName,
+            description,
+            location,
         };
 
         HttpRequestMessage requestMessage = NewAuthenticatedRequest(
@@ -226,6 +226,40 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         );
 
         await SendAsync(requestMessage);
+    }
+
+    [When("I update the brewery with values:")]
+    public async Task WhenIUpdateTheBreweryWithValues(Table table)
+    {
+        DataTableRow row = table.Rows[0];
+        await UpdateBreweryAsync(row["BreweryName"] ?? "", row["Description"] ?? "", null);
+    }
+
+    [Given("I have updated the brewery once")]
+    public async Task GivenIHaveUpdatedTheBreweryOnce()
+    {
+        await UpdateBreweryAsync("First Write", "First details", null);
+        ((int)((HttpResponseMessage)Scenario[ResponseKey]).StatusCode)
+            .Should()
+            .Be(200, "the first update must succeed");
+    }
+
+    [When("I update the brewery with a non-existent city")]
+    public async Task WhenIUpdateTheBreweryWithANonExistentCity()
+    {
+        await UpdateBreweryAsync(
+            "Ghost City Brewery",
+            "A brewery in a city that does not exist",
+            new
+            {
+                breweryPostLocationId = Guid.NewGuid(),
+                cityId = Guid.NewGuid(),
+                addressLine1 = "1 Nowhere St",
+                addressLine2 = (string?)null,
+                postalCode = "00000",
+                coordinates = (object?)null,
+            }
+        );
     }
 
     [When("I update a non-existent brewery")]
@@ -262,6 +296,28 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             $"/api/brewery/{GetCreatedBreweryPostId()}"
         );
         await SendAsync(requestMessage);
+    }
+
+    [Given("the brewery has a beer")]
+    public async Task GivenTheBreweryHasABeer()
+    {
+        // The Beers slice owns the beer endpoints, so the fixture inserts one directly.
+        ISqlConnectionFactory connectionFactory = GetFactory()
+            .Services.GetRequiredService<ISqlConnectionFactory>();
+        await using DbConnection connection = connectionFactory.CreateConnection();
+        await connection.OpenAsync();
+
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO Beer.BeerPost (Name, Description, ABV, IBU, PostedByID, BeerStyleID, BrewedByID)
+            SELECT N'Fixture Beer', N'A fixture beer.', 5, 20, bp.PostedByID,
+                   (SELECT TOP 1 BeerStyleID FROM Beer.BeerStyle ORDER BY StyleName),
+                   bp.BreweryPostID
+            FROM Brewery.BreweryPost bp
+            WHERE bp.BreweryPostID = @BreweryPostId;
+            """,
+            new { BreweryPostId = GetCreatedBreweryPostId() }
+        );
     }
 
     [When("I delete a non-existent brewery")]

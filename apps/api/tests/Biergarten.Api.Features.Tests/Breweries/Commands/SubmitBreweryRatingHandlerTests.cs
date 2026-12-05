@@ -9,22 +9,18 @@ namespace Biergarten.Api.Features.Tests.Breweries.Commands;
 public class SubmitBreweryRatingHandlerTests
 {
     private readonly SubmitBreweryRatingHandler _handler;
-    private readonly Mock<IBreweryRepository> _breweryRepoMock = new();
     private readonly Mock<IBreweryRatingRepository> _ratingRepoMock = new();
 
     public SubmitBreweryRatingHandlerTests()
     {
-        _handler = new SubmitBreweryRatingHandler(_breweryRepoMock.Object, _ratingRepoMock.Object);
+        _handler = new SubmitBreweryRatingHandler(_ratingRepoMock.Object);
     }
 
     [Fact]
-    public async Task Handle_WithExistingBrewery_RecordsTheRating()
+    public async Task Handle_RecordsTheRating()
     {
         Guid breweryPostId = Guid.NewGuid();
         Guid ratedById = Guid.NewGuid();
-        _breweryRepoMock
-            .Setup(r => r.GetPostedByIdAsync(breweryPostId))
-            .ReturnsAsync(Guid.NewGuid());
 
         await _handler.Handle(
             new SubmitBreweryRatingCommand(breweryPostId, ratedById, 4),
@@ -38,27 +34,25 @@ public class SubmitBreweryRatingHandlerTests
     }
 
     [Fact]
-    public async Task Handle_WithUnknownBrewery_ThrowsNotFoundException()
+    public async Task Handle_WithUnknownBrewery_PropagatesNotFoundException()
     {
-        Guid breweryPostId = Guid.NewGuid();
-        _breweryRepoMock.Setup(r => r.GetPostedByIdAsync(breweryPostId)).ReturnsAsync((Guid?)null);
-
-        Func<Task> act = async () =>
-            await _handler.Handle(
-                new SubmitBreweryRatingCommand(breweryPostId, Guid.NewGuid(), 4),
-                CancellationToken.None
-            );
-
-        await act.Should().ThrowAsync<NotFoundException>();
-        _ratingRepoMock.Verify(
-            r =>
+        _ratingRepoMock
+            .Setup(r =>
                 r.UpsertAsync(
                     It.IsAny<Guid>(),
                     It.IsAny<Guid>(),
                     It.IsAny<int>(),
                     It.IsAny<CancellationToken>()
-                ),
-            Times.Never
-        );
+                )
+            )
+            .ThrowsAsync(new NotFoundException("Brewery not found."));
+
+        Func<Task> act = () =>
+            _handler.Handle(
+                new SubmitBreweryRatingCommand(Guid.NewGuid(), Guid.NewGuid(), 4),
+                CancellationToken.None
+            );
+
+        await act.Should().ThrowAsync<NotFoundException>();
     }
 }

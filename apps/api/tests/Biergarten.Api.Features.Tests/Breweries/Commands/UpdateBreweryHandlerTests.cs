@@ -17,11 +17,44 @@ public class UpdateBreweryHandlerTests
         _handler = new UpdateBreweryHandler(_repoMock.Object);
     }
 
-    private void SetUpExistingBrewery(Guid breweryPostId, Guid postedById)
-    {
+    private void SetupOwnership(Guid breweryPostId, BreweryPostOwnership? ownership) =>
         _repoMock
-            .Setup(r => r.GetPostedByIdAsync(breweryPostId, It.IsAny<CancellationToken>()))
-            .ReturnsAsync(postedById);
+            .Setup(r => r.GetOwnershipAsync(breweryPostId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(ownership);
+
+    private static UpdateBreweryCommand CommandFor(Guid breweryPostId, Guid requestingUserId) =>
+        new(breweryPostId, requestingUserId, [0x01, 0x02], "Name", "Description", null);
+
+    private void VerifyNoUpdate() =>
+        _repoMock.Verify(
+            r => r.UpdateAsync(It.IsAny<BreweryPost>(), It.IsAny<CancellationToken>()),
+            Times.Never
+        );
+
+    [Fact]
+    public async Task Handle_ThrowsNotFound_WhenTheBreweryDoesNotExist()
+    {
+        Guid breweryPostId = Guid.NewGuid();
+        SetupOwnership(breweryPostId, null);
+
+        Func<Task> act = () =>
+            _handler.Handle(CommandFor(breweryPostId, Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<NotFoundException>();
+        VerifyNoUpdate();
+    }
+
+    [Fact]
+    public async Task Handle_ThrowsForbidden_WhenTheCallerDidNotCreateTheBrewery()
+    {
+        Guid breweryPostId = Guid.NewGuid();
+        SetupOwnership(breweryPostId, new BreweryPostOwnership(Guid.NewGuid(), [0x01]));
+
+        Func<Task> act = () =>
+            _handler.Handle(CommandFor(breweryPostId, Guid.NewGuid()), CancellationToken.None);
+
+        await act.Should().ThrowAsync<ForbiddenException>();
+        VerifyNoUpdate();
     }
 
     [Fact]
@@ -29,7 +62,6 @@ public class UpdateBreweryHandlerTests
     {
         Guid breweryPostId = Guid.NewGuid();
         Guid requestingUserId = Guid.NewGuid();
-        SetUpExistingBrewery(breweryPostId, requestingUserId);
 
         UpdateBreweryCommand command = new(
             breweryPostId,
@@ -39,6 +71,8 @@ public class UpdateBreweryHandlerTests
             "New description",
             null
         );
+
+        SetupOwnership(breweryPostId, new BreweryPostOwnership(requestingUserId, [0x09]));
 
         BreweryPost? persisted = null;
         _repoMock
@@ -64,7 +98,6 @@ public class UpdateBreweryHandlerTests
     {
         Guid breweryPostId = Guid.NewGuid();
         Guid requestingUserId = Guid.NewGuid();
-        SetUpExistingBrewery(breweryPostId, requestingUserId);
 
         UpdateBreweryCommand command = new(
             breweryPostId,
@@ -74,6 +107,8 @@ public class UpdateBreweryHandlerTests
             "Description",
             null
         );
+
+        SetupOwnership(breweryPostId, new BreweryPostOwnership(requestingUserId, [0x09]));
 
         BreweryPost? persisted = null;
         _repoMock
@@ -91,7 +126,6 @@ public class UpdateBreweryHandlerTests
     {
         Guid breweryPostId = Guid.NewGuid();
         Guid requestingUserId = Guid.NewGuid();
-        SetUpExistingBrewery(breweryPostId, requestingUserId);
 
         UpdateBreweryLocation locationCommand = new(
             Guid.NewGuid(),
@@ -109,6 +143,8 @@ public class UpdateBreweryHandlerTests
             "Description",
             locationCommand
         );
+
+        SetupOwnership(breweryPostId, new BreweryPostOwnership(requestingUserId, [0x09]));
 
         BreweryPost? persisted = null;
         _repoMock
@@ -129,40 +165,26 @@ public class UpdateBreweryHandlerTests
         persisted.Location.PostalCode.Should().Be(locationCommand.PostalCode);
     }
 
-    [Fact]
-    public async Task Handle_ThrowsNotFoundException_WhenBreweryDoesNotExist()
-    {
-        UpdateBreweryCommand command = new(
-            Guid.NewGuid(),
-            Guid.NewGuid(),
-            [0x01, 0x02],
-            "Name",
-            "Description",
-            null
-        );
+    public static TheoryData<Exception> RepositoryFailures =>
+        [
+            new NotFoundException("City not found."),
+            new ConflictException("Brewery was modified by another request."),
+        ];
 
-        Func<Task> act = () => _handler.Handle(command, CancellationToken.None);
-
-        await act.Should().ThrowAsync<NotFoundException>();
-    }
-
-    [Fact]
-    public async Task Handle_ThrowsForbiddenException_WhenRequestingUserIsNotThePoster()
+    [Theory]
+    [MemberData(nameof(RepositoryFailures))]
+    public async Task Handle_PropagatesTheRepositoryFailure(Exception failure)
     {
         Guid breweryPostId = Guid.NewGuid();
-        SetUpExistingBrewery(breweryPostId, Guid.NewGuid());
-
-        UpdateBreweryCommand command = new(
-            breweryPostId,
-            Guid.NewGuid(),
-            [0x01, 0x02],
-            "Name",
-            "Description",
-            null
-        );
+        Guid requestingUserId = Guid.NewGuid();
+        SetupOwnership(breweryPostId, new BreweryPostOwnership(requestingUserId, [0x01]));
+        _repoMock
+            .Setup(r => r.UpdateAsync(It.IsAny<BreweryPost>(), It.IsAny<CancellationToken>()))
+            .ThrowsAsync(failure);
+        UpdateBreweryCommand command = CommandFor(breweryPostId, requestingUserId);
 
         Func<Task> act = () => _handler.Handle(command, CancellationToken.None);
 
-        await act.Should().ThrowAsync<ForbiddenException>();
+        (await act.Should().ThrowAsync<Exception>()).Which.Should().BeSameAs(failure);
     }
 }
