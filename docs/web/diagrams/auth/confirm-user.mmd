@@ -61,7 +61,7 @@ sequenceDiagram
             activate UserMgr
             UserMgr->>UserStore: UpdateAsync(user)
             activate UserStore
-            UserStore->>DB: UPDATE UserAccount SET ...
+            UserStore->>DB: UPDATE UserAccount SET ... WHERE UserAccountID = @Id AND RowVersion = @RowVersion
             UserStore->>DB: INSERT INTO UserVerification (UserAccountId, VerificationDateTime)
             Note right of UserStore: Idempotent — skipped (duplicate-key exception swallowed) if a verification row already exists
             UserStore-->>UserMgr: IdentityResult.Success

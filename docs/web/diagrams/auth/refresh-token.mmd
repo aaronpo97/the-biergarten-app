@@ -85,18 +85,16 @@ sequenceDiagram
 
                     TokenSvc->>RefreshTokenRepo: RotateAsync(oldToken, newToken)
                     activate RefreshTokenRepo
-                    RefreshTokenRepo->>DB: BEGIN TRAN
+                    RefreshTokenRepo->>DB: One batch: BEGIN TRAN<br/>SELECT Auth.UserAccount WITH (HOLDLOCK) WHERE UserAccountID = @UserAccountId<br/>UPDATE Auth.UserRefreshToken SET RevokedAt = SYSUTCDATETIME()<br/>WHERE UserRefreshTokenID = @OldId AND UserAccountID = @UserAccountId<br/>AND RevokedAt IS NULL AND Expiry > SYSUTCDATETIME()
                     activate DB
-                    RefreshTokenRepo->>DB: UPDATE Auth.UserRefreshToken<br/>SET RevokedAt = SYSUTCDATETIME()<br/>WHERE UserRefreshTokenID = @OldId AND RevokedAt IS NULL
-                    DB-->>RefreshTokenRepo: rows affected
+                    Note right of RefreshTokenRepo: The account row is locked first because an account delete cascades to its tokens
 
-                    alt 0 rows affected (old token already consumed by a concurrent request)
-                        RefreshTokenRepo->>DB: ROLLBACK
+                    alt No account row, or 0 token rows updated (old token already consumed by a concurrent request)
+                        DB-->>RefreshTokenRepo: THROW 50401 (XACT_ABORT rolls back)
                         RefreshTokenRepo-->>TokenSvc: throws UnauthorizedException "Refresh token is invalid, expired, or has already been used"
-                    else 1 row affected
-                        RefreshTokenRepo->>DB: INSERT INTO Auth.UserRefreshToken (UserAccountID, Hash)
+                    else 1 row updated
+                        RefreshTokenRepo->>DB: (same batch) INSERT INTO Auth.UserRefreshToken (UserAccountID, Hash), COMMIT
                         DB-->>RefreshTokenRepo: new UserRefreshTokenID
-                        RefreshTokenRepo->>DB: COMMIT
                         RefreshTokenRepo-->>TokenSvc: (void)
                     end
                     deactivate DB

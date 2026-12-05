@@ -42,7 +42,7 @@ sequenceDiagram
             UpdateProfileHandler->>UserMgr: UpdateAsync(user)
             activate UserMgr
             UserMgr->>UserStore: UpdateAsync(user)
-            UserStore->>DB: UPDATE UserAccount SET FirstName = @FirstName, LastName = @LastName, DateOfBirth = @DateOfBirth, ...
+            UserStore->>DB: UPDATE UserAccount SET FirstName = @FirstName, LastName = @LastName, DateOfBirth = @DateOfBirth, ... WHERE UserAccountID = @Id AND RowVersion = @RowVersion
             UserStore-->>UserMgr: IdentityResult
             UserMgr-->>UpdateProfileHandler: IdentityResult
             deactivate UserMgr

@@ -42,7 +42,7 @@ sequenceDiagram
             UserMgr->>UserStore: FindByEmailAsync(newEmail)
             Note right of UserMgr: Uniqueness check. Also resets user.EmailConfirmed = false — caller must re-confirm via POST /api/auth/confirm/resend
             UserMgr->>UserStore: UpdateAsync(user)
-            UserStore->>DB: UPDATE UserAccount SET Email = @Email, ...
+            UserStore->>DB: UPDATE UserAccount SET Email = @Email, ... WHERE UserAccountID = @Id AND RowVersion = @RowVersion
             UserStore->>DB: DELETE FROM UserVerification WHERE UserAccountID = @Id
             UserStore-->>UserMgr: IdentityResult
             UserMgr-->>UpdateEmailHandler: IdentityResult

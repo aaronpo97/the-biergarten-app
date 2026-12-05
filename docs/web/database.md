@@ -71,7 +71,7 @@ optimistic concurrency on updates
 
 | Table                 | Backed by                                                   | Notes                                                                                                                                                                                                                                                                                                                                                                                              |
 | --------------------- | ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UserAccount`         | `Biergarten.Api.Domain.Entities.UserAccount`, `Biergarten.Api.Features.Users`             | `Username` and `Email` are unique                                                                                                                                                                                                                                                                                                                                                                  |
+| `UserAccount`         | `Biergarten.Api.Domain.Entities.UserAccount`, `Biergarten.Api.Features.Users`             | `Username` and `Email` are unique; `DapperUserStore.UpdateAsync` and `DeleteAsync` use optimistic concurrency on `RowVersion` |
 | `UserCredential`      | `Biergarten.Api.Domain.Entities.UserCredential`, `Biergarten.Api.Features.Users`          | Argon2id password hash; `RevokedAt` tracks credential rotation; login also requires `Expiry > SYSUTCDATETIME()`                                                                                                                                                                                                                                                                                    |
 | `UserRefreshToken`    | `Biergarten.Api.Domain.Entities.RefreshToken`, `Biergarten.Api.Features.Users`            | SHA-256 hash of the refresh token, never the raw token; `RevokedAt` tracks rotation/revocation, rotated on every successful `/api/auth/refresh`                                                                                                                                                                                                                                                    |
 | `UserVerification`    | `Biergarten.Api.Domain.Entities.UserVerification`, `Biergarten.Api.Features.Users`        | Written when a user confirms their email                                                                                                                                                                                                                                                                                                                                                           |
@@ -179,7 +179,7 @@ The rules:
 | --- | --- | --- | --- |
 | The row does not exist | `50404` | `NotFoundException` | 404 |
 | A referenced row (style, city) does not exist | `50404` | `NotFoundException` | 404 |
-| A credential row is revoked (refresh-token rotation) | `50401` | `UnauthorizedException` | 401 |
+| A credential row is revoked or expired, or its account does not exist (refresh-token rotation) | `50401` | `UnauthorizedException` | 401 |
 | All other conditions passed (stale `RowVersion`) | `50409` | `ConflictException` | 409 |
 
 ```sql
@@ -238,7 +238,10 @@ for an example and the reasons.
 ### Checks before an insert
 
 Some writes must find whether a row exists before they insert a row:
-a follow, a rating, an avatar or cover photo, and the beer check of a brewery delete.
+a follow, a rating, an avatar or cover photo, the beer check of a brewery delete, an email
+confirmation and a password change.
+A refresh-token rotation also locks its account row first, because an account delete cascades to
+the tokens.
 `RowVersion` cannot protect them, because the row does not exist yet.
 
 - Read the checked rows `WITH (UPDLOCK, HOLDLOCK)` inside `BEGIN TRAN`.
@@ -252,6 +255,8 @@ a follow, a rating, an avatar or cover photo, and the beer check of a brewery de
   Otherwise, lock it `WITH (HOLDLOCK)` and lock the child key `WITH (UPDLOCK, HOLDLOCK)`, so
   that different users do not wait for each other.
 - If the locked read finds no parent row, `THROW 50404`.
+  A credential write (refresh-token rotation) raises `50401` instead, so that the response does
+  not show whether the account exists.
 - If the lock is not on the referenced row, find a missing referenced row from error 547, as
   described in [Creates](#creates).
 
@@ -321,6 +326,7 @@ gives the options and the sources.
   - Write batches raise `THROW` numbers `50401`–`50409`, which `SqlWriteErrors.TryTranslate`
     converts to domain exceptions in the repository; see [Writes](#writes).
   - `Biergarten.Api.Features.Users`' `DapperUserStore` also catches `SqlException`
-    directly, to detect a duplicate-key race (SQL Server error 2601 or 2627)
-    when two requests try to verify the same account concurrently; see
-    `DapperUserStore.IsDuplicateKeyViolation`.
+    directly: a duplicate key (SQL Server error 2601 or 2627) when two requests take the same
+    username or email at the same time, and a foreign-key violation (547) when an account that
+    other records reference is deleted. It returns each as a failed `IdentityResult`; see
+    `DapperUserStore.IsDuplicateKeyViolation` and `IsForeignKeyViolation`.

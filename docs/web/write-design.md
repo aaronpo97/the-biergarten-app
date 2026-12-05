@@ -181,6 +181,10 @@ The batch reads the checked rows `WITH (UPDLOCK, HOLDLOCK)` and keeps the lock u
 | `BreweryRatingRepository.UpsertAsync` | The brewery row in `Brewery.BreweryPost` (shared `HOLDLOCK`), then the active rating key (`UPDLOCK, HOLDLOCK`) | Two requests both close the active rating and insert a new one. The second fails on `UX_BreweryPostRating_ActiveOne`. |
 | `UserProfileRepository.SaveAvatarAsync`, `SaveCoverPhotoAsync` | The profile row in `Social.UserProfile` | Two requests both insert an active row. The second fails on `UX_UserAvatar_ActiveOne` or `UX_UserCoverPhoto_ActiveOne`. |
 | `BreweryRepository.DeleteAsync` | The brewery's rows in `Beer.BeerPost` | A beer insert after the check makes the delete fail with error 547, not with its 409. |
+| `DapperUserStore.UpdateAsync` | The account row in `Auth.UserAccount` (the `UPDATE` takes it first), then the account key in `Auth.UserVerification` | Two confirmations both insert. The second fails on `AK_UserVerification_UserAccountID`. |
+| `DapperUserStore.SetPasswordHashAsync` | The account row in `Auth.UserAccount` (`UPDLOCK, HOLDLOCK`) | Two password changes both insert a credential, and the account has two active credentials. An account delete can deadlock with the change. |
+| `DapperUserStore.DeleteAsync` | The account row in `Auth.UserAccount` (`XLOCK, HOLDLOCK` with its `RowVersion`), then the key ranges of the account in both `Social.UserFollow` indexes (the follow deletes, `HOLDLOCK`) | A follow insert after the follow deletes makes the account delete fail with error 547, and the caller gets the wrong reason. |
+| `RefreshTokenRepository.RotateAsync` | The account row in `Auth.UserAccount` (shared `HOLDLOCK`), then the old token row (the `UPDATE`) | An account delete can deadlock with the rotation: each holds a row that the other needs. |
 
 The rules:
 

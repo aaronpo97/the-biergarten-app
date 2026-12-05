@@ -47,7 +47,7 @@ sequenceDiagram
             UserMgr->>UserStore: FindByNameAsync(newUsername)
             Note right of UserMgr: Uniqueness check before the UPDATE
             UserMgr->>UserStore: UpdateAsync(user)
-            UserStore->>DB: UPDATE UserAccount SET Username = @UserName, ...
+            UserStore->>DB: UPDATE UserAccount SET Username = @UserName, ... WHERE UserAccountID = @Id AND RowVersion = @RowVersion
             UserStore-->>UserMgr: IdentityResult
             UserMgr-->>UpdateUsernameHandler: IdentityResult
             deactivate UserMgr

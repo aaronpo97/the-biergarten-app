@@ -1,4 +1,5 @@
 using System.Data.Common;
+using Biergarten.Api.Features.Common;
 using Biergarten.Data;
 using Dapper;
 using Microsoft.AspNetCore.Identity;
@@ -21,7 +22,8 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         IUserEmailStore<ApplicationUser>
 {
     private const string SelectUserSql = """
-        SELECT UserAccountID AS Id, Username AS UserName, FirstName, LastName, Email, DateOfBirth
+        SELECT UserAccountID AS Id, Username AS UserName, FirstName, LastName, Email, DateOfBirth,
+            RowVersion
         FROM Auth.UserAccount
         """;
 
@@ -84,16 +86,19 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            user.Id = await connection.ExecuteScalarAsync<Guid>(
+            (user.Id, user.RowVersion) = await connection.QuerySingleAsync<(Guid, byte[])>(
                 new CommandDefinition(
                     """
                     SET XACT_ABORT ON;
                     BEGIN TRAN;
 
-                    DECLARE @Created TABLE (UserAccountID UNIQUEIDENTIFIER NOT NULL);
+                    DECLARE @Created TABLE (
+                        UserAccountID UNIQUEIDENTIFIER NOT NULL,
+                        RowVersion BINARY(8) NOT NULL
+                    );
 
                     INSERT INTO Auth.UserAccount (Username, FirstName, LastName, DateOfBirth, Email)
-                    OUTPUT INSERTED.UserAccountID INTO @Created
+                    OUTPUT INSERTED.UserAccountID, INSERTED.RowVersion INTO @Created
                     VALUES (@UserName, @FirstName, @LastName, @DateOfBirth, @Email);
 
                     INSERT INTO Auth.UserCredential (UserAccountId, Hash)
@@ -101,7 +106,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
                     COMMIT;
 
-                    SELECT UserAccountID FROM @Created;
+                    SELECT UserAccountID, RowVersion FROM @Created;
                     """,
                     new
                     {
@@ -146,31 +151,82 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
 
-        await connection.ExecuteAsync(
-            new CommandDefinition(
-                """
-                UPDATE Auth.UserAccount
-                SET Username = @UserName, FirstName = @FirstName, LastName = @LastName,
-                    Email = @Email, DateOfBirth = @DateOfBirth, UpdatedAt = GETDATE()
-                WHERE UserAccountID = @Id
-                """,
-                new
-                {
-                    user.Id,
-                    user.UserName,
-                    user.FirstName,
-                    user.LastName,
-                    user.Email,
-                    user.DateOfBirth,
-                },
-                cancellationToken: cancellationToken
-            )
-        );
+        try
+        {
+            // The UPDATE takes an exclusive lock on the account row first, which is also where an
+            // account delete starts its cascade. That lock makes two updates of one account run
+            // one at a time, so two confirmations cannot both insert a verification row.
+            // UserManager can call this more than once with one object, so the new row version
+            // goes back onto the user.
+            user.RowVersion = await connection.QuerySingleAsync<byte[]>(
+                new CommandDefinition(
+                    """
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
 
-        if (user.EmailConfirmed)
-            await EnsureVerificationRowAsync(connection, user.Id, cancellationToken);
-        else
-            await RemoveVerificationRowAsync(connection, user.Id, cancellationToken);
+                    DECLARE @Updated TABLE (RowVersion BINARY(8) NOT NULL);
+
+                    UPDATE Auth.UserAccount
+                    SET Username = @UserName, FirstName = @FirstName, LastName = @LastName,
+                        Email = @Email, DateOfBirth = @DateOfBirth, UpdatedAt = GETDATE()
+                    OUTPUT INSERTED.RowVersion INTO @Updated
+                    WHERE UserAccountID = @Id AND RowVersion = @RowVersion;
+
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF NOT EXISTS (SELECT 1 FROM Auth.UserAccount WHERE UserAccountID = @Id)
+                            THROW 50404, 'User not found.', 1;
+                        THROW 50409, 'Account was modified by another request. Reload and try again.', 1;
+                    END;
+
+                    IF @EmailConfirmed = 1
+                    BEGIN
+                        IF NOT EXISTS (
+                            SELECT 1 FROM Auth.UserVerification WITH (UPDLOCK, HOLDLOCK)
+                            WHERE UserAccountID = @Id
+                        )
+                            INSERT INTO Auth.UserVerification (UserAccountId, VerificationDateTime)
+                            VALUES (@Id, GETDATE());
+                    END
+                    ELSE
+                        DELETE FROM Auth.UserVerification WHERE UserAccountID = @Id;
+
+                    COMMIT;
+
+                    SELECT RowVersion FROM @Updated;
+                    """,
+                    new
+                    {
+                        user.Id,
+                        user.UserName,
+                        user.FirstName,
+                        user.LastName,
+                        user.Email,
+                        user.DateOfBirth,
+                        user.EmailConfirmed,
+                        user.RowVersion,
+                    },
+                    cancellationToken: cancellationToken
+                )
+            );
+        }
+        catch (SqlException ex) when (IsDuplicateKeyViolation(ex))
+        {
+            // UserManager checks uniqueness before this call, so this branch only guards against a
+            // race between two requests that take the same username or email.
+            return IdentityResult.Failed(
+                new IdentityError
+                {
+                    Code = "DuplicateUserName",
+                    Description = "Username or email already exists.",
+                }
+            );
+        }
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
+        {
+            throw domainException;
+        }
 
         return IdentityResult.Success;
     }
@@ -178,7 +234,8 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     /// <remarks>
     ///     Removes the account's <c>Social.UserFollow</c> rows in both directions and then the
-    ///     <c>Auth.UserAccount</c> row in one transaction. The foreign keys from
+    ///     <c>Auth.UserAccount</c> row in one transaction, if the account row still has the
+    ///     <see cref="ApplicationUser.RowVersion" /> that the user was read with. The foreign keys from
     ///     <c>Auth.UserCredential</c>, <c>Auth.UserVerification</c>, and <c>Social.UserProfile</c>
     ///     cascade (<c>Social.UserAvatar</c> cascades transitively through
     ///     <c>Social.UserProfile</c> ), so no other child cleanup is needed. Other tables (posts,
@@ -193,31 +250,44 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
 
         try
         {
+            // XLOCK holds the account row from the check until COMMIT. HOLDLOCK on the follow
+            // deletes keeps the key ranges of the account locked, so a follow that another request
+            // inserts cannot make the account delete fail with error 547. Each follow delete seeks
+            // one index, so it locks only that account's range.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
-                    DELETE FROM Social.UserFollow
-                    WHERE UserAccountID = @Id OR FollowingID = @Id;
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
+
+                    IF NOT EXISTS (
+                        SELECT 1 FROM Auth.UserAccount WITH (XLOCK, HOLDLOCK)
+                        WHERE UserAccountID = @Id AND RowVersion = @RowVersion
+                    )
+                    BEGIN
+                        IF NOT EXISTS (SELECT 1 FROM Auth.UserAccount WHERE UserAccountID = @Id)
+                            THROW 50404, 'User not found.', 1;
+                        THROW 50409, 'Account was modified by another request. Reload and try again.', 1;
+                    END;
+
+                    DELETE FROM Social.UserFollow WITH (HOLDLOCK) WHERE UserAccountID = @Id;
+
+                    DELETE FROM Social.UserFollow WITH (HOLDLOCK) WHERE FollowingID = @Id;
 
                     DELETE FROM Auth.UserAccount WHERE UserAccountID = @Id;
+
+                    COMMIT;
                     """,
-                    new { user.Id },
-                    transaction: transaction,
+                    new { user.Id, user.RowVersion },
                     cancellationToken: cancellationToken
                 )
             );
-
-            await transaction.CommitAsync(cancellationToken);
         }
         catch (SqlException ex) when (IsForeignKeyViolation(ex))
         {
-            await RollbackQuietlyAsync(transaction);
             return IdentityResult.Failed(
                 new IdentityError
                 {
@@ -227,10 +297,10 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
                 }
             );
         }
-        catch
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
         {
-            await RollbackQuietlyAsync(transaction);
-            throw;
+            throw domainException;
         }
 
         return IdentityResult.Success;
@@ -305,43 +375,42 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
             return;
 
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
 
         try
         {
+            // No key identifies the active credential, so the account row is the lock that makes
+            // two password changes run one at a time and keeps one active credential. An account
+            // delete cascades to its credentials and also starts at the account row.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
+                    SET XACT_ABORT ON;
+                    BEGIN TRAN;
+
+                    IF NOT EXISTS (
+                        SELECT 1 FROM Auth.UserAccount WITH (UPDLOCK, HOLDLOCK)
+                        WHERE UserAccountID = @UserAccountId
+                    )
+                        THROW 50404, 'User not found.', 1;
+
                     UPDATE Auth.UserCredential
                     SET RevokedAt = GETDATE()
-                    WHERE UserAccountId = @UserAccountId AND RevokedAt IS NULL
-                    """,
-                    new { UserAccountId = user.Id },
-                    transaction,
-                    cancellationToken: cancellationToken
-                )
-            );
+                    WHERE UserAccountId = @UserAccountId AND RevokedAt IS NULL;
 
-            await connection.ExecuteAsync(
-                new CommandDefinition(
-                    """
                     INSERT INTO Auth.UserCredential (UserAccountId, Hash)
                     VALUES (@UserAccountId, @Hash);
+
+                    COMMIT;
                     """,
                     new { UserAccountId = user.Id, Hash = passwordHash },
-                    transaction,
                     cancellationToken: cancellationToken
                 )
             );
-
-            await transaction.CommitAsync(cancellationToken);
         }
-        catch
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
         {
-            await transaction.RollbackAsync(cancellationToken);
-            throw;
+            throw domainException;
         }
     }
 
@@ -461,64 +530,6 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         );
         user.EmailConfirmed = verified.HasValue;
     }
-
-    /// <remarks>
-    ///     If a concurrent request verifies the same user first, the resulting duplicate-key SQL
-    ///     exception (error 2601/2627) is swallowed to keep the operation idempotent.
-    /// </remarks>
-    private static async Task EnsureVerificationRowAsync(
-        DbConnection connection,
-        Guid userAccountId,
-        CancellationToken cancellationToken
-    )
-    {
-        int? alreadyVerified = await connection.ExecuteScalarAsync<int?>(
-            new CommandDefinition(
-                """
-                SELECT TOP 1 1
-                FROM Auth.UserVerification
-                WHERE UserAccountID = @UserAccountId
-                """,
-                new { UserAccountId = userAccountId },
-                cancellationToken: cancellationToken
-            )
-        );
-
-        if (alreadyVerified.HasValue)
-            return;
-
-        try
-        {
-            await connection.ExecuteAsync(
-                new CommandDefinition(
-                    """
-                    INSERT INTO Auth.UserVerification (UserAccountId, VerificationDateTime)
-                    VALUES (@UserAccountId, GETDATE())
-                    """,
-                    new { UserAccountId = userAccountId },
-                    cancellationToken: cancellationToken
-                )
-            );
-        }
-        catch (SqlException ex) when (IsDuplicateKeyViolation(ex))
-        {
-            // A concurrent request verified this user first. Keep behavior idempotent.
-        }
-    }
-
-    /// <summary>Removes the <c>Auth.UserVerification</c> row for a user, if one exists.</summary>
-    private static Task RemoveVerificationRowAsync(
-        DbConnection connection,
-        Guid userAccountId,
-        CancellationToken cancellationToken
-    ) =>
-        connection.ExecuteAsync(
-            new CommandDefinition(
-                "DELETE FROM Auth.UserVerification WHERE UserAccountID = @UserAccountId",
-                new { UserAccountId = userAccountId },
-                cancellationToken: cancellationToken
-            )
-        );
 
     /// <summary>
     ///    Determines whether a <see cref="SqlException" /> is a duplicate key violation (SQL Server

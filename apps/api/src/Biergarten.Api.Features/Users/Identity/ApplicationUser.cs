@@ -22,4 +22,11 @@ public sealed class ApplicationUser
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
+
+    /// <summary>
+    ///    The <c>Auth.UserAccount</c> row version that this object was read with. An update or a
+    ///    delete of the account fails with <c>ConflictException</c> if the row changed after the
+    ///    read.
+    /// </summary>
+    public byte[] RowVersion { get; set; } = [];
 }
