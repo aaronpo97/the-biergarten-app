@@ -1,6 +1,8 @@
 using System.Data.Common;
+using Biergarten.Api.Features.Common;
 using Biergarten.Data;
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Users.Repository;
 
@@ -14,7 +16,9 @@ public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     /// <remarks>
     ///     Locks the row range before checking for an existing relationship, so concurrent calls
-    ///     for the same pair cannot both pass the check and insert a duplicate.
+    ///     for the same pair cannot both pass the check and insert a duplicate. The foreign key
+    ///     checks the followed user; the batch looks for that user only after error 547. See
+    ///     <c>docs/web/write-design.md</c>, D4 and D6.
     /// </remarks>
     public async Task FollowAsync(
         Guid followerId,
@@ -23,34 +27,44 @@ public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        await using DbTransaction transaction = await connection.BeginTransactionAsync(
-            cancellationToken
-        );
 
         try
         {
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
-                    IF NOT EXISTS (
-                        SELECT 1 FROM Social.UserFollow WITH (UPDLOCK, HOLDLOCK)
-                        WHERE UserAccountID = @FollowerId AND FollowingID = @FollowingId
-                    )
-                        INSERT INTO Social.UserFollow (UserAccountID, FollowingID)
-                        VALUES (@FollowerId, @FollowingId);
+                    SET XACT_ABORT ON;
+
+                    BEGIN TRY
+                        BEGIN TRAN;
+
+                        IF NOT EXISTS (
+                            SELECT 1 FROM Social.UserFollow WITH (UPDLOCK, HOLDLOCK)
+                            WHERE UserAccountID = @FollowerId AND FollowingID = @FollowingId
+                        )
+                            INSERT INTO Social.UserFollow (UserAccountID, FollowingID)
+                            VALUES (@FollowerId, @FollowingId);
+
+                        COMMIT;
+                    END TRY
+                    BEGIN CATCH
+                        IF XACT_STATE() <> 0 ROLLBACK;
+                        IF ERROR_NUMBER() = 547 AND NOT EXISTS (
+                            SELECT 1 FROM Auth.UserAccount WHERE UserAccountID = @FollowingId
+                        )
+                            THROW 50404, 'User not found.', 1;
+                        THROW;
+                    END CATCH;
                     """,
                     new { FollowerId = followerId, FollowingId = followingId },
-                    transaction: transaction,
                     cancellationToken: cancellationToken
                 )
             );
-
-            await transaction.CommitAsync(cancellationToken);
         }
-        catch
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
         {
-            await RollbackQuietlyAsync(transaction);
-            throw;
+            throw domainException;
         }
     }
 

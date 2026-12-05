@@ -151,6 +151,8 @@ slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
 Every create, update and delete in a repository is one SQL batch, sent in one round trip.
 The batch tries the write first.
 It finds the reason for a failure only when the write fails.
+A write that must find an existing row before it inserts is different: it locks and checks first,
+as described in [Checks before an insert](#checks-before-an-insert).
 [Write design decisions](../write-design/) gives the reasons for these rules and their sources.
 
 The rules:
@@ -216,6 +218,9 @@ condition, not an error.
 A create does not check the referenced rows (user, brewery, style, city) before the `INSERT`, and
 it takes no lock.
 The foreign keys check them in the same statement.
+This applies to a create that inserts a row with a new key.
+A write that checks for an existing row first follows
+[Checks before an insert](#checks-before-an-insert).
 
 - Put the `INSERT` in a `TRY` block.
   If the create writes more than one table, put `BEGIN TRAN` and `COMMIT` inside the `TRY`.
@@ -229,6 +234,54 @@ The foreign keys check them in the same statement.
 
 See [D4 in Write design decisions](../write-design/#d4-creates-rely-on-the-foreign-key-with-no-lock)
 for an example and the reasons.
+
+### Checks before an insert
+
+Some writes must find whether a row exists before they insert a row:
+a follow, a rating, an avatar or cover photo, and the beer check of a brewery delete.
+`RowVersion` cannot protect them, because the row does not exist yet.
+
+- Read the checked rows `WITH (UPDLOCK, HOLDLOCK)` inside `BEGIN TRAN`.
+  The lock stays until `COMMIT`, so a second request waits before its check.
+- If the checked row can be absent, lock a parent row that always exists (for example, the
+  profile row for the first avatar).
+- If the parent row can be deleted with a cascade, lock the parent row first.
+  A cascade delete also starts at the parent row, so the two writes cannot deadlock.
+- Lock the parent row `WITH (UPDLOCK, HOLDLOCK)` if it is the only lock that serialises the
+  writes, or if the batch updates it later.
+  Otherwise, lock it `WITH (HOLDLOCK)` and lock the child key `WITH (UPDLOCK, HOLDLOCK)`, so
+  that different users do not wait for each other.
+- If the locked read finds no parent row, `THROW 50404`.
+- If the lock is not on the referenced row, find a missing referenced row from error 547, as
+  described in [Creates](#creates).
+
+```sql
+SET XACT_ABORT ON;
+
+BEGIN TRY
+    BEGIN TRAN;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM Social.UserFollow WITH (UPDLOCK, HOLDLOCK)
+        WHERE UserAccountID = @FollowerId AND FollowingID = @FollowingId
+    )
+        INSERT INTO Social.UserFollow (UserAccountID, FollowingID)
+        VALUES (@FollowerId, @FollowingId);
+
+    COMMIT;
+END TRY
+BEGIN CATCH
+    IF XACT_STATE() <> 0 ROLLBACK;
+    IF ERROR_NUMBER() = 547 AND NOT EXISTS (
+        SELECT 1 FROM Auth.UserAccount WHERE UserAccountID = @FollowingId
+    )
+        THROW 50404, 'User not found.', 1;
+    THROW;
+END CATCH;
+```
+
+See [D6 in Write design decisions](../write-design/#d6-a-check-before-an-insert-holds-updlock-holdlock)
+for each write that uses this rule and the reasons.
 
 ### Authorization of writes
 

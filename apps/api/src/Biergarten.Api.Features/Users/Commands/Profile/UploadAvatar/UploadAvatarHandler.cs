@@ -24,19 +24,11 @@ public class UploadAvatarHandler(IMediator mediator, IUserProfileRepository user
             cancellationToken
         );
 
-        Guid profileId = await userProfileRepository.GetProfileIdAsync(
+        await userProfileRepository.SaveAvatarAsync(
             request.UserAccountId,
+            photoId,
             cancellationToken
         );
-
-        UserAvatar avatar = new()
-        {
-            UserAvatarId = Guid.NewGuid(),
-            UserProfileId = profileId,
-            PhotoId = photoId,
-        };
-
-        await userProfileRepository.SaveAvatarAsync(avatar, cancellationToken);
 
         return photoId;
     }

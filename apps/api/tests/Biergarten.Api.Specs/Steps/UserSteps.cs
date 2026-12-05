@@ -1,5 +1,6 @@
 using System.Text.Json;
 using AwesomeAssertions;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Users.Commands.Profile.UpdateLocation;
 using Biergarten.Api.Features.Users.Commands.Profile.UploadAvatar;
 using Biergarten.Api.Features.Users.Commands.Profile.UploadCoverPhoto;
@@ -19,6 +20,7 @@ namespace Biergarten.Api.Specs.Steps;
 public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 {
     private const string AccessTokenKey = "accessToken";
+    private const string LocationUpdateErrorKey = "locationUpdateError";
     private const string RegisteredUserIdKey = "registeredUserId";
     private const string RegisteredUsernameKey = "registeredUsername";
     private const string CurrentAvatarKeyKey = "currentAvatarKey";
@@ -384,6 +386,31 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
 
         await mediator.Send(new UpdateLocationCommand(GetRegisteredUserId(), null));
+    }
+
+    [When("I set my location to a city that does not exist")]
+    public async Task WhenISetMyLocationToACityThatDoesNotExist()
+    {
+        using IServiceScope scope = GetFactory().Services.CreateScope();
+        IMediator mediator = scope.ServiceProvider.GetRequiredService<IMediator>();
+
+        try
+        {
+            await mediator.Send(new UpdateLocationCommand(GetRegisteredUserId(), Guid.NewGuid()));
+        }
+        catch (Exception ex)
+        {
+            Scenario[LocationUpdateErrorKey] = ex;
+        }
+    }
+
+    [Then("the location update should fail with a not-found error")]
+    public void ThenTheLocationUpdateShouldFailWithANotFoundError()
+    {
+        Scenario
+            .Should()
+            .ContainKey(LocationUpdateErrorKey, "the command must fail for an unknown city");
+        Scenario[LocationUpdateErrorKey].Should().BeOfType<NotFoundException>();
     }
 
     [Then("the public profile response should carry that city as my location")]

@@ -3,7 +3,7 @@ title: Write design decisions and their sources
 description:
   "Why repository writes are single SQL batches, how they handle concurrency and authorization,
   and the research behind each decision."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-05
 tags:
   - sql
   - repository
@@ -27,6 +27,7 @@ Numbers in square brackets refer to [References](#references).
 | [D3. Authorization in the handler, `RowVersion` guard in SQL](#d3-authorization-in-the-handler-rowversion-guard-in-sql) | Update, delete | [7]–[14] |
 | [D4. Creates rely on the foreign key, with no lock](#d4-creates-rely-on-the-foreign-key-with-no-lock) | Create | [1], [2], [15]–[20] |
 | [D5. Child rows cascade from their parent](#d5-child-rows-cascade-from-their-parent) | Delete | [21], [22] |
+| [D6. A check before an insert holds `UPDLOCK, HOLDLOCK`](#d6-a-check-before-an-insert-holds-updlock-holdlock) | Follow, rating, avatar, cover photo, brewery delete | [23]–[30] |
 
 ## D1. One SQL batch per write
 
@@ -46,7 +47,9 @@ are each one more round trip.
 An update or delete has `RowVersion = @RowVersion` in its `WHERE` clause.
 If another request changed the row, the statement changes 0 rows and the batch raises `50409`
 (409 Conflict).
-The repository holds no lock between the read and the write.
+The repository holds no lock between the handler's read and the write.
+A lock that the write batch takes and releases at `COMMIT` is a different case.
+[D6](#d6-a-check-before-an-insert-holds-updlock-holdlock) gives the writes that take one.
 
 - Optimistic concurrency holds no record locks, and a version check in the `WHERE` clause finds a
   conflict when 0 rows change [4], [5].
@@ -100,6 +103,9 @@ Evidence:
 ## D4. Creates rely on the foreign key, with no lock
 
 A create sends the `INSERT` first.
+This applies to a create that inserts a row with a new key and does not check for an existing row.
+[D6](#d6-a-check-before-an-insert-holds-updlock-holdlock) covers a write that must find an existing
+row before it inserts.
 The foreign keys check the referenced rows (user, brewery, style, city) in the same statement.
 The `CATCH` looks for the missing row only when error 547 occurs, and raises `50404` (404).
 If every referenced row exists, the `CATCH` re-raises the original error.
@@ -161,6 +167,95 @@ brewery comments and brewery likes cascade.
 - Write the child deletes in the repository instead when a child row has its own meaning, when
   the delete has side effects (for example, notifications), or when the app hides posts instead
   of deleting them (soft delete).
+
+## D6. A check before an insert holds `UPDLOCK, HOLDLOCK`
+
+Some writes must find whether a row exists before they insert a row.
+`RowVersion` cannot protect these writes, because the row to protect does not exist yet.
+Also, the client sends no row version for these writes: the last request wins.
+The batch reads the checked rows `WITH (UPDLOCK, HOLDLOCK)` and keeps the lock until `COMMIT`.
+
+| Write | Locked rows | Result without the lock |
+| --- | --- | --- |
+| `UserFollowRepository.FollowAsync` | The `(follower, following)` key in `Social.UserFollow` | Two requests both insert. The second fails on `UQ_UserFollow_UserAccount_FollowingID`. |
+| `BreweryRatingRepository.UpsertAsync` | The brewery row in `Brewery.BreweryPost` (shared `HOLDLOCK`), then the active rating key (`UPDLOCK, HOLDLOCK`) | Two requests both close the active rating and insert a new one. The second fails on `UX_BreweryPostRating_ActiveOne`. |
+| `UserProfileRepository.SaveAvatarAsync`, `SaveCoverPhotoAsync` | The profile row in `Social.UserProfile` | Two requests both insert an active row. The second fails on `UX_UserAvatar_ActiveOne` or `UX_UserCoverPhoto_ActiveOne`. |
+| `BreweryRepository.DeleteAsync` | The brewery's rows in `Beer.BeerPost` | A beer insert after the check makes the delete fail with error 547, not with its 409. |
+
+The rules:
+
+- Use `UPDLOCK` and `HOLDLOCK` together.
+  `HOLDLOCK` locks the key range, so it also locks a key that does not exist.
+  `UPDLOCK` lets only one request hold the lock, so the second request waits before its check.
+- Read the checked rows through a unique index whose key matches the `WHERE` clause.
+  Without that index, `HOLDLOCK` locks every row and range that the scan reads.
+- If the checked row can be absent, lock a parent row that always exists.
+  For example, the first avatar has no active row, so the batch locks the profile row.
+- If the parent row can be deleted with a cascade
+  ([D5](#d5-child-rows-cascade-from-their-parent)), lock the parent row first.
+  The cascade delete also starts at the parent row.
+  When both writes lock the parent row first, they cannot deadlock.
+- Select the lock mode of the parent row from the table below.
+
+| The parent row lock must | Parent row hint | Example |
+| --- | --- | --- |
+| Make all writes for the parent run one at a time, because no child key exists to lock | `UPDLOCK, HOLDLOCK` | Avatar and cover photo: one profile, one active row |
+| Stop a parent delete, while `UPDLOCK, HOLDLOCK` on the child key makes writes for the same key run one at a time | `HOLDLOCK` (shared) | Likes, ratings or bookmarks by many users on one post |
+| Stop a parent delete, and the batch updates the parent row later | `UPDLOCK, HOLDLOCK` | A batch that also changes a count column on the post |
+
+A shared lock blocks the `X` lock of the delete, but other shared locks do not block it.
+So many users can write child rows of one post at the same time.
+`UPDLOCK` is necessary only when the batch updates the locked row later.
+Two shared locks on one row that both convert to `X` cause a deadlock, and a `U` lock prevents it.
+- The locked read can also find a missing parent row and raise `50404`.
+  The batch needs this read for the lock, so the insert-first rule of
+  [D4](#d4-creates-rely-on-the-foreign-key-with-no-lock) does not apply.
+- The lock and the `RowVersion` guard can be in the same batch.
+  `BreweryRepository.DeleteAsync` uses `RowVersion` for the brewery row and the lock for the beer
+  rows.
+
+| Option | Result |
+| --- | --- |
+| `UPDLOCK, HOLDLOCK` in the batch (chosen) | One round trip. The second request waits, then finds the first request's row. Writes for the same locked row wait for each other. |
+| No lock, catch error 2601 or 2627 | Each write needs C# code for its constraint. A replace of an active row returns 409 or needs a retry. |
+| `RowVersion` | Not possible: no row exists to hold a version, and the client sends no version. |
+| `SERIALIZABLE` isolation level for the transaction | Range locks on every read in the batch, not only on the checked rows. Without `UPDLOCK`, two requests can deadlock. |
+
+Evidence:
+
+- `HOLDLOCK` is equal to `SERIALIZABLE`.
+  `UPDLOCK` takes update locks and holds them until the transaction completes [23].
+- Key-range locking prevents phantom inserts into a range that a serializable transaction read.
+  It also covers a singleton fetch of a row that does not exist [24].
+- Only one transaction at a time can hold a `U` lock on a resource [24].
+- In a load test of check-then-insert, no hints caused primary key violations.
+  `SERIALIZABLE` alone caused deadlocks.
+  `UPDLOCK` with `SERIALIZABLE` caused no errors [26].
+- Bertrand recommends `UPDLOCK, SERIALIZABLE` for the same race [25].
+- If all concurrent transactions access objects in the same order, deadlocks are less likely [27].
+- A `U` lock prevents the deadlock that occurs when sessions read a resource, lock it and update it
+  later [24].
+  A batch that only reads the parent row does not update it, so a shared lock is sufficient.
+- In the plan of a delete with a cascade, the delete of the parent row runs first.
+  A spool then gives the deleted rows to the branch that changes the child rows [28].
+- A cascade takes key-range locks on the child rows as if the statement ran at `SERIALIZABLE`.
+  It holds them until the statement ends [29].
+- Microsoft recommends to avoid `HOLDLOCK` where possible, and not to use lock hints with optimized
+  locking [24].
+  Optimized locking is off by default in SQL Server 2025, and this database does not turn it on.
+  It also does not use lock after qualification when a statement has `UPDLOCK` or `HOLDLOCK` [30].
+
+Limits of the evidence:
+
+- No test in this repository runs these writes from concurrent sessions.
+- [28] shows the operator order of the delete plan, not the order in which it takes locks.
+  The parent-first lock order is a deduction from that plan.
+  This repository does not have a test that shows it.
+- No source in this list gives a rule for the lock mode of the parent row.
+  The table above is a deduction from the lock modes in [23] and [24].
+- If the database turns on optimized locking or read committed snapshot isolation, check these
+  rules again against [30].
+- [26] is one workload from 2011, and its author warns against general conclusions.
 
 ## References
 
@@ -242,3 +337,32 @@ R2, previous versions). Accessed: Dec. 4, 2026. [Online]. Available:
 
 [22] Microsoft, "Cascade delete," Microsoft Learn (EF Core). Accessed: Dec. 4, 2026. [Online].
 Available: <https://learn.microsoft.com/ef/core/saving/cascade-delete>
+
+[23] Microsoft, "Table hints (Transact-SQL)," Microsoft Learn. Accessed: Dec. 5, 2026. [Online].
+Available: <https://learn.microsoft.com/sql/t-sql/queries/hints-transact-sql-table>
+
+[24] Microsoft, "Transaction locking and row versioning guide," Microsoft Learn. Accessed: Dec. 5,
+2026. [Online]. Available:
+<https://learn.microsoft.com/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide>
+
+[25] A. Bertrand, "Please stop using this UPSERT anti-pattern," SQLPerformance.com, Sep. 2, 2020.
+Accessed: Dec. 5, 2026. [Online]. Available:
+<https://sqlperformance.com/2020/09/locking/upsert-anti-pattern>
+
+[26] M. J. Swart, "Mythbusting: Concurrent update/insert solutions," Sep. 8, 2011. Accessed: Dec. 5,
+2026. [Online]. Available:
+<https://michaeljswart.com/2011/09/mythbusting-concurrent-updateinsert-solutions/>
+
+[27] Microsoft, "Deadlocks guide," Microsoft Learn (SQL Server). Accessed: Dec. 5, 2026. [Online].
+Available: <https://learn.microsoft.com/sql/relational-databases/sql-server-deadlocks-guide>
+
+[28] H. Kornelis, "Plansplaining, part 15. Foreign keys, part 4," SQLServerFast, Jan. 2021.
+Accessed: Dec. 5, 2026. [Online]. Available:
+<https://sqlserverfast.com/blog/hugo/2021/01/plansplaining-part-15-foreign-keys-part-4/>
+
+[29] C. Cunningham, "Conor vs. isolation level upgrade on UPDATE/DELETE cascading RI," Microsoft
+Learn (blog archive). Accessed: Dec. 5, 2026. [Online]. Available:
+<https://learn.microsoft.com/en-us/archive/blogs/conor_cunningham_msft/conor-vs-isolation-level-upgrade-on-updatedelete-cascading-ri>
+
+[30] Microsoft, "Optimized locking," Microsoft Learn (SQL Server). Accessed: Dec. 5, 2026. [Online].
+Available: <https://learn.microsoft.com/sql/relational-databases/performance/optimized-locking>

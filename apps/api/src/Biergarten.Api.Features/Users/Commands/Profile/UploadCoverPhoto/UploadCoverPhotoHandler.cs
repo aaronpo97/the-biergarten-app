@@ -29,19 +29,11 @@ public class UploadCoverPhotoHandler(
             cancellationToken
         );
 
-        Guid profileId = await userProfileRepository.GetProfileIdAsync(
+        await userProfileRepository.SaveCoverPhotoAsync(
             request.UserAccountId,
+            photoId,
             cancellationToken
         );
-
-        UserCoverPhoto coverPhoto = new()
-        {
-            UserCoverPhotoId = Guid.NewGuid(),
-            UserProfileId = profileId,
-            PhotoId = photoId,
-        };
-
-        await userProfileRepository.SaveCoverPhotoAsync(coverPhoto, cancellationToken);
 
         return photoId;
     }

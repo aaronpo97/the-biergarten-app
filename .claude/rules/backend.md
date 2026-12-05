@@ -56,6 +56,10 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
 - Queries return a dedicated `Dto`, never a domain entity.
 - Repositories are raw Dapper/ADO.NET SQL, one per slice, on `DapperRepository`. Optimistic
   concurrency goes through `UPDATE ... WHERE ... AND RowVersion = @RowVersion`.
+- Every write is one SQL batch and follows `docs/web/database.md`, section "Writes".
+  A create inserts first and translates error 547; it takes no lock.
+  A write that checks for an existing row before it inserts reads it `WITH (UPDLOCK, HOLDLOCK)`
+  and locks a cascade parent first; D6 in `docs/web/write-design.md` gives the parent lock mode.
 - Repositories throw `Biergarten.Api.Domain.Exceptions` types directly and `Biergarten.Api/GlobalException.cs` maps type
   to status (`ConflictException` 409, `NotFoundException` 404, `SqlException` 503, and so on). A
   plain `ArgumentException` is unmapped and surfaces as 500.

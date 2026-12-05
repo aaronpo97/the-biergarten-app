@@ -46,6 +46,11 @@ Scenario: Public profile drops the location once a user clears it
     Then the response has HTTP status 200
     And the public profile response should carry no location
 
+Scenario: Setting the location to a non-existent city is rejected
+    Given I have registered a new account
+    When I set my location to a city that does not exist
+    Then the location update should fail with a not-found error
+
 Scenario: Listing user accounts exposes each account's location
     Given I have registered a new account
     And I have a valid access token for my account

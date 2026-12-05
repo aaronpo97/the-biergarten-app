@@ -1,5 +1,3 @@
-using Biergarten.Api.Domain.Entities;
-
 namespace Biergarten.Api.Features.Users.Repository;
 
 /// <summary>
@@ -16,11 +14,6 @@ public interface IUserProfileRepository
         string biography,
         CancellationToken cancellationToken
     );
-
-    /// <summary>
-    ///     Returns the <c>UserProfileID</c> for <paramref name="userAccountId" />
-    /// </summary>
-    Task<Guid> GetProfileIdAsync(Guid userAccountId, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Updates the biography of the user profile belonging to
@@ -46,14 +39,20 @@ public interface IUserProfileRepository
     Task UpdateLocationAsync(Guid userAccountId, Guid? cityId, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Persists <paramref name="avatar" />, replacing any existing avatar for the same user
-    ///     profile.
+    ///     Makes <paramref name="photoId" /> the active avatar of the profile belonging to
+    ///     <paramref name="userAccountId" />, and closes the previous one.
     /// </summary>
-    Task SaveAvatarAsync(UserAvatar avatar, CancellationToken cancellationToken);
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
+    ///     Thrown when no user profile exists for <paramref name="userAccountId" />.
+    /// </exception>
+    Task SaveAvatarAsync(Guid userAccountId, Guid photoId, CancellationToken cancellationToken);
 
     /// <summary>
-    ///     Persists <paramref name="coverPhoto" />, replacing any existing cover photo for the same
-    ///     user profile.
+    ///     Makes <paramref name="photoId" /> the active cover photo of the profile belonging to
+    ///     <paramref name="userAccountId" />, and closes the previous one.
     /// </summary>
-    Task SaveCoverPhotoAsync(UserCoverPhoto coverPhoto, CancellationToken cancellationToken);
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
+    ///     Thrown when no user profile exists for <paramref name="userAccountId" />.
+    /// </exception>
+    Task SaveCoverPhotoAsync(Guid userAccountId, Guid photoId, CancellationToken cancellationToken);
 }

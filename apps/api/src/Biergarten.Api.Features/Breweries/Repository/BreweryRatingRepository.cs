@@ -29,8 +29,10 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // UPDLOCK on the brewery row makes a concurrent DeleteAsync wait, so the INSERT never
-            // meets a deleted brewery.
+            // The shared HOLDLOCK on the brewery row blocks a cascade delete and takes the parent
+            // lock before the rating rows, in the same order as that delete, so the two cannot
+            // deadlock. Ratings by different users do not wait for each other; the key lock on
+            // the active rating serialises requests by one user. See docs/web/write-design.md, D6.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
@@ -38,7 +40,7 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
                     BEGIN TRAN;
 
                     IF NOT EXISTS (
-                        SELECT 1 FROM Brewery.BreweryPost WITH (UPDLOCK, HOLDLOCK)
+                        SELECT 1 FROM Brewery.BreweryPost WITH (HOLDLOCK)
                         WHERE BreweryPostID = @BreweryPostId
                     )
                         THROW 50404, 'Brewery not found.', 1;

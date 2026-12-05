@@ -11,7 +11,8 @@ namespace Biergarten.Api.Features.Common;
 /// <remarks>
 ///     A write batch tries the write first. If the write changes no rows, the batch finds the
 ///     reason and raises one of these numbers, so the success path and the failure path each take
-///     one round trip. See <c>docs/web/database.md</c>, section "Writes".
+///     one round trip. A write that checks for an existing row before it inserts locks and checks
+///     first instead. See <c>docs/web/database.md</c>, section "Writes".
 /// </remarks>
 public static class SqlWriteErrors
 {
