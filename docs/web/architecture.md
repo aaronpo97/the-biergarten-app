@@ -1,8 +1,7 @@
 ---
-title: "Architecture"
-description:
-  "System architecture of The Biergarten App: backend vertical slices, frontend,
-  security, database, and deployment."
+title: 'Architecture'
+description: 'System architecture of The Biergarten App: backend vertical slices, frontend,
+  security, database, and deployment.'
 ---
 
 This document describes the architecture of The Biergarten App.
@@ -194,9 +193,9 @@ needs it, or because duplicating it four times would be worse than sharing it
 
 **Components**:
 
-| Area                 | Purpose                                                                                                                                                                                                                                                                                                                           |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Common/` (root)     | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped. `ClaimsPrincipalExtensions` reads the caller's user ID from the JWT.                                                              |
+| Area                | Purpose                                                                                                                                                                                                                                                                                                                           |
+| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Common/` (root)    | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped. `ClaimsPrincipalExtensions` reads the caller's user ID from the JWT.                                                               |
 | `Common/Behaviors/` | The three MediatR pipeline behaviors: `ValidationBehavior<TRequest,TResponse>` (runs FluentValidation before a handler executes), `PerformanceLoggingBehavior` (logs requests slower than the configured threshold) and `UnhandledExceptionLoggingBehavior` (logs and rethrows, redacting properties named `password` or `token`) |
 
 **Rules**:
@@ -211,8 +210,8 @@ whichever slices need them
 
 **Components**:
 
-| Project               | Description                                                                                                                                                                    |
-| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Project           | Description                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `Biergarten.Data` | Generic ADO.NET connection/command plumbing (`DefaultSqlConnectionFactory`, the abstract `DapperRepository` base class); each slice's own `Repository/` folder builds on this. |
 
 **Dependencies**:
@@ -231,20 +230,20 @@ whichever slices need them
 
 **Components**:
 
-| Entity                | Description                                                                                        |
-| --------------------- | -------------------------------------------------------------------------------------------------- |
-| `UserAccount`         | User profile data.                                                                                 |
-| `UserCredential`      | Authentication credentials.                                                                        |
-| `UserVerification`    | Account verification state.                                                                        |
-| `UserProfile`         | A user's biography and profile details.                                                            |
-| `UserAvatar`          | The join between a user account and its active avatar photo.                                       |
-| `BreweryPost`         | A user-submitted brewery listing.                                                                  |
-| `BreweryPostLocation` | A brewery's address and coordinates.                                                               |
-| `City`                | A city referenced by a brewery location.                                                           |
-| `StateProvince`       | A state/province referenced by a city.                                                             |
-| `Country`             | A country referenced by a state/province.                                                          |
-| `BeerStyle`           | A beer style/category (schema table exists; no repository yet).                                    |
-| `BeerPost`            | A beer listing tied to a brewery and style (schema table exists; no repository yet).               |
+| Entity                | Description                                                                                                       |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `UserAccount`         | User profile data.                                                                                                |
+| `UserCredential`      | Authentication credentials.                                                                                       |
+| `UserVerification`    | Account verification state.                                                                                       |
+| `UserProfile`         | A user's biography and profile details.                                                                           |
+| `UserAvatar`          | The join between a user account and its active avatar photo.                                                      |
+| `BreweryPost`         | A user-submitted brewery listing.                                                                                 |
+| `BreweryPostLocation` | A brewery's address and coordinates.                                                                              |
+| `City`                | A city referenced by a brewery location.                                                                          |
+| `StateProvince`       | A state/province referenced by a city.                                                                            |
+| `Country`             | A country referenced by a state/province.                                                                         |
+| `BeerStyle`           | A beer style/category, read via `Biergarten.Api.Features.Beers`'s `IBeerStyleRepository`.                         |
+| `BeerPost`            | A beer listing tied to a brewery and style, written via `Biergarten.Api.Features.Beers`'s `IBeerRepository`.      |
 | `Photo`               | A photo uploaded by a user account, written via `Biergarten.Api.Features.PhotoUpload`'s `IPhotoUploadRepository`. |
 
 **Dependencies**:
@@ -433,13 +432,13 @@ All component styling should prefer semantic tokens such as `primary`,
 
 ### Authentication flow
 
-| Flow                   | Details                                                                                                                                                                                                                                  |
-| ---------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Flow                   | Details                                                                                                                                                                                                                                                 |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Biergarten.Api.Features.Emails`.                                                                          |
 | **Email confirmation** | User follows the confirmation link/token from the email; `Biergarten.Api.Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                                          |
-| **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; neither is stored server-side.                                                                           |
+| **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; neither is stored server-side.                                                                                          |
 | **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Biergarten.Api.Features.Users`' `RefreshToken` command; refresh tokens are stateless JWTs, and the previous refresh token remains usable until its own expiration. |
-| **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                                    |
+| **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                                                   |
 
 ### Password security
 
@@ -578,18 +577,18 @@ loaded.
 
 **Container Structure**:
 
-| Container                               | Purpose                                                                       |
-| ---------------------------------------- | ------------------------------------------------------------------------------ |
-| `sqlserver`                              | SQL Server 2025                                                               |
-| `schema-application`                        | App schema publisher (SQL Database Project via `sqlpackage`)                  |
-| `schema-application-staging`    | `Load` schema publisher: synonyms into the pipeline database + load procedures |
-| `schema-pipeline`             | Pipeline's own `Generated`/`Reference`/`Metadata` schema publisher            |
-| `pipeline`                      | Pipeline generator, `--mocked --truncate` locally                            |
-| `pipeline-transform-load`       | Runs the `Load.*` stored procedures; in production, first restores a baked-in pipeline backup and re-uploads avatars |
-| `api`                               | ASP.NET Core Web API                                                         |
-| `web`                                    | React Router website (SSR)                                                   |
-| `mailpit`                                | Local dev/test SMTP server + web UI (not used in production)                 |
-| `seaweedfs`                              | S3-compatible object storage for uploaded photos                             |
+| Container                    | Purpose                                                                                                              |
+| ---------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| `sqlserver`                  | SQL Server 2025                                                                                                      |
+| `schema-application`         | App schema publisher (SQL Database Project via `sqlpackage`)                                                         |
+| `schema-application-staging` | `Load` schema publisher: synonyms into the pipeline database + load procedures                                       |
+| `schema-pipeline`            | Pipeline's own `Generated`/`Reference`/`Metadata` schema publisher                                                   |
+| `pipeline`                   | Pipeline generator, `--mocked --truncate` locally                                                                    |
+| `pipeline-transform-load`    | Runs the `Load.*` stored procedures; in production, first restores a baked-in pipeline backup and re-uploads avatars |
+| `api`                        | ASP.NET Core Web API                                                                                                 |
+| `web`                        | React Router website (SSR)                                                                                           |
+| `mailpit`                    | Local dev/test SMTP server + web UI (not used in production)                                                         |
+| `seaweedfs`                  | S3-compatible object storage for uploaded photos                                                                     |
 
 **Environments**:
 
@@ -613,7 +612,7 @@ For details, see [Docker Guide](../../web/docker/).
 
 ```yaml
 healthcheck:
-  test: ["CMD-SHELL", "sqlcmd health check"]
+  test: ['CMD-SHELL', 'sqlcmd health check']
   interval: 10s
   retries: 12
   start_period: 30s

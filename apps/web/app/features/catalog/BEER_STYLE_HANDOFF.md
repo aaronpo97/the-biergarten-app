@@ -27,12 +27,12 @@ The frontend currently reads the same JSON through
 `scripts/generate-beer-style-filler.py`. Fields are labelled there as `real`,
 `derived`, `placeholder` or `lorem`.
 
-## Cross-cutting: there is no beer style API
+## Cross-cutting: the beer style API serves names only
 
-The backend has no beers slice. There is no
-controller, query handler or DTO, so no endpoint serves beer styles or beers.
-Every section below that needs server data is blocked behind standing this
-project up, following the `Breweries` vertical-slice pattern.
+`Biergarten.Api.Features.Beers` serves beer posts at `/api/beer` and the style list at
+`GET /api/beer-style` (ID, name and description). `Beer.BeerStyle` has no range, family,
+colour or slug columns yet (#372, #373, #376, #380), so every section below that needs those
+values stays on filler data.
 
 Once it exists, the frontend swap is small by design: the routes import filler
 modules directly, in the shape a `beer-styles.server.ts` would return (compare
