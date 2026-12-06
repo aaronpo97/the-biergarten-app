@@ -32,4 +32,7 @@ label, not an order. Labels beyond defaults: `segment:*`, `area:*`, `priority:*`
 - Fill in the MR template (`.gitlab/merge_request_templates/Default.md`): `Closes #N` to close the issue on merge, a ` ```release-note `
   block for user-facing changes. The `pull-request-descriptions` skill covers house style.
 - GitLab refers to issues as `#N` and to MRs as `!N`.
-- MRs are squash-merged into `main` with the MR reference (`!N`) in the subject.
+- Branches ([Branch strategy](docs/web/branching.md)): MRs for features, bug fixes,
+  refactors, tasks and docs target `development` (the
+  default branch) and squash-merge with `!N` in the subject. Only `development` merges into
+  `production`, by fast-forward with squash off. There is no `main` branch.

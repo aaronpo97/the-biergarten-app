@@ -33,6 +33,8 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
 - CI is `.gitlab-ci.yml` plus `.gitlab/ci/*.yml`, on a self-hosted shell-executor runner tagged
   `self-hosted`. .NET and Node run in containers through `.gitlab/ci/scripts/in-container.sh`.
 - In an MR, `.gitlab/ci/tests.yml` runs a suite only when its paths change, so a test job may
-  legitimately not run. All suites run on `main`. `format` checks only changed files, per language.
-- The compose test jobs share `resource_group: compose-test-env` because the stack uses fixed
-  container names.
+  legitimately not run. All suites run on pushes to `development`; a push to `production` runs no tests (the commit already passed). `format` checks only changed files, per language: prettier for `apps/web` and `docs/`, csharpier for .NET.
+- `publish` runs only on `production` and `v*` tags. `branch-policy` fails any MR into
+  `production` whose source is not `development` or that squashes.
+- The compose test jobs and `pipeline-tests` share `resource_group: compose-test-env`: the
+  stack uses fixed container names, and one of two SQL Servers that start together can crash.

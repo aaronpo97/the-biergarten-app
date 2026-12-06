@@ -1,5 +1,7 @@
 # Test suites. In a merge request, a suite runs only when its inputs change
-# (rules:changes compares with the target branch). On the default branch, all suites run.
+# (rules:changes compares with the target branch). On development, all suites run.
+# A push to production is a fast-forward to a commit that already passed on development
+# and in the release MR, so the suites do not run again there.
 # A failed job fails the pipeline, so no separate gate job is needed.
 
 .compose-tests:
@@ -47,7 +49,7 @@ backend-tests:
           - Directory.Packages.props
           - global.json
           - .dockerignore
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "development"
   cache:
     key:
       files: [.gitlab/ci/scripts/cobertura-to-markdown.sh]
@@ -99,7 +101,7 @@ frontend-tests:
           - deploy/compose/docker-compose*.yaml
           - deploy/compose/generate-env.sh
           - apps/web/**/*
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "development"
   script:
     - $COMPOSE build web-tests
     - $CI_PROJECT_DIR/.gitlab/ci/scripts/run-and-wait.sh web-tests
@@ -107,6 +109,9 @@ frontend-tests:
 
 pipeline-tests:
   stage: test
+  # When two runner workers started this SQL Server and the compose stack's SQL Server at the
+  # same time, one crashed with errno 11 ("Resource temporarily unavailable").
+  resource_group: compose-test-env
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
       changes:
@@ -127,7 +132,7 @@ pipeline-tests:
           - Directory.Build.props
           - Directory.Packages.props
           - global.json
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "development"
   variables:
     SQL_NETWORK: pipeline-tests-$CI_JOB_ID
     SQL_CONTAINER: pipeline-tests-sql-$CI_JOB_ID

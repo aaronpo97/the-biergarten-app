@@ -8,12 +8,13 @@
 workflow:
   rules:
     - if: $CI_PIPELINE_SOURCE == "merge_request_event"
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH == "development" || $CI_COMMIT_BRANCH == "production"
     - if: $CI_COMMIT_BRANCH == "docs"
     - if: $CI_COMMIT_TAG =~ /^v/
     - if: $CI_PIPELINE_SOURCE == "web"
 
 stages:
+  - policy
   - format
   - test
   - publish
@@ -29,6 +30,7 @@ variables:
   SQLSERVER_IMAGE: mcr.microsoft.com/mssql/server:2025-CU10-ubuntu-24.04
 
 include:
+  - local: .gitlab/ci/branch-policy.yml
   - local: .gitlab/ci/format.yml
   - local: .gitlab/ci/tests.yml
   - local: .gitlab/ci/publish.yml

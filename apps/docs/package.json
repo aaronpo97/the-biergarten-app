@@ -7,7 +7,9 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "format": "prettier . ../../docs --write",
+    "format:check": "prettier . ../../docs --check"
   },
   "dependencies": {
     "@astrojs/markdown-remark": "^7.3.5",
@@ -18,5 +20,8 @@
     "astro-mermaid": "^2.2.0",
     "mermaid": "^12.3.0",
     "remark-code-import": "^1.2.0"
+  },
+  "devDependencies": {
+    "prettier": "^3.10.2"
   }
 }

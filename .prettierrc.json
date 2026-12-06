@@ -1,0 +1,20 @@
+{
+    "$schema": "https://json.schemastore.org/prettierrc",
+    "printWidth": 100,
+    "singleQuote": true,
+    "trailingComma": "all",
+    "semi": true,
+    "tabWidth": 4,
+    "useTabs": false,
+    "arrowParens": "always",
+    "endOfLine": "lf",
+    "overrides": [
+        {
+            "files": ["docs/**", "apps/docs/**"],
+            "options": {
+                "tabWidth": 2,
+                "proseWrap": "preserve"
+            }
+        }
+    ]
+}

@@ -158,7 +158,7 @@ other test containers, which would end the run early. See
 [Docker](docs/web/docker.md) for the reasoning.
 
 [`.gitlab/ci/tests.yml`](.gitlab/ci/tests.yml) runs the same
-test Docker Compose configuration on every push to `main` and on every merge request,
+test Docker Compose configuration on every push to `development` and on every merge request,
 but not these exact commands: in a merge request it path-filters by diff, building and waiting on
 only the `api-specs`/`unit-tests` or `web-tests` containers a given change
 actually touches. See [Testing](docs/web/testing.md) for
@@ -177,13 +177,20 @@ See [Environment Variables](docs/web/environment-variables.md) for details.
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Run the checks in [Testing](docs/web/testing.md) (backend tests,
+At this time, only people with access to the
+[GitLab repository](https://gitlab.com/aaronpo97/the-biergarten-app) can contribute.
+If you have access, use these steps:
+
+1. Create a branch from `development` for your feature, bug fix, refactor or other change
+   (`git switch -c feature/amazing-feature development`)
+2. Commit your changes (`git commit -m 'Add amazing feature'`)
+3. Run the checks in [Testing](docs/web/testing.md) (backend tests,
    `npm run lint`, `npm run typecheck`)
-5. Push to the branch (`git push origin feature/amazing-feature`)
-6. Open a Merge Request
+4. Push the branch (`git push origin feature/amazing-feature`)
+5. Open a merge request into `development`
+
+Only `development` merges into `production`.
+See [Branch strategy](docs/web/branching.md).
 
 ## Support
 

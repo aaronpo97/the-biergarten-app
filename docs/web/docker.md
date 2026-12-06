@@ -1,8 +1,7 @@
 ---
 title: Docker deployment, configuration, and troubleshooting
-description:
-  "Docker Compose environments, deployment topology, and troubleshooting for The
-  Biergarten App."
+description: 'Docker Compose environments, deployment topology, and troubleshooting for The
+  Biergarten App.'
 lastUpdated: 2026-11-08
 tags:
   - docker
@@ -207,10 +206,10 @@ builds and pushes six of these to the GitLab container registry from one matrix 
 `publish-pipeline-transform-load` job, which also bakes the Git LFS seed
 `apps/pipeline/seed/pipeline.bak` into its image as `pipeline.bak` (see [Production data](#production-data)):
 
-| Trigger            | Tags applied                                                                          |
-| ------------------ | ------------------------------------------------------------------------------------- |
-| Push to `main`     | the commit SHA (`registry.gitlab.com/aaronpo97/the-biergarten-app/<image>:sha-<sha>`) |
-| Push of a `v*` tag | the SHA, the version from the tag (leading `v` stripped), and `latest`                |
+| Trigger              | Tags applied                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------- |
+| Push to `production` | the commit SHA (`registry.gitlab.com/aaronpo97/the-biergarten-app/<image>:sha-<sha>`) |
+| Push of a `v*` tag   | the SHA, the version from the tag (leading `v` stripped), and `latest`                |
 
 `IMAGE_TAG` selects which tag the prod compose files pull; it defaults to
 `latest` when unset. The semver tag drops the git tag's leading `v`, so pulling
@@ -225,7 +224,7 @@ Building locally still works with `docker compose build` or `up --build`; it
 just tags the result with the same `registry.gitlab.com/...` name as the published image.
 
 `latest` only exists once a `v*` tag has been pushed, so deploying the newest
-`main` build before the first release means naming its commit tag explicitly:
+`production` build before the first release means naming its commit tag explicitly:
 `sha-<40-hex commit>`.
 
 The registry is private, so Docker needs a login before a pull. Use a GitLab
@@ -291,7 +290,7 @@ Health checks report when the stack has converged:
 | Service     | Probe                                                                                                              |
 | ----------- | ------------------------------------------------------------------------------------------------------------------ |
 | `sqlserver` | `sqlcmd -Q 'SELECT 1'`, with a 30s start period and 12 retries                                                     |
-| `api`  | `GET /health` spoken over bash's `/dev/tcp` — the .NET runtime image carries bash and no HTTP client               |
+| `api`       | `GET /health` spoken over bash's `/dev/tcp` — the .NET runtime image carries bash and no HTTP client               |
 | `seaweedfs` | `curl http://localhost:8333/status`, the S3 gateway, which serves once the master, volume and filer servers are up |
 | `web`       | `wget --spider http://127.0.0.1:5656/healthz`, answered by Express alone and so independent of the API             |
 
@@ -468,11 +467,7 @@ happens on a host reboot.
 
 ```yaml
 healthcheck:
-  test:
-    [
-      "CMD-SHELL",
-      "sqlcmd -S localhost -U sa -P '${DB_PASSWORD}' -C -Q 'SELECT 1'",
-    ]
+  test: ['CMD-SHELL', "sqlcmd -S localhost -U sa -P '${DB_PASSWORD}' -C -Q 'SELECT 1'"]
   interval: 10s
   timeout: 5s
   retries: 12
@@ -517,11 +512,11 @@ Docker names a non-external volume `<project>_<volume>`. Each compose file sets 
 project name with a top-level `name:`, so the volume names do not depend on the
 folder that holds the file:
 
-| Compose file | Project | Example volume |
-| ------------ | ------- | -------------- |
-| `docker-compose.dev.yaml`, `docker-compose.db.yaml` | `biergarten-dev` | `biergarten-dev_sqlserverdata-dev` |
-| `docker-compose.test.yaml` | `biergarten-test` | `biergarten-test_sqlserverdata-test` |
-| `docker-compose.prod.yaml` | `biergarten` | external volumes, see below |
+| Compose file                                        | Project           | Example volume                       |
+| --------------------------------------------------- | ----------------- | ------------------------------------ |
+| `docker-compose.dev.yaml`, `docker-compose.db.yaml` | `biergarten-dev`  | `biergarten-dev_sqlserverdata-dev`   |
+| `docker-compose.test.yaml`                          | `biergarten-test` | `biergarten-test_sqlserverdata-test` |
+| `docker-compose.prod.yaml`                          | `biergarten`      | external volumes, see below          |
 
 Before the names were set, the project name came from the old `web/` folder, so
 an older local dev database is in `web_sqlserverdata-dev`. To keep that data, copy
@@ -622,22 +617,22 @@ Each environment uses isolated bridge networks:
 All containers are configured via environment variables from `.env` files:
 
 ```yaml
-env_file: ".env.dev" # or .env.test, .env.prod
+env_file: '.env.dev' # or .env.test, .env.prod
 
 environment:
-  ASPNETCORE_ENVIRONMENT: "Development"
-  DOTNET_RUNNING_IN_CONTAINER: "true"
-  DB_SERVER: "${DB_SERVER}"
-  DB_NAME: "${DB_NAME}"
-  DB_USER: "${DB_USER}"
-  DB_PASSWORD: "${DB_PASSWORD}"
-  ACCESS_TOKEN_SECRET: "${ACCESS_TOKEN_SECRET}"
-  REFRESH_TOKEN_SECRET: "${REFRESH_TOKEN_SECRET}"
-  CONFIRMATION_TOKEN_SECRET: "${CONFIRMATION_TOKEN_SECRET}"
-  SEAWEEDFS_SERVICE_URL: "${SEAWEEDFS_SERVICE_URL}"
-  SEAWEEDFS_ACCESS_KEY_ID: "${SEAWEEDFS_ACCESS_KEY_ID}"
-  SEAWEEDFS_SECRET_ACCESS_KEY: "${SEAWEEDFS_SECRET_ACCESS_KEY}"
-  SEAWEEDFS_BUCKET: "${SEAWEEDFS_BUCKET}"
+  ASPNETCORE_ENVIRONMENT: 'Development'
+  DOTNET_RUNNING_IN_CONTAINER: 'true'
+  DB_SERVER: '${DB_SERVER}'
+  DB_NAME: '${DB_NAME}'
+  DB_USER: '${DB_USER}'
+  DB_PASSWORD: '${DB_PASSWORD}'
+  ACCESS_TOKEN_SECRET: '${ACCESS_TOKEN_SECRET}'
+  REFRESH_TOKEN_SECRET: '${REFRESH_TOKEN_SECRET}'
+  CONFIRMATION_TOKEN_SECRET: '${CONFIRMATION_TOKEN_SECRET}'
+  SEAWEEDFS_SERVICE_URL: '${SEAWEEDFS_SERVICE_URL}'
+  SEAWEEDFS_ACCESS_KEY_ID: '${SEAWEEDFS_ACCESS_KEY_ID}'
+  SEAWEEDFS_SECRET_ACCESS_KEY: '${SEAWEEDFS_SECRET_ACCESS_KEY}'
+  SEAWEEDFS_BUCKET: '${SEAWEEDFS_BUCKET}'
 ```
 
 For complete list, see

@@ -1,7 +1,6 @@
 ---
 title: Testing strategy — unit, integration, and Storybook suites
-description:
-  "Testing strategy and how to run the unit, integration, and Storybook suites."
+description: 'Testing strategy and how to run the unit, integration, and Storybook suites.'
 lastUpdated: 2026-11-03
 tags:
   - testing
@@ -18,12 +17,12 @@ Biergarten App.
 
 The project uses a multi-layered testing approach across backend and frontend:
 
-| Suite                          | Purpose                                                                                                                                                                                                                                                                                             |
-| ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Biergarten.Api.Specs**                  | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                                                 |
+| Suite                             | Purpose                                                                                                                                                                                                                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Biergarten.Api.Specs**          | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                     |
 | **Biergarten.Api.Features.Tests** | One unit test project for all backend feature slices, with one folder per slice (`Users/`, `Beers/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`), covering each slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
-| **Storybook Vitest project**   | Browser-based interaction tests for shared website stories                                                                                                                                                                                                                                          |
-| **Storybook Playwright suite** | Browser checks against Storybook-rendered components                                                                                                                                                                                                                                                |
+| **Storybook Vitest project**      | Browser-based interaction tests for shared website stories                                                                                                                                                                                                              |
+| **Storybook Playwright suite**    | Browser checks against Storybook-rendered components                                                                                                                                                                                                                    |
 
 ## Running tests with Docker (recommended)
 
@@ -272,17 +271,17 @@ verifies its checksum.
 ### Baseline
 
 First local run (DB-independent projects only — `Biergarten.Api.Specs` needs the live
-seeded database, so its baseline will come from the first CI run on `main` after
+seeded database, so its baseline will come from the first CI run on `development` after
 this merges):
 
-| Project                    | Line coverage    | Branch coverage |
-| -------------------------- | ---------------- | --------------- |
+| Project                                   | Line coverage    | Branch coverage |
+| ----------------------------------------- | ---------------- | --------------- |
 | Biergarten.Api.Features.Users.Tests       | 33.0% (590/1787) | 34.6% (94/272)  |
 | Biergarten.Api.Features.Breweries.Tests   | 28.5% (266/934)  | 27.2% (37/136)  |
 | Biergarten.Api.Features.Emails.Tests      | 8.9% (146/1647)  | 6.0% (14/232)   |
 | Biergarten.Api.Features.Locations.Tests   | 34.4% (62/180)   | 33.3% (2/6)     |
 | Biergarten.Api.Features.PhotoUpload.Tests | 49.8% (136/273)  | 62.5% (35/56)   |
-| Biergarten.Api.Features.Tests.Common   | 97.4% (74/76)    | 100% (22/22)    |
+| Biergarten.Api.Features.Tests.Common      | 97.4% (74/76)    | 100% (22/22)    |
 
 The five `Features.*.Tests` rows were measured when each slice had its own test
 project. The slices now share `Biergarten.Api.Features.Tests`, so the next run reports one row
@@ -482,13 +481,15 @@ Scenario: User login with valid credentials
 ## Continuous integration
 
 GitLab CI/CD (`.gitlab-ci.yml`, with the jobs in `.gitlab/ci/`) runs the test
-jobs on every push to `main` and in every merge request. The jobs use the same
+jobs on every push to `development` and in every merge request. The jobs use the same
 test Docker Compose configuration as local runs, so backend and frontend tests
 execute in the same containerized environment in CI as on a developer machine.
 
 In a merge request, each test job has `rules:changes`, which compares the
 branch with the target branch. A job runs only when its paths change. On
-`main`, every test job runs:
+`development`, every test job runs. A push to `production` runs no tests, because the
+same commit already passed on `development`. See
+[Branch strategy](../branching/#pipelines) for all pipeline events.
 
 - `backend-tests` builds and runs `api-specs` and `unit-tests` (and, as their
   compose dependencies, `schema-application`/`schema-application-staging`/
@@ -504,11 +505,13 @@ branch with the target branch. A job runs only when its paths change. On
 
 Changes to shared inputs (the compose files, `generate-env.sh`, `.gitlab-ci.yml`
 or `.gitlab/ci/tests.yml`) start all the test jobs. A failed job fails the
-pipeline, so no separate gate job is needed. To block merges on failures, turn
-on **Pipelines must succeed** in the project's merge request settings.
+pipeline, so no separate gate job is needed. **Pipelines must succeed** is on, so a failed
+pipeline blocks the merge.
 
-The two compose jobs share `resource_group: compose-test-env`, because the test
-stack uses fixed container names. GitLab runs them one at a time.
+The two compose jobs and `pipeline-tests` share `resource_group: compose-test-env`.
+The compose stack uses fixed container names, and each of these jobs starts a SQL Server.
+Two SQL Servers that start at the same time can use up the runner host's resources.
+GitLab runs these jobs one at a time.
 
 Each compose job builds only the services it needs and waits on just the
 containers it started, for example:

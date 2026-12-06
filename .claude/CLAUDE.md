@@ -21,6 +21,8 @@ Monorepo for a brewery directory/discovery platform:
 - `deploy/ansible/`: `deploy.yml`, `nginx.yml`, `reset.yml` for the production VPS.
 
 The repository is hosted on GitLab (`gitlab.com/aaronpo97/the-biergarten-app`).
+Branch from and target `development`; only `development` merges into `production`
+([Branch strategy](docs/web/branching.md)).
 Use `glab` for issues, merge requests (MRs), pipelines and the API.
 
 Seed data generation is the .NET CLI in `apps/pipeline/src/Biergarten.Pipeline/`.
@@ -115,7 +117,8 @@ Before reporting a task complete, run the checks for what changed:
 
 ## Enforced by hooks (`.claude/settings.json`)
 
-- Edited `.cs` files are formatted with csharpier; frontend `.ts`/`.tsx`/`.css` with prettier.
+- Edited `.cs` files are formatted with csharpier; frontend `.ts`/`.tsx`/`.css` and `docs/` Markdown
+  with prettier (root `.prettierrc.json`).
 - `cp deploy/compose/.env.example` is blocked; use `deploy/compose/generate-env.sh <file>`.
 
 ## Project skills

@@ -1,6 +1,6 @@
 ---
 title: Ansible deployment
-description: "Ansible playbooks and roles that deploy, reset and proxy The Biergarten App production stack."
+description: 'Ansible playbooks and roles that deploy, reset and proxy The Biergarten App production stack.'
 lastUpdated: 2026-11-08
 tags:
   - ansible
@@ -97,27 +97,27 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=1.4.0
 
 Accepted `image_tag` values:
 
-| Source           | Tag                                |
-| ---------------- | ---------------------------------- |
-| Push to `main`   | `sha-<40-hex commit>`              |
-| Git tag `v1.4.0` | `1.4.0`, or `sha-...`, or `latest` |
+| Source               | Tag                                |
+| -------------------- | ---------------------------------- |
+| Push to `production` | `sha-<40-hex commit>`              |
+| Git tag `v1.4.0`     | `1.4.0`, or `sha-...`, or `latest` |
 
 ## Deploy flow
 
 Tasks run in this order (`roles/biergarten/tasks/main.yml`):
 
-| Step            | Tag         | Notes                                                                                 |
-| --------------- | ----------- | ------------------------------------------------------------------------------------- |
-| `preflight.yml` | `preflight` | Validates tag, flags, required settings, secret characters, Docker and Compose        |
-| `files.yml`     | `files`     | Creates the deploy dir (`0750`), copies compose files, templates `.env.prod` (`0600`) |
+| Step            | Tag         | Notes                                                                                      |
+| --------------- | ----------- | ------------------------------------------------------------------------------------------ |
+| `preflight.yml` | `preflight` | Validates tag, flags, required settings, secret characters, Docker and Compose             |
+| `files.yml`     | `files`     | Creates the deploy dir (`0750`), copies compose files, templates `.env.prod` (`0600`)      |
 | `login.yml`     | `login`     | `docker login registry.gitlab.com` from Vault. Credentials persist in root's Docker config |
-| `pull.yml`      | `pull`      | Pulls images for all three compose files                                              |
-| `init.yml`      | `init`      | Only with `biergarten_init`. Creates missing external volumes                         |
-| `up_db.yml`     | `up`        | `up -d --wait sqlserver seaweedfs`                                                    |
-| `migrate.yml`   | `migrate`   | Runs `schema-application`, then `schema-application-staging`. Skipped by `skip_migrate` |
-| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `pipeline-transform-load`                   |
-| `up_all.yml`    | `up`        | `up -d --wait` for the full stack                                                     |
-| `post.yml`      | `post`      | Polls `/healthz` (12 tries, 5 s), then prints `compose ps`                            |
+| `pull.yml`      | `pull`      | Pulls images for all three compose files                                                   |
+| `init.yml`      | `init`      | Only with `biergarten_init`. Creates missing external volumes                              |
+| `up_db.yml`     | `up`        | `up -d --wait sqlserver seaweedfs`                                                         |
+| `migrate.yml`   | `migrate`   | Runs `schema-application`, then `schema-application-staging`. Skipped by `skip_migrate`    |
+| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `pipeline-transform-load`                                |
+| `up_all.yml`    | `up`        | `up -d --wait` for the full stack                                                          |
+| `post.yml`      | `post`      | Polls `/healthz` (12 tries, 5 s), then prints `compose ps`                                 |
 
 Notes:
 

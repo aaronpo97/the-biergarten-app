@@ -1,4 +1,5 @@
 # Checks the formatting of the files that the merge request changes, per language.
+# Prettier reads the root .prettierrc.json, which sets the web and docs styles.
 
 format:
   stage: format
@@ -16,11 +17,25 @@ format:
     - git diff --name-only --diff-filter=ACMR "$CI_MERGE_REQUEST_DIFF_BASE_SHA" "$CI_COMMIT_SHA" > .ci-tmp/changed.txt
     - grep -E '^apps/web/.*\.(ts|tsx|js|jsx|mjs|cjs|json|css|scss|html|md|ya?ml)$' .ci-tmp/changed.txt | sed 's|^apps/web/||' > .ci-tmp/frontend.txt || true
     - grep -E '^(apps/(api|pipeline)|libs)/.*\.cs$' .ci-tmp/changed.txt > .ci-tmp/backend.txt || true
+    # Paths are relative to apps/docs, where the job runs prettier.
+    - |
+      {
+        grep -E '^docs/.*\.(md|mdx)$' .ci-tmp/changed.txt | sed 's|^|../../|'
+        grep -E '^apps/docs/.*\.(ts|mjs|js|json|css|md|mdx)$' .ci-tmp/changed.txt \
+          | grep -vE '^apps/docs/(public/|package-lock\.json$)' | sed 's|^apps/docs/||'
+      } > .ci-tmp/docs.txt || true
     - |
       if [ -s .ci-tmp/frontend.txt ]; then
         cd apps/web
         "$CI_PROJECT_DIR/.gitlab/ci/scripts/in-container.sh" "$NODE_IMAGE" \
-          "$CI_PROJECT_DIR/.gitlab/ci/scripts/install-frontend-deps.sh && xargs npx prettier --config .prettierrc.json --check < $CI_PROJECT_DIR/.ci-tmp/frontend.txt"
+          "$CI_PROJECT_DIR/.gitlab/ci/scripts/install-frontend-deps.sh && xargs npx prettier --check < $CI_PROJECT_DIR/.ci-tmp/frontend.txt"
+        cd "$CI_PROJECT_DIR"
+      fi
+    - |
+      if [ -s .ci-tmp/docs.txt ]; then
+        cd apps/docs
+        "$CI_PROJECT_DIR/.gitlab/ci/scripts/in-container.sh" "$NODE_IMAGE" \
+          "$CI_PROJECT_DIR/.gitlab/ci/scripts/install-frontend-deps.sh && xargs npx prettier --check < $CI_PROJECT_DIR/.ci-tmp/docs.txt"
         cd "$CI_PROJECT_DIR"
       fi
     - |

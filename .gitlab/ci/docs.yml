@@ -5,7 +5,7 @@ docs-pages:
   interruptible: false
   resource_group: pages
   rules:
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH || $CI_COMMIT_BRANCH == "docs"
+    - if: $CI_COMMIT_BRANCH == "production" || $CI_COMMIT_BRANCH == "docs"
       changes:
         paths:
           - apps/docs/**/*
