@@ -104,6 +104,6 @@ export const AcceptsValidProfile: Story = {
         await userEvent.clear(canvas.getByLabelText(/first name/i));
         await userEvent.type(canvas.getByLabelText(/first name/i), 'Janet');
         await userEvent.click(canvas.getByRole('button', { name: /update profile/i }));
-        await expect(canvas.getByTestId('redirect-success')).toBeInTheDocument();
+        await expect(await canvas.findByTestId('redirect-success')).toBeInTheDocument();
     },
 };

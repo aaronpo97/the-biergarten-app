@@ -92,6 +92,6 @@ export const AcceptsValidEmail: Story = {
         await userEvent.clear(canvas.getByLabelText(/new email/i));
         await userEvent.type(canvas.getByLabelText(/new email/i), 'new.address@example.com');
         await userEvent.click(canvas.getByRole('button', { name: /update email/i }));
-        await expect(canvas.getByTestId('redirect-success')).toBeInTheDocument();
+        await expect(await canvas.findByTestId('redirect-success')).toBeInTheDocument();
     },
 };

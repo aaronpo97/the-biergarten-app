@@ -131,6 +131,6 @@ export const AcceptsValidPasswordChange: Story = {
             next: 'NewPassword2!',
             confirm: 'NewPassword2!',
         });
-        await expect(canvas.getByTestId('redirect-success')).toBeInTheDocument();
+        await expect(await canvas.findByTestId('redirect-success')).toBeInTheDocument();
     },
 };
