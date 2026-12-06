@@ -70,3 +70,22 @@ export const Empty: Story = {
         await expect(args.onClearFilters).toHaveBeenCalledOnce();
     },
 };
+
+export const NoBeersYet: Story = {
+    args: {
+        beers: [],
+        onClearFilters: undefined,
+        emptyState: (
+            <p className="m-0">
+                <span className="font-bold">No beers yet.</span>
+                <br />
+                Beers that breweries add show here.
+            </p>
+        ),
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('No beers yet.')).toBeInTheDocument();
+        await expect(canvas.queryByRole('button', { name: /clear all filters/i })).toBeNull();
+    },
+};

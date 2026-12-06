@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import BeerCard from './BeerCard';
 import type { BeerListItem } from './types';
 
@@ -5,22 +6,35 @@ interface BeerGridProps {
     beers: BeerListItem[];
     wantToTryIds: Set<string>;
     onToggleWantToTry: (id: string) => void;
-    onClearFilters: () => void;
+    /** Shows a "Clear all filters" button in the empty state when given. */
+    onClearFilters?: () => void;
+    /** Replaces the default "no beers match these filters" empty state. */
+    emptyState?: ReactNode;
 }
 
-const BeerGrid = ({ beers, wantToTryIds, onToggleWantToTry, onClearFilters }: BeerGridProps) => {
+const BeerGrid = ({
+    beers,
+    wantToTryIds,
+    onToggleWantToTry,
+    onClearFilters,
+    emptyState,
+}: BeerGridProps) => {
     if (beers.length === 0) {
         return (
             <div className="card bg-base-100 shadow">
                 <div className="card-body items-center text-center gap-3 py-12">
-                    <p className="m-0">
-                        <span className="font-bold">No beers match these filters.</span>
-                        <br />
-                        Widen the ranges or remove a style to see more.
-                    </p>
-                    <button type="button" onClick={onClearFilters} className="btn btn-sm">
-                        Clear all filters
-                    </button>
+                    {emptyState ?? (
+                        <p className="m-0">
+                            <span className="font-bold">No beers match these filters.</span>
+                            <br />
+                            Widen the ranges or remove a style to see more.
+                        </p>
+                    )}
+                    {onClearFilters && (
+                        <button type="button" onClick={onClearFilters} className="btn btn-sm">
+                            Clear all filters
+                        </button>
+                    )}
                 </div>
             </div>
         );

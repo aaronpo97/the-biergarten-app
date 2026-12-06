@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Bookmark, BookmarkSolid, CheckCircle, ShareIos } from 'iconoir-react';
 import SrmSwatch from '../SrmSwatch';
 import StarRating from '../../../../../components/ui/StarRating';
@@ -6,15 +7,19 @@ interface BeerHeroCardProps {
     name: string;
     brewery: string;
     place: string;
+    /** Links the brewery name when given. */
+    breweryHref?: string;
     style: string;
-    family: string;
-    srm: number;
-    avgRating: number;
+    family?: string;
+    srm: number | null;
+    avgRating: number | null;
     ratingCount: number;
     description?: string;
     postedBy?: string;
     postedDaysAgo?: number;
     updatedLabel?: string;
+    /** Extra buttons, such as the poster's edit and delete controls. */
+    actions?: ReactNode;
     wantToTry: boolean;
     onToggleWantToTry: () => void;
     onCheckIn: () => void;
@@ -24,6 +29,7 @@ interface BeerHeroCardProps {
 const BeerHeroCard = ({
     name,
     brewery,
+    breweryHref,
     place,
     style,
     family,
@@ -34,6 +40,7 @@ const BeerHeroCard = ({
     postedBy,
     postedDaysAgo,
     updatedLabel,
+    actions,
     wantToTry,
     onToggleWantToTry,
     onCheckIn,
@@ -47,16 +54,23 @@ const BeerHeroCard = ({
                     <span className="badge bg-[var(--color-highlight)] text-[var(--color-highlight-content)]">
                         {style}
                     </span>
-                    <span className="badge badge-outline">{family}</span>
+                    {family && <span className="badge badge-outline">{family}</span>}
                 </div>
                 <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-tight m-0">
                     {name}
                 </h1>
                 <p className="text-base-content/70 m-0">
-                    Brewed by <span className="font-bold">{brewery}</span>
+                    Brewed by{' '}
+                    {breweryHref ? (
+                        <a href={breweryHref} className="font-bold link link-hover">
+                            {brewery}
+                        </a>
+                    ) : (
+                        <span className="font-bold">{brewery}</span>
+                    )}
                     {place && ` · ${place}`}
                 </p>
-                {ratingCount ? (
+                {ratingCount && avgRating !== null ? (
                     <div className="flex flex-wrap items-center gap-x-1.5">
                         <StarRating value={avgRating} size="sm" />
                         <span className="font-bold">{avgRating.toFixed(1)}</span>
@@ -74,7 +88,14 @@ const BeerHeroCard = ({
                 )}
                 {postedBy && (
                     <p className="text-sm text-base-content/70 m-0">
-                        Added by {postedBy} {postedDaysAgo} days ago · updated {updatedLabel}
+                        Added by {postedBy}
+                        {postedDaysAgo !== undefined &&
+                            (postedDaysAgo === 0
+                                ? ' today'
+                                : postedDaysAgo === 1
+                                  ? ' yesterday'
+                                  : ` ${postedDaysAgo} days ago`)}
+                        {updatedLabel && ` · updated ${updatedLabel}`}
                     </p>
                 )}
                 <div className="flex flex-wrap gap-2 mt-auto pt-2">
@@ -99,6 +120,7 @@ const BeerHeroCard = ({
                         <ShareIos className="size-4" aria-hidden="true" />
                         Share
                     </button>
+                    {actions}
                 </div>
             </div>
         </div>

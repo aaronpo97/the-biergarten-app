@@ -40,3 +40,11 @@ export const Dark: Story = {
 export const Large: Story = {
     args: { srm: 20, size: 'lg' },
 };
+
+export const ColourNotRecorded: Story = {
+    args: { srm: null },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('img', { name: 'Colour not recorded' })).toBeInTheDocument();
+    },
+};

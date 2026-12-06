@@ -1,4 +1,4 @@
-import type { BeerCheckIn } from '../../../utils/filler-beers';
+import type { BeerCheckIn } from '../types';
 import Avatar from '../Avatar';
 import EmptyState from '../EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';

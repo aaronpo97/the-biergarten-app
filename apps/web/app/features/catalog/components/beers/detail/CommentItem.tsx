@@ -1,4 +1,4 @@
-import type { BeerComment } from '../../../utils/filler-beers';
+import type { BeerComment } from '../types';
 import Avatar from '../Avatar';
 
 interface CommentItemProps {

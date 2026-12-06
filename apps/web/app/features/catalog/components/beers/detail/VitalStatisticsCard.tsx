@@ -1,5 +1,5 @@
 import { srmHex, MAX_SRM } from '../../../utils/srm-colour';
-import type { BeerStyleProfile, TasteProfile } from '../../../utils/filler-beers';
+import type { BeerStyleProfile, TasteProfile } from '../types';
 import PanelCard from '../../../../../components/ui/PanelCard';
 
 // Static - the SRM scale never changes, so build its 40 swatches once.
@@ -11,11 +11,44 @@ interface RangeBarProps {
     label: string;
     value: number;
     unit: string;
-    range: [number, number];
+    /** The typical range for the style; null when the style has no recorded range. */
+    range: [number, number] | null;
     max: number;
 }
 
 const RangeBar = ({ label, value, unit, range, max }: RangeBarProps) => {
+    if (range === null) {
+        const pin = (Math.min(value, max) / max) * 100;
+        return (
+            <div>
+                <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-xs font-bold uppercase tracking-wide text-base-content/70">
+                        {label}
+                    </span>
+                    <span className="font-serif font-bold text-2xl tabular-nums">
+                        {value}
+                        <small className="font-sans font-normal text-sm text-base-content/70 ml-1">
+                            {unit}
+                        </small>
+                    </span>
+                </div>
+                <div
+                    className="relative h-3 mt-3 rounded-full bg-base-200 border border-base-content/10"
+                    role="img"
+                    aria-label={`${value}${unit} on a 0 to ${max}${unit} scale`}
+                >
+                    <div
+                        className="absolute -top-1.5 w-1.5 h-6 rounded bg-base-content -translate-x-1/2"
+                        style={{ left: `${pin}%` }}
+                    />
+                </div>
+                <p className="text-xs text-base-content/70 mt-2 m-0">
+                    No typical range is recorded for this style yet.
+                </p>
+            </div>
+        );
+    }
+
     const [lo, hi] = range;
     const left = (lo / max) * 100;
     const width = ((hi - lo) / max) * 100;
@@ -104,8 +137,10 @@ const TASTE_LABELS: [key: keyof TasteProfile, label: string][] = [
 interface VitalStatisticsCardProps {
     abv: number;
     ibu: number;
-    srm: number;
-    profile: BeerStyleProfile;
+    /** Null when the beer has no recorded colour; the colour scale is then left out. */
+    srm: number | null;
+    /** The style's typical ranges; absent when the style has none recorded. */
+    profile?: BeerStyleProfile;
     taste?: TasteProfile;
 }
 
@@ -116,18 +151,18 @@ const VitalStatisticsCard = ({ abv, ibu, srm, profile, taste }: VitalStatisticsC
                 label="Alcohol by volume"
                 value={abv}
                 unit="%"
-                range={profile.abvRange}
+                range={profile?.abvRange ?? null}
                 max={12}
             />
             <RangeBar
                 label="Bitterness"
                 value={ibu}
                 unit=" IBU"
-                range={profile.ibuRange}
+                range={profile?.ibuRange ?? null}
                 max={120}
             />
         </div>
-        <ColourScale srm={srm} range={profile.srmRange} />
+        {srm !== null && profile && <ColourScale srm={srm} range={profile.srmRange} />}
         {taste && (
             <div>
                 <span className="text-xs font-bold uppercase tracking-wide text-base-content/70">

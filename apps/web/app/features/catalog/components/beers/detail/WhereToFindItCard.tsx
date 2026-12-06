@@ -1,5 +1,5 @@
 import { MapPin } from 'iconoir-react';
-import type { BeerVenue } from '../../../utils/filler-beers';
+import type { BeerVenue } from '../types';
 import EmptyState from '../EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';
 

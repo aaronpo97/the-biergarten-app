@@ -1,4 +1,4 @@
-import type { RelatedBeer } from '../../../utils/filler-beers';
+import type { RelatedBeer } from '../types';
 import PanelCard from '../../../../../components/ui/PanelCard';
 import RelatedBeerMiniCard from './RelatedBeerMiniCard';
 

@@ -37,3 +37,22 @@ export const Default: Story = {
         await expect(canvas.getByText('Spur Line')).toBeInTheDocument();
     },
 };
+
+export const SimilarBeers: Story = {
+    args: {
+        title: 'Similar beers',
+        beers: [
+            { id: 'night-shift', name: 'Night Shift', style: 'Imperial Stout', abv: 9.2, srm: 38 },
+            { id: 'cold-frame', name: 'Cold Frame', style: 'American IPA', abv: 6.5, srm: 8 },
+            { id: 'fog-bank', name: 'Fog Bank', style: 'Hazy IPA', abv: 6.7, srm: null },
+        ],
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('heading', { name: 'Similar beers' })).toBeInTheDocument();
+        await expect(canvas.getByRole('link', { name: /fog bank/i })).toHaveAttribute(
+            'href',
+            '/beers/fog-bank',
+        );
+    },
+};

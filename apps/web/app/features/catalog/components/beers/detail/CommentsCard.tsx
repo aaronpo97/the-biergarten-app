@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import type { BeerComment } from '../../../utils/filler-beers';
+import type { BeerComment } from '../types';
 import Avatar from '../Avatar';
 import EmptyState from '../EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';

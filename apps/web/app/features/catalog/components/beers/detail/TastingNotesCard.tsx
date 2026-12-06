@@ -1,4 +1,4 @@
-import type { BeerIngredient } from '../../../utils/filler-beers';
+import type { BeerIngredient } from '../types';
 import EmptyState from '../EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';
 

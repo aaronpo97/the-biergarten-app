@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
+import { Link } from 'react-router';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import BeerHeroCard from './BeerHeroCard';
 
@@ -30,7 +31,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'Top card on the beer detail page: SRM swatch, style/family badges, name, brewery, rating, description, and the Check in / Want to try / Share actions. Takes plain view-model fields rather than a FillerBeer, so the route owns all richness-tier branching.',
+                    'Top card on the beer detail page: SRM swatch, style/family badges, name, brewery, rating, description, and the Check in / Want to try / Share actions. Takes plain view-model fields, so the route decides which values are real (from the Beers API) and which are filler (colour, family, rating). The route passes `actions` to show Edit and Delete to the poster of the beer.',
             },
         },
     },
@@ -70,5 +71,50 @@ export const LeanBeerNotYetRated: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByText('Not yet rated')).toBeInTheDocument();
+    },
+};
+
+export const OwnerActions: Story = {
+    args: {
+        breweryHref: '/breweries/cascade-hollow',
+        actions: (
+            <>
+                <Link to="/beers/switchyard/edit" className="btn btn-outline">
+                    Edit
+                </Link>
+                <button type="button" className="btn btn-outline btn-error">
+                    Delete
+                </button>
+            </>
+        ),
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('link', { name: 'Edit' })).toHaveAttribute(
+            'href',
+            '/beers/switchyard/edit',
+        );
+        await expect(canvas.getByRole('button', { name: 'Delete' })).toBeInTheDocument();
+        await expect(canvas.getByRole('link', { name: 'Cascade Hollow Brewing' })).toHaveAttribute(
+            'href',
+            '/breweries/cascade-hollow',
+        );
+    },
+};
+
+export const NoColourOrFamily: Story = {
+    args: {
+        family: undefined,
+        srm: null,
+        avgRating: null,
+        ratingCount: 0,
+        postedDaysAgo: 0,
+        updatedLabel: undefined,
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Not yet rated')).toBeInTheDocument();
+        await expect(canvas.getByRole('img', { name: 'Colour not recorded' })).toBeInTheDocument();
+        await expect(canvas.getByText(/today/i)).toBeInTheDocument();
     },
 };

@@ -10,9 +10,8 @@ import {
     getBreweryPlace,
     getStyleProfile,
     isFullBeer,
-    type BeerCheckIn,
-    type BeerComment,
 } from '../utils/filler-beers';
+import type { BeerCheckIn, BeerComment } from '../components/beers/types';
 import BeerHeroCard from '../components/beers/detail/BeerHeroCard';
 import VitalStatisticsCard from '../components/beers/detail/VitalStatisticsCard';
 import TastingNotesCard from '../components/beers/detail/TastingNotesCard';

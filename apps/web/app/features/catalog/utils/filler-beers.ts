@@ -1,12 +1,19 @@
-// Filler data for /beers and /beers/:id - see BEER_HANDOFF.md for what each
-// field needs from the backend and for the style-range reconciliation note.
+// Filler data for the beer pages.
+// The Beers API serves the name, brewery, style, ABV, IBU, description and poster of each beer.
+// It has no colour, rating, check-in, tasting-note, comment, availability or venue data yet.
+// This file supplies those values so that the pages show their full design.
+// The values come from the beer ID, so each beer shows the same filler on every load.
+// BEER_HANDOFF.md lists each filler field and the backend work that replaces it.
 
-export interface BeerStyleProfile {
-    family: string;
-    abvRange: [number, number];
-    ibuRange: [number, number];
-    srmRange: [number, number];
-}
+import type {
+    BeerCheckIn,
+    BeerComment,
+    BeerIngredient,
+    BeerStyleProfile,
+    BeerVenue,
+    RelatedBeer,
+    TasteProfile,
+} from '../components/beers/types';
 
 export const STYLE_PROFILES: Record<string, BeerStyleProfile> = {
     'American IPA': {
@@ -95,17 +102,62 @@ export const STYLE_PROFILES: Record<string, BeerStyleProfile> = {
     },
 };
 
+// Most seeded styles have no entry above, so the family comes from a word in the style name.
+// The first match wins, so the more specific patterns come first.
+const FAMILY_PROFILES: [RegExp, BeerStyleProfile][] = [
+    [
+        /IPA/,
+        { family: 'India Pale Ale', abvRange: [5.5, 7.5], ibuRange: [40, 70], srmRange: [6, 14] },
+    ],
+    [/stout/i, { family: 'Stout', abvRange: [4, 9], ibuRange: [25, 60], srmRange: [30, 40] }],
+    [/porter/i, { family: 'Porter', abvRange: [4.5, 7], ibuRange: [20, 45], srmRange: [20, 35] }],
+    [
+        /gose|lambic|gueuze|faro|weisse|sour|wild|brett|flanders|oud bruin|lichtenhainer/i,
+        { family: 'Sour', abvRange: [3, 7], ibuRange: [3, 15], srmRange: [3, 15] },
+    ],
+    [/bock/i, { family: 'Bock', abvRange: [6, 8], ibuRange: [20, 30], srmRange: [14, 22] }],
+    [
+        /wheat|weizen|wit|grodziskie/i,
+        { family: 'Wheat Beer', abvRange: [4, 6], ibuRange: [8, 20], srmRange: [2, 8] },
+    ],
+    [
+        /belgian|saison|tripel|dubbel|quadrupel|trappist|bière|grisette/i,
+        { family: 'Belgian Ale', abvRange: [5, 10], ibuRange: [15, 35], srmRange: [4, 20] },
+    ],
+    [
+        /schwarz|dunkel|dark lager|rauch/i,
+        { family: 'Dark Lager', abvRange: [4.5, 5.5], ibuRange: [18, 30], srmRange: [17, 30] },
+    ],
+    [
+        /lager|pils|helles|keller|fest|märzen|kölsch|altbier|california|kentucky/i,
+        { family: 'Lager', abvRange: [4.2, 5.8], ibuRange: [15, 35], srmRange: [2, 12] },
+    ],
+    [
+        /barleywine|old ale|wee heavy|strong|winter warmer/i,
+        { family: 'Strong Ale', abvRange: [7, 11], ibuRange: [30, 80], srmRange: [10, 28] },
+    ],
+    [
+        /brown|mild|scottish|red|amber/i,
+        { family: 'Amber & Brown Ale', abvRange: [3, 6], ibuRange: [15, 35], srmRange: [10, 22] },
+    ],
+    [
+        /bitter|pale ale|blonde|cream/i,
+        { family: 'Pale Ale', abvRange: [4, 6], ibuRange: [15, 40], srmRange: [4, 12] },
+    ],
+];
+
 const FALLBACK_STYLE_PROFILE: BeerStyleProfile = {
-    family: 'Other',
+    family: 'Speciality',
     abvRange: [4, 8],
-    ibuRange: [20, 50],
+    ibuRange: [10, 40],
     srmRange: [4, 20],
 };
 
-// Falls back for a style with no profile entry, avoiding a crash in the
-// vital-statistics bars.
+/** The filler typical ranges and family of a style. Every style gets a profile. */
 export const getStyleProfile = (style: string): BeerStyleProfile =>
-    STYLE_PROFILES[style] ?? FALLBACK_STYLE_PROFILE;
+    STYLE_PROFILES[style] ??
+    FAMILY_PROFILES.find(([pattern]) => pattern.test(style))?.[1] ??
+    FALLBACK_STYLE_PROFILE;
 
 export const getBeerFamily = (style: string): string => getStyleProfile(style).family;
 
@@ -117,53 +169,6 @@ const BREWERY_PLACES: Record<string, string> = {
 };
 
 export const getBreweryPlace = (brewery: string): string => BREWERY_PLACES[brewery] ?? '';
-
-export interface TasteProfile {
-    bitterness: number;
-    sweetness: number;
-    body: number;
-    roast: number;
-    acidity: number;
-}
-
-export interface BeerIngredient {
-    label: string;
-    value: string;
-}
-
-export interface BeerComment {
-    id: string;
-    user: string;
-    userAccountId?: string;
-    initials: string;
-    time: string;
-    text: string;
-}
-
-export interface BeerCheckIn {
-    id: string;
-    user: string;
-    initials: string;
-    rating: number;
-    time: string;
-    format: string;
-    venue: string;
-    note?: string;
-}
-
-export interface BeerVenue {
-    name: string;
-    distance: string;
-    formats: string[];
-}
-
-export interface RelatedBeer {
-    id: string;
-    name: string;
-    style: string;
-    abv: number;
-    srm: number;
-}
 
 export interface FillerBeerBase {
     id: string;
@@ -650,3 +655,117 @@ export const FILLER_BEERS: FillerBeer[] = [
         weeklyCheckIns: 11,
     },
 ];
+
+// FNV-1a: a small, stable hash, so that one beer ID always gives the same filler.
+const hashOf = (text: string): number => {
+    let hash = 2166136261;
+    for (let i = 0; i < text.length; i++) {
+        hash ^= text.charCodeAt(i);
+        hash = Math.imul(hash, 16777619);
+    }
+    return hash >>> 0;
+};
+
+/** A stable number between `min` and `max` for this beer and this field. */
+const between = (beerId: string, field: string, min: number, max: number): number =>
+    min + ((hashOf(`${beerId}:${field}`) % 1001) / 1000) * (max - min);
+
+type Histogram = [number, number, number, number, number];
+
+// Only full filler beers with ratings serve as templates, so every average has a rating to use.
+const FULL_TEMPLATES = FILLER_BEERS.filter(isFullBeer).filter((beer) =>
+    beer.ratingHistogram.some((count) => count > 0),
+);
+
+// Comments and check-ins come from one pool, so every beer gets some. The template ID prefix
+// keeps each item ID unique.
+const COMMENT_POOL: BeerComment[] = FILLER_BEERS.filter(isFullBeer).flatMap((beer) =>
+    beer.comments.map((comment) => ({ ...comment, id: `${beer.id}-${comment.id}` })),
+);
+const CHECK_IN_POOL: BeerCheckIn[] = FILLER_BEERS.filter(isFullBeer).flatMap((beer) =>
+    beer.activity.map((checkIn) => ({ ...checkIn, id: `${beer.id}-${checkIn.id}` })),
+);
+
+/** A stable selection of `count` items from `pool`, starting at a place set by the beer ID. */
+const pickFrom = <T>(pool: T[], beerId: string, field: string, count: number): T[] => {
+    const start = hashOf(`${beerId}:${field}`) % pool.length;
+    return Array.from(
+        { length: Math.min(count, pool.length) },
+        (_, i) => pool[(start + i) % pool.length]!,
+    );
+};
+
+const templateFor = (beerId: string): FillerBeerFull =>
+    FULL_TEMPLATES[hashOf(beerId) % FULL_TEMPLATES.length]!;
+
+/** Scales the template's 5-star to 1-star counts so that they add up to `total`. */
+const scaleHistogram = (template: Histogram, total: number): Histogram => {
+    const templateTotal = template.reduce((sum, count) => sum + count, 0);
+    const scaled = template.map((count) =>
+        Math.floor((count / templateTotal) * total),
+    ) as Histogram;
+    const largest = scaled.indexOf(Math.max(...scaled));
+    scaled[largest]! += total - scaled.reduce((sum, count) => sum + count, 0);
+    return scaled;
+};
+
+const averageOf = (histogram: Histogram): number => {
+    const total = histogram.reduce((sum, count) => sum + count, 0);
+    if (total === 0) return 0;
+    const stars = histogram.reduce((sum, count, i) => sum + count * (5 - i), 0);
+    return Math.round((stars / total) * 10) / 10;
+};
+
+/** The filler list values of one beer: family, colour, ratings and check-ins. */
+export interface FillerBeerStats {
+    family: string;
+    srm: number;
+    avgRating: number;
+    ratingCount: number;
+    ratingHistogram: Histogram;
+    weeklyCheckIns: number;
+}
+
+export const getFillerStats = (beerId: string, style: string): FillerBeerStats => {
+    const profile = getStyleProfile(style);
+    const ratingCount = Math.round(between(beerId, 'ratings', 4, 160));
+    const ratingHistogram = scaleHistogram(templateFor(beerId).ratingHistogram, ratingCount);
+    return {
+        family: profile.family,
+        srm: Math.round(between(beerId, 'srm', profile.srmRange[0], profile.srmRange[1])),
+        avgRating: averageOf(ratingHistogram),
+        ratingCount,
+        ratingHistogram,
+        weeklyCheckIns: Math.round(between(beerId, 'weekly', 0, Math.min(60, ratingCount))),
+    };
+};
+
+/** The filler detail-page content of one beer, copied from one of the full filler beers. */
+export interface FillerBeerDetail {
+    taste: TasteProfile;
+    aroma: string[];
+    flavour: string[];
+    finish: string[];
+    ingredients: BeerIngredient[];
+    availabilityType: string;
+    availabilityFormats: string[];
+    comments: BeerComment[];
+    activity: BeerCheckIn[];
+    venues: BeerVenue[];
+}
+
+export const getFillerDetail = (beerId: string): FillerBeerDetail => {
+    const template = templateFor(beerId);
+    return {
+        taste: template.taste,
+        aroma: template.aroma,
+        flavour: template.flavour,
+        finish: template.finish,
+        ingredients: template.ingredients,
+        availabilityType: template.availabilityType,
+        availabilityFormats: template.availabilityFormats,
+        comments: pickFrom(COMMENT_POOL, beerId, 'comments', 1 + (hashOf(beerId) % 3)),
+        activity: pickFrom(CHECK_IN_POOL, beerId, 'activity', 2 + (hashOf(beerId) % 3)),
+        venues: template.venues,
+    };
+};

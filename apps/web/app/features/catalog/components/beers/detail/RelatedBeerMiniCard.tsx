@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import type { RelatedBeer } from '../../../utils/filler-beers';
+import type { RelatedBeer } from '../types';
 import SrmSwatch from '../SrmSwatch';
 
 interface RelatedBeerMiniCardProps {
