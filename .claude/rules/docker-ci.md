@@ -32,6 +32,11 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
   run early.
 - CI is `.gitlab-ci.yml` plus `.gitlab/ci/*.yml`, on a self-hosted shell-executor runner tagged
   `self-hosted`. .NET and Node run in containers through `.gitlab/ci/scripts/in-container.sh`.
+- CI YAML holds no inline shell. Each `script`, `before_script` and `after_script` entry calls
+  one executable `.sh` file in `.gitlab/ci/scripts/` (`#!/usr/bin/env bash`, `set -euo pipefail`,
+  a header comment with purpose and usage). The script sets its own working directory, because
+  `after_script` starts a new shell. Add a new script to the job's `rules:changes` paths.
+  Run `shellcheck -x` on changed scripts.
 - In an MR, `.gitlab/ci/tests.yml` runs a suite only when its paths change, so a test job may
   legitimately not run. All suites run on pushes to `development`; a push to `production` runs no tests (the commit already passed). `format` checks only changed files, per language: prettier for `apps/web` and `docs/`, csharpier for .NET.
 - `publish` runs only on `production` and `v*` tags. `branch-policy` fails any MR into

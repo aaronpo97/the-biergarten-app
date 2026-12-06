@@ -11,12 +11,12 @@ docs-pages:
           - apps/docs/**/*
           - docs/**/*
           - .gitlab/ci/docs.yml
+          - .gitlab/ci/scripts/docs-build.sh
     - if: $CI_PIPELINE_SOURCE == "web"
   cache:
     key: npm
     paths: [.ci-cache/npm]
   script:
-    - cd apps/docs
-    - $CI_PROJECT_DIR/.gitlab/ci/scripts/in-container.sh "$NODE_IMAGE" "npm ci && npm run build"
+    - .gitlab/ci/scripts/docs-build.sh
   pages:
     publish: apps/docs/dist

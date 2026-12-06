@@ -9,21 +9,10 @@
   # The compose test stack uses fixed container names and one compose project, so
   # two jobs that use it at the same time would stop each other's containers.
   resource_group: compose-test-env
-  variables:
-    COMPOSE: docker compose --env-file .env.test -f docker-compose.test.yaml
   before_script:
-    - cd deploy/compose
-    - ./generate-env.sh .env.test
-    # A job that stopped before its after_script leaves the stack and its volumes. The SQL
-    # Server volume keeps the old SA password, and generate-env.sh makes a new one.
-    - $COMPOSE down -v
+    - .gitlab/ci/scripts/compose-tests-prepare.sh
   after_script:
-    - cd deploy/compose
-    - |
-      if [ "$CI_JOB_STATUS" = "failed" ]; then
-        $COMPOSE logs || echo "WARNING: could not read the compose service logs." >&2
-      fi
-    - $COMPOSE down -v
+    - .gitlab/ci/scripts/compose-tests-teardown.sh
   artifacts:
     when: always
     expire_in: 30 days
@@ -40,6 +29,13 @@ backend-tests:
           - .gitlab/ci/tests.yml
           - deploy/compose/docker-compose*.yaml
           - deploy/compose/generate-env.sh
+          - .gitlab/ci/scripts/compose-test-env.sh
+          - .gitlab/ci/scripts/compose-tests-*.sh
+          - .gitlab/ci/scripts/run-and-wait.sh
+          - .gitlab/ci/scripts/check-exit-codes.sh
+          - .gitlab/ci/scripts/backend-tests.sh
+          - .gitlab/ci/scripts/coverage-summary.sh
+          - .gitlab/ci/scripts/cobertura-to-markdown.*
           - apps/api/**/*
           - apps/pipeline/**/*
           - apps/database/**/*
@@ -56,29 +52,10 @@ backend-tests:
       prefix: saxon
     paths: [.ci-cache/saxon]
   script:
-    - $COMPOSE build --with-dependencies api-specs unit-tests
-    - $CI_PROJECT_DIR/.gitlab/ci/scripts/run-and-wait.sh api-specs unit-tests
-    - >-
-      $CI_PROJECT_DIR/.gitlab/ci/scripts/check-exit-codes.sh
-      test-env-schema-application test-env-schema-pipeline test-env-schema-application-staging
-      test-env-pipeline test-env-pipeline-transform-load test-env-api-specs test-env-unit-tests
+    - .gitlab/ci/scripts/backend-tests.sh
   after_script:
-    - cd deploy/compose
-    # The coverage summary is informational: a failure here does not change the job result,
-    # but it is reported.
-    - |
-      if find test-results -name '*.cobertura.xml' -print -quit 2>/dev/null | grep -q .; then
-        SAXON_CACHE="$CI_PROJECT_DIR/.ci-cache/saxon" \
-          "$CI_PROJECT_DIR/.gitlab/ci/scripts/cobertura-to-markdown.sh" test-results "$CI_PROJECT_DIR/coverage.md" \
-          || echo "WARNING: could not render the coverage summary." >&2
-      else
-        echo "No Cobertura reports found; skipping coverage summary."
-      fi
-    - |
-      if [ "$CI_JOB_STATUS" = "failed" ]; then
-        $COMPOSE logs || echo "WARNING: could not read the compose service logs." >&2
-      fi
-    - $COMPOSE down -v
+    - .gitlab/ci/scripts/coverage-summary.sh
+    - .gitlab/ci/scripts/compose-tests-teardown.sh
   artifacts:
     when: always
     expire_in: 30 days
@@ -100,12 +77,15 @@ frontend-tests:
           - .gitlab/ci/tests.yml
           - deploy/compose/docker-compose*.yaml
           - deploy/compose/generate-env.sh
+          - .gitlab/ci/scripts/compose-test-env.sh
+          - .gitlab/ci/scripts/compose-tests-*.sh
+          - .gitlab/ci/scripts/run-and-wait.sh
+          - .gitlab/ci/scripts/check-exit-codes.sh
+          - .gitlab/ci/scripts/frontend-tests.sh
           - apps/web/**/*
     - if: $CI_COMMIT_BRANCH == "development"
   script:
-    - $COMPOSE build web-tests
-    - $CI_PROJECT_DIR/.gitlab/ci/scripts/run-and-wait.sh web-tests
-    - $CI_PROJECT_DIR/.gitlab/ci/scripts/check-exit-codes.sh test-env-web-tests
+    - .gitlab/ci/scripts/frontend-tests.sh
 
 pipeline-tests:
   stage: test
@@ -121,6 +101,7 @@ pipeline-tests:
           - .gitlab/ci/scripts/pipeline-tests.sh
           - deploy/compose/docker-compose*.yaml
           - deploy/compose/generate-env.sh
+          - .gitlab/ci/scripts/pipeline-tests-cleanup.sh
           - apps/pipeline/**/*
           - apps/database/Biergarten.Database.Pipeline/**/*
           - apps/database/Biergarten.Database.ApplicationStaging/**/*
@@ -142,8 +123,7 @@ pipeline-tests:
   script:
     - .gitlab/ci/scripts/pipeline-tests.sh
   after_script:
-    - docker rm -f "$SQL_CONTAINER" || true
-    - docker network rm "$SQL_NETWORK" || true
+    - .gitlab/ci/scripts/pipeline-tests-cleanup.sh
   artifacts:
     when: always
     expire_in: 30 days

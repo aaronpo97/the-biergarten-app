@@ -8,9 +8,9 @@
     - if: $CI_COMMIT_BRANCH == "production"
     - if: $CI_COMMIT_TAG =~ /^v/
   before_script:
-    - echo "$CI_REGISTRY_PASSWORD" | docker login --username "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - .gitlab/ci/scripts/registry-login.sh
   after_script:
-    - docker logout "$CI_REGISTRY" || true
+    - .gitlab/ci/scripts/registry-logout.sh
 
 publish:
   extends: .publish
@@ -49,16 +49,4 @@ publish-pipeline-transform-load:
   variables:
     GIT_LFS_SKIP_SMUDGE: "0"
   script:
-    - seed=apps/pipeline/seed/pipeline.bak
-    # The checkout can leave the LFS pointer text in place; pull replaces it with the database.
-    - git lfs pull --include="$seed"
-    - |
-      if head -c 100 "$seed" | grep -q 'git-lfs.github.com'; then
-        echo "ERROR: $seed is still a Git LFS pointer, not the database backup." >&2
-        exit 1
-      fi
-    - cp "$seed" apps/pipeline/src/Biergarten.Pipeline.TransformLoad/pipeline.bak
-    - chmod 644 apps/pipeline/src/Biergarten.Pipeline.TransformLoad/pipeline.bak
-    - >-
-      .gitlab/ci/scripts/build-and-push.sh pipeline-transform-load .
-      apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Dockerfile BUILD_CONFIGURATION=Release
+    - .gitlab/ci/scripts/publish-transform-load.sh

@@ -13,7 +13,8 @@ cache="${SAXON_CACHE:-${TMPDIR:-/tmp}/saxon}"
 mkdir -p "$cache"
 
 fetch() { # <path> <sha1>
-  local file="$cache/$(basename "$1")"
+  local file
+  file="$cache/$(basename "$1")"
   if [ ! -f "$file" ]; then
     curl -sSfL --retry 4 --retry-delay 3 -o "$file" "https://repo1.maven.org/maven2/$1"
   fi

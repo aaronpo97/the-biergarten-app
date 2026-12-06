@@ -504,7 +504,9 @@ same commit already passed on `development`. See
   database projects, or the shared libraries that the pipeline uses.
 
 Changes to shared inputs (the compose files, `generate-env.sh`, `.gitlab-ci.yml`
-or `.gitlab/ci/tests.yml`) start all the test jobs. A failed job fails the
+or `.gitlab/ci/tests.yml`) start all the test jobs. A change to a job's script in
+`.gitlab/ci/scripts/` starts that job. The YAML files hold no inline shell: each
+job step calls one script in `.gitlab/ci/scripts/`. A failed job fails the
 pipeline, so no separate gate job is needed. **Pipelines must succeed** is on, so a failed
 pipeline blocks the merge.
 
