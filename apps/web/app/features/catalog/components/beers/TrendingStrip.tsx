@@ -5,7 +5,7 @@ export interface TrendingStripItem {
     id: string;
     name: string;
     brewery: string;
-    srm: number;
+    srm: number | null;
     metricLabel: string;
 }
 

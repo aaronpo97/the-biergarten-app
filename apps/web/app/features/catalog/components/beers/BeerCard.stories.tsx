@@ -57,3 +57,12 @@ export const NotYetRated: Story = {
         await expect(canvas.getByText('Not yet rated')).toBeInTheDocument();
     },
 };
+
+export const NoColourOrRating: Story = {
+    args: { beer: { ...beer, family: undefined, srm: null, avgRating: null, ratingCount: 0 } },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Not yet rated')).toBeInTheDocument();
+        await expect(canvas.getByRole('img', { name: 'Colour not recorded' })).toBeInTheDocument();
+    },
+};

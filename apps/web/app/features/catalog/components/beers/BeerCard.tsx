@@ -43,7 +43,7 @@ const BeerCard = ({ beer, wantToTry, onToggleWantToTry }: BeerCardProps) => (
                 <span>{beer.abv}% ABV</span>
                 <span>{beer.ibu} IBU</span>
             </div>
-            {beer.ratingCount ? (
+            {beer.ratingCount && beer.avgRating !== null ? (
                 <div className="flex items-center gap-1.5">
                     <StarRating value={beer.avgRating} size="xs" />
                     <span className="font-bold text-sm">{beer.avgRating.toFixed(1)}</span>

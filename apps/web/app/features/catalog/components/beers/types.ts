@@ -1,16 +1,21 @@
+/**
+ * A beer as the list components show it. `srm` and `avgRating` are null when the beer has no
+ * recorded colour or rating; `family`, `addedDaysAgo` and `weeklyCheckIns` are absent when no
+ * source provides them (see BEER_HANDOFF.md).
+ */
 export interface BeerListItem {
     id: string;
     name: string;
     brewery: string;
     style: string;
-    family: string;
+    family?: string;
     abv: number;
     ibu: number;
-    srm: number;
-    avgRating: number;
+    srm: number | null;
+    avgRating: number | null;
     ratingCount: number;
-    addedDaysAgo: number;
-    weeklyCheckIns: number;
+    addedDaysAgo?: number;
+    weeklyCheckIns?: number;
 }
 
 /** A small beer card that links to another beer. `srm` is null when no colour is recorded. */
