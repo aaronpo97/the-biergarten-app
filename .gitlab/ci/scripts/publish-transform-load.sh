@@ -5,7 +5,7 @@ set -euo pipefail
 
 : "${CI_PROJECT_DIR:?}"
 cd "$CI_PROJECT_DIR"
-seed=apps/pipeline/seed/pipeline.bak
+seed=apps/pipeline/seed/Biergarten.Database.Pipeline.bak
 target=apps/pipeline/src/Biergarten.Pipeline.TransformLoad/pipeline.bak
 
 # The checkout can leave the LFS pointer text in place; pull replaces it with the database.

@@ -204,7 +204,7 @@ build locally or pull a published image without edits. The `publish` job
 builds and pushes six of these to the GitLab container registry from one matrix job;
 `pipeline-transform-load` is published separately by the
 `publish-pipeline-transform-load` job, which also bakes the Git LFS seed
-`apps/pipeline/seed/pipeline.bak` into its image as `pipeline.bak` (see [Production data](#production-data)):
+`apps/pipeline/seed/Biergarten.Database.Pipeline.bak` into its image as `pipeline.bak` (see [Production data](#production-data)):
 
 | Trigger              | Tags applied                                                                          |
 | -------------------- | ------------------------------------------------------------------------------------- |
@@ -309,7 +309,7 @@ docker compose --env-file deploy/compose/.env.prod -f deploy/compose/docker-comp
 
 Production never runs the pipeline's generator live. Instead,
 `pipeline-transform-load` restores a pre-built backup of the
-pipeline database (the Git LFS file `apps/pipeline/seed/pipeline.bak`,
+pipeline database (the Git LFS file `apps/pipeline/seed/Biergarten.Database.Pipeline.bak`,
 baked into its own image, `pipeline-transform-load`, by the
 `publish-pipeline-transform-load` CI job in `.gitlab/ci/publish.yml`), re-uploads the generated users'
 avatars into object storage, and then runs the `Load.*` stored procedures to load the
@@ -384,7 +384,7 @@ A `DB_PASSWORD` containing `$` is interpolated by Compose; double the character
 #### Production data
 
 A production deployment seeded this way serves the data in the committed
-`apps/pipeline/seed/pipeline.bak`.
+`apps/pipeline/seed/Biergarten.Database.Pipeline.bak`.
 That backup holds LLM-generated content (`gpt-6-luna`), not `--mocked` fixtures.
 To replace it, see [Create the seed backup](../../pipeline/seed-backup/).
 Review

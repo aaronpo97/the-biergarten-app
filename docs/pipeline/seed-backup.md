@@ -1,17 +1,16 @@
 ---
 title: Create the seed backup
-description:
-    "Create an empty pipeline database, generate seed data, and save it as
-    pipeline.bak for production."
+description: 'Create an empty pipeline database, generate seed data, and save it as
+  pipeline.bak for production.'
 lastUpdated: 2026-12-01
 tags:
-    - pipeline
-    - sql-server
-    - docker
-    - seed-data
+  - pipeline
+  - sql-server
+  - docker
+  - seed-data
 ---
 
-This page shows how to create `apps/pipeline/seed/pipeline.bak`, starting with
+This page shows how to create `apps/pipeline/seed/Biergarten.Database.Pipeline.bak`, starting with
 no database. Production restores this file. See
 [Production data](../../web/docker/#production-data).
 
@@ -276,8 +275,8 @@ the current `pipeline.bak` in your checkout:**
 ```bash
 docker cp \
   biergarten-seed-sqlserver:/var/opt/mssql/data/pipeline.bak \
-  "$REPO/apps/pipeline/seed/pipeline.bak" &&
-chmod 644 "$REPO/apps/pipeline/seed/pipeline.bak"
+  "$REPO/apps/pipeline/seed/Biergarten.Database.Pipeline.bak" &&
+chmod 644 "$REPO/apps/pipeline/seed/Biergarten.Database.Pipeline.bak"
 ```
 
 This test does not load the data into an application database. Test the load
@@ -291,25 +290,25 @@ before you release the backup. To find out how the load works, see
    `docs/web/docker.md`.
 2. Add the files to Git, and make sure that Git LFS stores the backup:
 
-    ```bash
-    cd "$REPO"
-    git add apps/pipeline/seed/pipeline.bak docs/web/docker.md
-    git show :apps/pipeline/seed/pipeline.bak | head -n 1
-    git status --short
-    ```
+   ```bash
+   cd "$REPO"
+   git add apps/pipeline/seed/Biergarten.Database.Pipeline.bak docs/web/docker.md
+   git show :apps/pipeline/seed/Biergarten.Database.Pipeline.bak | head -n 1
+   git status --short
+   ```
 
-    The `git show` command must show
-    `version https://git-lfs.github.com/spec/v1`. If it does not, run
-    `git lfs install`. Then run
-    `git add --renormalize apps/pipeline/seed/pipeline.bak`, and check again.
+   The `git show` command must show
+   `version https://git-lfs.github.com/spec/v1`. If it does not, run
+   `git lfs install`. Then run
+   `git add --renormalize apps/pipeline/seed/Biergarten.Database.Pipeline.bak`, and check again.
 
 3. Make sure that Git will commit only the correct files. Then commit them, and
    open a pull request:
 
-    ```bash
-    git commit -m "Regenerate the pipeline seed backup"
-    git push -u origin HEAD
-    ```
+   ```bash
+   git commit -m "Regenerate the pipeline seed backup"
+   git push -u origin HEAD
+   ```
 
 The schema in the backup must match the load procedures in the same release. The
 `publish-pipeline-transform-load` job in `.gitlab/ci/publish.yml` puts

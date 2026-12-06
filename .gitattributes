@@ -1,2 +1,2 @@
-apps/pipeline/seed/pipeline.bak filter=lfs diff=lfs merge=lfs -text
+apps/pipeline/seed/Biergarten.Database.Pipeline.bak filter=lfs diff=lfs merge=lfs -text
 apps/pipeline/seed/archive/*.bak filter=lfs diff=lfs merge=lfs -text

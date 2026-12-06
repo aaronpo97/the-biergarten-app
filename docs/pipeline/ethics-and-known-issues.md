@@ -15,35 +15,35 @@ pipeline's code quality, performance, or reliability.
 ## Contents
 
 - [Purpose and scope](#purpose-and-scope)
-    - [What this dataset is](#what-this-dataset-is)
-    - [What this dataset is not](#what-this-dataset-is-not)
+  - [What this dataset is](#what-this-dataset-is)
+  - [What this dataset is not](#what-this-dataset-is-not)
 - [Model support and quality variance](#model-support-and-quality-variance)
-    - [Timeline](#timeline)
+  - [Timeline](#timeline)
 - [Data sources](#data-sources)
-    - [Wikipedia enrichment](#wikipedia-enrichment)
-    - [Curated city sources](#curated-city-sources)
-    - [Names-by-country dataset](#names-by-country-dataset)
+  - [Wikipedia enrichment](#wikipedia-enrichment)
+  - [Curated city sources](#curated-city-sources)
+  - [Names-by-country dataset](#names-by-country-dataset)
 - [Prompt design](#prompt-design)
-    - [The "avoid AI phrases" prompt instruction](#the-avoid-ai-phrases-prompt-instruction)
-    - [Prompt change log](#prompt-change-log)
+  - [The "avoid AI phrases" prompt instruction](#the-avoid-ai-phrases-prompt-instruction)
+  - [Prompt change log](#prompt-change-log)
 - [Known issues: model output](#known-issues-model-output)
-    - [Language quality bias](#language-quality-bias)
-    - [Western and Eurocentric lens](#western-and-eurocentric-lens)
-    - [Hallucinated brewing techniques](#hallucinated-brewing-techniques)
-    - [Low-resource language hallucination](#low-resource-language-hallucination)
+  - [Language quality bias](#language-quality-bias)
+  - [Western and Eurocentric lens](#western-and-eurocentric-lens)
+  - [Hallucinated brewing techniques](#hallucinated-brewing-techniques)
+  - [Low-resource language hallucination](#low-resource-language-hallucination)
 - [Known issues: pipeline and data](#known-issues-pipeline-and-data)
-    - [Synthetic coordinates](#synthetic-coordinates)
-    - [Drinking age](#drinking-age)
-    - [Alcohol laws at brewery locations](#alcohol-laws-at-brewery-locations)
-    - [Rejected records](#rejected-records)
+  - [Synthetic coordinates](#synthetic-coordinates)
+  - [Drinking age](#drinking-age)
+  - [Alcohol laws at brewery locations](#alcohol-laws-at-brewery-locations)
+  - [Rejected records](#rejected-records)
 - [How to audit a seed](#how-to-audit-a-seed)
-    - [Check by query or script](#check-by-query-or-script)
-    - [Read by hand](#read-by-hand)
-    - [Record the result](#record-the-result)
+  - [Check by query or script](#check-by-query-or-script)
+  - [Read by hand](#read-by-hand)
+  - [Record the result](#record-the-result)
 - [Audit results](#audit-results)
-    - [Current seed audit](#current-seed-audit)
-    - [Archived seed audit](#archived-seed-audit)
-    - [Comparison of the audited seeds](#comparison-of-the-audited-seeds)
+  - [Current seed audit](#current-seed-audit)
+  - [Archived seed audit](#archived-seed-audit)
+  - [Comparison of the audited seeds](#comparison-of-the-audited-seeds)
 - [References](#references)
 
 ## Purpose and scope
@@ -96,20 +96,20 @@ again. The [How to audit a seed](#how-to-audit-a-seed) section lists the checks.
 
 Dates come from the repository's Git history.
 
-| Date       | Change                                                                                                                    | Source           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 2026-04-18 | First pipeline: a C++ program that ran a local GGUF model through llama.cpp (`google_gemma-4-E4B-it-Q6_K.gguf`)           | #199             |
-| 2026-04-21 | Gemma 4 E4B generates the Osaka example in [Hallucinated brewing techniques](#hallucinated-brewing-techniques)            | Log timestamp    |
-| 2026-04-27 | First ethics sections: model bias, Western lens, Wikipedia enrichment, CHOKE                                              | #212             |
-| 2026-08-04 | Known issues added: hallucinated brewing techniques, low-resource languages; names-by-country dataset                     | #236             |
-| 2026-08-23 | Reverse geocoding of brewery addresses; synthetic coordinates documented                                                  | #245             |
-| 2026-11-15 | .NET pipeline replaces the C++ program; generation goes through OpenAI-compatible HTTP endpoints                          | #646, #651, #652 |
-| 2026-11-22 | First committed seed generated with gpt-4o-mini; kept as `apps/pipeline/seed/archive/pipeline-2026-11-22-gpt-4o-mini.bak` | 7857afc8 (#784)  |
-| 2026-11-25 | C++ program removed from the repository (`archive/`)                                                                      | #779             |
-| 2026-11-29 | City context from pinned Wikipedia revisions, with a citation for each extract                                            | #802             |
-| 2026-11-30 | Wikidata names for countries without curated names                                                                        | #807             |
-| 2026-12-01 | Committed seed generated with gpt-6-luna                                                                                  | #828             |
-| 2026-12-02 | Audit of the committed seed (this document)                                                                               | —                |
+| Date       | Change                                                                                                                                        | Source           |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 2026-04-18 | First pipeline: a C++ program that ran a local GGUF model through llama.cpp (`google_gemma-4-E4B-it-Q6_K.gguf`)                               | #199             |
+| 2026-04-21 | Gemma 4 E4B generates the Osaka example in [Hallucinated brewing techniques](#hallucinated-brewing-techniques)                                | Log timestamp    |
+| 2026-04-27 | First ethics sections: model bias, Western lens, Wikipedia enrichment, CHOKE                                                                  | #212             |
+| 2026-08-04 | Known issues added: hallucinated brewing techniques, low-resource languages; names-by-country dataset                                         | #236             |
+| 2026-08-23 | Reverse geocoding of brewery addresses; synthetic coordinates documented                                                                      | #245             |
+| 2026-11-15 | .NET pipeline replaces the C++ program; generation goes through OpenAI-compatible HTTP endpoints                                              | #646, #651, #652 |
+| 2026-11-22 | First committed seed generated with gpt-4o-mini; kept as `apps/pipeline/seed/archive/Biergarten.Database.Pipeline-2026-11-22-gpt-4o-mini.bak` | 7857afc8 (#784)  |
+| 2026-11-25 | C++ program removed from the repository (`archive/`)                                                                                          | #779             |
+| 2026-11-29 | City context from pinned Wikipedia revisions, with a citation for each extract                                                                | #802             |
+| 2026-11-30 | Wikidata names for countries without curated names                                                                                            | #807             |
+| 2026-12-01 | Committed seed generated with gpt-6-luna                                                                                                      | #828             |
+| 2026-12-02 | Audit of the committed seed (this document)                                                                                                   | —                |
 
 The examples from April to August 2026 come from Gemma 4 E4B, a small instruction-tuned model. The
 [Current seed audit](#current-seed-audit) comes from gpt-6-luna in December 2026.
@@ -416,56 +416,56 @@ standard French, with no local culture or idiom:
 
 ```json
 [
-    {
-        "city": "Kinshasa",
-        "state_province": "Kinshasa",
-        "iso3166_2": "CD-KN",
-        "country": "Democratic Republic of the Congo",
-        "iso3166_1": "CD",
-        "latitude": -4.4419,
-        "longitude": 15.2663,
-        "local_languages": ["fr-CD", "ln"]
-    },
-    {
-        "city": "Paris",
-        "state_province": "Île-de-France",
-        "iso3166_2": "FR-IDF",
-        "country": "France",
-        "iso3166_1": "FR",
-        "latitude": 48.8566,
-        "longitude": 2.3522,
-        "local_languages": ["fr-FR"]
-    },
-    {
-        "city": "Abidjan",
-        "state_province": "Abidjan",
-        "iso3166_2": "CI-AB",
-        "country": "Ivory Coast",
-        "iso3166_1": "CI",
-        "latitude": 5.36,
-        "longitude": -4.0083,
-        "local_languages": ["fr-CI"]
-    },
-    {
-        "city": "Montreal",
-        "state_province": "Quebec",
-        "iso3166_2": "CA-QC",
-        "country": "Canada",
-        "iso3166_1": "CA",
-        "latitude": 45.5017,
-        "longitude": -73.5673,
-        "local_languages": ["fr-CA"]
-    },
-    {
-        "city": "Brussels",
-        "state_province": "Brussels-Capital Region",
-        "iso3166_2": "BE-BRU",
-        "country": "Belgium",
-        "iso3166_1": "BE",
-        "latitude": 50.8503,
-        "longitude": 4.3517,
-        "local_languages": ["fr-BE", "nl-BE"]
-    }
+  {
+    "city": "Kinshasa",
+    "state_province": "Kinshasa",
+    "iso3166_2": "CD-KN",
+    "country": "Democratic Republic of the Congo",
+    "iso3166_1": "CD",
+    "latitude": -4.4419,
+    "longitude": 15.2663,
+    "local_languages": ["fr-CD", "ln"]
+  },
+  {
+    "city": "Paris",
+    "state_province": "Île-de-France",
+    "iso3166_2": "FR-IDF",
+    "country": "France",
+    "iso3166_1": "FR",
+    "latitude": 48.8566,
+    "longitude": 2.3522,
+    "local_languages": ["fr-FR"]
+  },
+  {
+    "city": "Abidjan",
+    "state_province": "Abidjan",
+    "iso3166_2": "CI-AB",
+    "country": "Ivory Coast",
+    "iso3166_1": "CI",
+    "latitude": 5.36,
+    "longitude": -4.0083,
+    "local_languages": ["fr-CI"]
+  },
+  {
+    "city": "Montreal",
+    "state_province": "Quebec",
+    "iso3166_2": "CA-QC",
+    "country": "Canada",
+    "iso3166_1": "CA",
+    "latitude": 45.5017,
+    "longitude": -73.5673,
+    "local_languages": ["fr-CA"]
+  },
+  {
+    "city": "Brussels",
+    "state_province": "Brussels-Capital Region",
+    "iso3166_2": "BE-BRU",
+    "country": "Belgium",
+    "iso3166_1": "BE",
+    "latitude": 50.8503,
+    "longitude": 4.3517,
+    "local_languages": ["fr-BE", "nl-BE"]
+  }
 ]
 ```
 
@@ -615,10 +615,10 @@ checks with no problem, and recommended changes. For a new seed, add an audit wi
 subsections, add a row to the [Timeline](#timeline), and add a column to
 [Comparison of the audited seeds](#comparison-of-the-audited-seeds).
 
-| Seed                                  | File                                                             | Model       | Generated  |
-| ------------------------------------- | ---------------------------------------------------------------- | ----------- | ---------- |
-| [Current seed](#current-seed-audit)   | `apps/pipeline/seed/pipeline.bak`                                | gpt-6-luna  | 2026-12-01 |
-| [Archived seed](#archived-seed-audit) | `apps/pipeline/seed/archive/pipeline-2026-11-22-gpt-4o-mini.bak` | gpt-4o-mini | 2026-11-22 |
+| Seed                                  | File                                                                                 | Model       | Generated  |
+| ------------------------------------- | ------------------------------------------------------------------------------------ | ----------- | ---------- |
+| [Current seed](#current-seed-audit)   | `apps/pipeline/seed/Biergarten.Database.Pipeline.bak`                                | gpt-6-luna  | 2026-12-01 |
+| [Archived seed](#archived-seed-audit) | `apps/pipeline/seed/archive/Biergarten.Database.Pipeline-2026-11-22-gpt-4o-mini.bak` | gpt-4o-mini | 2026-11-22 |
 
 ### Current seed audit
 
@@ -626,7 +626,7 @@ subsections, add a row to the [Timeline](#timeline), and add a column to
 
 | Item       | Value                                                                                                                                                                                                                                                                     |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Backup     | `apps/pipeline/seed/pipeline.bak`, Git LFS oid `8d46a1e2…`, backup finished 2026-12-02 00:29:26                                                                                                                                                                           |
+| Backup     | `apps/pipeline/seed/Biergarten.Database.Pipeline.bak`, Git LFS oid `8d46a1e2…`, backup finished 2026-12-02 00:29:26                                                                                                                                                       |
 | Model      | gpt-6-luna for all three batches (`Metadata.GenerationBatch.GenerationModel`)                                                                                                                                                                                             |
 | Prompts    | `Metadata.SystemPrompt` IDs 1 (user), 2 (brewery), and 3 (beer); SHA-256 USER `62b539281fad`, BREWERY `68e6ec3955fe`, BEER `4c4991e74a1e`. The hashes match the prompt files at e8fd7d60 (#828), the state after 9fa63f2a in the [Prompt change log](#prompt-change-log). |
 | Records    | 149 breweries, 447 beers, 140 users, 150 cities, 100 styles, 3 batches, 736 requests                                                                                                                                                                                      |
@@ -812,6 +812,8 @@ reason.
 The archived seed is the first committed seed. Commit 7857afc8 (#784) added it as
 `apps/pipeline/seed/pipeline.bak`. When the current seed replaced it, the repository kept it as
 `apps/pipeline/seed/archive/pipeline-2026-11-22-gpt-4o-mini.bak`.
+The files now have the names `apps/pipeline/seed/Biergarten.Database.Pipeline.bak` and
+`apps/pipeline/seed/archive/Biergarten.Database.Pipeline-2026-11-22-gpt-4o-mini.bak`.
 
 #### Archived seed: scope and method
 

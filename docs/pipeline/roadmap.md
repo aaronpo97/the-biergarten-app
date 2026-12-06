@@ -1,7 +1,6 @@
 ---
 title: Pipeline roadmap — closing the remaining domain gaps
-description:
-  "Engineering breakdown of what's left to build in the seed-data pipeline:
+description: "Engineering breakdown of what's left to build in the seed-data pipeline:
   beer/check-in/rating generation, policy/strategy extraction, and concurrency."
 lastUpdated: 2026-11-22
 tags:
@@ -363,7 +362,7 @@ database behind `schema-pipeline`, and
 and `pipeline` completing before it loads.
 
 Production never runs the generator live. The seed is a native SQL Server
-backup committed as `apps/pipeline/seed/pipeline.bak` (tracked with Git LFS).
+backup committed as `apps/pipeline/seed/Biergarten.Database.Pipeline.bak` (tracked with Git LFS).
 To create it, see [Create the seed backup](../seed-backup/).
 The `publish-pipeline-transform-load` CI job (`.gitlab/ci/publish.yml`)
 pulls it with `git lfs pull` and bakes it as `pipeline.bak` into the
@@ -429,6 +428,7 @@ there's no separate restore project.
       `Biergarten.Pipeline.TransformLoad` takes an application lock
       (`sp_getapplock`) before it restores a backup, and holds it until the
       load ends. A second concurrent run fails immediately.
+
 - [ ] Check-ins, ratings, and follows aren't loaded, because the pipeline does
       not generate them yet (§1–§9). Adding the matching stored procedures to the
       `Biergarten.Pipeline.TransformLoad` procedure list is the natural follow-on once those generation phases
