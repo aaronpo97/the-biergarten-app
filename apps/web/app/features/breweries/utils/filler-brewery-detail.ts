@@ -7,7 +7,8 @@ export interface FillerBeer {
     description: string;
     style: string;
     abv: number;
-    rating: number;
+    /** Null when the beer has no rating yet. */
+    rating: number | null;
 }
 
 export const FILLER_BEERS: FillerBeer[] = [

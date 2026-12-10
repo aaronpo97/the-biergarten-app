@@ -3,7 +3,7 @@ import { expect, within } from 'storybook/test';
 import BeerListCard from './BeerListCard';
 import { FILLER_BEERS } from '../../utils/filler-brewery-detail';
 
-const beerListCardDescription = `A brewery's beer list on the detail page: name/description, style badge, ABV, and star rating per row. Currently filler pending a beers-by-brewery endpoint — see BREWERY_HANDOFF.md.`;
+const beerListCardDescription = `A brewery's beer list on the detail page: name and description, style badge, ABV and star rating for each row. Each name links to the beer page. The route gets the beers from \`GET /api/brewery/{id}/beers\`; the ratings are filler until the API has beer ratings (BEER_HANDOFF.md). Signed-in visitors also see an "Add a beer" link.`;
 
 const meta = {
     title: 'Breweries/BeerListCard',
@@ -43,5 +43,37 @@ export const SingleBeer: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('heading', { name: 'Beers (1)' })).toBeInTheDocument();
+    },
+};
+
+export const SignedInCanAddBeer: Story = {
+    args: { addBeerHref: '/beers/new?breweryId=cascade-hollow' },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('link', { name: 'Add a beer' })).toHaveAttribute(
+            'href',
+            '/beers/new?breweryId=cascade-hollow',
+        );
+        await expect(canvas.getByRole('link', { name: 'Switchyard IPA' })).toHaveAttribute(
+            'href',
+            '/beers/1',
+        );
+    },
+};
+
+export const NoBeersYet: Story = {
+    args: { beers: [], addBeerHref: '/beers/new?breweryId=cascade-hollow' },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('heading', { name: 'Beers (0)' })).toBeInTheDocument();
+        await expect(canvas.getByText('No beers listed yet.')).toBeInTheDocument();
+    },
+};
+
+export const NotYetRated: Story = {
+    args: { beers: FILLER_BEERS.slice(0, 2).map((beer) => ({ ...beer, rating: null })) },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getAllByText('Not yet rated')).toHaveLength(2);
     },
 };

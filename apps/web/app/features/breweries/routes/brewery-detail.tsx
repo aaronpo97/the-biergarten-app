@@ -3,6 +3,8 @@ import { data, Link, useFetcher } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import { getOptionalAuth, requireAuth, setCookieHeaders } from '../../auth/auth.server';
 import { getBreweryById, setBreweryRating } from '../breweries.server';
+import { getBreweryBeers } from '../../catalog/beers.server';
+import { getFillerStats } from '../../catalog/utils/filler-beers';
 import BreweryHeaderCard from '../components/detail/BreweryHeaderCard';
 import YourRatingCard from '../components/detail/YourRatingCard';
 import BeerListCard from '../components/detail/BeerListCard';
@@ -11,7 +13,11 @@ import LocationCard from '../components/detail/LocationCard';
 import BreweryDetailsCard from '../components/detail/BreweryDetailsCard';
 import BeerStyleBreakdownCard from '../components/detail/BeerStyleBreakdownCard';
 import CommunityStatsCard from '../components/detail/CommunityStatsCard';
-import { FILLER_BEERS, FILLER_BREWERY_META, FILLER_COMMENTS } from '../utils/filler-brewery-detail';
+import {
+    FILLER_BREWERY_META,
+    FILLER_COMMENTS,
+    type FillerBeer,
+} from '../utils/filler-brewery-detail';
 import type { Route } from './+types/brewery-detail';
 
 export const meta = ({}: Route.MetaArgs) => [
@@ -24,15 +30,29 @@ export const meta = ({}: Route.MetaArgs) => [
 
 export const loader = async ({ request, params }: Route.LoaderArgs) => {
     const { auth, setCookie } = await getOptionalAuth(request);
-    const brewery = await getBreweryById(params.id, auth?.accessToken);
+    const [brewery, breweryBeers] = await Promise.all([
+        getBreweryById(params.id, auth?.accessToken),
+        getBreweryBeers(params.id),
+    ]);
 
-    if (!brewery) {
+    if (!brewery || !breweryBeers) {
         throw data('Brewery not found.', { status: 404, statusText: 'Not Found' });
     }
+
+    // Beer ratings have no backend yet, so each beer shows a filler rating (BEER_HANDOFF.md).
+    const beers: FillerBeer[] = breweryBeers.map((beer) => ({
+        id: beer.beerPostId,
+        name: beer.name,
+        description: beer.description,
+        style: beer.style.styleName,
+        abv: beer.abv,
+        rating: getFillerStats(beer.beerPostId, beer.style.styleName).avgRating,
+    }));
 
     return data(
         {
             brewery,
+            beers,
             loggedIn: auth !== null,
             username: auth?.username ?? null,
             userAccountId: auth?.userAccountId ?? null,
@@ -67,7 +87,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
 const initials = (username: string) => username.slice(0, 2).toUpperCase();
 
 const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
-    const { brewery, loggedIn, username, userAccountId } = loaderData;
+    const { brewery, beers, loggedIn, username, userAccountId } = loaderData;
 
     const [liked, setLiked] = useState(false);
     const [likeCount, setLikeCount] = useState(FILLER_BREWERY_META.likeCount);
@@ -136,7 +156,14 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                             onToggleLike={handleToggleLike}
                         />
                         <YourRatingCard value={yourRating} onChange={handleRatingChange} />
-                        <BeerListCard beers={FILLER_BEERS} />
+                        <BeerListCard
+                            beers={beers}
+                            addBeerHref={
+                                loggedIn
+                                    ? `/beers/new?breweryId=${brewery.breweryPostId}`
+                                    : undefined
+                            }
+                        />
                         <CommentsCard
                             comments={comments}
                             loggedIn={loggedIn}
@@ -157,9 +184,9 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                         <BreweryDetailsCard
                             foundedYear={FILLER_BREWERY_META.foundedYear}
                             type={FILLER_BREWERY_META.type}
-                            beerCount={FILLER_BEERS.length}
+                            beerCount={beers.length}
                         />
-                        <BeerStyleBreakdownCard beers={FILLER_BEERS} />
+                        <BeerStyleBreakdownCard beers={beers} />
                         <CommunityStatsCard
                             likeCount={likeCount}
                             ratingsCount={brewery.ratingCount}

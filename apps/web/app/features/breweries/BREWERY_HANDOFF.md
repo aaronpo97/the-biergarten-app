@@ -19,7 +19,7 @@ lists what's real vs. filler, and what backend work closes each gap.
 | Name, description, address, location | ✅     | `GET /api/brewery` (`BreweryDto`) |                                                                                                        |
 | "Editorially featured" selection     | ❌     | none (defaults to newest brewery) | No `IsFeatured` flag or rotation concept. Needs a field + admin toggle, or a scheduled rotation query. |
 | Founded year                         | ❌     | none                              | No founding-date column (distinct from `CreatedAt`, which is post-creation time).                      |
-| Beers listed count                   | ❌     | none                              | Blocked on the Beers gap below.                                                                        |
+| Beers listed count                   | ❌     | none                              | `GET /api/brewery/{id}/beers` now serves a brewery's beers; the featured card does not read it yet.    |
 | House style                          | ❌     | none                              | No style/tag field, and no aggregate over a brewery's beers' styles.                                   |
 
 ### Breweries near you
@@ -57,10 +57,11 @@ lists what's real vs. filler, and what backend work closes each gap.
 
 ### Beers, style breakdown
 
-| Field                        | Status | Source                                  | Gap                                                                           |
-| ---------------------------- | ------ | --------------------------------------- | ----------------------------------------------------------------------------- |
-| Beers belonging to a brewery | ❌     | `FILLER_BEERS`                          | See "Beers feature is empty" below.                                           |
-| Beer style breakdown         | ❌     | Derived client-side from `FILLER_BEERS` | Blocked on the same gap; otherwise an aggregate query over a brewery's beers. |
+| Field                        | Status | Source                                            | Gap                                                                                                               |
+| ---------------------------- | ------ | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Beers belonging to a brewery | ✅     | `GET /api/brewery/{id}/beers` (`getBreweryBeers`) | Beer ratings are not served yet, so each row shows a filler rating from `getFillerStats` (see `BEER_HANDOFF.md`). |
+| Beer style breakdown         | ✅     | Derived client-side from those beers              | An aggregate query is only needed if a brewery lists many beers.                                                  |
+| Add a beer                   | ✅     | Link to `/beers/new?breweryId`                    | Shown to signed-in visitors.                                                                                      |
 
 ### Likes, ratings, comments
 
@@ -71,15 +72,12 @@ lists what's real vs. filler, and what backend work closes each gap.
 | Comments (list + post)      | ❌     | `FILLER_COMMENTS`, local state | No `BreweryPostComment` table. `BeerPostComment` is a close precedent (comment + 1–5 `CHECK`-constrained rating + FKs) but is unused and targets `BeerPost`, not `BreweryPost`. |
 | Per-comment like toggle     | ❌     | Local component state          | No "like a comment" concept; needs a join table alongside a new `BreweryPostComment` table.                                                                                     |
 
-## Cross-cutting: the Beers feature is empty
+## Cross-cutting: the Beers slice
 
-The backend has no beers slice: no project, no query handlers, no
-controller, no DTOs. `BeerPost` exists as a domain entity (with
-`BrewedById` linking to `BreweryPost`) but nothing exposes it over the API.
-This blocks:
+`Biergarten.Api.Features.Beers` serves beer posts at `/api/beer`, and the detail page
+reads a brewery's beers from `GET /api/brewery/{id}/beers`. Still open:
 
 - "Beers listed" count and "House style" on the index page's featured card.
-- The beer list and style breakdown on the detail page.
 - Any future beer-style filter on the directory.
 
 ## Summary of backend work
@@ -87,7 +85,7 @@ This blocks:
 1. `IsFeatured` flag (or rotation query) on `BreweryPost`.
 2. `FoundedAt`/`FoundedYear`, `Type`, `Website` columns on `BreweryPost` (+ `BreweryDto`).
 3. A tagline/note field on `BreweryPost`, surfaced through `SimplifiedBreweryDto`.
-4. Stand up a `Beers` slice in `Biergarten.Api.Features`: a query + controller route for a brewery's beers, following the `Breweries` vertical-slice pattern. Unblocks beer counts, style breakdown, and style filters.
+4. ~~Stand up a `Beers` slice in `Biergarten.Api.Features`~~ Done: `GET /api/brewery/{id}/beers` serves a brewery's beers. Beer counts on the index card and style filters on the directory still need wiring.
 5. `GET /api/brewery/count`.
 6. A geocoding/place-search endpoint for manual location entry.
 7. `BreweryPostLike` join table + command/query/controller (toggle, read count/liked-by-current-user); public GET, JWT-required toggle, mirroring `BreweryController`'s `[AllowAnonymous]`-on-reads pattern.
@@ -95,7 +93,7 @@ This blocks:
 9. `BreweryPostComment` table (mirroring `BeerPostComment.sql`, FK'd to `BreweryPost`) + `BreweryPostCommentLike` join table, plus command/query/controller for both.
 10. (Product decision, not code) a configured default region to fall back to instead of the featured brewery's coordinates.
 
-Once these land, swap `FILLER_BEERS` / `FILLER_COMMENTS` / `FILLER_BREWERY_META`
+Once these land, swap `FILLER_COMMENTS` / `FILLER_BREWERY_META`
 (`utils/filler-brewery-detail.ts`) and the local `useState` in
 `brewery-detail.tsx` for loader data and `authorizedRequest`-based mutations
 (see `auth.server.ts`).
