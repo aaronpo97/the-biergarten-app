@@ -27,6 +27,15 @@ export interface RelatedBeer {
     srm: number | null;
 }
 
+/** A small beer card that links to another beer. `srm` is null when no colour is recorded. */
+export interface RelatedBeer {
+    id: string;
+    name: string;
+    style: string;
+    abv: number;
+    srm: number | null;
+}
+
 export type SortKey = 'rated' | 'checkins' | 'trending' | 'newest' | 'abv' | 'ibu' | 'name';
 
 export const SORTS: Record<SortKey, string> = {

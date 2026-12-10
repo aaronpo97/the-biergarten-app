@@ -1,17 +1,19 @@
 import { useRef, useState } from 'react';
-import { data, Link } from 'react-router';
+import { data, Form, Link, redirect, useNavigation } from 'react-router';
+import { EditPencil, Trash } from 'iconoir-react';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import { showErrorToast, showSuccessToast } from '../../../components/ui/toast/toast';
-import { getOptionalAuth, setCookieHeaders } from '../../auth/auth.server';
-import { requireLoggedIn } from '../utils/require-logged-in';
+import { getOptionalAuth, requireAuth, setCookieHeaders } from '../../auth/auth.server';
 import {
-    FILLER_BEERS,
-    getBeerFamily,
-    getBreweryPlace,
-    getStyleProfile,
-    isFullBeer,
-} from '../utils/filler-beers';
-import type { BeerCheckIn, BeerComment } from '../components/beers/types';
+    BeerMutationError,
+    deleteBeer,
+    getBeerById,
+    getBeers,
+    getBreweryBeers,
+} from '../beers.server';
+import { useActionErrorToast } from '../../auth/hooks/useActionErrorToast';
+import { requireLoggedIn } from '../utils/require-logged-in';
+import { getFillerDetail, getFillerStats, getStyleProfile } from '../utils/filler-beers';
 import BeerHeroCard from '../components/beers/detail/BeerHeroCard';
 import VitalStatisticsCard from '../components/beers/detail/VitalStatisticsCard';
 import TastingNotesCard from '../components/beers/detail/TastingNotesCard';
@@ -22,10 +24,19 @@ import ActivityCard from '../components/beers/detail/ActivityCard';
 import AvailabilityCard from '../components/beers/detail/AvailabilityCard';
 import WhereToFindItCard from '../components/beers/detail/WhereToFindItCard';
 import CheckInModal, { type CheckInPayload } from '../components/beers/detail/CheckInModal';
+import type { Beer } from '../beers.server';
+import type { BeerCheckIn, BeerComment, RelatedBeer } from '../components/beers/types';
 import type { Route } from './+types/beer-detail';
 
-export const meta = ({}: Route.MetaArgs) => [
-    { title: 'Beer | The Biergarten App' },
+const MORE_FROM_BREWERY_COUNT = 3;
+const SIMILAR_COUNT = 3;
+// "Similar beers" is filler: the API has no similarity query, so the loader picks beers of the
+// same filler family from the newest beers (BEER_HANDOFF.md).
+const SIMILAR_POOL_SIZE = 60;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+export const meta = ({ loaderData }: Route.MetaArgs) => [
+    { title: `${loaderData?.beer.name ?? 'Beer'} | The Biergarten App` },
     {
         name: 'description',
         content: 'See tasting notes, ratings, and where to find this beer on The Biergarten App.',
@@ -33,34 +44,110 @@ export const meta = ({}: Route.MetaArgs) => [
 ];
 
 export const loader = async ({ request, params }: Route.LoaderArgs) => {
-    const { auth, setCookie } = await getOptionalAuth(request);
-    const beer = FILLER_BEERS.find((b) => b.id === params.id);
+    const [{ auth, setCookie }, beer] = await Promise.all([
+        getOptionalAuth(request),
+        getBeerById(params.id),
+    ]);
 
     if (!beer) {
         throw data('Beer not found.', { status: 404, statusText: 'Not Found' });
     }
 
+    const [breweryBeers, recentBeers] = await Promise.all([
+        // One extra row, because the list can include this beer.
+        getBreweryBeers(beer.brewery.breweryPostId, { limit: MORE_FROM_BREWERY_COUNT + 1 }),
+        getBeers({ limit: SIMILAR_POOL_SIZE }),
+    ]);
+
+    // null means the brewery was deleted after the beer loaded, so it has no other beers to show.
+    const moreFromBrewery = (breweryBeers ?? [])
+        .filter((b) => b.beerPostId !== beer.beerPostId)
+        .slice(0, MORE_FROM_BREWERY_COUNT)
+        .map(toRelatedBeer);
+
+    const family = getFillerStats(beer.beerPostId, beer.style.styleName).family;
+    const otherBreweries = recentBeers.filter(
+        (b) => b.brewery.breweryPostId !== beer.brewery.breweryPostId,
+    );
+    const isSameFamily = (b: Beer) =>
+        getFillerStats(b.beerPostId, b.style.styleName).family === family;
+    const similarBeers = [
+        ...otherBreweries.filter(isSameFamily),
+        ...otherBreweries.filter((b) => !isSameFamily(b)),
+    ]
+        .slice(0, SIMILAR_COUNT)
+        .map(toRelatedBeer);
+
     return data(
-        { beer, loggedIn: auth !== null, username: auth?.username ?? null },
+        {
+            beer,
+            moreFromBrewery,
+            similarBeers,
+            loggedIn: auth !== null,
+            username: auth?.username ?? null,
+            isOwner: auth !== null && auth.userAccountId === beer.postedById,
+        },
         setCookieHeaders(setCookie),
     );
 };
 
+export const action = async ({ request, params }: Route.ActionArgs) => {
+    const { auth, setCookie } = await requireAuth(request);
+    const form = await request.formData();
+
+    if (form.get('intent') !== 'delete') {
+        throw data('Unknown beer action.', { status: 400, statusText: 'Bad Request' });
+    }
+
+    try {
+        await deleteBeer(params.id, auth.accessToken);
+    } catch (err) {
+        if (err instanceof BeerMutationError) {
+            return data({ error: err.message }, setCookieHeaders(setCookie));
+        }
+        throw err;
+    }
+
+    return redirect('/beers?deleted=1', setCookieHeaders(setCookie));
+};
+
+const toRelatedBeer = (beer: Beer): RelatedBeer => ({
+    id: beer.beerPostId,
+    name: beer.name,
+    style: beer.style.styleName,
+    abv: beer.abv,
+    srm: getFillerStats(beer.beerPostId, beer.style.styleName).srm,
+});
+
 const initials = (username: string) => username.slice(0, 2).toUpperCase();
 
-const BeerDetail = ({ loaderData }: Route.ComponentProps) => {
-    const { beer, loggedIn, username } = loaderData;
-    const full = isFullBeer(beer) ? beer : null;
+const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / DAY_MS));
 
+const formatDate = (iso: string) =>
+    new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+
+const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
+    const { beer, moreFromBrewery, similarBeers, loggedIn, username, isOwner } = loaderData;
+    const stats = getFillerStats(beer.beerPostId, beer.style.styleName);
+    const filler = getFillerDetail(beer.beerPostId);
+    const navigation = useNavigation();
+    const isDeleting =
+        navigation.state !== 'idle' && navigation.formData?.get('intent') === 'delete';
+
+    // Want-to-try, check-ins, ratings and comments have no backend yet (BEER_HANDOFF.md), so
+    // they start from filler and live in local state.
     const [wantToTry, setWantToTry] = useState(false);
-    const [comments, setComments] = useState<BeerComment[]>(full?.comments ?? []);
-    const [activity, setActivity] = useState<BeerCheckIn[]>(full?.activity ?? []);
+    const [comments, setComments] = useState<BeerComment[]>(filler.comments);
+    const [activity, setActivity] = useState<BeerCheckIn[]>(filler.activity);
     const [ratingStats, setRatingStats] = useState({
-        avgRating: beer.avgRating,
-        ratingCount: beer.ratingCount,
-        histogram: full?.ratingHistogram,
+        avgRating: stats.avgRating,
+        ratingCount: stats.ratingCount,
+        histogram: stats.ratingHistogram,
     });
     const checkInDialogRef = useRef<HTMLDialogElement>(null);
+    const deleteDialogRef = useRef<HTMLDialogElement>(null);
+
+    useActionErrorToast(actionData?.error);
 
     const handleToggleWantToTry = () => {
         if (!requireLoggedIn(loggedIn, 'Sign in to save beers to your want-to-try list.')) return;
@@ -103,15 +190,9 @@ const BeerDetail = ({ loaderData }: Route.ComponentProps) => {
             const ratingCount = prev.ratingCount + 1;
             const avgRating = (prev.avgRating * prev.ratingCount + payload.rating) / ratingCount;
             const starIndex = 5 - Math.min(5, Math.max(1, Math.round(payload.rating)));
-            const histogram = prev.histogram
-                ? (prev.histogram.map((count, i) => (i === starIndex ? count + 1 : count)) as [
-                      number,
-                      number,
-                      number,
-                      number,
-                      number,
-                  ])
-                : undefined;
+            const histogram = prev.histogram.map((count, i) =>
+                i === starIndex ? count + 1 : count,
+            ) as typeof prev.histogram;
             return { avgRating, ratingCount, histogram };
         });
         checkInDialogRef.current?.close();
@@ -131,24 +212,41 @@ const BeerDetail = ({ loaderData }: Route.ComponentProps) => {
         ]);
     };
 
-    const family = getBeerFamily(beer.style);
+    const place = [beer.brewery.cityName, beer.brewery.countryName].filter(Boolean).join(', ');
+
+    const ownerActions = isOwner ? (
+        <>
+            <Link to={`/beers/${beer.beerPostId}/edit`} className="btn btn-outline">
+                <EditPencil className="size-4" aria-hidden="true" />
+                Edit
+            </Link>
+            <button
+                type="button"
+                onClick={() => deleteDialogRef.current?.showModal()}
+                className="btn btn-outline btn-error"
+            >
+                <Trash className="size-4" aria-hidden="true" />
+                Delete
+            </button>
+        </>
+    ) : undefined;
 
     return (
         <div className="min-h-dvh bg-base-200">
             <div className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10 pb-16">
                 <nav
                     aria-label="Breadcrumb"
-                    className="text-sm text-base-content/70 mb-4 flex gap-2"
+                    className="text-sm text-base-content/70 mb-4 flex gap-2 flex-wrap"
                 >
                     <Link to="/beers" className="link link-hover">
                         Beers
                     </Link>
                     <span aria-hidden="true">/</span>
                     <Link
-                        to={`/beers?family=${encodeURIComponent(family)}`}
+                        to={`/beers?family=${encodeURIComponent(stats.family)}`}
                         className="link link-hover"
                     >
-                        {family}
+                        {stats.family}
                     </Link>
                     <span aria-hidden="true">/</span>
                     <span aria-current="page">{beer.name}</span>
@@ -157,17 +255,19 @@ const BeerDetail = ({ loaderData }: Route.ComponentProps) => {
                 <div className="flex flex-col gap-5">
                     <BeerHeroCard
                         name={beer.name}
-                        brewery={beer.brewery}
-                        place={getBreweryPlace(beer.brewery)}
-                        style={beer.style}
-                        family={family}
-                        srm={beer.srm}
-                        avgRating={ratingStats.avgRating}
+                        brewery={beer.brewery.breweryName}
+                        breweryHref={`/breweries/${beer.brewery.breweryPostId}`}
+                        place={place}
+                        style={beer.style.styleName}
+                        family={stats.family}
+                        srm={stats.srm}
+                        avgRating={ratingStats.ratingCount ? ratingStats.avgRating : null}
                         ratingCount={ratingStats.ratingCount}
-                        description={full?.description}
-                        postedBy={full?.postedBy}
-                        postedDaysAgo={full?.postedDaysAgo}
-                        updatedLabel={full?.updatedLabel}
+                        description={beer.description}
+                        postedBy={beer.postedByUsername}
+                        postedDaysAgo={daysSince(beer.createdAt)}
+                        updatedLabel={beer.updatedAt ? formatDate(beer.updatedAt) : undefined}
+                        actions={ownerActions}
                         wantToTry={wantToTry}
                         onToggleWantToTry={handleToggleWantToTry}
                         onCheckIn={handleCheckIn}
@@ -179,15 +279,15 @@ const BeerDetail = ({ loaderData }: Route.ComponentProps) => {
                             <VitalStatisticsCard
                                 abv={beer.abv}
                                 ibu={beer.ibu}
-                                srm={beer.srm}
-                                profile={getStyleProfile(beer.style)}
-                                taste={full?.taste}
+                                srm={stats.srm}
+                                profile={getStyleProfile(beer.style.styleName)}
+                                taste={filler.taste}
                             />
                             <TastingNotesCard
-                                aroma={full?.aroma ?? []}
-                                flavour={full?.flavour ?? []}
-                                finish={full?.finish ?? []}
-                                ingredients={full?.ingredients ?? []}
+                                aroma={filler.aroma}
+                                flavour={filler.flavour}
+                                finish={filler.finish}
+                                ingredients={filler.ingredients}
                             />
                             <CommentsCard
                                 comments={comments}
@@ -195,17 +295,14 @@ const BeerDetail = ({ loaderData }: Route.ComponentProps) => {
                                 currentUserInitials={username ? initials(username) : 'YO'}
                                 onAddComment={handleAddComment}
                             />
-                            {full && (
-                                <>
-                                    <RelatedBeersCard
-                                        title={`More from ${beer.brewery}`}
-                                        beers={full.moreFromBrewery}
-                                    />
-                                    <RelatedBeersCard
-                                        title="Similar beers"
-                                        beers={full.similarBeers}
-                                    />
-                                </>
+                            {moreFromBrewery.length > 0 && (
+                                <RelatedBeersCard
+                                    title={`More from ${beer.brewery.breweryName}`}
+                                    beers={moreFromBrewery}
+                                />
+                            )}
+                            {similarBeers.length > 0 && (
+                                <RelatedBeersCard title="Similar beers" beers={similarBeers} />
                             )}
                         </div>
 
@@ -216,13 +313,11 @@ const BeerDetail = ({ loaderData }: Route.ComponentProps) => {
                                 histogram={ratingStats.histogram}
                             />
                             <ActivityCard activity={activity} />
-                            {full && (
-                                <AvailabilityCard
-                                    type={full.availabilityType}
-                                    formats={full.availabilityFormats}
-                                />
-                            )}
-                            <WhereToFindItCard venues={full?.venues ?? []} />
+                            <AvailabilityCard
+                                type={filler.availabilityType}
+                                formats={filler.availabilityFormats}
+                            />
+                            <WhereToFindItCard venues={filler.venues} />
                         </div>
                     </div>
                 </div>
@@ -233,6 +328,43 @@ const BeerDetail = ({ loaderData }: Route.ComponentProps) => {
                 beerName={beer.name}
                 onSubmit={handleCheckInSubmit}
             />
+
+            {isOwner && (
+                <dialog ref={deleteDialogRef} className="modal" aria-labelledby="delete-beer-title">
+                    <div className="modal-box">
+                        <h2 id="delete-beer-title" className="font-serif text-2xl font-bold m-0">
+                            Delete {beer.name}?
+                        </h2>
+                        <p className="text-base-content/70">
+                            This removes the beer and its comments for everyone. You cannot undo
+                            this.
+                        </p>
+                        <div className="modal-action">
+                            <form method="dialog">
+                                <button type="submit" className="btn">
+                                    Cancel
+                                </button>
+                            </form>
+                            <Form method="post">
+                                <input type="hidden" name="intent" value="delete" />
+                                <button
+                                    type="submit"
+                                    className="btn btn-error"
+                                    disabled={isDeleting}
+                                >
+                                    {isDeleting && (
+                                        <span className="loading loading-spinner loading-sm" />
+                                    )}
+                                    Delete beer
+                                </button>
+                            </Form>
+                        </div>
+                    </div>
+                    <form method="dialog" className="modal-backdrop">
+                        <button type="submit">Close</button>
+                    </form>
+                </dialog>
+            )}
         </div>
     );
 };

@@ -161,15 +161,6 @@ export const getStyleProfile = (style: string): BeerStyleProfile =>
 
 export const getBeerFamily = (style: string): string => getStyleProfile(style).family;
 
-const BREWERY_PLACES: Record<string, string> = {
-    'Cascade Hollow Brewing': 'Portland, Oregon',
-    'Cassis & Coal': 'Bristol, England',
-    'Foggy Bottom Brewhouse': 'Pilsen, Czechia',
-    'Rail Spur Brewing': 'Bamberg, Germany',
-};
-
-export const getBreweryPlace = (brewery: string): string => BREWERY_PLACES[brewery] ?? '';
-
 export interface FillerBeerBase {
     id: string;
     name: string;
