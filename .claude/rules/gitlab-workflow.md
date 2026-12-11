@@ -20,9 +20,13 @@ label, not an order. Labels beyond defaults: `segment:*`, `area:*`, `priority:*`
 
   | Work | Template | Labels |
   | --- | --- | --- |
-  | New behaviour | `feature_request.md` (BDD) | `feature` + `BDD` |
+  | New behaviour, for app users or for operators | `feature_request.md` (BDD) | `feature` + `BDD` |
   | Defect | `bug_report.md` | `bug` |
-  | Engineering work with no user-facing change | `task.md` | `task` |
+  | Engineering work with no new behaviour for anyone | `task.md` | `task` |
+
+  Operators are users too. New behaviour for the maintainer who runs the app (for example a CI
+  deploy job) is a story with an "As a maintainer" user story. Refactors, script moves and
+  dependency updates are tasks.
 
   Each template applies its labels with a `/label` quick action. Add an area label and a
   `priority:*` label.

@@ -3,7 +3,7 @@
 # Usage: frontend-tests.sh   (run after compose-tests-prepare.sh)
 set -euo pipefail
 scripts="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=compose-test-env.sh
+# shellcheck source=SCRIPTDIR/compose-test-env.sh
 . "$scripts/compose-test-env.sh"
 
 compose build web-tests

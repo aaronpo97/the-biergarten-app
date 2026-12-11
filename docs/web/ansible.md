@@ -1,7 +1,7 @@
 ---
 title: Ansible deployment
 description: 'Ansible playbooks and roles that deploy, reset and proxy The Biergarten App production stack.'
-lastUpdated: 2026-11-08
+lastUpdated: 2026-12-06
 tags:
   - ansible
   - deployment
@@ -101,6 +101,54 @@ Accepted `image_tag` values:
 | -------------------- | ---------------------------------- |
 | Push to `production` | `sha-<40-hex commit>`              |
 | Git tag `v1.4.0`     | `1.4.0`, or `sha-...`, or `latest` |
+
+## Deploy from GitLab CI
+
+The `deploy-production` job (`.gitlab/ci/deploy.yml`) runs `playbooks/deploy.yml` from the runner.
+It runs in each `production` pipeline after `publish`, and it starts only when you click **Run**.
+It deploys `image_tag=sha-<pipeline commit>`.
+
+```
+push to production → publish (sha-<commit> images) → deploy-production (manual) → Ansible over SSH → VPS
+```
+
+- `.gitlab/ci/scripts/deploy-production.sh` builds the controller image from `deploy/ansible/Dockerfile` (pinned `ansible-core`) and runs the playbook in it.
+- The job writes `inventory.ini` and `vault.yml` into `deploy/ansible/`, and `deploy-production-cleanup.sh` removes them in `after_script`.
+- `resource_group: production` runs one deploy at a time.
+- The job records a deployment in the `production` environment (**Operate → Environments**).
+- The job sets `ANSIBLE_BECOME_ASK_PASS=False`. Give `ansible_user` a NOPASSWD sudo rule, or set `DEPLOY_BECOME_PASSWORD`.
+- SSH checks the host key against `DEPLOY_SSH_KNOWN_HOSTS` (`StrictHostKeyChecking=yes`).
+
+### CI/CD variables
+
+Add each variable in **Settings → CI/CD → Variables**.
+Set type **File**, **Protected**, and environment scope `production`.
+Protect the `production` branch, so that only its pipelines can read the variables.
+
+| Variable                 | Required                    | Content                                                             |
+| ------------------------ | --------------------------- | ------------------------------------------------------------------- |
+| `DEPLOY_SSH_PRIVATE_KEY` | Yes                         | Private key of `ansible_user`. Use a key only for CI.               |
+| `DEPLOY_SSH_KNOWN_HOSTS` | Yes                         | Output of `ssh-keyscan -p <port> <host>`. Check the fingerprints.   |
+| `DEPLOY_INVENTORY`       | Yes                         | The content of `inventory.ini`                                      |
+| `DEPLOY_VAULT_YML`       | Yes                         | The content of `vault.yml`, plain or encrypted with `ansible-vault` |
+| `DEPLOY_VAULT_PASSWORD`  | If the vault is encrypted   | The vault password                                                  |
+| `DEPLOY_BECOME_PASSWORD` | If sudo asks for a password | The sudo password of `ansible_user`                                 |
+
+The job fails before it connects when a required variable is missing or is not of type **File**.
+
+### Job variables
+
+| Variable           | Default        | Meaning                                         |
+| ------------------ | -------------- | ----------------------------------------------- |
+| `DEPLOY_IMAGE_TAG` | `sha-<commit>` | Image tag to deploy. Same rules as `image_tag`. |
+| `SKIP_MIGRATE`     | `false`        | `true` skips the schema job (rollbacks)         |
+
+Set them in the manual job form before you click **Run**.
+For a rollback from CI, use **Build → Pipelines → Run pipeline** on `production` with
+`DEPLOY_IMAGE_TAG=<previous>` and `SKIP_MIGRATE=true`, then run `deploy-production`.
+The same [rollback limits](#rollback) apply: the compose files come from the pipeline commit.
+
+First deploy (`biergarten_init`), `reset.yml` and `nginx.yml` stay manual commands from a workstation.
 
 ## Deploy flow
 

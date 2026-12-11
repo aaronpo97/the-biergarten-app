@@ -78,13 +78,13 @@ Fixes for production also go through `development` first, then a release MR.
 
 ## Pipelines
 
-| Event                               | Jobs                                                                     |
-| ----------------------------------- | ------------------------------------------------------------------------ |
-| MR into `development`               | `format` on changed files. Test suites whose paths changed.              |
-| MR into `production`                | `branch-policy`, `format`, and test suites whose paths changed.          |
-| Push to `development` (an MR merge) | All test suites.                                                         |
-| Push to `production` (a release)    | `publish` (images tagged `sha-<commit>`). `docs-pages` when docs change. |
-| Push of a `v*` tag                  | `publish` (images tagged with the version and `latest`).                 |
+| Event                               | Jobs                                                                                                                                                                        |
+| ----------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| MR into `development`               | `format` on changed files. Test suites whose paths changed.                                                                                                                 |
+| MR into `production`                | `branch-policy`, `format`, and test suites whose paths changed.                                                                                                             |
+| Push to `development` (an MR merge) | All test suites.                                                                                                                                                            |
+| Push to `production` (a release)    | `publish` (images tagged `sha-<commit>`). `docs-pages` when docs change. Manual `deploy-production` ([Ansible — Deploy from GitLab CI](../ansible/#deploy-from-gitlab-ci)). |
+| Push of a `v*` tag                  | `publish` (images tagged with the version and `latest`).                                                                                                                    |
 
 A push to `production` runs no tests.
 The fast-forward moves `production` to a commit that already passed on `development`.

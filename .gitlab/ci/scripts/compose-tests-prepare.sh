@@ -2,7 +2,7 @@
 # Generates .env.test and removes any test stack that an earlier job left behind.
 # Usage: compose-tests-prepare.sh
 set -euo pipefail
-# shellcheck source=compose-test-env.sh
+# shellcheck source=SCRIPTDIR/compose-test-env.sh
 . "$(dirname "${BASH_SOURCE[0]}")/compose-test-env.sh"
 
 ./generate-env.sh .env.test

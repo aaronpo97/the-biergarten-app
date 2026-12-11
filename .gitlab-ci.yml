@@ -35,3 +35,4 @@ include:
   - local: .gitlab/ci/tests.yml
   - local: .gitlab/ci/publish.yml
   - local: .gitlab/ci/docs.yml
+  - local: .gitlab/ci/deploy.yml

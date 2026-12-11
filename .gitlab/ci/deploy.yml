@@ -1,0 +1,24 @@
+# Deploys the images that this pipeline published to the production VPS with Ansible
+# (deploy/ansible/playbooks/deploy.yml). See docs/web/ansible.md#deploy-from-gitlab-ci.
+
+deploy-production:
+  stage: deploy
+  interruptible: false
+  # One deploy at a time; a second one waits for the first.
+  resource_group: production
+  environment:
+    name: production
+    url: https://thebiergarten.app
+    deployment_tier: production
+  needs: [publish, publish-pipeline-transform-load]
+  rules:
+    - if: $CI_COMMIT_BRANCH == "production"
+      when: manual
+  variables:
+    # Set these in "Run pipeline" or in the manual job form for a rollback.
+    DEPLOY_IMAGE_TAG: ""
+    SKIP_MIGRATE: "false"
+  script:
+    - .gitlab/ci/scripts/deploy-production.sh
+  after_script:
+    - .gitlab/ci/scripts/deploy-production-cleanup.sh
