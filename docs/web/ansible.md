@@ -1,7 +1,7 @@
 ---
 title: Ansible deployment
 description: 'Ansible playbooks and roles that deploy, reset and proxy The Biergarten App production stack.'
-lastUpdated: 2026-12-06
+lastUpdated: 2026-12-12
 tags:
   - ansible
   - deployment
@@ -10,6 +10,89 @@ tags:
 ---
 
 Notes on the `deploy/ansible/` directory.
+
+## Prepare the host
+
+Do these steps one time on each new VPS, before the first deploy.
+The commands are for AlmaLinux 10 with SELinux enforcing and firewalld.
+Replace `<port>`, `<host>` and `<key>` with your values.
+
+| Requirement                      | Reason                                                        |
+| -------------------------------- | ------------------------------------------------------------- |
+| Docker Engine and Compose plugin | Preflight runs `docker version` and `docker compose version`. |
+| `net.ipv4.ip_forward = 1`        | Docker starts only when IPv4 forwarding is on.                |
+| `ansible_user` (`deploy`)        | Ansible connects as this user with an SSH key.                |
+| NOPASSWD sudo for `ansible_user` | The CI job sets `ANSIBLE_BECOME_ASK_PASS=False`.              |
+| Python 3                         | Ansible modules run with Python on the host.                  |
+| SSH port open, host key recorded | CI connects with `StrictHostKeyChecking=yes`.                 |
+
+### Docker
+
+Install Docker Engine and the Compose plugin from the [official Docker instructions](https://docs.docker.com/engine/install/) for your distribution.
+Then turn on IPv4 forwarding and start the service:
+
+```bash
+echo 'net.ipv4.ip_forward = 1' | sudo tee /etc/sysctl.d/99-docker.conf
+sudo sysctl --system
+sudo systemctl reset-failed docker
+sudo systemctl enable --now docker
+```
+
+### Deploy user and SSH key
+
+Make a key only for CI on your workstation.
+Put the public key on the host:
+
+```bash
+sudo useradd -m deploy
+ssh-keygen -t ed25519 -f ~/.ssh/biergarten_ci -N '' -C biergarten-ci
+sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+sudo install -m 600 -o deploy -g deploy ~/.ssh/biergarten_ci.pub /home/deploy/.ssh/authorized_keys
+sudo restorecon -Rv /home/deploy/.ssh
+```
+
+- If you make the key on a different machine, copy only the `.pub` file to the host.
+- `restorecon` gives `authorized_keys` the correct SELinux label. With an incorrect label, sshd refuses the key.
+- Put the private key in the `DEPLOY_SSH_PRIVATE_KEY` CI/CD variable.
+
+### Sudo rule
+
+```bash
+echo 'deploy ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/deploy
+sudo chmod 440 /etc/sudoers.d/deploy
+sudo visudo -cf /etc/sudoers.d/deploy
+```
+
+If you do not want a NOPASSWD rule, set `DEPLOY_BECOME_PASSWORD` for CI and use `--ask-become-pass` on a workstation.
+
+### SSH port and host key
+
+Open the SSH port in firewalld:
+
+```bash
+sudo firewall-cmd --permanent --add-port=<port>/tcp
+sudo firewall-cmd --reload
+```
+
+If sshd uses a port other than 22, also add the port to SELinux with `sudo semanage port -a -t ssh_port_t -p tcp <port>`.
+
+Record the host key from your workstation.
+Compare the fingerprints with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the host:
+
+```bash
+ssh-keyscan -p <port> <host> > known_hosts
+```
+
+Put the file content in the `DEPLOY_SSH_KNOWN_HOSTS` CI/CD variable.
+
+### Verify the host
+
+```bash
+ssh -p <port> -i <key> deploy@<host> 'sudo -n true && python3 --version && sudo docker version && sudo docker compose version'
+```
+
+All four commands must succeed.
+`sudo -n true` fails when the sudo rule is missing.
 
 ## Setup
 
@@ -118,6 +201,7 @@ push to production → publish (sha-<commit> images) → deploy-production (manu
 - The job records a deployment in the `production` environment (**Operate → Environments**).
 - The job sets `ANSIBLE_BECOME_ASK_PASS=False`. Give `ansible_user` a NOPASSWD sudo rule, or set `DEPLOY_BECOME_PASSWORD`.
 - SSH checks the host key against `DEPLOY_SSH_KNOWN_HOSTS` (`StrictHostKeyChecking=yes`).
+- [Prepare the host](#prepare-the-host) gives the steps for the user, the key, the sudo rule and the host key.
 
 ### CI/CD variables
 
@@ -228,6 +312,7 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 ## Troubleshooting
 
 - `Missing sudo password`: add `--ask-become-pass`.
+- `Check docker` fails and `journalctl -u docker` shows `IPv4 forwarding is disabled`: set `net.ipv4.ip_forward = 1`. See [Docker](#docker).
 - `biergarten_env.X is empty`: set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`.
 - `image_tag is required`: pass `-e image_tag=...`.
 - Changing `vault_db_password` leaves an existing `sa` password unchanged. Recreate the volume or change it inside SQL Server.
