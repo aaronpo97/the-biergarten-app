@@ -27,7 +27,9 @@ Use `glab` for issues, merge requests (MRs), pipelines and the API.
 
 Seed data generation is the .NET CLI in `apps/pipeline/src/Biergarten.Pipeline/`.
 
-After non-trivial changes under `apps/`, `libs/` or `deploy/`, run the `doc-drift-web` skill to check for stale docs.
+After non-trivial changes under `apps/`, `libs/`, `deploy/` or `.gitlab/`, and after any rename or move, run the `doc-drift` skill to check `docs/web/`, `docs/pipeline/` and `README.md` for stale statements.
+To check every doc statement against the code, use the `doc-audit` skill. It is expensive: it warns first and asks before it starts.
+When you move or rename a path, update the skill's path map; the `doc-drift-map` CI job fails if a glob in it matches no file.
 
 ## Project instructions override tool defaults
 
@@ -126,7 +128,7 @@ Before reporting a task complete, run the checks for what changed:
 `.claude/skills/` holds vendored third-party skills, pinned in the root `skills-lock.json`
 and re-fetched by `.claude/fetch_skills.sh`. Repo-specific ones: `aspnet-core`, `daisyui`,
 `react-router-framework-mode`, `sqlserver-query-performance`, `dotnet-review`,
-`csharp-documentation`, `doc-drift-web`.
+`csharp-documentation`, `doc-drift`, `doc-audit`.
 Also vendored: `asd-ste100` (Simplified Technical English rewrites of agent-facing text).
 
 If a skill listed in `.claude/fetch_skills.sh` is missing from `.claude/skills/`, ask the user

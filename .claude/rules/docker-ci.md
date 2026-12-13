@@ -39,6 +39,7 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
   Run `shellcheck -x` on changed scripts.
 - In an MR, `.gitlab/ci/tests.yml` runs a suite only when its paths change, so a test job may
   legitimately not run. All suites run on pushes to `development`; a push to `production` runs no tests (the commit already passed). `format` checks only changed files, per language: prettier for `apps/web` and `docs/`, csharpier for .NET.
+  `doc-drift-map` runs on every MR and fails if a glob in the `doc-drift` skill's path map matches no tracked file.
 - `deploy-production` is a manual job on `production` pipelines. It runs
   `deploy/ansible/playbooks/deploy.yml` in a container built from `deploy/ansible/Dockerfile`,
   with protected File variables `DEPLOY_*` ([Ansible — Deploy from GitLab CI](docs/web/ansible.md#deploy-from-gitlab-ci)).

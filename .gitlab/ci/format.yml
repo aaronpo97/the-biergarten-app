@@ -14,3 +14,12 @@ format:
       paths: [.ci-cache/nuget]
   script:
     - .gitlab/ci/scripts/format-check.sh
+
+# Fails when a path glob in the doc-drift skill's path map matches no tracked file.
+# It runs on every MR, because a move or rename anywhere in the tree can break a glob.
+doc-drift-map:
+  stage: format
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "merge_request_event"
+  script:
+    - .gitlab/ci/scripts/doc-drift-map-check.sh

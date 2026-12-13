@@ -24,10 +24,14 @@ AI-authored changes are reviewed by a maintainer before merging, same as any
 other contribution.
 
 Staleness checks are partly automated too, to guard against doc-rot: the
-repo's `doc-drift-web` Claude Code skill (`.claude/skills/`) diffs recent code
-changes against these docs and flags claims that may need updating.
+repo's `doc-drift` Claude Code skill (`.claude/skills/`) diffs recent code
+changes against these docs and flags claims that may need updating. The
+`doc-audit` skill checks every statement in these docs against the code at one
+commit and cites the code for each verdict. A CI job
+(`doc-drift-map`) fails a merge request when a path in the skill's path map no
+longer matches a file.
 
-This is separate from the pipeline's own use of AI to *generate seed data*
+This is separate from the pipeline's own use of AI to _generate seed data_
 (brewery names, descriptions, user profiles) — see
 [Pipeline ethics, bias, and known issues](pipeline/ethics-and-known-issues/)
 for that disclosure.
