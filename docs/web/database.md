@@ -2,7 +2,7 @@
 title: SQL Server database schema, migrations, and error handling
 description: "SQL Server 2025 schema, migration approach, and the app's SQL error-handling
   convention."
-lastUpdated: 2026-12-04
+lastUpdated: 2026-12-10
 tags:
   - sql
   - repository
@@ -85,6 +85,7 @@ optimistic concurrency on updates
 | `BeerPost`            | `Biergarten.Api.Domain.Entities.BeerPost`, `Biergarten.Api.Features.Beers`                | A beer listing, linked to a `BreweryPost` and `BeerStyle`; `ABV`/`IBU` are constrained (`0-67`, `0-120`); written via `IBeerRepository.CreateAsync`/`UpdateAsync` (optimistic concurrency on `RowVersion`), deleted by `IBeerRepository.DeleteAsync` (its `BeerPostComment`, `BeerPostPhoto`, `BeerPostRating` and `BeerPostLike` rows cascade), read with its poster, brewery place and style by `IBeerRepository`; seeded by `Load.LoadBeers` |
 | `BreweryPost`         | `Biergarten.Api.Domain.Entities.BreweryPost`, `Biergarten.Api.Features.Breweries`         | A user-submitted brewery listing; updated by `IBreweryRepository.UpdateAsync` (optimistic concurrency on `RowVersion`); deleted by `IBreweryRepository.DeleteAsync`, which returns 409 while beer posts reference it; its `BreweryPostLocation`, `BreweryPostPhoto`, `BreweryPostRating`, `BreweryPostComment` and `BreweryPostLike` rows cascade                                                                                               |
 | `BreweryPostLocation` | `Biergarten.Api.Domain.Entities.BreweryPostLocation`, `Biergarten.Api.Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                                                                                       |
+| `BeerPostRating`      | `Biergarten.Api.Features.Beers`                                                           | A 1-5 `Rating` on a `BeerPost`; keeps rating history with `ValidFrom`/`ValidTo` and has at most one active rating per user per post; written via `IBeerRatingRepository.UpsertAsync` and `RemoveAsync`                                                                                                                                                                                                                                          |
 | `BreweryPostRating`   | `Biergarten.Api.Features.Breweries`                                                       | A 1-5 `Rating` on a `BreweryPost`; uses `ValidFrom`/`ValidTo` so a user's rating can change over time while prior ratings are kept as history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active rating per user per post; written via `IBreweryRatingRepository.UpsertAsync`, read by `IBreweryRepository` through the rating views                  |
 | `City`                | `Biergarten.Api.Domain.Entities.City`, `Biergarten.Api.Features.Locations`                | Referenced by `BreweryPostLocation.CityID`; `CityName` and `StateProvinceID` together are unique; read via `ILocationRepository` and `IBreweryRepository`'s location joins, currently written only by `Load.LoadGeography`                                                                                                                                                                                                                      |
 | `StateProvince`       | `Biergarten.Api.Domain.Entities.StateProvince`, `Biergarten.Api.Features.Locations`       | Referenced by `City.StateProvinceID`; created on demand by `ILocationRepository.GetStateProvinceIdAsync`/`CreateStateProvinceAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                                                             |
@@ -106,7 +107,6 @@ tables have no seed data yet:
 | `BreweryPostPhoto`   | Links a `BreweryPost` to a `Photo`                                                                                                                                                                                                                                                                |
 | `BreweryPostComment` | A comment on a `BreweryPost`                                                                                                                                                                                                                                                                      |
 | `BreweryPostLike`    | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post                 |
-| `BeerPostRating`     | A 1-5 `Rating` on a `BeerPost`; keeps rating history with `ValidFrom`/`ValidTo` and has at most one active rating per user per post, like `BreweryPostRating`                                                                                                                                     |
 | `BeerPostLike`       | A user's like on a `BeerPost`; soft-deleted via `ValidFrom`/`ValidTo` and has at most one active like per user per post, like `BreweryPostLike`                                                                                                                                                   |
 
 ## Managing the schema (SQL Database Project)
@@ -244,8 +244,8 @@ for an example and the reasons.
 ### Checks before an insert
 
 Some writes must find whether a row exists before they insert a row:
-a follow, a rating, an avatar or cover photo, the beer check of a brewery delete, an email
-confirmation and a password change.
+a follow, a brewery rating, a beer rating, an avatar or cover photo, the beer check of a brewery
+delete, an email confirmation and a password change.
 A refresh-token rotation also locks its account row first, because an account delete cascades to
 the tokens.
 `RowVersion` cannot protect them, because the row does not exist yet.

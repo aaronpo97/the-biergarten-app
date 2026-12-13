@@ -1,5 +1,7 @@
 using Biergarten.Api.Features.Beers.Commands.CreateBeer;
 using Biergarten.Api.Features.Beers.Commands.DeleteBeer;
+using Biergarten.Api.Features.Beers.Commands.RemoveBeerRating;
+using Biergarten.Api.Features.Beers.Commands.SubmitBeerRating;
 using Biergarten.Api.Features.Beers.Commands.UpdateBeer;
 using Biergarten.Api.Features.Beers.Dtos;
 using Biergarten.Api.Features.Beers.Queries.GetAllBeers;
@@ -195,5 +197,40 @@ public class BeerController(IMediator mediator) : ControllerBase
             cancellationToken
         );
         return Ok(new ResponseBody { Message = "Beer deleted successfully." });
+    }
+
+    /// <summary>
+    ///     Submits or updates the authenticated user's rating for a beer post.
+    /// </summary>
+    /// <returns><c>204 No Content</c>, or <c>404 Not Found</c> if the post is absent.</returns>
+    [HttpPut("{id:guid}/rating")]
+    public async Task<IActionResult> SubmitRating(
+        Guid id,
+        [FromBody] SubmitBeerRatingRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        await mediator.Send(
+            new SubmitBeerRatingCommand(id, User.GetAuthenticatedUserId(), request.Rating),
+            cancellationToken
+        );
+        return NoContent();
+    }
+
+    /// <summary>
+    ///     Removes the authenticated user's rating for a beer post.
+    /// </summary>
+    /// <returns>
+    ///     <c>204 No Content</c>, also when the user has no rating, or <c>404 Not Found</c> if the
+    ///     post is absent.
+    /// </returns>
+    [HttpDelete("{id:guid}/rating")]
+    public async Task<IActionResult> RemoveRating(Guid id, CancellationToken cancellationToken)
+    {
+        await mediator.Send(
+            new RemoveBeerRatingCommand(id, User.GetAuthenticatedUserId()),
+            cancellationToken
+        );
+        return NoContent();
     }
 }

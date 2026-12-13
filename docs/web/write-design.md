@@ -1,9 +1,9 @@
 ---
 title: Write design decisions and their sources
 description:
-  "Why repository writes are single SQL batches, how they handle concurrency and authorization,
-  and the research behind each decision."
-lastUpdated: 2026-12-05
+  'Why repository writes are single SQL batches, how they handle concurrency and authorization,
+  and the research behind each decision.'
+lastUpdated: 2026-12-10
 tags:
   - sql
   - repository
@@ -20,14 +20,15 @@ Numbers in square brackets refer to [References](#references).
 
 ## Summary
 
-| Decision | Applies to | Sources |
-| --- | --- | --- |
-| [D1. One SQL batch per write](#d1-one-sql-batch-per-write) | All writes | [1]–[3] |
-| [D2. Optimistic concurrency with `RowVersion`](#d2-optimistic-concurrency-with-rowversion) | Update, delete | [4]–[6] |
-| [D3. Authorization in the handler, `RowVersion` guard in SQL](#d3-authorization-in-the-handler-rowversion-guard-in-sql) | Update, delete | [7]–[14] |
-| [D4. Creates rely on the foreign key, with no lock](#d4-creates-rely-on-the-foreign-key-with-no-lock) | Create | [1], [2], [15]–[20] |
-| [D5. Child rows cascade from their parent](#d5-child-rows-cascade-from-their-parent) | Delete | [21], [22] |
-| [D6. A check before an insert holds `UPDLOCK, HOLDLOCK`](#d6-a-check-before-an-insert-holds-updlock-holdlock) | Follow, rating, avatar, cover photo, brewery delete | [23]–[30] |
+| Decision                                                                                                                | Applies to                                                           | Sources             |
+| ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------- |
+| [D1. One SQL batch per write](#d1-one-sql-batch-per-write)                                                              | All writes                                                           | [1]–[3]             |
+| [D2. Optimistic concurrency with `RowVersion`](#d2-optimistic-concurrency-with-rowversion)                              | Update, delete                                                       | [4]–[6]             |
+| [D3. Authorization in the handler, `RowVersion` guard in SQL](#d3-authorization-in-the-handler-rowversion-guard-in-sql) | Update, delete                                                       | [7]–[14]            |
+| [D4. Creates rely on the foreign key, with no lock](#d4-creates-rely-on-the-foreign-key-with-no-lock)                   | Create                                                               | [1], [2], [15]–[20] |
+| [D5. Child rows cascade from their parent](#d5-child-rows-cascade-from-their-parent)                                    | Delete                                                               | [21], [22]          |
+| [D6. A check before an insert holds `UPDLOCK, HOLDLOCK`](#d6-a-check-before-an-insert-holds-updlock-holdlock)           | Follow, brewery and beer rating, avatar, cover photo, brewery delete | [23]–[30]           |
+| [D7. Closing a validity window in the same millisecond](#d7-closing-a-validity-window-in-the-same-millisecond)          | Beer rating, remove beer rating                                      | None                |
 
 ## D1. One SQL batch per write
 
@@ -76,12 +77,12 @@ The SQL does not repeat the rules.
 If it did, a new rule (for example, an admin can delete any post) would have to change in two
 places, and the two copies could disagree.
 
-| Option | Result |
-| --- | --- |
-| Rules in the handler, `RowVersion` guard in SQL (chosen) | One place for rules. The write is atomic with the decision. |
-| Rules in the handler, owner condition also in SQL | Atomic, but the rule exists twice and blocks a future admin rule. |
-| Rules only in SQL | Secure, but a permission system that grows is hard to keep in SQL. |
-| SQL Server row-level security | Suited to fixed structural rules such as tenancy, not to a full permission system. |
+| Option                                                   | Result                                                                             |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Rules in the handler, `RowVersion` guard in SQL (chosen) | One place for rules. The write is atomic with the decision.                        |
+| Rules in the handler, owner condition also in SQL        | Atomic, but the rule exists twice and blocks a future admin rule.                  |
+| Rules only in SQL                                        | Secure, but a permission system that grows is hard to keep in SQL.                 |
+| SQL Server row-level security                            | Suited to fixed structural rules such as tenancy, not to a full permission system. |
 
 Evidence:
 
@@ -175,16 +176,17 @@ Some writes must find whether a row exists before they insert a row.
 Also, the client sends no row version for these writes: the last request wins.
 The batch reads the checked rows `WITH (UPDLOCK, HOLDLOCK)` and keeps the lock until `COMMIT`.
 
-| Write | Locked rows | Result without the lock |
-| --- | --- | --- |
-| `UserFollowRepository.FollowAsync` | The `(follower, following)` key in `Social.UserFollow` | Two requests both insert. The second fails on `UQ_UserFollow_UserAccount_FollowingID`. |
-| `BreweryRatingRepository.UpsertAsync` | The brewery row in `Brewery.BreweryPost` (shared `HOLDLOCK`), then the active rating key (`UPDLOCK, HOLDLOCK`) | Two requests both close the active rating and insert a new one. The second fails on `UX_BreweryPostRating_ActiveOne`. |
-| `UserProfileRepository.SaveAvatarAsync`, `SaveCoverPhotoAsync` | The profile row in `Social.UserProfile` | Two requests both insert an active row. The second fails on `UX_UserAvatar_ActiveOne` or `UX_UserCoverPhoto_ActiveOne`. |
-| `BreweryRepository.DeleteAsync` | The brewery's rows in `Beer.BeerPost` | A beer insert after the check makes the delete fail with error 547, not with its 409. |
-| `DapperUserStore.UpdateAsync` | The account row in `Auth.UserAccount` (the `UPDATE` takes it first), then the account key in `Auth.UserVerification` | Two confirmations both insert. The second fails on `AK_UserVerification_UserAccountID`. |
-| `DapperUserStore.SetPasswordHashAsync` | The account row in `Auth.UserAccount` (`UPDLOCK, HOLDLOCK`) | Two password changes both insert a credential, and the account has two active credentials. An account delete can deadlock with the change. |
-| `DapperUserStore.DeleteAsync` | The account row in `Auth.UserAccount` (`XLOCK, HOLDLOCK` with its `RowVersion`), then the key ranges of the account in both `Social.UserFollow` indexes (the follow deletes, `HOLDLOCK`) | A follow insert after the follow deletes makes the account delete fail with error 547, and the caller gets the wrong reason. |
-| `RefreshTokenRepository.RotateAsync` | The account row in `Auth.UserAccount` (shared `HOLDLOCK`), then the old token row (the `UPDATE`) | An account delete can deadlock with the rotation: each holds a row that the other needs. |
+| Write                                                          | Locked rows                                                                                                                                                                              | Result without the lock                                                                                                                    |
+| -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `UserFollowRepository.FollowAsync`                             | The `(follower, following)` key in `Social.UserFollow`                                                                                                                                   | Two requests both insert. The second fails on `UQ_UserFollow_UserAccount_FollowingID`.                                                     |
+| `BreweryRatingRepository.UpsertAsync`                          | The brewery row in `Brewery.BreweryPost` (shared `HOLDLOCK`), then the active rating key (`UPDLOCK, HOLDLOCK`)                                                                           | Two requests both close the active rating and insert a new one. The second fails on `UX_BreweryPostRating_ActiveOne`.                      |
+| `BeerRatingRepository.UpsertAsync`                             | The beer row in `Beer.BeerPost` (shared `HOLDLOCK`), then the active rating key (`UPDLOCK, HOLDLOCK`)                                                                                    | Two requests both close the active rating and insert a new one. The second fails on `UX_BeerPostRating_ActiveOne`.                         |
+| `UserProfileRepository.SaveAvatarAsync`, `SaveCoverPhotoAsync` | The profile row in `Social.UserProfile`                                                                                                                                                  | Two requests both insert an active row. The second fails on `UX_UserAvatar_ActiveOne` or `UX_UserCoverPhoto_ActiveOne`.                    |
+| `BreweryRepository.DeleteAsync`                                | The brewery's rows in `Beer.BeerPost`                                                                                                                                                    | A beer insert after the check makes the delete fail with error 547, not with its 409.                                                      |
+| `DapperUserStore.UpdateAsync`                                  | The account row in `Auth.UserAccount` (the `UPDATE` takes it first), then the account key in `Auth.UserVerification`                                                                     | Two confirmations both insert. The second fails on `AK_UserVerification_UserAccountID`.                                                    |
+| `DapperUserStore.SetPasswordHashAsync`                         | The account row in `Auth.UserAccount` (`UPDLOCK, HOLDLOCK`)                                                                                                                              | Two password changes both insert a credential, and the account has two active credentials. An account delete can deadlock with the change. |
+| `DapperUserStore.DeleteAsync`                                  | The account row in `Auth.UserAccount` (`XLOCK, HOLDLOCK` with its `RowVersion`), then the key ranges of the account in both `Social.UserFollow` indexes (the follow deletes, `HOLDLOCK`) | A follow insert after the follow deletes makes the account delete fail with error 547, and the caller gets the wrong reason.               |
+| `RefreshTokenRepository.RotateAsync`                           | The account row in `Auth.UserAccount` (shared `HOLDLOCK`), then the old token row (the `UPDATE`)                                                                                         | An account delete can deadlock with the rotation: each holds a row that the other needs.                                                   |
 
 The rules:
 
@@ -201,16 +203,17 @@ The rules:
   When both writes lock the parent row first, they cannot deadlock.
 - Select the lock mode of the parent row from the table below.
 
-| The parent row lock must | Parent row hint | Example |
-| --- | --- | --- |
-| Make all writes for the parent run one at a time, because no child key exists to lock | `UPDLOCK, HOLDLOCK` | Avatar and cover photo: one profile, one active row |
+| The parent row lock must                                                                                         | Parent row hint     | Example                                               |
+| ---------------------------------------------------------------------------------------------------------------- | ------------------- | ----------------------------------------------------- |
+| Make all writes for the parent run one at a time, because no child key exists to lock                            | `UPDLOCK, HOLDLOCK` | Avatar and cover photo: one profile, one active row   |
 | Stop a parent delete, while `UPDLOCK, HOLDLOCK` on the child key makes writes for the same key run one at a time | `HOLDLOCK` (shared) | Likes, ratings or bookmarks by many users on one post |
-| Stop a parent delete, and the batch updates the parent row later | `UPDLOCK, HOLDLOCK` | A batch that also changes a count column on the post |
+| Stop a parent delete, and the batch updates the parent row later                                                 | `UPDLOCK, HOLDLOCK` | A batch that also changes a count column on the post  |
 
 A shared lock blocks the `X` lock of the delete, but other shared locks do not block it.
 So many users can write child rows of one post at the same time.
 `UPDLOCK` is necessary only when the batch updates the locked row later.
 Two shared locks on one row that both convert to `X` cause a deadlock, and a `U` lock prevents it.
+
 - The locked read can also find a missing parent row and raise `50404`.
   The batch needs this read for the lock, so the insert-first rule of
   [D4](#d4-creates-rely-on-the-foreign-key-with-no-lock) does not apply.
@@ -218,12 +221,12 @@ Two shared locks on one row that both convert to `X` cause a deadlock, and a `U`
   `BreweryRepository.DeleteAsync` uses `RowVersion` for the brewery row and the lock for the beer
   rows.
 
-| Option | Result |
-| --- | --- |
-| `UPDLOCK, HOLDLOCK` in the batch (chosen) | One round trip. The second request waits, then finds the first request's row. Writes for the same locked row wait for each other. |
-| No lock, catch error 2601 or 2627 | Each write needs C# code for its constraint. A replace of an active row returns 409 or needs a retry. |
-| `RowVersion` | Not possible: no row exists to hold a version, and the client sends no version. |
-| `SERIALIZABLE` isolation level for the transaction | Range locks on every read in the batch, not only on the checked rows. Without `UPDLOCK`, two requests can deadlock. |
+| Option                                             | Result                                                                                                                            |
+| -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `UPDLOCK, HOLDLOCK` in the batch (chosen)          | One round trip. The second request waits, then finds the first request's row. Writes for the same locked row wait for each other. |
+| No lock, catch error 2601 or 2627                  | Each write needs C# code for its constraint. A replace of an active row returns 409 or needs a retry.                             |
+| `RowVersion`                                       | Not possible: no row exists to hold a version, and the client sends no version.                                                   |
+| `SERIALIZABLE` isolation level for the transaction | Range locks on every read in the batch, not only on the checked rows. Without `UPDLOCK`, two requests can deadlock.               |
 
 Evidence:
 
@@ -261,6 +264,36 @@ Limits of the evidence:
   rules again against [30].
 - [26] is one workload from 2011, and its author warns against general conclusions.
 
+## D7. Closing a validity window in the same millisecond
+
+A rating row is valid from `ValidFrom` to `ValidTo`.
+Both columns are `DATETIME2(3)`, and `CK_BeerPostRating_ValidRange` requires
+`ValidTo > ValidFrom`.
+Two writes in the same millisecond can give a `ValidTo` that equals `ValidFrom`.
+So each batch that closes an active row reads the clock once into a `DATETIME2(3)` variable, and
+closes the row at that time or at `ValidFrom` + 1 ms, whichever is later.
+
+`BeerRatingRepository.UpsertAsync` computes this time once from the active row, after it takes its
+locks.
+It uses the time as the `ValidTo` of the old row and as the `ValidFrom` of the new row.
+If there is no active row, the new row starts at the clock time.
+
+```sql
+SELECT @ChangedAt = CASE WHEN @Now > ValidFrom THEN @Now ELSE DATEADD(millisecond, 1, ValidFrom) END
+FROM Beer.BeerPostRating
+WHERE BeerPostID = @BeerPostId AND RatedByID = @UserId AND ValidTo IS NULL;
+
+SET @ChangedAt = ISNULL(@ChangedAt, @Now);
+```
+
+- A replaced row ends at the time at which the new row starts, so the two rows do not overlap.
+- In the same millisecond, the new row starts 1 ms after the clock time.
+- `RemoveAsync` applies the same rule to the `ValidTo` of the row that it closes.
+- The active-row rule stays true: `UX_BeerPostRating_ActiveOne` allows one row with a `NULL`
+  `ValidTo` for each user and beer.
+- `BreweryRatingRepository` closes a row at `SYSUTCDATETIME()`.
+  Use of this rule for brewery ratings is a follow-up.
+
 ## References
 
 [1] Microsoft, "TRY...CATCH (Transact-SQL)," Microsoft Learn. Accessed: Dec. 4, 2026. [Online].
@@ -269,8 +302,7 @@ Available: <https://learn.microsoft.com/sql/t-sql/language-elements/try-catch-tr
 [2] Microsoft, "XACT_STATE (Transact-SQL)," Microsoft Learn. Accessed: Dec. 4, 2026. [Online].
 Available: <https://learn.microsoft.com/sql/t-sql/functions/xact-state-transact-sql>
 
-[3] E. Sommarskog, "Error and transaction handling in SQL Server, Part One." Accessed: Dec. 4,
-2026. [Online]. Available: <https://sommarskog.se/error_handling/Part1.html>
+[3] E. Sommarskog, "Error and transaction handling in SQL Server, Part One." Accessed: Dec. 4, 2026. [Online]. Available: <https://sommarskog.se/error_handling/Part1.html>
 
 [4] Microsoft, "Optimistic concurrency," Microsoft Learn (ADO.NET). Accessed: Dec. 4, 2026.
 [Online]. Available: <https://learn.microsoft.com/en-us/sql/connect/ado-net/optimistic-concurrency>
@@ -278,22 +310,18 @@ Available: <https://learn.microsoft.com/sql/t-sql/functions/xact-state-transact-
 [5] Microsoft, "Handling concurrency conflicts," Microsoft Learn (EF Core). Accessed: Dec. 4, 2026.
 [Online]. Available: <https://learn.microsoft.com/ef/core/saving/concurrency>
 
-[6] "Optimistic locking in SQL Server using the ROWVERSION data type," MSSQLTips. Accessed: Dec. 4,
-2026. [Online]. Available:
+[6] "Optimistic locking in SQL Server using the ROWVERSION data type," MSSQLTips. Accessed: Dec. 4, 2026. [Online]. Available:
 <https://mssqltips.com/sqlservertip/1501/optimistic-locking-in-sql-server-using-the-rowversion-data-type>
 
-[7] Microsoft, "Resource-based authorization in ASP.NET Core," Microsoft Learn. Accessed: Dec. 4,
-2026. [Online]. Available: <https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased>
+[7] Microsoft, "Resource-based authorization in ASP.NET Core," Microsoft Learn. Accessed: Dec. 4, 2026. [Online]. Available: <https://learn.microsoft.com/aspnet/core/security/authorization/resourcebased>
 
 [8] OWASP Foundation, "Insecure direct object reference prevention cheat sheet," OWASP Cheat Sheet
 Series. Accessed: Dec. 4, 2026. [Online]. Available:
 <https://cheatsheetseries.owasp.org/cheatsheets/Insecure_Direct_Object_Reference_Prevention_Cheat_Sheet.html>
 
-[9] OWASP Foundation, "Authorization cheat sheet," OWASP Cheat Sheet Series. Accessed: Dec. 4,
-2026. [Online]. Available: <https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html>
+[9] OWASP Foundation, "Authorization cheat sheet," OWASP Cheat Sheet Series. Accessed: Dec. 4, 2026. [Online]. Available: <https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html>
 
-[10] OWASP Foundation, "A01:2021 – Broken access control," OWASP Top 10:2021. Accessed: Dec. 4,
-2026. [Online]. Available: <https://owasp.org/Top10/2021/A01_2021-Broken_Access_Control/index.html>
+[10] OWASP Foundation, "A01:2021 – Broken access control," OWASP Top 10:2021. Accessed: Dec. 4, 2026. [Online]. Available: <https://owasp.org/Top10/2021/A01_2021-Broken_Access_Control/index.html>
 
 [11] Cybersecurity and Infrastructure Security Agency, "Preventing web application access control
 abuse," Cybersecurity Advisory AA23-208A, 2023. Accessed: Dec. 4, 2026. [Online]. Available:
@@ -345,16 +373,14 @@ Available: <https://learn.microsoft.com/ef/core/saving/cascade-delete>
 [23] Microsoft, "Table hints (Transact-SQL)," Microsoft Learn. Accessed: Dec. 5, 2026. [Online].
 Available: <https://learn.microsoft.com/sql/t-sql/queries/hints-transact-sql-table>
 
-[24] Microsoft, "Transaction locking and row versioning guide," Microsoft Learn. Accessed: Dec. 5,
-2026. [Online]. Available:
+[24] Microsoft, "Transaction locking and row versioning guide," Microsoft Learn. Accessed: Dec. 5, 2026. [Online]. Available:
 <https://learn.microsoft.com/sql/relational-databases/sql-server-transaction-locking-and-row-versioning-guide>
 
 [25] A. Bertrand, "Please stop using this UPSERT anti-pattern," SQLPerformance.com, Sep. 2, 2020.
 Accessed: Dec. 5, 2026. [Online]. Available:
 <https://sqlperformance.com/2020/09/locking/upsert-anti-pattern>
 
-[26] M. J. Swart, "Mythbusting: Concurrent update/insert solutions," Sep. 8, 2011. Accessed: Dec. 5,
-2026. [Online]. Available:
+[26] M. J. Swart, "Mythbusting: Concurrent update/insert solutions," Sep. 8, 2011. Accessed: Dec. 5, 2026. [Online]. Available:
 <https://michaeljswart.com/2011/09/mythbusting-concurrent-updateinsert-solutions/>
 
 [27] Microsoft, "Deadlocks guide," Microsoft Learn (SQL Server). Accessed: Dec. 5, 2026. [Online].
