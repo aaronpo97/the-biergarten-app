@@ -7,11 +7,15 @@ erDiagram
     BeerStyle ||--o{ Beer : "categorizes"
     Beer ||--o{ BeerPhoto : "has photos"
     Beer ||--o{ BeerComment : "has comments"
+    Beer ||--o{ BeerRating : "has ratings"
+    Beer ||--o{ BeerLike : "has likes"
 
     %% Cross-schema: defined in full in auth.mmd / brewery.mmd / media.mmd
     User ||--o{ Beer : "posts"
     Brewery ||--o{ Beer : "brews"
     User ||--o{ BeerComment : "comments"
+    User ||--o{ BeerRating : "rates"
+    User ||--o{ BeerLike : "likes"
     BeerPhoto }o--|| Photo : "uses photo"
 
     BeerStyle {
@@ -38,9 +42,25 @@ erDiagram
         nvarchar Comment
         uniqueidentifier BeerPostID FK
         uniqueidentifier CommentedByID FK
-        int Rating
         datetime2 CreatedAt
         datetime2 UpdatedAt "nullable"
+    }
+
+    BeerRating {
+        uniqueidentifier BeerPostRatingID PK
+        uniqueidentifier BeerPostID FK
+        uniqueidentifier RatedByID FK
+        int Rating
+        datetime2 ValidFrom
+        datetime2 ValidTo "nullable"
+    }
+
+    BeerLike {
+        uniqueidentifier BeerPostLikeID PK
+        uniqueidentifier BeerPostID FK
+        uniqueidentifier LikedByID FK
+        datetime2 ValidFrom
+        datetime2 ValidTo "nullable"
     }
 
     BeerPhoto {

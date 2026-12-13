@@ -46,15 +46,18 @@ Tables present (by schema):
 
 - **Auth**: `UserAccount`, `UserCredential`, `UserRefreshToken`,
   `UserVerification`
-- **Beer**: `BeerPost`, `BeerPostComment`, `BeerPostPhoto`, `BeerStyle`
+- **Beer**: `BeerPost`, `BeerPostComment`, `BeerPostLike`, `BeerPostPhoto`,
+  `BeerPostRating`, `BeerStyle`
 - **Brewery**: `BreweryPost`, `BreweryPostComment`, `BreweryPostLike`,
   `BreweryPostLocation`, `BreweryPostPhoto`, `BreweryPostRating`
 - **Geolocation**: `City`, `Country`, `StateProvince`
 - **Media**: `Photo`
 - **Social**: `UserAvatar`, `UserCoverPhoto`, `UserFollow`, `UserProfile`
 
-Views present: `Brewery.BreweryPostAverageRating`, `Geolocation.CityDetail`,
-`Social.ActiveUserAvatar`, `Social.ActiveUserCoverPhoto`.
+Views present: `Beer.BeerPostActiveRating`, `Beer.BeerPostAverageRating`,
+`Beer.BeerPostLikeCount`, `Brewery.BreweryPostActiveRating`,
+`Brewery.BreweryPostAverageRating`, `Geolocation.CityDetail`, `Social.ActiveUserAvatar`,
+`Social.ActiveUserCoverPhoto`.
 
 ## 3. Index inventory by shape
 
@@ -77,18 +80,28 @@ most one active row per key, via `WHERE [ValidTo] IS NULL` or similar):
 - `UX_BreweryPostRating_ActiveOne` on
   `Brewery.BreweryPostRating ([BreweryPostID], [RatedByID]) WHERE [ValidTo] IS NULL`
 - `UX_BreweryPostLike_ActiveOne` on `Brewery.BreweryPostLike`
+- `UX_BeerPostRating_ActiveOne` on
+  `Beer.BeerPostRating ([BeerPostID], [RatedByID]) WHERE [ValidTo] IS NULL`
+- `UX_BeerPostLike_ActiveOne` on
+  `Beer.BeerPostLike ([BeerPostID], [LikedByID]) WHERE [ValidTo] IS NULL`
 - `UX_UserAvatar_ActiveOne` on `Social.UserAvatar`
 - `UX_UserCoverPhoto_ActiveOne` on `Social.UserCoverPhoto`
 
-**Filtered covering index** (the PR #572 optimization pattern — see §4):
+**Filtered covering indexes** (the PR #572 optimization pattern — see §4):
 
 - `IX_BreweryPostRating_BreweryPost_Active` on
   `Brewery.BreweryPostRating ([BreweryPostID]) INCLUDE ([Rating]) WHERE [ValidTo] IS NULL`
+- `IX_BeerPostRating_BeerPost_Active` on
+  `Beer.BeerPostRating ([BeerPostID]) INCLUDE ([Rating]) WHERE [ValidTo] IS NULL`
 
 **Plain lookup indexes**:
 
 - `IX_BreweryPostRating_BreweryPost`, `IX_BreweryPostRating_RatedBy`
 - `IX_BreweryPostLike_BreweryPost`, `IX_BreweryPostLike_LikedBy`
+- `IX_BeerPost_PostedBy`, `IX_BeerPost_BeerStyle`, `IX_BeerPost_BrewedBy`
+- `IX_BeerPostComment_BeerPost`, `IX_BeerPostComment_CommentedBy`
+- `IX_BeerPostRating_BeerPost`, `IX_BeerPostRating_RatedBy`
+- `IX_BeerPostLike_BeerPost`, `IX_BeerPostLike_LikedBy`
 - `IX_UserAvatar_Photo`, `IX_UserAvatar_Profile`
 - `IX_UserCoverPhoto_Photo`, `IX_UserCoverPhoto_Profile`
 - `IX_UserProfile_City`

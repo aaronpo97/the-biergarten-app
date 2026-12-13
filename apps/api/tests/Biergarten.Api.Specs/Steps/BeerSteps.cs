@@ -413,8 +413,8 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         await connection.ExecuteAsync(
             """
-            INSERT INTO Beer.BeerPostComment (Comment, BeerPostID, CommentedByID, Rating)
-            SELECT N'A fixture comment.', bp.BeerPostID, bp.PostedByID, 4
+            INSERT INTO Beer.BeerPostComment (Comment, BeerPostID, CommentedByID)
+            SELECT N'A fixture comment.', bp.BeerPostID, bp.PostedByID
             FROM Beer.BeerPost bp
             WHERE bp.BeerPostID = @BeerPostId;
             """,

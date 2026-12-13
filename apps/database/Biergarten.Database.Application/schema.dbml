@@ -241,7 +241,6 @@ Table BeerPostComment {
   Comment nvarchar(250) [not null]
   BeerPostID uniqueidentifier [not null]
   CommentedByID uniqueidentifier [not null]
-  Rating int [not null, note: 'CHECK Rating BETWEEN 1 AND 5']
   CreatedAt datetime [not null, default: `getdate()`]
   UpdatedAt datetime
   RowVersion rowversion
@@ -249,6 +248,38 @@ Table BeerPostComment {
   Indexes {
     BeerPostID
     CommentedByID
+  }
+}
+
+Table BeerPostRating {
+  BeerPostRatingID uniqueidentifier [pk, default: `newsequentialid()`]
+  BeerPostID uniqueidentifier [not null]
+  RatedByID uniqueidentifier [not null]
+  Rating int [not null, note: 'CHECK Rating BETWEEN 1 AND 5']
+  ValidFrom datetime2 [not null, default: `sysutcdatetime()`]
+  ValidTo datetime2 [note: 'NULL marks the current rating; CHECK ValidTo > ValidFrom']
+  RowVersion rowversion
+
+  Indexes {
+    (BeerPostID, RatedByID) [unique, note: 'filtered: ValidTo IS NULL']
+    BeerPostID
+    RatedByID
+    BeerPostID [name: 'IX_BeerPostRating_BeerPost_Active', note: 'INCLUDE Rating; filtered: ValidTo IS NULL']
+  }
+}
+
+Table BeerPostLike {
+  BeerPostLikeID uniqueidentifier [pk, default: `newsequentialid()`]
+  BeerPostID uniqueidentifier [not null]
+  LikedByID uniqueidentifier [not null]
+  ValidFrom datetime2 [not null, default: `sysutcdatetime()`]
+  ValidTo datetime2 [note: 'NULL marks an active like; CHECK ValidTo > ValidFrom']
+  RowVersion rowversion
+
+  Indexes {
+    (BeerPostID, LikedByID) [unique, note: 'filtered: ValidTo IS NULL']
+    BeerPostID
+    LikedByID
   }
 }
 
@@ -277,3 +308,7 @@ Ref: BeerPostPhoto.BeerPostID > BeerPost.BeerPostID [delete: cascade]
 Ref: BeerPostPhoto.PhotoID > Photo.PhotoID [delete: cascade]
 Ref: BeerPostComment.BeerPostID > BeerPost.BeerPostID [delete: cascade]
 Ref: BeerPostComment.CommentedByID > UserAccount.UserAccountID [delete: no action]
+Ref: BeerPostRating.BeerPostID > BeerPost.BeerPostID [delete: cascade]
+Ref: BeerPostRating.RatedByID > UserAccount.UserAccountID [delete: no action]
+Ref: BeerPostLike.BeerPostID > BeerPost.BeerPostID [delete: cascade]
+Ref: BeerPostLike.LikedByID > UserAccount.UserAccountID [delete: no action]
