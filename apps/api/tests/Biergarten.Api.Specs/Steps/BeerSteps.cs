@@ -405,20 +405,16 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [Given("the beer has a comment")]
     public async Task GivenTheBeerHasAComment()
     {
-        // No endpoint writes beer comments yet, so the fixture inserts one directly.
-        ISqlConnectionFactory connectionFactory = GetFactory()
-            .Services.GetRequiredService<ISqlConnectionFactory>();
-        await using DbConnection connection = connectionFactory.CreateConnection();
-        await connection.OpenAsync();
-
-        await connection.ExecuteAsync(
-            """
-            INSERT INTO Beer.BeerPostComment (Comment, BeerPostID, CommentedByID)
-            SELECT N'A fixture comment.', bp.BeerPostID, bp.PostedByID
-            FROM Beer.BeerPost bp
-            WHERE bp.BeerPostID = @BeerPostId;
-            """,
-            new { BeerPostId = Required(BeerPostIdKey) }
+        HttpRequestMessage requestMessage = NewRequest(
+            HttpMethod.Post,
+            $"/api/beer/{Required(BeerPostIdKey)}/comments",
+            true
         );
+        requestMessage.Content = JsonContent.Create(new { comment = "A fixture comment." });
+        await SendAsync(requestMessage);
+
+        ((int)((HttpResponseMessage)Scenario[ResponseKey]).StatusCode)
+            .Should()
+            .Be(201, "fixture comment creation must succeed");
     }
 }

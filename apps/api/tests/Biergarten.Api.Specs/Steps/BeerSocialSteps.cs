@@ -1,5 +1,6 @@
 using System.Data.Common;
 using System.Net.Http.Json;
+using System.Text.Json;
 using AwesomeAssertions;
 using Biergarten.Data;
 using Dapper;
@@ -131,5 +132,100 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         RatingRow active = rows.Single(row => row.ValidTo is null);
 
         active.ValidFrom.Should().Be(closed.ValidTo!.Value);
+    }
+
+    private async Task SendCommentAsync(Guid beerPostId, string comment, bool authenticated = true)
+    {
+        HttpRequestMessage request = new(HttpMethod.Post, $"/api/beer/{beerPostId}/comments");
+        if (authenticated)
+            request.Headers.Add("Authorization", $"Bearer {(string)Scenario[AccessTokenKey]}");
+        request.Content = JsonContent.Create(new { comment });
+        await SendAndStoreAsync(request);
+    }
+
+    private Task ListCommentsAsync(Guid beerPostId, string query = "") =>
+        SendAndStoreAsync(new(HttpMethod.Get, $"/api/beer/{beerPostId}/comments{query}"));
+
+    private JsonElement CommentPayload()
+    {
+        using JsonDocument document = JsonDocument.Parse((string)Scenario[ResponseBodyKey]);
+        return document.RootElement.GetProperty("payload").Clone();
+    }
+
+    [Given("I comment {string} on the beer")]
+    public async Task GivenICommentOnTheBeer(string comment)
+    {
+        await SendCommentAsync(BeerPostId, comment);
+        ((int)((HttpResponseMessage)Scenario[ResponseKey]).StatusCode)
+            .Should()
+            .Be(201, "fixture comment creation must succeed");
+    }
+
+    [When("I comment {string} on the beer")]
+    public Task WhenICommentOnTheBeer(string comment) => SendCommentAsync(BeerPostId, comment);
+
+    [When("I comment {int} characters on the beer")]
+    public Task WhenICommentCharactersOnTheBeer(int length) =>
+        SendCommentAsync(BeerPostId, new string('a', length));
+
+    [When("I comment {int} spaces on the beer")]
+    public Task WhenICommentSpacesOnTheBeer(int length) =>
+        SendCommentAsync(BeerPostId, new string(' ', length));
+
+    [When("I comment on a non-existent beer")]
+    public Task WhenICommentOnANonExistentBeer() => SendCommentAsync(Guid.NewGuid(), "Crisp.");
+
+    [When("an anonymous visitor comments on a beer")]
+    public Task WhenAnAnonymousVisitorCommentsOnABeer() =>
+        SendCommentAsync(Guid.NewGuid(), "Crisp.", authenticated: false);
+
+    [When("an anonymous visitor lists the comments of the beer")]
+    public Task WhenAnAnonymousVisitorListsTheComments() => ListCommentsAsync(BeerPostId);
+
+    [When("an anonymous visitor lists the comments of the beer with limit {int} and offset {int}")]
+    public Task WhenAnAnonymousVisitorListsACommentPage(int limit, int offset) =>
+        ListCommentsAsync(BeerPostId, $"?limit={limit}&offset={offset}");
+
+    [When("an anonymous visitor lists the comments of a beer with limit {int} and offset {int}")]
+    public Task WhenAnAnonymousVisitorListsACommentPageOfABeer(int limit, int offset) =>
+        ListCommentsAsync(Guid.NewGuid(), $"?limit={limit}&offset={offset}");
+
+    [When("an anonymous visitor lists the comments of a non-existent beer")]
+    public Task WhenAnAnonymousVisitorListsTheCommentsOfANonExistentBeer() =>
+        ListCommentsAsync(Guid.NewGuid());
+
+    [Then("the created comment should be {string} by me")]
+    public async Task ThenTheCreatedCommentShouldBeByMe(string comment)
+    {
+        JsonElement payload = CommentPayload();
+
+        // The poster of the fixture beer is the user who comments on it.
+        await using DbConnection connection = await OpenConnectionAsync();
+        (Guid userId, string username) = await connection.QuerySingleAsync<(Guid, string)>(
+            """
+            SELECT ua.UserAccountID, ua.Username
+            FROM Beer.BeerPost bp
+            INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
+            WHERE bp.BeerPostID = @BeerPostId;
+            """,
+            new { BeerPostId }
+        );
+
+        payload.GetProperty("comment").GetString().Should().Be(comment);
+        payload.GetProperty("commentedById").GetGuid().Should().Be(userId);
+        payload.GetProperty("commentedByUsername").GetString().Should().Be(username);
+        payload.GetProperty("commentId").GetGuid().Should().NotBeEmpty();
+        payload.GetProperty("createdAt").GetDateTime().Should().NotBe(default);
+        payload.GetProperty("updatedAt").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Then("the listed comments should be {string}")]
+    public void ThenTheListedCommentsShouldBe(string comments)
+    {
+        CommentPayload()
+            .EnumerateArray()
+            .Select(item => item.GetProperty("comment").GetString())
+            .Should()
+            .Equal(comments.Split(", "));
     }
 }

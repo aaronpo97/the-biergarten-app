@@ -86,6 +86,7 @@ optimistic concurrency on updates
 | `BreweryPost`         | `Biergarten.Api.Domain.Entities.BreweryPost`, `Biergarten.Api.Features.Breweries`         | A user-submitted brewery listing; updated by `IBreweryRepository.UpdateAsync` (optimistic concurrency on `RowVersion`); deleted by `IBreweryRepository.DeleteAsync`, which returns 409 while beer posts reference it; its `BreweryPostLocation`, `BreweryPostPhoto`, `BreweryPostRating`, `BreweryPostComment` and `BreweryPostLike` rows cascade                                                                                               |
 | `BreweryPostLocation` | `Biergarten.Api.Domain.Entities.BreweryPostLocation`, `Biergarten.Api.Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                                                                                       |
 | `BeerPostRating`      | `Biergarten.Api.Features.Beers`                                                           | A 1-5 `Rating` on a `BeerPost`; keeps rating history with `ValidFrom`/`ValidTo` and has at most one active rating per user per post; written via `IBeerRatingRepository.UpsertAsync` and `RemoveAsync`                                                                                                                                                                                                                                          |
+| `BeerPostComment`     | `Biergarten.Api.Features.Beers`                                                           | A comment of up to 250 characters on a `BeerPost`; written via `IBeerCommentRepository.CreateAsync` and listed newest first via `GetByBeerAsync`                                                                                                                                                                                                                                                                                                |
 | `BreweryPostRating`   | `Biergarten.Api.Features.Breweries`                                                       | A 1-5 `Rating` on a `BreweryPost`; uses `ValidFrom`/`ValidTo` so a user's rating can change over time while prior ratings are kept as history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active rating per user per post; written via `IBreweryRatingRepository.UpsertAsync`, read by `IBreweryRepository` through the rating views                  |
 | `City`                | `Biergarten.Api.Domain.Entities.City`, `Biergarten.Api.Features.Locations`                | Referenced by `BreweryPostLocation.CityID`; `CityName` and `StateProvinceID` together are unique; read via `ILocationRepository` and `IBreweryRepository`'s location joins, currently written only by `Load.LoadGeography`                                                                                                                                                                                                                      |
 | `StateProvince`       | `Biergarten.Api.Domain.Entities.StateProvince`, `Biergarten.Api.Features.Locations`       | Referenced by `City.StateProvinceID`; created on demand by `ILocationRepository.GetStateProvinceIdAsync`/`CreateStateProvinceAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                                                             |
@@ -103,7 +104,6 @@ tables have no seed data yet:
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `BeerStyle`          | A beer style/category; has a `Biergarten.Api.Domain.Entities.BeerStyle` type. `BeerStyleRepository` (`Biergarten.Api.Features.Beers`) lists its ID, name and description through `GET /api/beer-style`; `BeerRepository` reads it as the style of a beer post. It has no range columns yet (#372) |
 | `BeerPostPhoto`      | Links a `BeerPost` to a `Photo`                                                                                                                                                                                                                                                                   |
-| `BeerPostComment`    | A comment on a `BeerPost`                                                                                                                                                                                                                                                                         |
 | `BreweryPostPhoto`   | Links a `BreweryPost` to a `Photo`                                                                                                                                                                                                                                                                |
 | `BreweryPostComment` | A comment on a `BreweryPost`                                                                                                                                                                                                                                                                      |
 | `BreweryPostLike`    | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post                 |
@@ -221,10 +221,11 @@ condition, not an error.
 
 ### Creates
 
-A create does not check the referenced rows (user, brewery, style, city) before the `INSERT`, and
-it takes no lock.
+A create sends the `INSERT` without a lock or an earlier check of the referenced rows (user,
+brewery, style, city).
 The foreign keys check them in the same statement.
 This applies to a create that inserts a row with a new key.
+A child row that cascades from its parent is the [exception](#creates-of-cascade-children).
 A write that checks for an existing row first follows
 [Checks before an insert](#checks-before-an-insert).
 
@@ -240,6 +241,20 @@ A write that checks for an existing row first follows
 
 See [D4 in Write design decisions](../write-design/#d4-creates-rely-on-the-foreign-key-with-no-lock)
 for an example and the reasons.
+
+#### Creates of cascade children
+
+A create of a child row that cascades from an existing parent row (for example, a beer comment)
+locks the parent row first.
+A cascade delete starts at the parent row and then locks the child rows.
+When the create takes its locks in the same order, the two writes wait for each other in turn,
+which prevents a deadlock (error 1205).
+
+- Inside `BEGIN TRAN`, read the parent row `WITH (HOLDLOCK)`, and `THROW 50404` if it is absent.
+  The shared lock lets many users create child rows of one parent at the same time.
+- Then send the `INSERT`.
+  The `CATCH` finds the other missing referenced rows (for example, the user account) from error
+  547, as above.
 
 ### Checks before an insert
 

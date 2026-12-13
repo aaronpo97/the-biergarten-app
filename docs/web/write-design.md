@@ -107,6 +107,7 @@ A create sends the `INSERT` first.
 This applies to a create that inserts a row with a new key and does not check for an existing row.
 [D6](#d6-a-check-before-an-insert-holds-updlock-holdlock) covers a write that must find an existing
 row before it inserts.
+A create of a cascade child is the [exception](#exception-a-cascade-child-locks-its-parent-first).
 The foreign keys check the referenced rows (user, brewery, style, city) in the same statement.
 The `CATCH` looks for the missing row only when error 547 occurs, and raises `50404` (404).
 If every referenced row exists, the `CATCH` re-raises the original error.
@@ -154,6 +155,25 @@ Limits of the evidence:
   [18] and [19] show the same number for foreign key and `CHECK` violations.
 - The foreign key locking evidence comes from expert blogs and a Microsoft archive post, not from
   the main isolation-level documentation.
+
+### Exception: a cascade child locks its parent first
+
+A create of a child row that cascades from an existing parent row
+([D5](#d5-child-rows-cascade-from-their-parent)) reads the parent row `WITH (HOLDLOCK)` inside
+`BEGIN TRAN`, raises `50404` if it is absent, and then inserts.
+`BeerCommentRepository.CreateAsync` uses this for the `Beer.BeerPost` row.
+
+The cascade delete locks the parent row and then the child rows [28], [29].
+An `INSERT` alone locks the new child row first and the parent row second, for the foreign key
+check.
+These opposite orders can deadlock, and the create then fails with error 1205 (503).
+With the parent lock first, both writes use the same order [27].
+A shared lock is sufficient, because the batch only reads the parent row.
+
+Limits of the evidence:
+
+- The lock order is a deduction from [28] and [29], and this repository has no concurrent-session
+  test for it.
 
 ## D5. Child rows cascade from their parent
 

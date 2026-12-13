@@ -1,7 +1,7 @@
 Feature: Beer Social
 As a registered user
-I want to rate beers and remove my rating
-So that my opinion of a beer can change over time
+I want to comment on beers, rate them and remove my rating
+So that I can share my opinion of a beer and change it over time
 
 Background:
     Given the API is running
@@ -144,3 +144,109 @@ Scenario: Removing a rating of a non-existent beer returns not found
     And I am logged in
     When I remove my rating of a non-existent beer
     Then the response has HTTP status 404
+
+Scenario: Commenting on a beer returns the new comment
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I comment "  A crisp finish.  " on the beer
+    Then the response has HTTP status 201
+    And the created comment should be "A crisp finish." by me
+
+Scenario: Comments are listed newest first in pages
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I comment "First" on the beer
+    And I comment "Second" on the beer
+    And I comment "Third" on the beer
+    When an anonymous visitor lists the comments of the beer
+    Then the response has HTTP status 200
+    And the listed comments should be "Third, Second, First"
+    When an anonymous visitor lists the comments of the beer with limit 2 and offset 1
+    Then the response has HTTP status 200
+    And the listed comments should be "Second, First"
+
+Scenario: A comment of 250 characters is accepted
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I comment 250 characters on the beer
+    Then the response has HTTP status 201
+
+Scenario: An empty comment is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I comment "" on the beer
+    Then the response has HTTP status 400
+
+Scenario: A whitespace-only comment is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I comment 3 spaces on the beer
+    Then the response has HTTP status 400
+
+Scenario: A comment of 251 characters is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I comment 251 characters on the beer
+    Then the response has HTTP status 400
+
+Scenario Outline: A comment page outside the limits is rejected
+    When an anonymous visitor lists the comments of a beer with limit <Limit> and offset <Offset>
+    Then the response has HTTP status 400
+
+    Examples:
+        | Limit | Offset |
+        | 0     | 0      |
+        | 101   | 0      |
+        | 10    | -1     |
+
+Scenario: Commenting on a beer requires authentication
+    When an anonymous visitor comments on a beer
+    Then the response has HTTP status 401
+
+Scenario: Commenting on a non-existent beer returns not found
+    Given I have an existing account
+    And I am logged in
+    When I comment on a non-existent beer
+    Then the response has HTTP status 404
+    And the response JSON should have "message" equal "Beer not found."
+
+Scenario: Listing the comments of a non-existent beer returns not found
+    When an anonymous visitor lists the comments of a non-existent beer
+    Then the response has HTTP status 404
+
+Scenario: Commenting with a deleted account returns not found
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I am logged in as a different user
+    When I delete my account
+    And I comment "Crisp." on the beer
+    Then the response has HTTP status 404
+    And the response JSON should have "message" equal "User not found."

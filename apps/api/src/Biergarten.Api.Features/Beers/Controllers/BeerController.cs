@@ -1,4 +1,5 @@
 using Biergarten.Api.Features.Beers.Commands.CreateBeer;
+using Biergarten.Api.Features.Beers.Commands.CreateBeerComment;
 using Biergarten.Api.Features.Beers.Commands.DeleteBeer;
 using Biergarten.Api.Features.Beers.Commands.RemoveBeerRating;
 using Biergarten.Api.Features.Beers.Commands.SubmitBeerRating;
@@ -6,6 +7,7 @@ using Biergarten.Api.Features.Beers.Commands.UpdateBeer;
 using Biergarten.Api.Features.Beers.Dtos;
 using Biergarten.Api.Features.Beers.Queries.GetAllBeers;
 using Biergarten.Api.Features.Beers.Queries.GetBeerById;
+using Biergarten.Api.Features.Beers.Queries.GetBeerComments;
 using Biergarten.Api.Features.Beers.Queries.GetBreweryBeers;
 using Biergarten.Api.Features.Common;
 using MediatR;
@@ -232,5 +234,68 @@ public class BeerController(IMediator mediator) : ControllerBase
             cancellationToken
         );
         return NoContent();
+    }
+
+    /// <summary>
+    ///     Returns one page of the comments on a beer post, newest first.
+    /// </summary>
+    /// <param name="id">Identifies the beer post.</param>
+    /// <param name="limit">
+    ///     Sets the page size, from 1 to 100; <see langword="null" /> means 50.
+    /// </param>
+    /// <param name="offset">Skips this many comments; <see langword="null" /> means none.</param>
+    /// <remarks>This endpoint permits anonymous access.</remarks>
+    /// <returns>
+    ///     A successful response containing the page, or <c>404 Not Found</c> when the post does
+    ///     not exist.
+    /// </returns>
+    [AllowAnonymous]
+    [HttpGet("{id:guid}/comments")]
+    public async Task<ActionResult<ResponseBody<IEnumerable<BeerCommentDto>>>> GetComments(
+        Guid id,
+        [FromQuery] int? limit,
+        [FromQuery] int? offset,
+        CancellationToken cancellationToken
+    )
+    {
+        IEnumerable<BeerCommentDto> comments = await mediator.Send(
+            new GetBeerCommentsQuery(id, limit, offset),
+            cancellationToken
+        );
+        return Ok(
+            new ResponseBody<IEnumerable<BeerCommentDto>>
+            {
+                Message = "Comments retrieved successfully.",
+                Payload = comments,
+            }
+        );
+    }
+
+    /// <summary>
+    ///     Adds the authenticated user's comment to a beer post.
+    /// </summary>
+    /// <returns>
+    ///     A <c>201 Created</c> response containing the new comment, or <c>404 Not Found</c> if the
+    ///     post is absent.
+    /// </returns>
+    [HttpPost("{id:guid}/comments")]
+    public async Task<ActionResult<ResponseBody<BeerCommentDto>>> CreateComment(
+        Guid id,
+        [FromBody] CreateBeerCommentRequest request,
+        CancellationToken cancellationToken
+    )
+    {
+        BeerCommentDto comment = await mediator.Send(
+            new CreateBeerCommentCommand(id, User.GetAuthenticatedUserId(), request.Comment),
+            cancellationToken
+        );
+        return Created(
+            $"/api/beer/{id}/comments",
+            new ResponseBody<BeerCommentDto>
+            {
+                Message = "Comment created successfully.",
+                Payload = comment,
+            }
+        );
     }
 }
