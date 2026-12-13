@@ -1,6 +1,6 @@
 ---
 title: JWT token validation architecture
-description: "JWT token validation architecture for access, refresh, and confirmation tokens."
+description: 'JWT token validation architecture for access, refresh, and confirmation tokens.'
 lastUpdated: 2026-11-07
 tags:
   - jwt
@@ -117,8 +117,9 @@ tables via Dapper, consistent with the rest of the app's repository pattern.
 2. Looks up the user and checks they aren't already verified
 3. Generates a fresh confirmation token via `ITokenService`
 4. Publishes a `ConfirmationEmailResendRequestedNotification` over MediatR,
-   handled by the `Biergarten.Api.Features.Emails` slice, which takes a direct project
-   reference to `Biergarten.Api.Features.Users` for the notification type
+   handled by the `Biergarten.Api.Features.Emails` slice, which uses the notification
+   type from the `Biergarten.Api.Features.Users` namespace (both slices are in the one
+   `Biergarten.Api.Features` project)
 
 #### [RefreshTokenHandler](../../apps/api/src/Biergarten.Api.Features/Users/Commands/Authentication/RefreshToken/RefreshTokenHandler.cs)
 
@@ -214,7 +215,7 @@ distinguish failure reasons in the response.
 | Step       | Description                                                      |
 | ---------- | ---------------------------------------------------------------- |
 | Generation | During login (21-day validity)                                   |
-| Storage    | Client-side (secure storage)                                     |
+| Storage    | Website server's `__session` cookie (httpOnly, signed)           |
 | Usage      | Sent in the `X-Refresh-Token` header of `POST /api/auth/refresh` |
 | Validation | Validated by `ITokenService.RefreshTokenAsync()`                 |
 | Rotation   | New refresh token issued on successful refresh                   |

@@ -55,7 +55,7 @@ schema-pipeline            # Pipeline's own schema publish (sqlpackage)
 pipeline                     # Pipeline generation (--mocked --truncate)
 pipeline-transform-load      # Loads the pipeline's output into the app schema
 api           # Web API (ports 8080, 8081)
-frontend           # React Router website (port 3000)
+web                # React Router website (port 3000)
 mailpit            # Local dev SMTP server + UI (port 8025)
 seaweedfs           # S3-compatible object storage (ports 8333, 8888, 9333, 23646)
 ```
@@ -126,7 +126,7 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
 # compose file's volume mount is relative to deploy/compose/docker-compose.test.yaml)
 ls -la deploy/compose/test-results/
 cat deploy/compose/test-results/api-specs/results.trx
-cat deploy/compose/test-results/Features.Tests.trx
+cat deploy/compose/test-results/Biergarten.Api.Features.Tests.trx
 
 # Clean up
 docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-compose.test.yaml down -v
@@ -169,7 +169,7 @@ run prematurely. See
 sqlserver         # Production SQL Server (internal only)
 api          # Production API (internal only, no published ports)
 seaweedfs         # S3-compatible object storage (internal only)
-frontend          # Production website (127.0.0.1:5656, the only host binding)
+web               # Production website (127.0.0.1:5656, the only host binding)
 ```
 
 Migrating and seeding are run-once jobs kept outside this file. Run them

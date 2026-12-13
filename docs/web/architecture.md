@@ -340,8 +340,7 @@ method that registers its repository and slice-internal services
 **Lifetimes**:
 
 - Scoped: Repositories, slice-internal services (per request)
-- Singleton: `DefaultSqlConnectionFactory`
-- Transient: Utilities, helpers
+- Singleton: `DefaultSqlConnectionFactory`, `S3FileStorageProvider`
 
 #### Direct SQL via Dapper/ADO.NET
 
@@ -432,13 +431,13 @@ All component styling should prefer semantic tokens such as `primary`,
 
 ### Authentication flow
 
-| Flow                   | Details                                                                                                                                                                                                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Biergarten.Api.Features.Emails`.                                                                          |
-| **Email confirmation** | User follows the confirmation link/token from the email; `Biergarten.Api.Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                                          |
-| **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; neither is stored server-side.                                                                                          |
-| **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Biergarten.Api.Features.Users`' `RefreshToken` command; refresh tokens are stateless JWTs, and the previous refresh token remains usable until its own expiration. |
-| **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                                                   |
+| Flow                   | Details                                                                                                                                                                                                                             |
+| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Biergarten.Api.Features.Emails`.                                                      |
+| **Email confirmation** | User follows the confirmation link/token from the email; `Biergarten.Api.Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                      |
+| **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; the access JWT is not stored, and a hash of the refresh JWT is stored in `Auth.UserRefreshToken`.   |
+| **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Biergarten.Api.Features.Users`' `RefreshToken` command; the stored hash is rotated, so the previous refresh token stops working after one use. |
+| **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                               |
 
 ### Password security
 

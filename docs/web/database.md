@@ -139,8 +139,8 @@ the `Load.*` stored procedures against the app database (see its
 a chain of `Load.*` stored procedures, defined in
 `Biergarten.Database.ApplicationStaging`, that read the pipeline's rows through
 cross-database synonyms and insert directly into this schema with plain
-T-SQL — countries, state/provinces, and cities (created on demand while
-resolving each brewery's location), user accounts, brewery posts with
+T-SQL — countries, state/provinces, and cities (loaded first from the staged
+cities, before any brewery), user accounts, brewery posts with
 locations, beer styles, and beer posts. There's no MediatR or `Features.*` repository call in this path,
 since the generated data is already machine-generated and doesn't need
 re-validating against user-input rules; the one exception is avatar photos,

@@ -1,5 +1,5 @@
 ---
-title: "The Biergarten App — Vertical Slice Architecture"
+title: 'The Biergarten App — Vertical Slice Architecture'
 description: "Host-wiring and slice-dependency diagrams for the backend's vertical feature slices."
 ---
 
@@ -78,7 +78,9 @@ else each of those pulls in.
   - `ValidationBehavior`, `PerformanceLoggingBehavior` (MediatR pipeline; the
     latter logs a warning for requests slower than
     `PerformanceLogging:SlowRequestThresholdMs`)
-  - `ResponseBody`, the response envelope that every controller returns
+  - `ResponseBody`, the response envelope that most controllers return
+    (`UserController` returns DTOs directly, and the beer rating endpoints
+    return `204 No Content`)
   - `ClaimsPrincipalExtensions`, which reads the caller's user ID from the JWT
 
 - **Biergarten.Api.Domain** (`apps/api/src`, used only by the API):

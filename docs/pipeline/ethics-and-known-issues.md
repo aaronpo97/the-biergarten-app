@@ -134,8 +134,8 @@ anyone who adapts the text to release the adaptation under the same licence [1].
 IEEE citations in `citations.json` give the attribution for each revision used.
 
 Wikipedia's own gaps and editorial biases can pass into generated descriptions. Coverage is uneven:
-English Wikipedia has regional beer articles mostly for North America and the United Kingdom, and 55
-of the 159 countries in `locations.json` have no English country beer article.
+English Wikipedia has regional beer articles mostly for North America and the United Kingdom, and 85
+of the 159 countries in `locations.json` cite no English `Beer in <country>` article.
 
 ### Curated city sources
 
@@ -144,11 +144,11 @@ Every external fact in `locations.json` refers by ID to an IEEE citation object 
 `CuratedJsonDataService` joins the IDs when it loads the cities. `Json/schemas/` has a JSON Schema
 for each file. The citation fields are:
 
-| Data                            | Field                 | Sources                                                                                                                                                                   |
-| ------------------------------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Wikipedia context               | `sources`             | Wikipedia revisions (`oldid` permalinks)                                                                                                                                  |
-| Coordinates, region, population | `location_sources`    | GeoNames `cities5000` and `admin1CodesASCII` [3]; Wikidata for ISO 3166-2 codes and Wikipedia links [4]                                                                   |
-| Postal format and city regex    | `postal_code.sources` | GeoNames country information [5] and postal code dataset [6]; for eight cities, published ranges (Correios [7], Universal Postal Union [8], Chunghwa Post [9], Wikipedia) |
+| Data                            | Field                 | Sources                                                                                                                                                                                                         |
+| ------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Wikipedia context               | `sources`             | Wikipedia revisions (`oldid` permalinks)                                                                                                                                                                        |
+| Coordinates, region, population | `location_sources`    | GeoNames `cities5000` and `admin1CodesASCII` [3]; Wikidata for ISO 3166-2 codes and Wikipedia links [4]                                                                                                         |
+| Postal format and city regex    | `postal_code.sources` | GeoNames country information [5] and postal code dataset [6]; for 98 cities in Argentina, Brazil, Taiwan and Vietnam, published ranges (Correios [7], Universal Postal Union [8], Chunghwa Post [9], Wikipedia) |
 
 `postal_code.method` records how each city regex was made, for example `radius, r=25km (full)`.
 `locations.json` leaves out a GeoNames postal code that does not match the country format (for
@@ -552,14 +552,15 @@ each one. Review the other cities against the laws of their country.
 
 ### Rejected records
 
-**Description.** The reason for each rejected record is not available.
+**Description.** The reason for some rejected records is not available.
 
-**Cause.** `Metadata.GenerationBatch` records rejected records only as a count.
-`Metadata.GenerationRequest` has no row for them.
+**Cause.** Each model request gets a `Metadata.GenerationRequest` row, and a failed request
+stores its reason in `ErrorMessage`. A city whose country has no names data is skipped before any
+request, so it gets no row. The batch records it only as a count.
 
-**Mitigation.** Record the reason for each rejected record.
+**Mitigation.** Record the reason for each skipped city.
 
-**Status.** Open. The pipeline records only the count.
+**Status.** Open for skipped cities. Failed model requests record their reason.
 
 ## How to audit a seed
 
@@ -977,7 +978,7 @@ The current seed replaces this seed. Each finding has one of these states:
 | Point in a neighbouring state or country        | Open: same fix as for the current seed                                            | Synthetic coordinates           |
 | Address with a house number                     | Open: same fix as for the current seed                                            | Synthetic coordinates           |
 | User below the local drinking age               | Open: same fix as for the current seed                                            | Drinking age                    |
-| Rejected record without a reason                | Open: the current schema has a request table, but no row for a rejected record    | Rejected records                |
+| Rejected record without a reason                | Open: a city skipped for missing names data has no request row                    | Rejected records                |
 
 ### Comparison of the audited seeds
 

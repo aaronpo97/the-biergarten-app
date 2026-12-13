@@ -197,7 +197,7 @@ inline:
       sequential `foreach` loop in `PipelineOrchestrator.RunAsync` — nothing
       fans out per-city work concurrently, and user generation fully completes
       (including every export) before brewery generation starts.
-- [ ] The Wikipedia (two calls per city) and Nominatim (one call per brewery)
+- [ ] The Wikipedia (one call per uncached cited revision) and Nominatim (one call per brewery)
       lookups share a single process-wide `RateLimitingHandler`, gated to one
       request per second via the `"rate-limited"` named `HttpClient`. That's a
       strict serialization point regardless of how much of the rest of the
@@ -252,7 +252,7 @@ inline:
       on it would make retries safe, once §4's retry logic is ever allowed to
       retry past the LLM call into the SQL write. Turning Checkin/Rating into
       full filter pipelines, per-message seeded randomness (the actual fix for
-      the `--seed` best-effort limitation above), and a dead-letter channel for
+      the `--seed` best-effort limitation below), and a dead-letter channel for
       failed geocode lookups are lower-priority variations on the same pattern —
       worth revisiting if throughput or reproducibility become real
       requirements, not before.
@@ -266,16 +266,15 @@ inline:
       Treat `--seed` as best-effort (roughly similar runs) once this lands; it
       stays a strict reproducibility guarantee only for the fully sequential
       `--mocked` path.
-- [ ] Checkin and Rating generation call `IDataGenerator.GenerateCheckinAsync`/
-      `GenerateRatingAsync` inline inside a single sequential loop, unlike
-      Users/Breweries/Beers, which split the LLM call onto its own worker `Task`
-      so SQL writes for one record overlap LLM generation for the next. At
-      today's per-run volumes this is fine; it becomes the pipeline's throughput
-      bottleneck if checkin/rating counts ever grow large enough to matter,
-      since every LLM round-trip blocks the next iteration instead of
-      overlapping with export. Giving Checkin and Rating the same
-      producer/LLM-worker/SQL-worker split is the fix, once §6's "suggested
-      build order" reaches that stage.
+- [ ] Users, breweries and beers each run in one sequential loop today: the
+      LLM call and the SQL write for one record finish before the next record
+      starts. Checkin and Rating generation, once built, would call
+      `IDataGenerator.GenerateCheckinAsync`/`GenerateRatingAsync` the same way.
+      At today's per-run volumes this is fine; it becomes the pipeline's
+      throughput bottleneck if record counts grow large enough to matter, since
+      every LLM round-trip blocks the next iteration instead of overlapping with
+      export. A producer/LLM-worker/SQL-worker split is the fix, once the
+      [Suggested build order](#suggested-build-order) reaches that stage.
 - [x] `RunGenerationBatchAsync` already separates "begin the batch", "do the
       work", and "complete or fail the batch" into one reusable helper — the
       shape a future concurrent-per-phase run would hang off of, since the batch

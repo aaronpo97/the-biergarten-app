@@ -1,9 +1,10 @@
 ---
-title: "Docker Deployment Architecture"
-description: "Container topology diagrams for the development, testing, and production Docker Compose environments."
+title: 'Docker Deployment Architecture'
+description: 'Container topology diagrams for the development, testing, and production Docker Compose environments.'
 ---
 
-Five diagrams, one per Compose file — mixing all five networks in one graph made
+Five diagrams cover the dev, test, prod and database-only Compose files (prod has
+a service diagram and a topology diagram). Mixing the three networks in one graph made
 it impossible to tell which containers actually talk to each other. Solid arrows
 are real container traffic; dashed arrows are `depends_on` startup gating with
 no data flowing over them.
@@ -53,4 +54,4 @@ port at all.
 | **Prod network** (`prodnet`, bridge, named `biergarten-prodnet`) | Isolated from dev/test networks. Volumes: `biergartendata-prod`, `seaweedfsdata-prod` and `dataprotection-prod` (the `api` key ring at `/keys`), all external, so `down -v` keeps them. Startup order: SeaweedFS (health check) → API (health check) → web, with `web` the only service publishing a host port, bound to `127.0.0.1`. Migrating and seeding run on demand as their own run-once jobs joining `biergarten-prodnet`, so an `up` or a reboot replays neither. |
 | **Database-only environment**                                    | Same devnet volumes/images as `docker-compose.dev.yaml`, minus `api` and `web`, with `mailpit` behind the `mail` profile and the SQL Server host port set by `SQLSERVER_HOST_PORT` (default 1434) — for working against the database (and object storage, since `seaweedfs` is still included) without running the API or website in Docker.                                                                                                                               |
 | `unit-tests`                                                     | Builds `apps/api/tests/Dockerfile`, which restores/builds against `Biergarten.slnx` and then runs `dotnet test` for every `apps/api/tests/*.Tests` and `libs/tests/*.Tests` project in turn (`Biergarten.Api.Features.Tests`, `Biergarten.Api.Features.Tests.Common`, `Biergarten.Storage.Tests`), mocking each handler's repository/service dependencies with Moq — no real database needed.                                                                              |
-| `.trx` results                                                   | Readable by Visual Studio and Azure DevOps.                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| `.trx` results                                                   | Readable by Visual Studio and Azure DevOps.                                                                                                                                                                                                                                                                                                                                                                                                                                |

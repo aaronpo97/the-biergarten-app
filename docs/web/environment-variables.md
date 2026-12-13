@@ -1,6 +1,6 @@
 ---
 title: Environment variables for the backend, frontend, and Docker
-description: "Environment variables used by the backend, frontend, and Docker containers."
+description: 'Environment variables used by the backend, frontend, and Docker containers.'
 lastUpdated: 2026-11-04
 tags:
   - environment-variables
@@ -38,7 +38,7 @@ locally with `npm run dev` reads from the shell environment.
 
 ### Docker
 
-Environment-specific `.env` files loaded via `env_file:` in docker-compose.yaml:
+Environment-specific `.env` files loaded via `env_file:` in the `deploy/compose/docker-compose.*.yaml` files:
 
 - `.env.dev` - Development
 - `.env.test` - Testing
@@ -252,15 +252,18 @@ the env file. `NODE_ENV` and `PORT` are set per compose file: `development` /
 
 #### `API_BASE_URL`
 
-- **Required**: Yes for local development
+- **Required**: No. Set it when the API is not at the default address
 - **Default in code**: `http://localhost:8080`
 - **Used by**: `apps/web/app/features/auth/auth.server.ts`,
-  `apps/web/app/features/breweries/breweries.server.ts`
+  `apps/web/app/features/breweries/breweries.server.ts`,
+  `apps/web/app/features/catalog/beers.server.ts`,
+  `apps/web/app/features/users/users.server.ts`
 - **Purpose**: Routes website auth and API calls to the .NET API
 
 #### `SESSION_SECRET`
 
-- **Required**: Strongly recommended in all environments
+- **Required**: No, but set it in every shared or production environment. The code
+  default is public
 - **Default in local code path**: `dev-secret-change-me`
 - **Used by**: React Router cookie session storage in `auth.server.ts`
 - **Purpose**: Signs and validates the website session cookie
@@ -280,7 +283,7 @@ the env file. `NODE_ENV` and `PORT` are set per compose file: `development` /
 
 ### SMTP configuration (backend)
 
-Read by `Biergarten.Api.Features.Emails/Services/SmtpEmailProvider.cs` for sending confirmation
+Read by `apps/api/src/Biergarten.Api.Features/Emails/Services/SmtpEmailProvider.cs` for sending confirmation
 and account emails.
 
 ```bash
@@ -293,7 +296,7 @@ SMTP_FROM_EMAIL=noreply@thebiergarten.app # Required, no default
 SMTP_FROM_NAME=The Biergarten App        # Optional, defaults to "The Biergarten"
 ```
 
-- **Implementation**: `Biergarten.Api.Features.Emails/Services/SmtpEmailProvider.cs` is
+- **Implementation**: `apps/api/src/Biergarten.Api.Features/Emails/Services/SmtpEmailProvider.cs` is
   registered as a scoped service and throws when it's first resolved (the
   first request that sends an email) if `SMTP_HOST`, `SMTP_PORT`, or
   `SMTP_FROM_EMAIL` is missing
@@ -350,9 +353,9 @@ from the env file; they hardcode `ACCEPT_EULA` and `MSSQL_PID` and map
 
 ```yaml
 environment:
-  ACCEPT_EULA: "Y"
-  MSSQL_SA_PASSWORD: "${DB_PASSWORD}"
-  MSSQL_PID: "Express"
+  ACCEPT_EULA: 'Y'
+  MSSQL_SA_PASSWORD: '${DB_PASSWORD}'
+  MSSQL_PID: 'Express'
 ```
 
 **Password Requirements** (for `DB_PASSWORD`, which becomes the SA password):
@@ -393,40 +396,40 @@ from the template in place; edit them manually if you go that route.
 
 ## Variable reference table
 
-| Variable                      | Backend | Frontend | Docker | Required | Notes                                                                          |
-| ----------------------------- | :-----: | :------: | :----: | :------: | ------------------------------------------------------------------------------ |
-| `DB_SERVER`                   |    ✓    |          |   ✓    |  Yes\*   | SQL Server address                                                             |
-| `DB_NAME`                     |    ✓    |          |   ✓    |  Yes\*   | Database name                                                                  |
-| `DB_USER`                     |    ✓    |          |   ✓    |  Yes\*   | SQL username                                                                   |
-| `DB_PASSWORD`                 |    ✓    |          |   ✓    |  Yes\*   | SQL password                                                                   |
-| `DB_CONNECTION_STRING`        |    ✓    |          |        |  Yes\*   | Alternative to components                                                      |
-| `DB_TRUST_SERVER_CERTIFICATE` |    ✓    |          |   ✓    |    No    | Defaults to `True`                                                             |
-| `PIPELINE_DB_NAME`             |    ✓    |          |   ✓    |  Yes\*\*\* | Pipeline's own database name, separate from `DB_NAME`                       |
-| `ACCESS_TOKEN_SECRET`         |    ✓    |          |   ✓    |   Yes    | Access token signing                                                           |
-| `REFRESH_TOKEN_SECRET`        |    ✓    |          |   ✓    |   Yes    | Refresh token signing                                                          |
-| `CONFIRMATION_TOKEN_SECRET`   |    ✓    |          |   ✓    |   Yes    | Confirmation token signing                                                     |
-| `WEBSITE_BASE_URL`            |    ✓    |          |        |   Yes    | Website URL for emails                                                         |
-| `SMTP_HOST`                   |    ✓    |          |   ✓    |   Yes    | SMTP server host                                                               |
-| `SMTP_PORT`                   |    ✓    |          |   ✓    |   Yes    | SMTP server port                                                               |
-| `SMTP_USERNAME`               |    ✓    |          |   ✓    |    No    | SMTP auth username                                                             |
-| `SMTP_PASSWORD`               |    ✓    |          |   ✓    |    No    | SMTP auth password                                                             |
-| `SMTP_USE_SSL`                |    ✓    |          |   ✓    |    No    | Defaults to `true`                                                             |
-| `SMTP_FROM_EMAIL`             |    ✓    |          |   ✓    |   Yes    | Email sender address                                                           |
-| `SMTP_FROM_NAME`              |    ✓    |          |   ✓    |    No    | Defaults to `The Biergarten`                                                   |
-| `SEAWEEDFS_SERVICE_URL`       |    ✓    |          |   ✓    |   Yes    | S3-compatible endpoint URL                                                     |
-| `DATAPROTECTION_KEYS_PATH`     |    ✓    |          |   ✓    |    No    | Directory for the DataProtection key ring; keys stay in memory when unset      |
-| `SEAWEEDFS_PUBLIC_URL`        |    ✓    |          |   ✓    |    No    | Endpoint download URLs are signed against; defaults to `SEAWEEDFS_SERVICE_URL` |
-| `SEAWEEDFS_ACCESS_KEY_ID`     |    ✓    |          |   ✓    |   Yes    | S3 access key                                                                  |
-| `SEAWEEDFS_SECRET_ACCESS_KEY` |    ✓    |          |   ✓    |   Yes    | S3 secret key                                                                  |
-| `SEAWEEDFS_BUCKET`            |    ✓    |          |   ✓    |   Yes    | S3 bucket name                                                                 |
-| `API_BASE_URL`                |         |    ✓     |   ✓    |   Yes    | Website-to-API base URL                                                        |
-| `SESSION_SECRET`              |         |    ✓     |   ✓    |   Yes    | Website session signing                                                        |
-| `NODE_ENV`                    |         |    ✓     |   ✓    |    No    | Runtime mode                                                                   |
-| `PORT`                        |         |    ✓     |   ✓    |    No    | Frontend server port                                                           |
-| `CLEAR_DATABASE`              |         |          |   ✓    |    No    | Read by the schema publish script                                              |
-| `ASPNETCORE_ENVIRONMENT`      |    ✓    |          |   ✓    |   Yes    | ASP.NET environment                                                            |
-| `ASPNETCORE_URLS`             |    ✓    |          |   ✓    | Yes\*\*  | API binding address                                                            |
-| `DOTNET_RUNNING_IN_CONTAINER` |    ✓    |          |   ✓    |    No    | Container flag                                                                 |
+| Variable                      | Backend | Frontend | Docker | Required  | Notes                                                                          |
+| ----------------------------- | :-----: | :------: | :----: | :-------: | ------------------------------------------------------------------------------ |
+| `DB_SERVER`                   |    ✓    |          |   ✓    |   Yes\*   | SQL Server address                                                             |
+| `DB_NAME`                     |    ✓    |          |   ✓    |   Yes\*   | Database name                                                                  |
+| `DB_USER`                     |    ✓    |          |   ✓    |   Yes\*   | SQL username                                                                   |
+| `DB_PASSWORD`                 |    ✓    |          |   ✓    |   Yes\*   | SQL password                                                                   |
+| `DB_CONNECTION_STRING`        |    ✓    |          |        |   Yes\*   | Alternative to components                                                      |
+| `DB_TRUST_SERVER_CERTIFICATE` |    ✓    |          |   ✓    |    No     | Defaults to `True`                                                             |
+| `PIPELINE_DB_NAME`            |    ✓    |          |   ✓    | Yes\*\*\* | Pipeline's own database name, separate from `DB_NAME`                          |
+| `ACCESS_TOKEN_SECRET`         |    ✓    |          |   ✓    |    Yes    | Access token signing                                                           |
+| `REFRESH_TOKEN_SECRET`        |    ✓    |          |   ✓    |    Yes    | Refresh token signing                                                          |
+| `CONFIRMATION_TOKEN_SECRET`   |    ✓    |          |   ✓    |    Yes    | Confirmation token signing                                                     |
+| `WEBSITE_BASE_URL`            |    ✓    |          |        |    Yes    | Website URL for emails                                                         |
+| `SMTP_HOST`                   |    ✓    |          |   ✓    |    Yes    | SMTP server host                                                               |
+| `SMTP_PORT`                   |    ✓    |          |   ✓    |    Yes    | SMTP server port                                                               |
+| `SMTP_USERNAME`               |    ✓    |          |   ✓    |    No     | SMTP auth username                                                             |
+| `SMTP_PASSWORD`               |    ✓    |          |   ✓    |    No     | SMTP auth password                                                             |
+| `SMTP_USE_SSL`                |    ✓    |          |   ✓    |    No     | Defaults to `true`                                                             |
+| `SMTP_FROM_EMAIL`             |    ✓    |          |   ✓    |    Yes    | Email sender address                                                           |
+| `SMTP_FROM_NAME`              |    ✓    |          |   ✓    |    No     | Defaults to `The Biergarten`                                                   |
+| `SEAWEEDFS_SERVICE_URL`       |    ✓    |          |   ✓    |    Yes    | S3-compatible endpoint URL                                                     |
+| `DATAPROTECTION_KEYS_PATH`    |    ✓    |          |   ✓    |    No     | Directory for the DataProtection key ring; keys stay in memory when unset      |
+| `SEAWEEDFS_PUBLIC_URL`        |    ✓    |          |   ✓    |    No     | Endpoint download URLs are signed against; defaults to `SEAWEEDFS_SERVICE_URL` |
+| `SEAWEEDFS_ACCESS_KEY_ID`     |    ✓    |          |   ✓    |    Yes    | S3 access key                                                                  |
+| `SEAWEEDFS_SECRET_ACCESS_KEY` |    ✓    |          |   ✓    |    Yes    | S3 secret key                                                                  |
+| `SEAWEEDFS_BUCKET`            |    ✓    |          |   ✓    |    Yes    | S3 bucket name                                                                 |
+| `API_BASE_URL`                |         |    ✓     |   ✓    |    No     | Website-to-API base URL; defaults to `http://localhost:8080`                   |
+| `SESSION_SECRET`              |         |    ✓     |   ✓    |    No     | Website session signing; set it outside local development                      |
+| `NODE_ENV`                    |         |    ✓     |   ✓    |    No     | Runtime mode                                                                   |
+| `PORT`                        |         |    ✓     |   ✓    |    No     | Frontend server port                                                           |
+| `CLEAR_DATABASE`              |         |          |   ✓    |    No     | Read by the schema publish script                                              |
+| `ASPNETCORE_ENVIRONMENT`      |    ✓    |          |   ✓    |    Yes    | ASP.NET environment                                                            |
+| `ASPNETCORE_URLS`             |    ✓    |          |   ✓    |  Yes\*\*  | API binding address                                                            |
+| `DOTNET_RUNNING_IN_CONTAINER` |    ✓    |          |   ✓    |    No     | Container flag                                                                 |
 
 \* Either `DB_CONNECTION_STRING` OR the component variables (`DB_SERVER`,
 `DB_NAME`, `DB_USER`, `DB_PASSWORD`) must be provided. `DB_PASSWORD` is also

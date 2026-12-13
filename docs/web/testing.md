@@ -64,7 +64,7 @@ ls -la deploy/compose/test-results/
 
 # View specific test results
 cat deploy/compose/test-results/api-specs/results.trx
-cat deploy/compose/test-results/Features.Tests.trx
+cat deploy/compose/test-results/Biergarten.Api.Features.Tests.trx
 cat deploy/compose/test-results/frontend/vitest-storybook.xml
 cat deploy/compose/test-results/frontend/playwright-storybook.xml
 ```
@@ -108,6 +108,12 @@ npm install
 npm run test:storybook
 ```
 
+**Purpose**:
+
+- Verifies shared stories such as form fields, submit buttons, navbar states,
+  toasts, and the theme gallery
+- Runs in browser mode via Vitest and Storybook integration
+
 ### Integration tests (Biergarten.Api.Specs)
 
 ```bash
@@ -120,12 +126,6 @@ dotnet test --project apps/api/tests/Biergarten.Api.Specs/Biergarten.Api.Specs.c
 - SQL Server instance running
 - Database migrated and seeded
 - Environment variables set (DB connection, JWT secret)
-
-**Purpose**:
-
-- Verifies shared stories such as form fields, submit buttons, navbar states,
-  toasts, and the theme gallery
-- Runs in browser mode via Vitest and Storybook integration
 
 ### Frontend Playwright Storybook tests
 
@@ -294,7 +294,7 @@ floor or per-PR diff coverage — is a separate decision.
 
 ### xUnit v3
 
-- Primary unit testing framework (all seven backend test projects run on
+- Primary unit testing framework (all four backend test projects run on
   `xunit.v3`)
 - Used for handler and service layer tests
 - Supports parallel test execution

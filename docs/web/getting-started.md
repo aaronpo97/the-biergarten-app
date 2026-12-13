@@ -1,6 +1,6 @@
 ---
 title: Getting started — local setup for backend and frontend
-description: "Local setup guide for the .NET backend and React Router frontend."
+description: 'Local setup guide for the .NET backend and React Router frontend.'
 lastUpdated: 2026-11-03
 tags:
   - getting-started
@@ -38,23 +38,37 @@ cd deploy/compose
 cd ../..
 ```
 
-Or copy the template and fill in values manually:
+Use `generate-env.sh` instead of a plain copy of `.env.example`. A copy keeps the
+placeholder secrets.
+
+The dev stack reads these values from `.env.dev`. The script fills in the secrets, and the
+template supplies the other values:
 
 ```bash
-cp deploy/compose/.env.example deploy/compose/.env.dev
-```
-
-At minimum, ensure `.env.dev` includes valid database and token values:
-
-```bash
+# Database and pipeline
 DB_SERVER=sqlserver,1433
 DB_NAME=Biergarten
 DB_USER=sa
-DB_PASSWORD=YourStrong!Passw0rd
+DB_PASSWORD=<generated>
+PIPELINE_DB_NAME=BiergartenPipeline
+
+# Tokens and the website session
 ACCESS_TOKEN_SECRET=<generated>
 REFRESH_TOKEN_SECRET=<generated>
 CONFIRMATION_TOKEN_SECRET=<generated>
+SESSION_SECRET=<generated>
 WEBSITE_BASE_URL=http://localhost:3000
+
+# Email (Mailpit in dev); SMTP_HOST and SMTP_FROM_EMAIL have no default
+SMTP_HOST=mailpit
+SMTP_PORT=1025
+SMTP_FROM_EMAIL=noreply@thebiergarten.app
+
+# Object storage (SeaweedFS in dev); all four are required
+SEAWEEDFS_SERVICE_URL=http://seaweedfs:8333
+SEAWEEDFS_ACCESS_KEY_ID=<generated>
+SEAWEEDFS_SECRET_ACCESS_KEY=<generated>
+SEAWEEDFS_BUCKET=my-bucket
 ```
 
 See [Environment Variables](../../web/environment-variables/) for the full list, and its
@@ -67,13 +81,15 @@ section for details on `generate-env.sh`.
 docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.dev.yaml up -d
 ```
 
-This starts SQL Server, the schema publish, seeding, the API, Mailpit (local dev
-SMTP), and SeaweedFS (local dev S3-compatible object storage for photo uploads).
+This starts SQL Server, the schema publish, seeding, the API, the website (`web`),
+Mailpit (local dev SMTP), and SeaweedFS (local dev S3-compatible object storage for
+photo uploads).
 
 Available endpoints:
 
 | Service          | URL                           |
 | ---------------- | ----------------------------- |
+| Website          | http://localhost:3000         |
 | API Swagger      | http://localhost:8080/swagger |
 | Health Check     | http://localhost:8080/health  |
 | Mailpit UI       | http://localhost:8025         |
@@ -88,6 +104,8 @@ API_BASE_URL=http://localhost:8080 SESSION_SECRET=dev-secret-change-me npm run d
 ```
 
 The website will be available at the local address printed by React Router dev.
+The `web` container from step 3 also serves the website on port 3000. The dev server
+uses Vite's default port (5173), so both can run.
 
 Required frontend runtime variables for local work:
 
@@ -130,8 +148,15 @@ If you do not want to use Docker, you can run the backend locally.
 
 ### 1. Set environment variables
 
+The API accepts `DB_CONNECTION_STRING` or the four `DB_*` parts.
+The loader (`Biergarten.Pipeline.TransformLoad`) reads only the four parts, so set them.
+
 ```bash
-export DB_CONNECTION_STRING="Server=localhost,1433;Database=Biergarten;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;"
+export DB_SERVER="localhost,1433"
+export DB_NAME="Biergarten"
+export DB_USER="sa"
+export DB_PASSWORD='YourStrong!Passw0rd'
+export DB_CONNECTION_STRING="Server=$DB_SERVER;Database=$DB_NAME;User Id=$DB_USER;Password=$DB_PASSWORD;TrustServerCertificate=True;"
 export ACCESS_TOKEN_SECRET="<generated>"
 export REFRESH_TOKEN_SECRET="<generated>"
 export CONFIRMATION_TOKEN_SECRET="<generated>"

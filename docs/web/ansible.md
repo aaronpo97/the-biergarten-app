@@ -63,7 +63,7 @@ sudo chmod 440 /etc/sudoers.d/deploy
 sudo visudo -cf /etc/sudoers.d/deploy
 ```
 
-If you do not want a NOPASSWD rule, set `DEPLOY_BECOME_PASSWORD` for CI and use `--ask-become-pass` on a workstation.
+If you do not want a NOPASSWD rule, set `DEPLOY_BECOME_PASSWORD` for CI. On a workstation, `ansible.cfg` sets `become_ask_pass`, so `ansible-playbook` asks for the sudo password.
 
 ### SSH port and host key
 
@@ -107,7 +107,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 - Edit host, port and user in `inventory.ini`.
 - Fill in every secret in `vault.yml` before encrypting.
 - Set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`. Review the other `SMTP_*` values.
-- Add `--ask-become-pass` if `ansible_user` needs a sudo password.
+- `ansible.cfg` sets `become_ask_pass`, so `ansible-playbook` always asks for the sudo password. With a NOPASSWD rule, press Enter.
 - Add `--ask-vault-pass` when `vault.yml` is encrypted.
 
 ## What it does
@@ -120,17 +120,17 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 ## Layout
 
-| Path                              | Purpose                                                              |
-| --------------------------------- | -------------------------------------------------------------------- |
-| `ansible.cfg`                     | Inventory path, roles path, SSH pipelining                           |
-| `inventory.ini`                   | Host, port, user, key. Gitignored. Copy from `inventory.ini.example` |
-| `group_vars/webservers/vars.yml`  | Non-secret settings and the `biergarten_env` map                     |
-| `group_vars/webservers/vault.yml` | Secrets (`vault_*`). Gitignored. Encrypt with `ansible-vault`        |
-| `playbooks/deploy.yml`            | Deploy (role `biergarten`)                                           |
-| `playbooks/reset.yml`             | Wipe stack and data volumes                                          |
-| `playbooks/nginx.yml`             | Reference nginx vhost (role `biergarten_nginx`)                      |
-| `roles/biergarten/`               | Deploy tasks, defaults, `env.prod.j2`                                |
-| `roles/biergarten_nginx/`         | Reference vhost, handlers, template                                  |
+| Path                              | Purpose                                                                 |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `ansible.cfg`                     | Inventory path, roles path, SSH pipelining, `sudo` become with a prompt |
+| `inventory.ini`                   | Host, port, user, key. Gitignored. Copy from `inventory.ini.example`    |
+| `group_vars/webservers/vars.yml`  | Non-secret settings and the `biergarten_env` map                        |
+| `group_vars/webservers/vault.yml` | Secrets (`vault_*`). Gitignored. Encrypt with `ansible-vault`           |
+| `playbooks/deploy.yml`            | Deploy (role `biergarten`)                                              |
+| `playbooks/reset.yml`             | Wipe stack and data volumes                                             |
+| `playbooks/nginx.yml`             | Reference nginx vhost (role `biergarten_nginx`)                         |
+| `roles/biergarten/`               | Deploy tasks, defaults, `env.prod.j2`                                   |
+| `roles/biergarten_nginx/`         | Reference vhost, handlers, template                                     |
 
 ## Variables
 
@@ -146,10 +146,18 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 ### Role defaults
 
-- `biergarten_deploy_dir`: `/srv/docker/the-biergarten-app`.
+`roles/biergarten/defaults/main.yml`:
+
+- `biergarten_init`, `confirm_seed`, `skip_migrate`: `false`.
 - `biergarten_health_url`: `http://127.0.0.1:5656/healthz`.
 - `biergarten_wait_timeout`: `300` seconds for `compose up --wait`.
 - `biergarten_image_tag_pattern`: regex that validates `image_tag`.
+
+### Group variables
+
+`group_vars/webservers/vars.yml`:
+
+- `biergarten_deploy_dir`: `/srv/docker/the-biergarten-app`.
 - `biergarten_compose_files`: prod, migrate and seed compose files.
 - `biergarten_volumes`: `biergartendata-prod`, `seaweedfsdata-prod`, `dataprotection-prod`.
 - `container_registry`: `registry.gitlab.com`.
@@ -293,7 +301,7 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 - An older schema image against a newer database can be blocked (`BlockOnPossibleDataLoss=true`).
 - Reverse data changes by hand if needed.
 - Ansible deploys the compose files from the commit you run it from, and those files name the
-  images. The images were renamed in #768 (for example `api-core` → `api`, `frontend` → `web`),
+  images. The images were renamed in #769 (for example `api-core` → `api`, `frontend` → `web`),
   and tags from before the rename exist only under the old names. To roll back to such a tag,
   check out a commit from before the rename and run the playbook from that checkout.
 - The "up" task passes `--remove-orphans`, so containers of a renamed or removed service stop
@@ -305,13 +313,13 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 - The live config and the SAN certificate (`cert-name ayerble.com`) belong to `aaronpo97/ansible-fedora-config`.
 - The role refuses to run unless `-e biergarten_nginx_apply=true`.
 - `vhost.yml` backs up the existing conf (when present), renders, tests and reloads. On failure it restores the backup or removes the new file.
-- The 443 block renders once the certificate exists. A first certificate takes two runs.
+- The 443 block renders once the certificate exists. With `biergarten_nginx_manage_cert`, one run issues the certificate and renders the 443 block. If you create the certificate outside the role, run the role again after the certificate exists.
 - Certbot is off by default (`biergarten_nginx_manage_cert`). List every domain in `biergarten_nginx_cert_domains` when enabling it.
 - nginx needs SELinux `httpd_can_network_connect` on.
 
 ## Troubleshooting
 
-- `Missing sudo password`: add `--ask-become-pass`.
+- `Missing sudo password`: run from `deploy/ansible/` so `ansible.cfg` applies, or add `--ask-become-pass`.
 - `Check docker` fails and `journalctl -u docker` shows `IPv4 forwarding is disabled`: set `net.ipv4.ip_forward = 1`. See [Docker](#docker).
 - `biergarten_env.X is empty`: set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`.
 - `image_tag is required`: pass `-e image_tag=...`.

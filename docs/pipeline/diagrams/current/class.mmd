@@ -102,10 +102,15 @@ classDiagram
     }
 
     class RateLimitingHandler {
+        -RequestThrottle throttle
+        #SendAsync(request, cancellationToken) Task~HttpResponseMessage~
+    }
+
+    class RequestThrottle {
         -TimeSpan minimumInterval
         -TimeProvider timeProvider
         -SemaphoreSlim _gate
-        #SendAsync(request, cancellationToken) Task~HttpResponseMessage~
+        +WaitAsync(cancellationToken) Task
     }
     note for RateLimitingHandler "Registered once as the 'rate-limited' named HttpClient and shared by WikipediaEnrichmentService and NominatimAddressService — one global 1 req/sec budget for both."
 
@@ -336,7 +341,8 @@ classDiagram
     IDataGenerator ..> GenerationCall : returns
 
     ICuratedDataService <|.. CuratedJsonDataService : implements
-    CuratedJsonDataService ..> NameSampler : uses indirectly via orchestrator
+    PipelineOrchestrator ..> NameSampler : uses
+    RateLimitingHandler ..> RequestThrottle : waits on
 
     IEnrichmentService <|.. WikipediaEnrichmentService : implements
     IEnrichmentService <|.. MockEnrichmentService : implements
@@ -346,7 +352,6 @@ classDiagram
     IDataGenerator <|.. MockDataGenerator : implements
     ChatClientDataGenerator *-- IPromptDirectory : uses
     ChatClientDataGenerator ..> GenerationValidation : uses
-    MockDataGenerator ..> GenerationValidation : uses (via orchestrator's validation path)
     IPromptDirectory <|.. PromptDirectory : implements
 
     IAddressService <|.. NominatimAddressService : implements
