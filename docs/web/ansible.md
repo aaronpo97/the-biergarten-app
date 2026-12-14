@@ -1,7 +1,7 @@
 ---
 title: Ansible deployment
 description: 'Ansible playbooks and roles that deploy, reset and proxy The Biergarten App production stack.'
-lastUpdated: 2026-12-12
+lastUpdated: 2026-12-13
 tags:
   - ansible
   - deployment
@@ -26,7 +26,45 @@ Replace `<port>`, `<host>` and `<key>` with your values.
 | Python 3                         | Ansible modules run with Python on the host.                  |
 | SSH port open, host key recorded | CI connects with `StrictHostKeyChecking=yes`.                 |
 
-### Docker
+The [host playbooks](#host-playbooks-ansible-project) cover every requirement except the host key.
+Use them when you can. Follow the [manual steps](#prepare-the-host-by-hand) on a host without them.
+
+### Make the CI key
+
+Make a key only for CI on your workstation:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/biergarten_ci -N '' -C biergarten-ci
+```
+
+- Put the private key in the `DEPLOY_SSH_PRIVATE_KEY` CI/CD variable.
+- Only the `.pub` file goes to the host.
+
+### Prepare the host with ansible-project
+
+In `ansible-project`, add the deploy user to `provision/group_vars/webservers/vars.yml`:
+
+```yaml
+deploy_users:
+  - name: deploy
+    pubkeys:
+      - 'ssh-ed25519 AAAA... biergarten-ci' # content of ~/.ssh/biergarten_ci.pub
+```
+
+Then run the provision playbook from `provision/`:
+
+```bash
+ansible-playbook playbook.yml --ask-become-pass
+```
+
+The run installs Docker, opens SSH port 1997 in firewalld and SELinux, creates `deploy` with the key and a NOPASSWD sudo rule, and prints the SSH host key fingerprints at the end.
+Keep that output for the [host key](#record-the-host-key) step.
+
+To rotate the CI key, replace the entry in `pubkeys` and run the playbook again. The role removes the old key.
+
+### Prepare the host by hand
+
+#### Docker
 
 Install Docker Engine and the Compose plugin from the [official Docker instructions](https://docs.docker.com/engine/install/) for your distribution.
 Then turn on IPv4 forwarding and start the service:
@@ -38,24 +76,20 @@ sudo systemctl reset-failed docker
 sudo systemctl enable --now docker
 ```
 
-### Deploy user and SSH key
+#### Deploy user and SSH key
 
-Make a key only for CI on your workstation.
 Put the public key on the host:
 
 ```bash
 sudo useradd -m deploy
-ssh-keygen -t ed25519 -f ~/.ssh/biergarten_ci -N '' -C biergarten-ci
 sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-sudo install -m 600 -o deploy -g deploy ~/.ssh/biergarten_ci.pub /home/deploy/.ssh/authorized_keys
+sudo install -m 600 -o deploy -g deploy biergarten_ci.pub /home/deploy/.ssh/authorized_keys
 sudo restorecon -Rv /home/deploy/.ssh
 ```
 
-- If you make the key on a different machine, copy only the `.pub` file to the host.
-- `restorecon` gives `authorized_keys` the correct SELinux label. With an incorrect label, sshd refuses the key.
-- Put the private key in the `DEPLOY_SSH_PRIVATE_KEY` CI/CD variable.
+`restorecon` gives `authorized_keys` the correct SELinux label. With an incorrect label, sshd refuses the key.
 
-### Sudo rule
+#### Sudo rule
 
 ```bash
 echo 'deploy ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/deploy
@@ -65,7 +99,7 @@ sudo visudo -cf /etc/sudoers.d/deploy
 
 If you do not want a NOPASSWD rule, set `DEPLOY_BECOME_PASSWORD` for CI. On a workstation, `ansible.cfg` sets `become_ask_pass`, so `ansible-playbook` asks for the sudo password.
 
-### SSH port and host key
+#### SSH port
 
 Open the SSH port in firewalld:
 
@@ -76,14 +110,19 @@ sudo firewall-cmd --reload
 
 If sshd uses a port other than 22, also add the port to SELinux with `sudo semanage port -a -t ssh_port_t -p tcp <port>`.
 
-Record the host key from your workstation.
-Compare the fingerprints with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the host:
+### Record the host key
+
+Do this step by hand on both paths. CI uses the host key to prove it reached the real host, so check the key over a second channel, apart from the playbook.
+
+Scan the key from your workstation and print its fingerprints:
 
 ```bash
 ssh-keyscan -p <port> <host> > known_hosts
+ssh-keygen -lf known_hosts
 ```
 
-Put the file content in the `DEPLOY_SSH_KNOWN_HOSTS` CI/CD variable.
+Compare them with the fingerprints that the provision playbook printed, or with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub` on the host.
+When they match, put the file content in the `DEPLOY_SSH_KNOWN_HOSTS` CI/CD variable.
 
 ### Verify the host
 
@@ -307,10 +346,32 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 - The "up" task passes `--remove-orphans`, so containers of a renamed or removed service stop
   and free their host ports.
 
+## Host playbooks (ansible-project)
+
+A separate repository, [`aaronpo97/ansible-project`](https://github.com/aaronpo97/ansible-project), sets up the shared VPS and owns its live nginx config.
+Run it before the first deploy. Run it again when the host or the proxy config changes.
+
+| Path                                  | Purpose                                                                                                     |
+| ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `provision/playbook.yml`              | Base host: EPEL and CRB, nginx, Docker, firewalld, SELinux, fail2ban, SSH hardening, `dnf-automatic`        |
+| `deploy-apps/deploy-nginx-config.yml` | Renders every vhost, issues the SAN certificate (`cert-name ayerble.com`), runs health checks               |
+| `deploy-apps/domains/<domain>.yml`    | One file per domain. `thebiergarten.app.yml` proxies to `127.0.0.1:5656` and redirects `archive.` to Vercel |
+
+What the provision playbook changes on the host:
+
+- SSH moves to port 1997. `/etc/ssh/sshd_config.d/00-hardening.conf` turns off password and root login.
+- Docker manages its own NAT rules and turns on IPv4 forwarding.
+- Docker binds published ports to `127.0.0.1` by default. Only nginx is reachable from outside.
+- `ansible_user` of that repository joins the `docker` group.
+- Users in `deploy_users` get an SSH key and a NOPASSWD sudo rule. See [Prepare the host with ansible-project](#prepare-the-host-with-ansible-project).
+
+To change the public hostname or the upstream port of the app, edit `deploy-apps/domains/thebiergarten.app.yml` there and run `deploy-nginx-config.yml`.
+Use the same port as `biergarten_health_url` and the `web` service in `docker-compose.prod.yaml`.
+
 ## nginx reference role
 
 - Copy of the `thebiergarten.app` vhost. Not part of the normal deploy.
-- The live config and the SAN certificate (`cert-name ayerble.com`) belong to `aaronpo97/ansible-fedora-config`.
+- The live config and the SAN certificate (`cert-name ayerble.com`) belong to [ansible-project](#host-playbooks-ansible-project).
 - The role refuses to run unless `-e biergarten_nginx_apply=true`.
 - `vhost.yml` backs up the existing conf (when present), renders, tests and reloads. On failure it restores the backup or removes the new file.
 - The 443 block renders once the certificate exists. With `biergarten_nginx_manage_cert`, one run issues the certificate and renders the 443 block. If you create the certificate outside the role, run the role again after the certificate exists.
