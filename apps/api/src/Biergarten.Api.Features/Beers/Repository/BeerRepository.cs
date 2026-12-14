@@ -49,7 +49,12 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                     bp.RowVersion,
                     ar.AverageRating,
                     ISNULL(ar.RatingCount, 0) AS RatingCount,
-                    yr.Rating AS YourRating
+                    yr.Rating AS YourRating,
+                    ISNULL(lc.LikeCount, 0) AS LikeCount,
+                    CASE
+                        WHEN @RequestingUserId IS NULL THEN NULL
+                        ELSE CAST(CASE WHEN yl.BeerPostLikeID IS NULL THEN 0 ELSE 1 END AS BIT)
+                    END AS YouLiked
                 FROM Beer.BeerPost bp
                 INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
                 INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
@@ -57,9 +62,14 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
                 LEFT JOIN Beer.BeerPostAverageRating ar ON ar.BeerPostID = bp.BeerPostID
+                LEFT JOIN Beer.BeerPostLikeCount lc ON lc.BeerPostID = bp.BeerPostID
                 LEFT JOIN Beer.BeerPostActiveRating yr
                     ON yr.BeerPostID = bp.BeerPostID
                     AND yr.RatedByID = @RequestingUserId
+                LEFT JOIN Beer.BeerPostLike yl
+                    ON yl.BeerPostID = bp.BeerPostID
+                    AND yl.LikedByID = @RequestingUserId
+                    AND yl.ValidTo IS NULL
                 WHERE bp.BeerPostID = @BeerPostId
                 """,
                 new { BeerPostId = id, RequestingUserId = requestingUserId },
@@ -105,7 +115,12 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                     bp.RowVersion,
                     ar.AverageRating,
                     ISNULL(ar.RatingCount, 0) AS RatingCount,
-                    yr.Rating AS YourRating
+                    yr.Rating AS YourRating,
+                    ISNULL(lc.LikeCount, 0) AS LikeCount,
+                    CASE
+                        WHEN @RequestingUserId IS NULL THEN NULL
+                        ELSE CAST(CASE WHEN yl.BeerPostLikeID IS NULL THEN 0 ELSE 1 END AS BIT)
+                    END AS YouLiked
                 FROM Beer.BeerPost bp
                 INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
                 INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
@@ -113,9 +128,14 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
                 LEFT JOIN Beer.BeerPostAverageRating ar ON ar.BeerPostID = bp.BeerPostID
+                LEFT JOIN Beer.BeerPostLikeCount lc ON lc.BeerPostID = bp.BeerPostID
                 LEFT JOIN Beer.BeerPostActiveRating yr
                     ON yr.BeerPostID = bp.BeerPostID
                     AND yr.RatedByID = @RequestingUserId
+                LEFT JOIN Beer.BeerPostLike yl
+                    ON yl.BeerPostID = bp.BeerPostID
+                    AND yl.LikedByID = @RequestingUserId
+                    AND yl.ValidTo IS NULL
                 ORDER BY bp.CreatedAt DESC, bp.BeerPostID DESC
                 OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
                 """,
@@ -172,7 +192,12 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                     bp.RowVersion,
                     ar.AverageRating,
                     ISNULL(ar.RatingCount, 0) AS RatingCount,
-                    yr.Rating AS YourRating
+                    yr.Rating AS YourRating,
+                    ISNULL(lc.LikeCount, 0) AS LikeCount,
+                    CASE
+                        WHEN @RequestingUserId IS NULL THEN NULL
+                        ELSE CAST(CASE WHEN yl.BeerPostLikeID IS NULL THEN 0 ELSE 1 END AS BIT)
+                    END AS YouLiked
                 FROM Beer.BeerPost bp
                 INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
                 INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
@@ -180,9 +205,14 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
                 LEFT JOIN Beer.BeerPostAverageRating ar ON ar.BeerPostID = bp.BeerPostID
+                LEFT JOIN Beer.BeerPostLikeCount lc ON lc.BeerPostID = bp.BeerPostID
                 LEFT JOIN Beer.BeerPostActiveRating yr
                     ON yr.BeerPostID = bp.BeerPostID
                     AND yr.RatedByID = @RequestingUserId
+                LEFT JOIN Beer.BeerPostLike yl
+                    ON yl.BeerPostID = bp.BeerPostID
+                    AND yl.LikedByID = @RequestingUserId
+                    AND yl.ValidTo IS NULL
                 WHERE bp.BrewedByID = @BreweryPostId
                 ORDER BY bp.CreatedAt DESC, bp.BeerPostID DESC
                 OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
@@ -328,7 +358,12 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                         bp.RowVersion,
                         ar.AverageRating,
                         ISNULL(ar.RatingCount, 0) AS RatingCount,
-                        yr.Rating AS YourRating
+                        yr.Rating AS YourRating,
+                        ISNULL(lc.LikeCount, 0) AS LikeCount,
+                        CASE
+                            WHEN @RequestingUserId IS NULL THEN NULL
+                            ELSE CAST(CASE WHEN yl.BeerPostLikeID IS NULL THEN 0 ELSE 1 END AS BIT)
+                        END AS YouLiked
                     FROM Beer.BeerPost bp
                     INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
                     INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
@@ -336,9 +371,14 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                     LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
                     LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
                     LEFT JOIN Beer.BeerPostAverageRating ar ON ar.BeerPostID = bp.BeerPostID
+                    LEFT JOIN Beer.BeerPostLikeCount lc ON lc.BeerPostID = bp.BeerPostID
                     LEFT JOIN Beer.BeerPostActiveRating yr
                         ON yr.BeerPostID = bp.BeerPostID
                         AND yr.RatedByID = @RequestingUserId
+                    LEFT JOIN Beer.BeerPostLike yl
+                        ON yl.BeerPostID = bp.BeerPostID
+                        AND yl.LikedByID = @RequestingUserId
+                        AND yl.ValidTo IS NULL
                     WHERE bp.BeerPostID = @BeerPostId;
                     """,
                     new
@@ -424,8 +464,8 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>
-    ///     Holds one beer post row with its poster, brewery, brewery place, style, rating aggregates
-    ///     and the requesting user's rating.
+    ///     Holds one beer post row with its poster, brewery, brewery place, style, aggregates and the
+    ///     requesting user's rating and like.
     /// </summary>
     private sealed class BeerRow
     {
@@ -449,6 +489,8 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
         public double? AverageRating { get; set; }
         public int RatingCount { get; set; }
         public int? YourRating { get; set; }
+        public int LikeCount { get; set; }
+        public bool? YouLiked { get; set; }
 
         public BeerPost ToEntity() =>
             new()
@@ -496,6 +538,8 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                 AverageRating = AverageRating,
                 RatingCount = RatingCount,
                 YourRating = YourRating,
+                LikeCount = LikeCount,
+                YouLiked = YouLiked,
             };
     }
 }

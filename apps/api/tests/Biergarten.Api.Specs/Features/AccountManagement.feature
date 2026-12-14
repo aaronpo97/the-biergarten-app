@@ -102,7 +102,7 @@ Scenario: Deleting an account that still owns a brewery is rejected
     When I retrieve the public profile by ID without authentication
     Then the response has HTTP status 200
 
-Scenario: Deleting an account removes its ratings
+Scenario: Deleting an account removes its likes and ratings
     Given I have an existing account
     And I am logged in
     And a city exists
@@ -110,24 +110,31 @@ Scenario: Deleting an account removes its ratings
     And a beer style exists
     And I have created a beer
     And I rate the beer 5
+    And I like the beer
     And I rate the brewery 5
     And I have a valid access token for my account
     And I rate the beer 4
     And I rate the beer 2
+    And I like the beer
+    And I have unliked the beer
+    And I like the beer
     And I rate the brewery 3
     And I rate the brewery 2
+    And my account has an active and a closed like of the brewery
     When I delete my account
     Then the response has HTTP status 200
-    And my account should have these rating rows:
+    And my account should have these like and rating rows:
         | table           | active | closed |
+        | Beer likes      | 0      | 0      |
         | Beer ratings    | 0      | 0      |
+        | Brewery likes   | 0      | 0      |
         | Brewery ratings | 0      | 0      |
     And every beer read should show an anonymous visitor these values:
-        | averageRating | ratingCount |
-        | 5             | 1           |
+        | averageRating | ratingCount | likeCount |
+        | 5             | 1           | 1         |
     And retrieving the brewery by ID should show an average rating of 5 from 1 ratings
 
-Scenario: A rejected account deletion keeps its ratings
+Scenario: A rejected account deletion keeps its likes and ratings
     Given I have an existing account
     And I am logged in
     And a city exists
@@ -135,18 +142,25 @@ Scenario: A rejected account deletion keeps its ratings
     And a beer style exists
     And I have created a beer
     And I rate the beer 5
+    And I like the beer
     And I rate the brewery 5
     And I have a valid access token for my account
     And I rate the beer 4
     And I rate the beer 2
+    And I like the beer
+    And I have unliked the beer
+    And I like the beer
     And I rate the brewery 3
     And I rate the brewery 2
+    And my account has an active and a closed like of the brewery
     And I comment "Crisp." on the beer
     When I delete my account
     Then the response has HTTP status 409
-    And my account should have these rating rows:
+    And my account should have these like and rating rows:
         | table           | active | closed |
+        | Beer likes      | 1      | 1      |
         | Beer ratings    | 1      | 1      |
+        | Brewery likes   | 1      | 1      |
         | Brewery ratings | 1      | 1      |
 
 Scenario Outline: Account endpoints reject requests without an access token

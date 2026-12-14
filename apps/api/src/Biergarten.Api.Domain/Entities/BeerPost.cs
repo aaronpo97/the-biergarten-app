@@ -24,9 +24,11 @@ public sealed class BeerPost
     // Aggregates
     public double? AverageRating { get; set; }
     public int RatingCount { get; set; }
+    public int LikeCount { get; set; }
 
     // Requesting user's own state; null for an anonymous request
     public int? YourRating { get; set; }
+    public bool? YouLiked { get; set; }
 
     // Navigation Properties
     public UserAccount? PostedBy { get; set; }

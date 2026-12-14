@@ -51,6 +51,13 @@ public record BeerStyleSummaryDto(Guid BeerStyleId, string StyleName);
 ///     Contains the requesting user's own active rating, or null when they have not rated the beer
 ///     or the request is anonymous.
 /// </param>
+/// <param name="LikeCount">
+///     Contains the number of active likes.
+/// </param>
+/// <param name="YouLiked">
+///     Indicates whether the requesting user has an active like, or null when the request is
+///     anonymous.
+/// </param>
 public record BeerDto(
     Guid BeerPostId,
     string Name,
@@ -66,5 +73,7 @@ public record BeerDto(
     byte[]? RowVersion,
     double? AverageRating,
     int RatingCount,
-    int? YourRating
+    int? YourRating,
+    int LikeCount,
+    bool? YouLiked
 );

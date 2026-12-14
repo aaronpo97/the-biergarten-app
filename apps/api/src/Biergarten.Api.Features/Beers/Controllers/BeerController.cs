@@ -1,8 +1,10 @@
 using Biergarten.Api.Features.Beers.Commands.CreateBeer;
 using Biergarten.Api.Features.Beers.Commands.CreateBeerComment;
 using Biergarten.Api.Features.Beers.Commands.DeleteBeer;
+using Biergarten.Api.Features.Beers.Commands.LikeBeer;
 using Biergarten.Api.Features.Beers.Commands.RemoveBeerRating;
 using Biergarten.Api.Features.Beers.Commands.SubmitBeerRating;
+using Biergarten.Api.Features.Beers.Commands.UnlikeBeer;
 using Biergarten.Api.Features.Beers.Commands.UpdateBeer;
 using Biergarten.Api.Features.Beers.Dtos;
 using Biergarten.Api.Features.Beers.Queries.GetAllBeers;
@@ -300,5 +302,39 @@ public class BeerController(IMediator mediator) : ControllerBase
                 Payload = comment,
             }
         );
+    }
+
+    /// <summary>
+    ///     Records the authenticated user's like of a beer post.
+    /// </summary>
+    /// <returns>
+    ///     <c>204 No Content</c>, also when the user already likes the post, or
+    ///     <c>404 Not Found</c> if the post is absent.
+    /// </returns>
+    [HttpPut("{id:guid}/like")]
+    public async Task<IActionResult> Like(Guid id, CancellationToken cancellationToken)
+    {
+        await mediator.Send(
+            new LikeBeerCommand(id, User.GetAuthenticatedUserId()),
+            cancellationToken
+        );
+        return NoContent();
+    }
+
+    /// <summary>
+    ///     Removes the authenticated user's like of a beer post.
+    /// </summary>
+    /// <returns>
+    ///     <c>204 No Content</c>, also when the user has no like, or <c>404 Not Found</c> if the
+    ///     post is absent.
+    /// </returns>
+    [HttpDelete("{id:guid}/like")]
+    public async Task<IActionResult> Unlike(Guid id, CancellationToken cancellationToken)
+    {
+        await mediator.Send(
+            new UnlikeBeerCommand(id, User.GetAuthenticatedUserId()),
+            cancellationToken
+        );
+        return NoContent();
     }
 }

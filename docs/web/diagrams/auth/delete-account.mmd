@@ -34,8 +34,8 @@ sequenceDiagram
         activate UserMgr
         UserMgr->>UserStore: DeleteAsync(user)
         activate UserStore
-        UserStore->>DB: One batch: lock UserAccount WITH (XLOCK, HOLDLOCK) WHERE UserAccountID = @Id AND RowVersion = @RowVersion<br/>(50404 if the row is gone, 50409 if it changed), lock the rated breweries and beers WITH (HOLDLOCK),<br/>delete the ratings, delete the follows WITH (HOLDLOCK),<br/>DELETE FROM UserAccount WHERE UserAccountID = @Id
-        Note right of UserStore: UserCredential, UserVerification, and UserProfile cascade on delete<br/>(UserAvatar cascades transitively through UserProfile).<br/>The account's ratings and follows are deleted in the same transaction.<br/>Posts, comments, and photos use ON DELETE NO ACTION:<br/>if any reference this account, the DELETE throws a foreign key violation (SQL error 547)<br/>and the whole transaction rolls back
+        UserStore->>DB: One batch: lock UserAccount WITH (XLOCK, HOLDLOCK) WHERE UserAccountID = @Id AND RowVersion = @RowVersion<br/>(50404 if the row is gone, 50409 if it changed), lock the liked and rated breweries and beers WITH (HOLDLOCK),<br/>delete the likes and ratings, delete the follows WITH (HOLDLOCK),<br/>DELETE FROM UserAccount WHERE UserAccountID = @Id
+        Note right of UserStore: UserCredential, UserVerification, and UserProfile cascade on delete<br/>(UserAvatar cascades transitively through UserProfile).<br/>The account's likes, ratings and follows are deleted in the same transaction.<br/>Posts, comments, and photos use ON DELETE NO ACTION:<br/>if any reference this account, the DELETE throws a foreign key violation (SQL error 547)<br/>and the whole transaction rolls back
 
         alt Foreign key violation (dependent records exist)
             UserStore-->>UserMgr: IdentityResult.Failed (AccountHasDependentRecords)

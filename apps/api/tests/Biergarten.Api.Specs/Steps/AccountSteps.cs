@@ -21,6 +21,9 @@ public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     private const string RegisteredUsernameKey = "registeredUsername";
     private const string RegisteredUserIdKey = "registeredUserId";
 
+    // Written by BrewerySteps.
+    private const string BreweryPostIdKey = "breweryPostId";
+
     private const string CurrentUsernameKey = "accountCurrentUsername";
     private const string NewUsernameKey = "accountNewUsername";
     private const string NewEmailKey = "accountNewEmail";
@@ -196,7 +199,28 @@ public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await SendAsync(request);
     }
 
-    [Then("my account should have these rating rows:")]
+    // The brewery like endpoints are still to come, so the fixture inserts the rows directly.
+    [Given("my account has an active and a closed like of the brewery")]
+    public async Task GivenMyAccountHasBreweryLikes()
+    {
+        await using DbConnection connection = await OpenConnectionAsync();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO Brewery.BreweryPostLike (BreweryPostID, LikedByID, ValidFrom, ValidTo)
+            VALUES
+                (@BreweryPostId, @UserAccountId, DATEADD(day, -2, SYSUTCDATETIME()),
+                    DATEADD(day, -1, SYSUTCDATETIME())),
+                (@BreweryPostId, @UserAccountId, SYSUTCDATETIME(), NULL);
+            """,
+            new
+            {
+                BreweryPostId = Scenario.Get<Guid>(BreweryPostIdKey),
+                UserAccountId = Scenario.Get<Guid>(RegisteredUserIdKey),
+            }
+        );
+    }
+
+    [Then("my account should have these like and rating rows:")]
     public async Task ThenMyAccountShouldHaveTheseRows(Table table)
     {
         await using DbConnection connection = await OpenConnectionAsync();
@@ -209,10 +233,17 @@ public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             SELECT t.Name,
                 COUNT(CASE WHEN x.Kind IS NOT NULL AND x.ValidTo IS NULL THEN 1 END),
                 COUNT(x.ValidTo)
-            FROM (VALUES (N'Beer ratings'), (N'Brewery ratings')) AS t (Name)
+            FROM (VALUES (N'Beer likes'), (N'Beer ratings'), (N'Brewery likes'),
+                (N'Brewery ratings')) AS t (Name)
             LEFT JOIN (
-                SELECT N'Beer ratings' AS Kind, ValidTo FROM Beer.BeerPostRating
+                SELECT N'Beer likes' AS Kind, ValidTo FROM Beer.BeerPostLike
+                WHERE LikedByID = @UserAccountId
+                UNION ALL
+                SELECT N'Beer ratings', ValidTo FROM Beer.BeerPostRating
                 WHERE RatedByID = @UserAccountId
+                UNION ALL
+                SELECT N'Brewery likes', ValidTo FROM Brewery.BreweryPostLike
+                WHERE LikedByID = @UserAccountId
                 UNION ALL
                 SELECT N'Brewery ratings', ValidTo FROM Brewery.BreweryPostRating
                 WHERE RatedByID = @UserAccountId

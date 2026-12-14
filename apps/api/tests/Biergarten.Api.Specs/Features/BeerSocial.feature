@@ -1,6 +1,6 @@
 Feature: Beer Social
 As a registered user
-I want to comment on beers, rate them and remove my rating
+I want to comment on beers, rate them and like them
 So that I can share my opinion of a beer and change it over time
 
 Background:
@@ -251,7 +251,99 @@ Scenario: Commenting with a deleted account returns not found
     Then the response has HTTP status 404
     And the response JSON should have "message" equal "User not found."
 
-Scenario: Every beer read shows the ratings of several users
+Scenario: Liking a beer records it
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I like the beer
+    Then the response has HTTP status 204
+    And the beer should have 1 active and 0 closed likes from me
+
+Scenario: Liking a beer twice keeps one active like
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I like the beer
+    When I like the beer
+    Then the response has HTTP status 204
+    And the beer should have 1 active and 0 closed likes from me
+
+Scenario: Unliking a beer closes the like
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I like the beer
+    When I unlike the beer
+    Then the response has HTTP status 204
+    And the beer should have 0 active and 1 closed likes from me
+
+Scenario: Unliking a beer without a like changes nothing
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    When I unlike the beer
+    Then the response has HTTP status 204
+    And the beer should have 0 active and 0 closed likes from me
+
+Scenario: Unliking a like whose start is not in the past closes it
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And my like of the beer starts in one hour
+    When I unlike the beer
+    Then the response has HTTP status 204
+    And my closed like of the beer should end 1 millisecond after it starts
+
+Scenario: Liking a beer requires authentication
+    When an anonymous visitor likes a beer
+    Then the response has HTTP status 401
+
+Scenario: Unliking a beer requires authentication
+    When an anonymous visitor unlikes a beer
+    Then the response has HTTP status 401
+
+Scenario: Liking a non-existent beer returns not found
+    Given I have an existing account
+    And I am logged in
+    When I like a non-existent beer
+    Then the response has HTTP status 404
+    And the response JSON should have "message" equal "Beer not found."
+
+Scenario: Unliking a non-existent beer returns not found
+    Given I have an existing account
+    And I am logged in
+    When I unlike a non-existent beer
+    Then the response has HTTP status 404
+
+Scenario: Liking a beer with a deleted account returns not found
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I am logged in as a different user
+    When I delete my account
+    And I like the beer
+    Then the response has HTTP status 404
+    And the response JSON should have "message" equal "User not found."
+
+Scenario: Every beer read shows the ratings and likes of several users
     Given I have an existing account
     And I am logged in
     And a city exists
@@ -259,17 +351,19 @@ Scenario: Every beer read shows the ratings of several users
     And a beer style exists
     And I have created a beer
     And I rate the beer 5
+    And I like the beer
     And I am logged in as a different user
     And I rate the beer 2
+    And I like the beer
     And I am logged in
     Then every beer read should show me these values:
-        | averageRating | ratingCount | yourRating |
-        | 3.5           | 2           | 5          |
+        | averageRating | ratingCount | likeCount | yourRating | youLiked |
+        | 3.5           | 2           | 2         | 5          | true     |
     And every beer read should show an anonymous visitor these values:
-        | averageRating | ratingCount | yourRating |
-        | 3.5           | 2           | null       |
+        | averageRating | ratingCount | likeCount | yourRating | youLiked |
+        | 3.5           | 2           | 2         | null       | null     |
 
-Scenario: A removed rating is left out of the aggregates
+Scenario: A removed rating and an unliked like are left out of the aggregates
     Given I have an existing account
     And I am logged in
     And a city exists
@@ -279,11 +373,13 @@ Scenario: A removed rating is left out of the aggregates
     And I am logged in as a different user
     And I rate the beer 4
     And I have removed my rating of the beer
+    And I like the beer
+    And I have unliked the beer
     Then every beer read should show me these values:
-        | averageRating | ratingCount | yourRating |
-        | null          | 0           | null       |
+        | averageRating | ratingCount | likeCount | yourRating | youLiked |
+        | null          | 0           | 0         | null       | false    |
 
-Scenario: Updating a beer returns its ratings
+Scenario: Updating a beer returns its ratings and likes
     Given I have an existing account
     And I am logged in
     And a city exists
@@ -291,10 +387,11 @@ Scenario: Updating a beer returns its ratings
     And a beer style exists
     And I have created a beer
     And I rate the beer 4
+    And I like the beer
     When I update the beer with values:
         | Name    | Description | Abv | Ibu |
         | Renamed | New details | 5.0 | 20  |
     Then the response has HTTP status 200
     And the returned beer should show these values:
-        | averageRating | ratingCount | yourRating |
-        | 4             | 1           | 4          |
+        | averageRating | ratingCount | likeCount | yourRating | youLiked |
+        | 4             | 1           | 1         | 4          | true     |

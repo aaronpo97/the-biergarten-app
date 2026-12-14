@@ -174,7 +174,7 @@ The default (`headless: true`) is set in `apps/web/vite.config.ts`.
 - JWT token generation, validation, and claims handling
 - Invalid credentials and 404 error responses (via Biergarten.Api.Specs)
 - Account management: username, email, password, and profile updates, and
-  account deletion (removes the account's ratings; blocked while dependent
+  account deletion (removes the account's likes and ratings; blocked while dependent
   posts, comments, or photos exist)
 - User get-by-id/get-all queries
 - Follow and unfollow, follow status, and the following list (handler tests,
@@ -184,9 +184,9 @@ The default (`headless: true`) is set in `apps/web/vite.config.ts`.
 **Biergarten.Api.Features.Tests/Beers**:
 
 - Beer create/update/delete commands, get-by-id/get-all/per-brewery queries and the style list
-- Beer rating, rating removal and comment handlers, with their validators
+- Beer rating, rating removal, comment, like and unlike handlers, with their validators
 - `Beers.feature` and `BeerSocial.feature` in Biergarten.Api.Specs, which also cover the stored
-  rating and comment rows, and the rating aggregates that each beer read returns
+  rating, comment and like rows, and the rating and like aggregates that each beer read returns
   to signed-in and anonymous callers
 
 **Biergarten.Api.Features.Tests/Breweries**:
@@ -351,7 +351,7 @@ Biergarten.Api.Specs/
 │   ├── TokenRefresh.feature            # Refresh token scenarios
 │   ├── AccessTokenValidation.feature   # Protected endpoint access scenarios
 │   ├── Beers.feature                   # Beer create/read/update/delete, per-brewery list and style list scenarios
-│   ├── BeerSocial.feature              # Beer ratings, comments and the rating aggregates on beer reads
+│   ├── BeerSocial.feature              # Beer ratings, comments, likes and the aggregates on beer reads
 │   ├── Breweries.feature               # Brewery create/read/update/delete and count scenarios
 │   ├── NotFound.feature                # 404 handling
 │   ├── AccountManagement.feature       # Username, email, password, profile updates and account deletion

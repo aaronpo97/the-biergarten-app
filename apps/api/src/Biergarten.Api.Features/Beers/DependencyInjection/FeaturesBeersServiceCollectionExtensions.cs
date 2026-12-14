@@ -16,6 +16,7 @@ public static class FeaturesBeersServiceCollectionExtensions
     {
         services.AddScoped<IBeerRepository, BeerRepository>();
         services.AddScoped<IBeerCommentRepository, BeerCommentRepository>();
+        services.AddScoped<IBeerLikeRepository, BeerLikeRepository>();
         services.AddScoped<IBeerRatingRepository, BeerRatingRepository>();
         services.AddScoped<IBeerStyleRepository, BeerStyleRepository>();
         return services;

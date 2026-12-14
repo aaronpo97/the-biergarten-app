@@ -247,6 +247,104 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             .Equal(comments.Split(", "));
     }
 
+    private async Task SendLikeAsync(HttpMethod method, Guid beerPostId, bool authenticated = true)
+    {
+        HttpRequestMessage request = new(method, $"/api/beer/{beerPostId}/like");
+        if (authenticated)
+            request.Headers.Add("Authorization", $"Bearer {(string)Scenario[AccessTokenKey]}");
+        await SendAndStoreAsync(request);
+    }
+
+    [Given("I like the beer")]
+    public async Task GivenILikeTheBeer()
+    {
+        await SendLikeAsync(HttpMethod.Put, BeerPostId);
+        AssertFixtureStatus(204, "like");
+    }
+
+    [When("I like the beer")]
+    public Task WhenILikeTheBeer() => SendLikeAsync(HttpMethod.Put, BeerPostId);
+
+    [Given("I have unliked the beer")]
+    public async Task GivenIHaveUnlikedTheBeer()
+    {
+        await SendLikeAsync(HttpMethod.Delete, BeerPostId);
+        AssertFixtureStatus(204, "unlike");
+    }
+
+    [When("I unlike the beer")]
+    public Task WhenIUnlikeTheBeer() => SendLikeAsync(HttpMethod.Delete, BeerPostId);
+
+    [When("I like a non-existent beer")]
+    public Task WhenILikeANonExistentBeer() => SendLikeAsync(HttpMethod.Put, Guid.NewGuid());
+
+    [When("I unlike a non-existent beer")]
+    public Task WhenIUnlikeANonExistentBeer() => SendLikeAsync(HttpMethod.Delete, Guid.NewGuid());
+
+    [When("an anonymous visitor likes a beer")]
+    public Task WhenAnAnonymousVisitorLikesABeer() =>
+        SendLikeAsync(HttpMethod.Put, Guid.NewGuid(), authenticated: false);
+
+    [When("an anonymous visitor unlikes a beer")]
+    public Task WhenAnAnonymousVisitorUnlikesABeer() =>
+        SendLikeAsync(HttpMethod.Delete, Guid.NewGuid(), authenticated: false);
+
+    [Given("my like of the beer starts in one hour")]
+    public async Task GivenMyLikeStartsInOneHour()
+    {
+        // A start in the future makes the close take the same-millisecond path every time.
+        await using DbConnection connection = await OpenConnectionAsync();
+        await connection.ExecuteAsync(
+            """
+            INSERT INTO Beer.BeerPostLike (BeerPostID, LikedByID, ValidFrom)
+            SELECT bp.BeerPostID, bp.PostedByID, DATEADD(hour, 1, SYSUTCDATETIME())
+            FROM Beer.BeerPost bp
+            WHERE bp.BeerPostID = @BeerPostId;
+            """,
+            new { BeerPostId }
+        );
+    }
+
+    // The poster of the fixture beer is the user who likes it.
+    private async Task<List<LikeRow>> MyLikesAsync()
+    {
+        await using DbConnection connection = await OpenConnectionAsync();
+        return (
+            await connection.QueryAsync<LikeRow>(
+                """
+                SELECT l.ValidFrom, l.ValidTo
+                FROM Beer.BeerPostLike l
+                INNER JOIN Beer.BeerPost bp
+                    ON bp.BeerPostID = l.BeerPostID AND bp.PostedByID = l.LikedByID
+                WHERE l.BeerPostID = @BeerPostId;
+                """,
+                new { BeerPostId }
+            )
+        ).ToList();
+    }
+
+    private sealed record LikeRow(DateTime ValidFrom, DateTime? ValidTo);
+
+    [Then("the beer should have {int} active and {int} closed likes from me")]
+    public async Task ThenTheBeerShouldHaveLikesFromMe(int active, int closed)
+    {
+        List<LikeRow> rows = await MyLikesAsync();
+
+        rows.Count(row => row.ValidTo is null).Should().Be(active);
+        rows.Count(row => row.ValidTo is not null).Should().Be(closed);
+    }
+
+    [Then("my closed like of the beer should end {int} millisecond after it starts")]
+    public async Task ThenMyClosedLikeShouldEndAfterItStarts(int milliseconds)
+    {
+        LikeRow closed = (await MyLikesAsync())
+            .Should()
+            .ContainSingle(row => row.ValidTo != null)
+            .Subject;
+
+        closed.ValidTo.Should().Be(closed.ValidFrom.AddMilliseconds(milliseconds));
+    }
+
     [Then("every beer read should show me these values:")]
     public Task ThenEveryBeerReadShouldShowMe(Table table) =>
         AssertEveryBeerReadAsync(table, authenticated: true);

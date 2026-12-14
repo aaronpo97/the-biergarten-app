@@ -58,6 +58,8 @@ public class BeerDtoMapperTests
         dto.AverageRating.Should().BeNull();
         dto.RatingCount.Should().Be(0);
         dto.YourRating.Should().BeNull();
+        dto.LikeCount.Should().Be(0);
+        dto.YouLiked.Should().BeNull();
     }
 
     [Fact]

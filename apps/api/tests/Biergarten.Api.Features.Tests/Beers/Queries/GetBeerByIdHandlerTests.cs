@@ -43,6 +43,8 @@ public class GetBeerByIdHandlerTests
         beer.AverageRating = 3.5;
         beer.RatingCount = 2;
         beer.YourRating = 4;
+        beer.LikeCount = 3;
+        beer.YouLiked = true;
         _repoMock
             .Setup(r => r.GetByIdAsync(beer.BeerPostId, userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync(beer);
@@ -55,6 +57,8 @@ public class GetBeerByIdHandlerTests
         result!.AverageRating.Should().Be(3.5);
         result.RatingCount.Should().Be(2);
         result.YourRating.Should().Be(4);
+        result.LikeCount.Should().Be(3);
+        result.YouLiked.Should().BeTrue();
     }
 
     [Fact]

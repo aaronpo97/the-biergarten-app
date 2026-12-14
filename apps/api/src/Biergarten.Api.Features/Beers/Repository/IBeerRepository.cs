@@ -6,8 +6,9 @@ namespace Biergarten.Api.Features.Beers.Repository;
 ///     Defines persistence operations for beer posts.
 /// </summary>
 /// <remarks>
-///     Each post that a read returns carries its rating aggregates. A <c>requestingUserId</c> adds
-///     that user's own rating; with <see langword="null" />, it is null.
+///     Each post that a read returns carries its rating and like aggregates. A
+///     <c>requestingUserId</c> adds that user's own rating and like; with <see langword="null" />,
+///     both are null.
 /// </remarks>
 public interface IBeerRepository
 {

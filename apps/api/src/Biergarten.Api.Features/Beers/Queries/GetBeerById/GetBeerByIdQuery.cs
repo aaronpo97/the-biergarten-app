@@ -8,8 +8,8 @@ namespace Biergarten.Api.Features.Beers.Queries.GetBeerById;
 /// </summary>
 /// <param name="BeerPostId">Identifies the beer post.</param>
 /// <param name="RequestingUserId">
-///     The caller's user ID, when authenticated, so the result can include their own rating; null
-///     for anonymous requests.
+///     The caller's user ID, when authenticated, so the result can include their own rating and
+///     like; null for anonymous requests.
 /// </param>
 /// <remarks>
 ///     The handler returns <see langword="null" /> when the post is absent.

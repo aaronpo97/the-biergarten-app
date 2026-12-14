@@ -233,7 +233,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Removes the account's ratings of beers and breweries (closed rows included), its
+    ///     Removes the account's likes and ratings of beers and breweries (closed rows included), its
     ///     <c>Social.UserFollow</c> rows in both directions, and then the <c>Auth.UserAccount</c> row
     ///     in one transaction, if the account row still has the
     ///     <see cref="ApplicationUser.RowVersion" /> that the user was read with. The foreign keys from
@@ -241,11 +241,11 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     ///     cascade (<c>Social.UserAvatar</c> cascades transitively through
     ///     <c>Social.UserProfile</c> ). Posts, comments, and photos reference the account with
     ///     <c>ON DELETE NO ACTION</c> by design: while the account has any of those, the delete fails
-    ///     with a foreign key violation, the whole transaction rolls back (ratings and follows
+    ///     with a foreign key violation, the whole transaction rolls back (likes, ratings and follows
     ///     stay), and the violation is surfaced as a failed <see cref="IdentityResult" />.
     ///     <para>
-    ///         The batch locks in one order: the account row, the rated brewery rows, the rated
-    ///         beer rows, and then the child rows. See
+    ///         The batch locks in one order: the account row, the liked and rated brewery rows, the
+    ///         liked and rated beer rows, and then the child rows. See
     ///         <c>docs/web/write-design.md</c>, D6.
     ///     </para>
     /// </remarks>
@@ -259,10 +259,10 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         try
         {
             // Lock order: account, breweries, beers, then the child rows. XLOCK holds the account
-            // row until COMMIT, and the rating writers lock that row first, so they wait.
-            // The shared locks on the rated posts make a brewery or beer delete, which
+            // row until COMMIT, and the like and rating writers lock that row first, so they wait.
+            // The shared locks on the liked and rated posts make a brewery or beer delete, which
             // cascades from the post to the same child rows, wait as well. FORCESEEK on the
-            // parent reads and on the rating deletes limits their locks to this
+            // parent reads and on the like and rating deletes limits their locks to this
             // account's rows. A follow by another user locks its own account only, so HOLDLOCK on
             // each follow delete (one index seek) keeps this account's key range locked and a
             // concurrent follow cannot make the account delete fail with error 547.
@@ -287,17 +287,27 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
                     SELECT @Locked = COUNT(*)
                     FROM Brewery.BreweryPost AS b WITH (FORCESEEK, HOLDLOCK)
                     WHERE b.BreweryPostID IN (
+                        SELECT BreweryPostID FROM Brewery.BreweryPostLike WHERE LikedByID = @Id
+                        UNION ALL
                         SELECT BreweryPostID FROM Brewery.BreweryPostRating WHERE RatedByID = @Id
                     );
 
                     SELECT @Locked = COUNT(*)
                     FROM Beer.BeerPost AS b WITH (FORCESEEK, HOLDLOCK)
                     WHERE b.BeerPostID IN (
+                        SELECT BeerPostID FROM Beer.BeerPostLike WHERE LikedByID = @Id
+                        UNION ALL
                         SELECT BeerPostID FROM Beer.BeerPostRating WHERE RatedByID = @Id
                     );
 
+                    DELETE l FROM Beer.BeerPostLike AS l WITH (FORCESEEK)
+                    WHERE l.LikedByID = @Id;
+
                     DELETE r FROM Beer.BeerPostRating AS r WITH (FORCESEEK)
                     WHERE r.RatedByID = @Id;
+
+                    DELETE l FROM Brewery.BreweryPostLike AS l WITH (FORCESEEK)
+                    WHERE l.LikedByID = @Id;
 
                     DELETE r FROM Brewery.BreweryPostRating AS r WITH (FORCESEEK)
                     WHERE r.RatedByID = @Id;

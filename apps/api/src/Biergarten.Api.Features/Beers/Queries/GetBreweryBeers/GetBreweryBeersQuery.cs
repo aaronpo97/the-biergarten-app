@@ -15,8 +15,8 @@ namespace Biergarten.Api.Features.Beers.Queries.GetBreweryBeers;
 ///     Specifies the number of results to skip; <see langword="null" /> means zero.
 /// </param>
 /// <param name="RequestingUserId">
-///     The caller's user ID, when authenticated, so each result can include their own rating; null
-///     for anonymous requests.
+///     The caller's user ID, when authenticated, so each result can include their own rating and
+///     like; null for anonymous requests.
 /// </param>
 public record GetBreweryBeersQuery(
     Guid BreweryPostId,

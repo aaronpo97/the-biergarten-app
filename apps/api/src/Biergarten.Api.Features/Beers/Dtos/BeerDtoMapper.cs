@@ -55,7 +55,9 @@ public static class BeerDtoMapper
             beer.RowVersion,
             beer.AverageRating,
             beer.RatingCount,
-            beer.YourRating
+            beer.YourRating,
+            beer.LikeCount,
+            beer.YouLiked
         );
     }
 }
