@@ -23,14 +23,17 @@ public class GetBreweryBeersHandlerTests
     public async Task Handle_PassesBreweryAndPaging_AndKeepsTheRepositoryOrder()
     {
         Guid breweryId = Guid.NewGuid();
+        Guid userId = Guid.NewGuid();
         BeerPost newer = BeerFixtures.LoadedBeer(name: "Newer");
         BeerPost older = BeerFixtures.LoadedBeer(name: "Older");
         _repoMock
-            .Setup(r => r.GetByBreweryAsync(breweryId, 10, 20, It.IsAny<CancellationToken>()))
+            .Setup(r =>
+                r.GetByBreweryAsync(breweryId, 10, 20, userId, It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync([newer, older]);
 
         IEnumerable<BeerDto> result = await _handler.Handle(
-            new GetBreweryBeersQuery(breweryId, 10, 20),
+            new GetBreweryBeersQuery(breweryId, 10, 20, userId),
             CancellationToken.None
         );
 
@@ -47,6 +50,7 @@ public class GetBreweryBeersHandlerTests
                     breweryId,
                     BeerListLimits.DefaultLimit,
                     0,
+                    null,
                     It.IsAny<CancellationToken>()
                 )
             )
@@ -70,6 +74,7 @@ public class GetBreweryBeersHandlerTests
                     breweryId,
                     It.IsAny<int>(),
                     It.IsAny<int>(),
+                    null,
                     It.IsAny<CancellationToken>()
                 )
             )

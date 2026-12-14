@@ -41,7 +41,10 @@ public class BeerController(IMediator mediator) : ControllerBase
         CancellationToken cancellationToken
     )
     {
-        BeerDto? beer = await mediator.Send(new GetBeerByIdQuery(id), cancellationToken);
+        BeerDto? beer = await mediator.Send(
+            new GetBeerByIdQuery(id, User.GetAuthenticatedUserIdOrNull()),
+            cancellationToken
+        );
         if (beer is null)
             return NotFound(new ResponseBody { Message = $"Beer with ID {id} not found." });
 
@@ -67,7 +70,7 @@ public class BeerController(IMediator mediator) : ControllerBase
     )
     {
         IEnumerable<BeerDto> beers = await mediator.Send(
-            new GetAllBeersQuery(limit, offset),
+            new GetAllBeersQuery(limit, offset, User.GetAuthenticatedUserIdOrNull()),
             cancellationToken
         );
         return Ok(
@@ -102,7 +105,7 @@ public class BeerController(IMediator mediator) : ControllerBase
     )
     {
         IEnumerable<BeerDto> beers = await mediator.Send(
-            new GetBreweryBeersQuery(breweryId, limit, offset),
+            new GetBreweryBeersQuery(breweryId, limit, offset, User.GetAuthenticatedUserIdOrNull()),
             cancellationToken
         );
         return Ok(

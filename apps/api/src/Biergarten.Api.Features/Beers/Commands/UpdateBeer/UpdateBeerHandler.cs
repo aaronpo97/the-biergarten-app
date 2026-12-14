@@ -48,6 +48,7 @@ public class UpdateBeerHandler(IBeerRepository repository)
                 Ibu = request.Ibu,
                 BeerStyleId = request.BeerStyleId,
             },
+            request.RequestingUserId,
             cancellationToken
         );
 

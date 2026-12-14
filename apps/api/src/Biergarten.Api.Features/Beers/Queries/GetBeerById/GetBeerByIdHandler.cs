@@ -19,7 +19,11 @@ public class GetBeerByIdHandler(IBeerRepository repository)
         CancellationToken cancellationToken
     )
     {
-        BeerPost? beer = await repository.GetByIdAsync(request.BeerPostId, cancellationToken);
+        BeerPost? beer = await repository.GetByIdAsync(
+            request.BeerPostId,
+            request.RequestingUserId,
+            cancellationToken
+        );
         return beer?.ToDto();
     }
 }

@@ -49,6 +49,18 @@ public class BeerDtoMapperTests
     }
 
     [Fact]
+    public void ToDto_MapsNullRequesterFields_ForAnAnonymousRead()
+    {
+        BeerPost beer = BeerFixtures.LoadedBeer();
+
+        BeerDto dto = beer.ToDto();
+
+        dto.AverageRating.Should().BeNull();
+        dto.RatingCount.Should().Be(0);
+        dto.YourRating.Should().BeNull();
+    }
+
+    [Fact]
     public void ToDto_Throws_WhenBreweryIsNotLoaded()
     {
         BeerPost beer = BeerFixtures.LoadedBeer();

@@ -32,6 +32,8 @@ public class BeerRatingRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
+            // The batch locks the account row first, then the beer row. An account delete starts at
+            // the account row, so the two writes wait for each other in turn.
             // The shared HOLDLOCK on the beer row blocks a cascade delete and takes the parent
             // lock before the rating rows, in the same order as that delete, so the two cannot
             // deadlock. The key lock on the active rating serialises requests by one user, so a
@@ -42,57 +44,53 @@ public class BeerRatingRepository(ISqlConnectionFactory connectionFactory)
                     """
                     SET XACT_ABORT ON;
 
-                    BEGIN TRY
-                        BEGIN TRAN;
+                    BEGIN TRAN;
 
-                        IF NOT EXISTS (
-                            SELECT 1 FROM Beer.BeerPost WITH (HOLDLOCK)
-                            WHERE BeerPostID = @BeerPostId
-                        )
-                            THROW 50404, 'Beer not found.', 1;
+                    IF NOT EXISTS (
+                        SELECT 1 FROM Auth.UserAccount WITH (HOLDLOCK)
+                        WHERE UserAccountID = @UserId
+                    )
+                        THROW 50404, 'User not found.', 1;
 
-                        IF NOT EXISTS (
-                            SELECT 1 FROM Beer.BeerPostRating WITH (UPDLOCK, HOLDLOCK)
-                            WHERE BeerPostID = @BeerPostId
-                              AND RatedByID = @UserId
-                              AND ValidTo IS NULL
-                              AND Rating = @Rating
-                        )
-                        BEGIN
-                            DECLARE @Now DATETIME2(3) = SYSUTCDATETIME();
-                            DECLARE @ChangedAt DATETIME2(3);
+                    IF NOT EXISTS (
+                        SELECT 1 FROM Beer.BeerPost WITH (HOLDLOCK)
+                        WHERE BeerPostID = @BeerPostId
+                    )
+                        THROW 50404, 'Beer not found.', 1;
 
-                            SELECT @ChangedAt = CASE
-                                    WHEN @Now > ValidFrom THEN @Now
-                                    ELSE DATEADD(millisecond, 1, ValidFrom)
-                                END
-                            FROM Beer.BeerPostRating
-                            WHERE BeerPostID = @BeerPostId
-                              AND RatedByID = @UserId
-                              AND ValidTo IS NULL;
+                    IF NOT EXISTS (
+                        SELECT 1 FROM Beer.BeerPostRating WITH (UPDLOCK, HOLDLOCK)
+                        WHERE BeerPostID = @BeerPostId
+                          AND RatedByID = @UserId
+                          AND ValidTo IS NULL
+                          AND Rating = @Rating
+                    )
+                    BEGIN
+                        DECLARE @Now DATETIME2(3) = SYSUTCDATETIME();
+                        DECLARE @ChangedAt DATETIME2(3);
 
-                            SET @ChangedAt = ISNULL(@ChangedAt, @Now);
+                        SELECT @ChangedAt = CASE
+                                WHEN @Now > ValidFrom THEN @Now
+                                ELSE DATEADD(millisecond, 1, ValidFrom)
+                            END
+                        FROM Beer.BeerPostRating
+                        WHERE BeerPostID = @BeerPostId
+                          AND RatedByID = @UserId
+                          AND ValidTo IS NULL;
 
-                            UPDATE Beer.BeerPostRating
-                            SET ValidTo = @ChangedAt
-                            WHERE BeerPostID = @BeerPostId
-                              AND RatedByID = @UserId
-                              AND ValidTo IS NULL;
+                        SET @ChangedAt = ISNULL(@ChangedAt, @Now);
 
-                            INSERT INTO Beer.BeerPostRating (BeerPostID, RatedByID, Rating, ValidFrom)
-                            VALUES (@BeerPostId, @UserId, @Rating, @ChangedAt);
-                        END;
+                        UPDATE Beer.BeerPostRating
+                        SET ValidTo = @ChangedAt
+                        WHERE BeerPostID = @BeerPostId
+                          AND RatedByID = @UserId
+                          AND ValidTo IS NULL;
 
-                        COMMIT;
-                    END TRY
-                    BEGIN CATCH
-                        IF XACT_STATE() <> 0 ROLLBACK;
-                        IF ERROR_NUMBER() = 547 AND NOT EXISTS (
-                            SELECT 1 FROM Auth.UserAccount WHERE UserAccountID = @UserId
-                        )
-                            THROW 50404, 'User not found.', 1;
-                        THROW;
-                    END CATCH;
+                        INSERT INTO Beer.BeerPostRating (BeerPostID, RatedByID, Rating, ValidFrom)
+                        VALUES (@BeerPostId, @UserId, @Rating, @ChangedAt);
+                    END;
+
+                    COMMIT;
                     """,
                     new
                     {

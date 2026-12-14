@@ -37,7 +37,7 @@ public class CreateBeerHandler(IBeerRepository repository)
         await repository.CreateAsync(entity, cancellationToken);
 
         BeerPost created =
-            await repository.GetByIdAsync(entity.BeerPostId, cancellationToken)
+            await repository.GetByIdAsync(entity.BeerPostId, request.PostedById, cancellationToken)
             ?? throw new InvalidOperationException(
                 $"Beer '{entity.BeerPostId}' was not found after a successful creation."
             );

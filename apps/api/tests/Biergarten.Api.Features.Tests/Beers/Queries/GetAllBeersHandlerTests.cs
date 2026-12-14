@@ -21,14 +21,15 @@ public class GetAllBeersHandlerTests
     [Fact]
     public async Task Handle_PassesPaging_AndKeepsTheRepositoryOrder()
     {
+        Guid userId = Guid.NewGuid();
         BeerPost newer = BeerFixtures.LoadedBeer(name: "Newer");
         BeerPost older = BeerFixtures.LoadedBeer(name: "Older");
         _repoMock
-            .Setup(r => r.GetAllAsync(10, 20, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetAllAsync(10, 20, userId, It.IsAny<CancellationToken>()))
             .ReturnsAsync([newer, older]);
 
         IEnumerable<BeerDto> result = await _handler.Handle(
-            new GetAllBeersQuery(10, 20),
+            new GetAllBeersQuery(10, 20, userId),
             CancellationToken.None
         );
 
@@ -40,7 +41,7 @@ public class GetAllBeersHandlerTests
     {
         _repoMock
             .Setup(r =>
-                r.GetAllAsync(BeerListLimits.DefaultLimit, 0, It.IsAny<CancellationToken>())
+                r.GetAllAsync(BeerListLimits.DefaultLimit, 0, null, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync([BeerFixtures.LoadedBeer(name: "Only")]);
 
@@ -57,7 +58,7 @@ public class GetAllBeersHandlerTests
     {
         _repoMock
             .Setup(r =>
-                r.GetAllAsync(It.IsAny<int>(), It.IsAny<int>(), It.IsAny<CancellationToken>())
+                r.GetAllAsync(It.IsAny<int>(), It.IsAny<int>(), null, It.IsAny<CancellationToken>())
             )
             .ReturnsAsync([]);
 

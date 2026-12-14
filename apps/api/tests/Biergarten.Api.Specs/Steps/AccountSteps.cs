@@ -1,6 +1,10 @@
+using System.Data.Common;
 using System.Text;
 using System.Text.Json;
 using AwesomeAssertions;
+using Biergarten.Data;
+using Dapper;
+using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
 
 namespace Biergarten.Api.Specs.Steps;
@@ -15,6 +19,7 @@ public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     // Keys written by AuthSteps when the account is registered.
     private const string AccessTokenKey = "accessToken";
     private const string RegisteredUsernameKey = "registeredUsername";
+    private const string RegisteredUserIdKey = "registeredUserId";
 
     private const string CurrentUsernameKey = "accountCurrentUsername";
     private const string NewUsernameKey = "accountNewUsername";
@@ -189,6 +194,49 @@ public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             request.Headers.Add("Authorization", $"Bearer {accessToken}");
 
         await SendAsync(request);
+    }
+
+    [Then("my account should have these rating rows:")]
+    public async Task ThenMyAccountShouldHaveTheseRows(Table table)
+    {
+        await using DbConnection connection = await OpenConnectionAsync();
+        IEnumerable<(string Table, int Active, int Closed)> rows = await connection.QueryAsync<(
+            string,
+            int,
+            int
+        )>(
+            """
+            SELECT t.Name,
+                COUNT(CASE WHEN x.Kind IS NOT NULL AND x.ValidTo IS NULL THEN 1 END),
+                COUNT(x.ValidTo)
+            FROM (VALUES (N'Beer ratings'), (N'Brewery ratings')) AS t (Name)
+            LEFT JOIN (
+                SELECT N'Beer ratings' AS Kind, ValidTo FROM Beer.BeerPostRating
+                WHERE RatedByID = @UserAccountId
+                UNION ALL
+                SELECT N'Brewery ratings', ValidTo FROM Brewery.BreweryPostRating
+                WHERE RatedByID = @UserAccountId
+            ) AS x ON x.Kind = t.Name
+            GROUP BY t.Name;
+            """,
+            new { UserAccountId = Scenario.Get<Guid>(RegisteredUserIdKey) }
+        );
+
+        rows.Should()
+            .BeEquivalentTo(
+                table.Rows.Select(row =>
+                    (row["table"], int.Parse(row["active"]), int.Parse(row["closed"]))
+                )
+            );
+    }
+
+    private async Task<DbConnection> OpenConnectionAsync()
+    {
+        DbConnection connection = GetFactory()
+            .Services.GetRequiredService<ISqlConnectionFactory>()
+            .CreateConnection();
+        await connection.OpenAsync();
+        return connection;
     }
 
     [When("I log in with the password {string}")]

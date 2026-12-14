@@ -5,6 +5,7 @@ using Biergarten.Api.Features.Beers.Queries.GetAllBeers;
 using Biergarten.Api.Features.Beers.Queries.GetBreweryBeers;
 using Biergarten.Api.Features.Common;
 using MediatR;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Moq;
 
@@ -17,7 +18,10 @@ public class BeerControllerTests
 
     public BeerControllerTests()
     {
-        _controller = new BeerController(_mediatorMock.Object);
+        _controller = new BeerController(_mediatorMock.Object)
+        {
+            ControllerContext = new ControllerContext { HttpContext = new DefaultHttpContext() },
+        };
     }
 
     [Fact]

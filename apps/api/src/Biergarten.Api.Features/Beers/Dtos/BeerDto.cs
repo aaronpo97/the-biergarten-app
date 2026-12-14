@@ -41,6 +41,16 @@ public record BeerStyleSummaryDto(Guid BeerStyleId, string StyleName);
 /// <param name="RowVersion">
 ///     Provides the concurrency token required for updates.
 /// </param>
+/// <param name="AverageRating">
+///     Contains the mean of the active ratings, or null when the beer is unrated.
+/// </param>
+/// <param name="RatingCount">
+///     Contains the number of active ratings.
+/// </param>
+/// <param name="YourRating">
+///     Contains the requesting user's own active rating, or null when they have not rated the beer
+///     or the request is anonymous.
+/// </param>
 public record BeerDto(
     Guid BeerPostId,
     string Name,
@@ -53,5 +63,8 @@ public record BeerDto(
     BeerStyleSummaryDto Style,
     DateTime CreatedAt,
     DateTime? UpdatedAt,
-    byte[]? RowVersion
+    byte[]? RowVersion,
+    double? AverageRating,
+    int RatingCount,
+    int? YourRating
 );

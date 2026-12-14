@@ -21,6 +21,13 @@ public sealed class BeerPost
     public DateTime? UpdatedAt { get; set; }
     public byte[]? RowVersion { get; set; }
 
+    // Aggregates
+    public double? AverageRating { get; set; }
+    public int RatingCount { get; set; }
+
+    // Requesting user's own state; null for an anonymous request
+    public int? YourRating { get; set; }
+
     // Navigation Properties
     public UserAccount? PostedBy { get; set; }
     public BreweryPost? BrewedBy { get; set; }

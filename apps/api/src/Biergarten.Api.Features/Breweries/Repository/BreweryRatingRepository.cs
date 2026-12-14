@@ -29,6 +29,8 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
+            // The batch locks the account row first, then the brewery row. An account delete starts
+            // at the account row, so the two writes wait for each other in turn.
             // The shared HOLDLOCK on the brewery row blocks a cascade delete and takes the parent
             // lock before the rating rows, in the same order as that delete, so the two cannot
             // deadlock. Ratings by different users do not wait for each other; the key lock on
@@ -38,6 +40,12 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
                     """
                     SET XACT_ABORT ON;
                     BEGIN TRAN;
+
+                    IF NOT EXISTS (
+                        SELECT 1 FROM Auth.UserAccount WITH (HOLDLOCK)
+                        WHERE UserAccountID = @UserId
+                    )
+                        THROW 50404, 'User not found.', 1;
 
                     IF NOT EXISTS (
                         SELECT 1 FROM Brewery.BreweryPost WITH (HOLDLOCK)

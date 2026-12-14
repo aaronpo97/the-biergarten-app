@@ -174,11 +174,20 @@ The default (`headless: true`) is set in `apps/web/vite.config.ts`.
 - JWT token generation, validation, and claims handling
 - Invalid credentials and 404 error responses (via Biergarten.Api.Specs)
 - Account management: username, email, password, and profile updates, and
-  account deletion (blocked while dependent posts, comments, or photos exist)
+  account deletion (removes the account's ratings; blocked while dependent
+  posts, comments, or photos exist)
 - User get-by-id/get-all queries
 - Follow and unfollow, follow status, and the following list (handler tests,
   plus `UserFollow.feature` in Biergarten.Api.Specs, which also covers follow cleanup on
   account deletion)
+
+**Biergarten.Api.Features.Tests/Beers**:
+
+- Beer create/update/delete commands, get-by-id/get-all/per-brewery queries and the style list
+- Beer rating, rating removal and comment handlers, with their validators
+- `Beers.feature` and `BeerSocial.feature` in Biergarten.Api.Specs, which also cover the stored
+  rating and comment rows, and the rating aggregates that each beer read returns
+  to signed-in and anonymous callers
 
 **Biergarten.Api.Features.Tests/Breweries**:
 
@@ -342,6 +351,7 @@ Biergarten.Api.Specs/
 │   ├── TokenRefresh.feature            # Refresh token scenarios
 │   ├── AccessTokenValidation.feature   # Protected endpoint access scenarios
 │   ├── Beers.feature                   # Beer create/read/update/delete, per-brewery list and style list scenarios
+│   ├── BeerSocial.feature              # Beer ratings, comments and the rating aggregates on beer reads
 │   ├── Breweries.feature               # Brewery create/read/update/delete and count scenarios
 │   ├── NotFound.feature                # 404 handling
 │   ├── AccountManagement.feature       # Username, email, password, profile updates and account deletion
@@ -354,6 +364,7 @@ Biergarten.Api.Specs/
 │   ├── EmailSteps.cs                   # Step definitions for email dispatch assertions and mail-server failures
 │   ├── FollowSteps.cs                  # Step definitions for the follow feature
 │   ├── BeerSteps.cs                    # Step definitions for the Beers feature
+│   ├── BeerSocialSteps.cs              # Step definitions for the Beer Social feature
 │   ├── BrewerySteps.cs                 # Step definitions for the Breweries feature
 │   └── ApiGeneralSteps.cs              # Shared/general step definitions
 ├── Registration/

@@ -5,13 +5,21 @@ namespace Biergarten.Api.Features.Beers.Repository;
 /// <summary>
 ///     Defines persistence operations for beer posts.
 /// </summary>
+/// <remarks>
+///     Each post that a read returns carries its rating aggregates. A <c>requestingUserId</c> adds
+///     that user's own rating; with <see langword="null" />, it is null.
+/// </remarks>
 public interface IBeerRepository
 {
     /// <summary>
     ///     Gets a beer post with its poster, brewery and style by identifier.
     /// </summary>
     /// <returns>The post, or <see langword="null" /> when it does not exist.</returns>
-    Task<BeerPost?> GetByIdAsync(Guid id, CancellationToken cancellationToken = default);
+    Task<BeerPost?> GetByIdAsync(
+        Guid id,
+        Guid? requestingUserId = null,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     ///     Gets one page of the beer posts of all breweries, newest first.
@@ -21,6 +29,7 @@ public interface IBeerRepository
     Task<IEnumerable<BeerPost>> GetAllAsync(
         int limit,
         int offset,
+        Guid? requestingUserId = null,
         CancellationToken cancellationToken = default
     );
 
@@ -37,6 +46,7 @@ public interface IBeerRepository
         Guid breweryPostId,
         int limit,
         int offset,
+        Guid? requestingUserId = null,
         CancellationToken cancellationToken = default
     );
 
@@ -60,7 +70,11 @@ public interface IBeerRepository
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
     ///     Thrown if the supplied row version is no longer current.
     /// </exception>
-    Task<BeerPost> UpdateAsync(BeerPost beer, CancellationToken cancellationToken = default);
+    Task<BeerPost> UpdateAsync(
+        BeerPost beer,
+        Guid? requestingUserId = null,
+        CancellationToken cancellationToken = default
+    );
 
     /// <summary>
     ///     Gets the owner and the current row version of a beer post, for an authorization check.

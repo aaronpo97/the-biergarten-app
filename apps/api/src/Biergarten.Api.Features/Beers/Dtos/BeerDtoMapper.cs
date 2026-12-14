@@ -52,7 +52,10 @@ public static class BeerDtoMapper
             new BeerStyleSummaryDto(style.BeerStyleId, style.BeerStyleName),
             beer.CreatedAt,
             beer.UpdatedAt,
-            beer.RowVersion
+            beer.RowVersion,
+            beer.AverageRating,
+            beer.RatingCount,
+            beer.YourRating
         );
     }
 }

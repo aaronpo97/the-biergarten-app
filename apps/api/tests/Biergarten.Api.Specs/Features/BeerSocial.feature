@@ -250,3 +250,51 @@ Scenario: Commenting with a deleted account returns not found
     And I comment "Crisp." on the beer
     Then the response has HTTP status 404
     And the response JSON should have "message" equal "User not found."
+
+Scenario: Every beer read shows the ratings of several users
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I rate the beer 5
+    And I am logged in as a different user
+    And I rate the beer 2
+    And I am logged in
+    Then every beer read should show me these values:
+        | averageRating | ratingCount | yourRating |
+        | 3.5           | 2           | 5          |
+    And every beer read should show an anonymous visitor these values:
+        | averageRating | ratingCount | yourRating |
+        | 3.5           | 2           | null       |
+
+Scenario: A removed rating is left out of the aggregates
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I am logged in as a different user
+    And I rate the beer 4
+    And I have removed my rating of the beer
+    Then every beer read should show me these values:
+        | averageRating | ratingCount | yourRating |
+        | null          | 0           | null       |
+
+Scenario: Updating a beer returns its ratings
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And a beer style exists
+    And I have created a beer
+    And I rate the beer 4
+    When I update the beer with values:
+        | Name    | Description | Abv | Ibu |
+        | Renamed | New details | 5.0 | 20  |
+    Then the response has HTTP status 200
+    And the returned beer should show these values:
+        | averageRating | ratingCount | yourRating |
+        | 4             | 1           | 4          |

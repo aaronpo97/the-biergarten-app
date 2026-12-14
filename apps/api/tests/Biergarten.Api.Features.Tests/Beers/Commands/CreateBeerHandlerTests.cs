@@ -39,8 +39,10 @@ public class CreateBeerHandlerTests
             .Callback<BeerPost, CancellationToken>((b, _) => persisted = b)
             .Returns(Task.CompletedTask);
         _repoMock
-            .Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
-            .ReturnsAsync((Guid id, CancellationToken _) => BeerFixtures.LoadedBeer(id));
+            .Setup(r =>
+                r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>())
+            )
+            .ReturnsAsync((Guid id, Guid? _, CancellationToken _) => BeerFixtures.LoadedBeer(id));
 
         BeerDto result = await _handler.Handle(command, CancellationToken.None);
 
@@ -57,7 +59,12 @@ public class CreateBeerHandlerTests
 
         result.BeerPostId.Should().Be(persisted.BeerPostId);
         _repoMock.Verify(
-            r => r.GetByIdAsync(persisted.BeerPostId, It.IsAny<CancellationToken>()),
+            r =>
+                r.GetByIdAsync(
+                    persisted.BeerPostId,
+                    persisted.PostedById,
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Once
         );
     }
@@ -73,7 +80,7 @@ public class CreateBeerHandlerTests
 
         await act.Should().ThrowAsync<NotFoundException>();
         _repoMock.Verify(
-            r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()),
+            r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>()),
             Times.Never
         );
     }
@@ -85,7 +92,9 @@ public class CreateBeerHandlerTests
             .Setup(r => r.CreateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()))
             .Returns(Task.CompletedTask);
         _repoMock
-            .Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(r =>
+                r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<Guid?>(), It.IsAny<CancellationToken>())
+            )
             .ReturnsAsync((BeerPost?)null);
 
         Func<Task> act = () => _handler.Handle(ValidCommand(), CancellationToken.None);

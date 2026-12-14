@@ -14,5 +14,13 @@ namespace Biergarten.Api.Features.Beers.Queries.GetBreweryBeers;
 /// <param name="Offset">
 ///     Specifies the number of results to skip; <see langword="null" /> means zero.
 /// </param>
-public record GetBreweryBeersQuery(Guid BreweryPostId, int? Limit, int? Offset)
-    : IRequest<IEnumerable<BeerDto>>;
+/// <param name="RequestingUserId">
+///     The caller's user ID, when authenticated, so each result can include their own rating; null
+///     for anonymous requests.
+/// </param>
+public record GetBreweryBeersQuery(
+    Guid BreweryPostId,
+    int? Limit,
+    int? Offset,
+    Guid? RequestingUserId = null
+) : IRequest<IEnumerable<BeerDto>>;

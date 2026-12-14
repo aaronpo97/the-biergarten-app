@@ -21,6 +21,7 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     public async Task<BeerPost?> GetByIdAsync(
         Guid id,
+        Guid? requestingUserId = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -45,16 +46,23 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                     bs.StyleName,
                     bp.CreatedAt,
                     bp.UpdatedAt,
-                    bp.RowVersion
+                    bp.RowVersion,
+                    ar.AverageRating,
+                    ISNULL(ar.RatingCount, 0) AS RatingCount,
+                    yr.Rating AS YourRating
                 FROM Beer.BeerPost bp
                 INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
                 INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
                 INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
+                LEFT JOIN Beer.BeerPostAverageRating ar ON ar.BeerPostID = bp.BeerPostID
+                LEFT JOIN Beer.BeerPostActiveRating yr
+                    ON yr.BeerPostID = bp.BeerPostID
+                    AND yr.RatedByID = @RequestingUserId
                 WHERE bp.BeerPostID = @BeerPostId
                 """,
-                new { BeerPostId = id },
+                new { BeerPostId = id, RequestingUserId = requestingUserId },
                 cancellationToken: cancellationToken
             )
         );
@@ -66,6 +74,7 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     public async Task<IEnumerable<BeerPost>> GetAllAsync(
         int limit,
         int offset,
+        Guid? requestingUserId = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -93,17 +102,29 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                     bs.StyleName,
                     bp.CreatedAt,
                     bp.UpdatedAt,
-                    bp.RowVersion
+                    bp.RowVersion,
+                    ar.AverageRating,
+                    ISNULL(ar.RatingCount, 0) AS RatingCount,
+                    yr.Rating AS YourRating
                 FROM Beer.BeerPost bp
                 INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
                 INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
                 INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
+                LEFT JOIN Beer.BeerPostAverageRating ar ON ar.BeerPostID = bp.BeerPostID
+                LEFT JOIN Beer.BeerPostActiveRating yr
+                    ON yr.BeerPostID = bp.BeerPostID
+                    AND yr.RatedByID = @RequestingUserId
                 ORDER BY bp.CreatedAt DESC, bp.BeerPostID DESC
                 OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY
                 """,
-                new { Offset = offset, Limit = limit },
+                new
+                {
+                    Offset = offset,
+                    Limit = limit,
+                    RequestingUserId = requestingUserId,
+                },
                 cancellationToken: cancellationToken
             )
         );
@@ -116,6 +137,7 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
         Guid breweryPostId,
         int limit,
         int offset,
+        Guid? requestingUserId = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -147,13 +169,20 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                     bs.StyleName,
                     bp.CreatedAt,
                     bp.UpdatedAt,
-                    bp.RowVersion
+                    bp.RowVersion,
+                    ar.AverageRating,
+                    ISNULL(ar.RatingCount, 0) AS RatingCount,
+                    yr.Rating AS YourRating
                 FROM Beer.BeerPost bp
                 INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
                 INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
                 INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
                 LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
                 LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
+                LEFT JOIN Beer.BeerPostAverageRating ar ON ar.BeerPostID = bp.BeerPostID
+                LEFT JOIN Beer.BeerPostActiveRating yr
+                    ON yr.BeerPostID = bp.BeerPostID
+                    AND yr.RatedByID = @RequestingUserId
                 WHERE bp.BrewedByID = @BreweryPostId
                 ORDER BY bp.CreatedAt DESC, bp.BeerPostID DESC
                 OFFSET @Offset ROWS FETCH NEXT @Limit ROWS ONLY;
@@ -163,6 +192,7 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                     BreweryPostId = breweryPostId,
                     Offset = offset,
                     Limit = limit,
+                    RequestingUserId = requestingUserId,
                 },
                 cancellationToken: cancellationToken
             )
@@ -242,6 +272,7 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     public async Task<BeerPost> UpdateAsync(
         BeerPost beer,
+        Guid? requestingUserId = null,
         CancellationToken cancellationToken = default
     )
     {
@@ -294,13 +325,20 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                         bs.StyleName,
                         bp.CreatedAt,
                         bp.UpdatedAt,
-                        bp.RowVersion
+                        bp.RowVersion,
+                        ar.AverageRating,
+                        ISNULL(ar.RatingCount, 0) AS RatingCount,
+                        yr.Rating AS YourRating
                     FROM Beer.BeerPost bp
                     INNER JOIN Auth.UserAccount ua ON ua.UserAccountID = bp.PostedByID
                     INNER JOIN Brewery.BreweryPost br ON br.BreweryPostID = bp.BrewedByID
                     INNER JOIN Beer.BeerStyle bs ON bs.BeerStyleID = bp.BeerStyleID
                     LEFT JOIN Brewery.BreweryPostLocation bpl ON bpl.BreweryPostID = br.BreweryPostID
                     LEFT JOIN Geolocation.CityDetail cd ON cd.CityID = bpl.CityID
+                    LEFT JOIN Beer.BeerPostAverageRating ar ON ar.BeerPostID = bp.BeerPostID
+                    LEFT JOIN Beer.BeerPostActiveRating yr
+                        ON yr.BeerPostID = bp.BeerPostID
+                        AND yr.RatedByID = @RequestingUserId
                     WHERE bp.BeerPostID = @BeerPostId;
                     """,
                     new
@@ -312,6 +350,7 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                         beer.Ibu,
                         beer.BeerStyleId,
                         beer.RowVersion,
+                        RequestingUserId = requestingUserId,
                     },
                     cancellationToken: cancellationToken
                 )
@@ -385,7 +424,8 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>
-    ///     Holds one beer post row with its poster, brewery, brewery place and style.
+    ///     Holds one beer post row with its poster, brewery, brewery place, style, rating aggregates
+    ///     and the requesting user's rating.
     /// </summary>
     private sealed class BeerRow
     {
@@ -406,6 +446,9 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
         public DateTime CreatedAt { get; set; }
         public DateTime? UpdatedAt { get; set; }
         public byte[]? RowVersion { get; set; }
+        public double? AverageRating { get; set; }
+        public int RatingCount { get; set; }
+        public int? YourRating { get; set; }
 
         public BeerPost ToEntity() =>
             new()
@@ -450,6 +493,9 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
                 CreatedAt = CreatedAt,
                 UpdatedAt = UpdatedAt,
                 RowVersion = RowVersion,
+                AverageRating = AverageRating,
+                RatingCount = RatingCount,
+                YourRating = YourRating,
             };
     }
 }

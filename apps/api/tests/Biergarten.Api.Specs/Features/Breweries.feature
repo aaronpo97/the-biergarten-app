@@ -178,6 +178,17 @@ Scenario: Rating requires authentication
     When an anonymous visitor rates the brewery 5
     Then the response has HTTP status 401
 
+Scenario: Rating a brewery with a deleted account returns not found
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And I am logged in as a different user
+    When I delete my account
+    And I rate the brewery 4
+    Then the response has HTTP status 404
+    And the response JSON should have "message" equal "User not found."
+
 Scenario: Rating a non-existent brewery returns not found
     Given I have an existing account
     And I am logged in

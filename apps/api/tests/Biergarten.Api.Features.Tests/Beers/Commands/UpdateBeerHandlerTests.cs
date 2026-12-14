@@ -45,8 +45,14 @@ public class UpdateBeerHandlerTests
 
         BeerPost? saved = null;
         _repoMock
-            .Setup(r => r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()))
-            .Callback<BeerPost, CancellationToken>((b, _) => saved = b)
+            .Setup(r =>
+                r.UpdateAsync(
+                    It.IsAny<BeerPost>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
+            .Callback<BeerPost, Guid?, CancellationToken>((b, _, _) => saved = b)
             .ReturnsAsync(() => BeerFixtures.LoadedBeer(beerPostId, "Renamed Lager"));
 
         BeerDto result = await _handler.Handle(command, CancellationToken.None);
@@ -60,6 +66,10 @@ public class UpdateBeerHandlerTests
         saved.Ibu.Should().Be(command.Ibu);
         saved.BeerStyleId.Should().Be(command.BeerStyleId);
         result.Name.Should().Be("Renamed Lager");
+        _repoMock.Verify(
+            r => r.UpdateAsync(It.IsAny<BeerPost>(), userId, It.IsAny<CancellationToken>()),
+            Times.Once
+        );
     }
 
     [Fact]
@@ -73,7 +83,12 @@ public class UpdateBeerHandlerTests
 
         await act.Should().ThrowAsync<NotFoundException>();
         _repoMock.Verify(
-            r => r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()),
+            r =>
+                r.UpdateAsync(
+                    It.IsAny<BeerPost>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
@@ -89,7 +104,12 @@ public class UpdateBeerHandlerTests
 
         await act.Should().ThrowAsync<ForbiddenException>();
         _repoMock.Verify(
-            r => r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()),
+            r =>
+                r.UpdateAsync(
+                    It.IsAny<BeerPost>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                ),
             Times.Never
         );
     }
@@ -108,7 +128,13 @@ public class UpdateBeerHandlerTests
         Guid userId = Guid.NewGuid();
         SetupOwnership(beerPostId, new BeerPostOwnership(userId, [1]));
         _repoMock
-            .Setup(r => r.UpdateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()))
+            .Setup(r =>
+                r.UpdateAsync(
+                    It.IsAny<BeerPost>(),
+                    It.IsAny<Guid?>(),
+                    It.IsAny<CancellationToken>()
+                )
+            )
             .ThrowsAsync(failure);
 
         Func<Task> act = () =>

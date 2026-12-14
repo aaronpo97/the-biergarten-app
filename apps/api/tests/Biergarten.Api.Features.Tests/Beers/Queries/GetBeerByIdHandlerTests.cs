@@ -22,7 +22,7 @@ public class GetBeerByIdHandlerTests
     {
         BeerPost beer = BeerFixtures.LoadedBeer();
         _repoMock
-            .Setup(r => r.GetByIdAsync(beer.BeerPostId, It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByIdAsync(beer.BeerPostId, null, It.IsAny<CancellationToken>()))
             .ReturnsAsync(beer);
 
         BeerDto? result = await _handler.Handle(
@@ -36,10 +36,32 @@ public class GetBeerByIdHandlerTests
     }
 
     [Fact]
+    public async Task Handle_PassesTheRequestingUser_AndMapsTheAggregates()
+    {
+        Guid userId = Guid.NewGuid();
+        BeerPost beer = BeerFixtures.LoadedBeer();
+        beer.AverageRating = 3.5;
+        beer.RatingCount = 2;
+        beer.YourRating = 4;
+        _repoMock
+            .Setup(r => r.GetByIdAsync(beer.BeerPostId, userId, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(beer);
+
+        BeerDto? result = await _handler.Handle(
+            new GetBeerByIdQuery(beer.BeerPostId, userId),
+            CancellationToken.None
+        );
+
+        result!.AverageRating.Should().Be(3.5);
+        result.RatingCount.Should().Be(2);
+        result.YourRating.Should().Be(4);
+    }
+
+    [Fact]
     public async Task Handle_ReturnsNull_WhenBeerDoesNotExist()
     {
         _repoMock
-            .Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), It.IsAny<CancellationToken>()))
+            .Setup(r => r.GetByIdAsync(It.IsAny<Guid>(), null, It.IsAny<CancellationToken>()))
             .ReturnsAsync((BeerPost?)null);
 
         BeerDto? result = await _handler.Handle(

@@ -26,6 +26,7 @@ public class GetBreweryBeersHandler(IBeerRepository repository)
             request.BreweryPostId,
             request.Limit ?? BeerListLimits.DefaultLimit,
             request.Offset ?? 0,
+            request.RequestingUserId,
             cancellationToken
         );
         // Map now, so that a mapping fault raises inside the MediatR pipeline and the exception

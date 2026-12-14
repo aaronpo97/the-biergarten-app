@@ -60,7 +60,18 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await SendAndStoreAsync(request);
     }
 
+    private void AssertFixtureStatus(int status, string operation) =>
+        ((int)((HttpResponseMessage)Scenario[ResponseKey]).StatusCode)
+            .Should()
+            .Be(status, $"fixture {operation} must succeed");
+
     [Given("I rate the beer {int}")]
+    public async Task GivenIRateTheBeer(int rating)
+    {
+        await SendRatingAsync(HttpMethod.Put, BeerPostId, rating);
+        AssertFixtureStatus(204, "rating");
+    }
+
     [When("I rate the beer {int}")]
     public Task WhenIRateTheBeer(int rating) => SendRatingAsync(HttpMethod.Put, BeerPostId, rating);
 
@@ -74,6 +85,13 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
     [When("I remove my rating of the beer")]
     public Task WhenIRemoveMyRatingOfTheBeer() => SendRatingAsync(HttpMethod.Delete, BeerPostId);
+
+    [Given("I have removed my rating of the beer")]
+    public async Task GivenIHaveRemovedMyRatingOfTheBeer()
+    {
+        await SendRatingAsync(HttpMethod.Delete, BeerPostId);
+        AssertFixtureStatus(204, "rating removal");
+    }
 
     [When("I remove my rating of a non-existent beer")]
     public Task WhenIRemoveMyRatingOfANonExistentBeer() =>
@@ -227,5 +245,58 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             .Select(item => item.GetProperty("comment").GetString())
             .Should()
             .Equal(comments.Split(", "));
+    }
+
+    [Then("every beer read should show me these values:")]
+    public Task ThenEveryBeerReadShouldShowMe(Table table) =>
+        AssertEveryBeerReadAsync(table, authenticated: true);
+
+    [Then("every beer read should show an anonymous visitor these values:")]
+    public Task ThenEveryBeerReadShouldShowAnAnonymousVisitor(Table table) =>
+        AssertEveryBeerReadAsync(table, authenticated: false);
+
+    [Then("the returned beer should show these values:")]
+    public void ThenTheReturnedBeerShouldShow(Table table)
+    {
+        using JsonDocument document = JsonDocument.Parse((string)Scenario[ResponseBodyKey]);
+        AssertBeerValues(document.RootElement.GetProperty("payload"), table);
+    }
+
+    private async Task AssertEveryBeerReadAsync(Table table, bool authenticated)
+    {
+        Guid breweryPostId = (Guid)Scenario["breweryPostId"];
+        string[] urls =
+        [
+            $"/api/beer/{BeerPostId}",
+            "/api/beer?limit=100",
+            $"/api/brewery/{breweryPostId}/beers",
+        ];
+
+        foreach (string url in urls)
+        {
+            HttpRequestMessage request = new(HttpMethod.Get, url);
+            if (authenticated)
+                request.Headers.Add("Authorization", $"Bearer {(string)Scenario[AccessTokenKey]}");
+            using JsonDocument document = JsonDocument.Parse(await SendAndStoreAsync(request));
+            JsonElement payload = document.RootElement.GetProperty("payload");
+
+            JsonElement beer =
+                payload.ValueKind == JsonValueKind.Array
+                    ? payload
+                        .EnumerateArray()
+                        .Single(item => item.GetProperty("beerPostId").GetGuid() == BeerPostId)
+                    : payload;
+            AssertBeerValues(beer, table);
+        }
+    }
+
+    // Each cell holds the JSON text of the property with the name of its column.
+    private static void AssertBeerValues(JsonElement beer, Table table)
+    {
+        foreach (string property in table.Header)
+            beer.GetProperty(property)
+                .GetRawText()
+                .Should()
+                .Be(table.Rows[0][property], $"of {property}");
     }
 }
