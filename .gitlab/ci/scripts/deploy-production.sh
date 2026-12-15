@@ -42,6 +42,11 @@ install -m 600 "$DEPLOY_INVENTORY" "$ansible_dir/inventory.ini"
 install -m 600 "$DEPLOY_VAULT_YML" "$ansible_dir/group_vars/webservers/vault.yml"
 # GitLab writes File variables as 0644, and ssh refuses a private key that others can read.
 install -m 600 "$DEPLOY_SSH_PRIVATE_KEY" "$ansible_dir/.ssh_key"
+# `glab variable set` strips the final newline, and ssh cannot load a key without it
+# ("error in libcrypto"). Add the newline when it is missing.
+if [ -n "$(tail -c 1 "$ansible_dir/.ssh_key")" ]; then
+  echo >> "$ansible_dir/.ssh_key"
+fi
 
 docker_args=(
   --rm

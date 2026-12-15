@@ -252,6 +252,8 @@ push to production → publish (sha-<commit> images) → deploy-production (manu
 - `.gitlab/ci/scripts/deploy-production.sh` builds the controller image from `deploy/ansible/Dockerfile` (pinned `ansible-core`) and runs the playbook in it.
 - The job writes `inventory.ini`, `vault.yml` and a `0600` copy of the SSH key (`.ssh_key`) into `deploy/ansible/`, and `deploy-production-cleanup.sh` removes them in `after_script`.
   The job copies the key because GitLab writes File variables with mode `0644`, and ssh does not use a key that other users can read.
+  `glab variable set` removes the final newline of the key, and ssh cannot load a key without it (`error in libcrypto`).
+  The job adds the newline to the copy when it is missing.
 - `resource_group: production` runs one deploy at a time.
 - The job records a deployment in the `production` environment (**Operate → Environments**).
 - The playbook runs without `become`. `ansible_user` needs no sudo rule.
