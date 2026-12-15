@@ -59,7 +59,7 @@ const BreweryHeaderCard = ({
                     <span className="text-sm text-base-content/70">({ratingsCount} ratings)</span>
                 </div>
             </div>
-            <p className="text-base-content/70 leading-relaxed text-pretty m-0">
+            <p className="text-base-content/70 leading-relaxed text-pretty whitespace-pre-line m-0">
                 {brewery.description}
             </p>
         </div>

@@ -20,7 +20,7 @@ const FeaturedBreweryCard = ({ brewery, onShowOnMap }: FeaturedBreweryCardProps)
                 <h3 className="font-serif text-2xl sm:text-4xl leading-tight m-0 text-balance">
                     {brewery.breweryName}
                 </h3>
-                <p className="text-base sm:text-lg leading-snug text-pretty m-0">
+                <p className="text-base sm:text-lg leading-snug text-pretty whitespace-pre-line m-0">
                     {brewery.description}
                 </p>
                 {brewery.location && (
