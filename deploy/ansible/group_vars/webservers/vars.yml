@@ -3,7 +3,8 @@
 # (see vault.yml.example). `image_tag` is deliberately NOT defined here: pass
 # it with -e image_tag=... on every run.
 
-biergarten_deploy_dir: /srv/docker/the-biergarten-app
+# In the deploy user's home, so the playbook needs no root to write it.
+biergarten_deploy_dir: "{{ ansible_facts.env.HOME }}/the-biergarten-app"
 container_registry: registry.gitlab.com
 
 # Copied from <repo>/deploy/compose/ to biergarten_deploy_dir.

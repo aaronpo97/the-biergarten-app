@@ -1,7 +1,7 @@
 ---
 title: Ansible deployment
 description: 'Ansible playbooks and roles that deploy, reset and proxy The Biergarten App production stack.'
-lastUpdated: 2026-12-13
+lastUpdated: 2026-12-14
 tags:
   - ansible
   - deployment
@@ -17,14 +17,14 @@ Do these steps one time on each new VPS, before the first deploy.
 The commands are for AlmaLinux 10 with SELinux enforcing and firewalld.
 Replace `<port>`, `<host>` and `<key>` with your values.
 
-| Requirement                      | Reason                                                        |
-| -------------------------------- | ------------------------------------------------------------- |
-| Docker Engine and Compose plugin | Preflight runs `docker version` and `docker compose version`. |
-| `net.ipv4.ip_forward = 1`        | Docker starts only when IPv4 forwarding is on.                |
-| `ansible_user` (`deploy`)        | Ansible connects as this user with an SSH key.                |
-| NOPASSWD sudo for `ansible_user` | The CI job sets `ANSIBLE_BECOME_ASK_PASS=False`.              |
-| Python 3                         | Ansible modules run with Python on the host.                  |
-| SSH port open, host key recorded | CI connects with `StrictHostKeyChecking=yes`.                 |
+| Requirement                          | Reason                                                        |
+| ------------------------------------ | ------------------------------------------------------------- |
+| Docker Engine and Compose plugin     | Preflight runs `docker version` and `docker compose version`. |
+| `net.ipv4.ip_forward = 1`            | Docker starts only when IPv4 forwarding is on.                |
+| `ansible_user` (`biergarten-deploy`) | Ansible connects as this user with an SSH key.                |
+| Rootless Docker for `ansible_user`   | The playbooks run without `become` and use this daemon.       |
+| Python 3                             | Ansible modules run with Python on the host.                  |
+| SSH port open, host key recorded     | CI connects with `StrictHostKeyChecking=yes`.                 |
 
 The [host playbooks](#host-playbooks-ansible-project) cover every requirement except the host key.
 Use them when you can. Follow the [manual steps](#prepare-the-host-by-hand) on a host without them.
@@ -42,13 +42,11 @@ ssh-keygen -t ed25519 -f ~/.ssh/biergarten_ci -N '' -C biergarten-ci
 
 ### Prepare the host with ansible-project
 
-In `ansible-project`, add the deploy user to `provision/group_vars/webservers/vars.yml`:
+`ansible-project` defines the `biergarten-deploy` user in `provision/group_vars/webservers.yml`.
+Copy the public key to that repository:
 
-```yaml
-deploy_users:
-  - name: deploy
-    pubkeys:
-      - 'ssh-ed25519 AAAA... biergarten-ci' # content of ~/.ssh/biergarten_ci.pub
+```bash
+cp ~/.ssh/biergarten_ci.pub <ansible-project>/provision/deploy-keys/biergarten-deploy.pub
 ```
 
 Then run the provision playbook from `provision/`:
@@ -57,10 +55,13 @@ Then run the provision playbook from `provision/`:
 ansible-playbook playbook.yml --ask-become-pass
 ```
 
-The run installs Docker, opens SSH port 1997 in firewalld and SELinux, creates `deploy` with the key and a NOPASSWD sudo rule, and prints the SSH host key fingerprints at the end.
+The run installs Docker and opens SSH port 1997 in firewalld and SELinux.
+It creates `biergarten-deploy` with the key, no sudo rule, and a rootless Docker daemon that starts at boot.
+It prints the SSH host key fingerprints at the end.
 Keep that output for the [host key](#record-the-host-key) step.
 
-To rotate the CI key, replace the entry in `pubkeys` and run the playbook again. The role removes the old key.
+To rotate the CI key, replace the content of `biergarten-deploy.pub` and run the playbook again.
+The role removes the old key.
 
 ### Prepare the host by hand
 
@@ -81,23 +82,30 @@ sudo systemctl enable --now docker
 Put the public key on the host:
 
 ```bash
-sudo useradd -m deploy
-sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
-sudo install -m 600 -o deploy -g deploy biergarten_ci.pub /home/deploy/.ssh/authorized_keys
-sudo restorecon -Rv /home/deploy/.ssh
+sudo useradd -m biergarten-deploy
+sudo install -d -m 700 -o biergarten-deploy -g biergarten-deploy /home/biergarten-deploy/.ssh
+sudo install -m 600 -o biergarten-deploy -g biergarten-deploy biergarten_ci.pub /home/biergarten-deploy/.ssh/authorized_keys
+sudo restorecon -Rv /home/biergarten-deploy/.ssh
 ```
 
 `restorecon` gives `authorized_keys` the correct SELinux label. With an incorrect label, sshd refuses the key.
 
-#### Sudo rule
+#### Rootless Docker
+
+The deploy user runs its own Docker daemon, so the user needs no sudo rule.
+Make sure that `/etc/subuid` and `/etc/subgid` have a line for the user. `useradd` on AlmaLinux adds the lines.
 
 ```bash
-echo 'deploy ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/deploy
-sudo chmod 440 /etc/sudoers.d/deploy
-sudo visudo -cf /etc/sudoers.d/deploy
+grep ^biergarten-deploy: /etc/subuid /etc/subgid
+sudo dnf install -y docker-ce-rootless-extras slirp4netns
+sudo loginctl enable-linger biergarten-deploy
+sudo machinectl shell biergarten-deploy@ /bin/bash -lc \
+  'dockerd-rootless-setuptool.sh install --force && systemctl --user enable --now docker && docker context use rootless'
 ```
 
-If you do not want a NOPASSWD rule, set `DEPLOY_BECOME_PASSWORD` for CI. On a workstation, `ansible.cfg` sets `become_ask_pass`, so `ansible-playbook` asks for the sudo password.
+`--force` lets the rootless daemon run next to the system daemon.
+`enable-linger` keeps the daemon on after logout and starts it at boot.
+`machinectl` opens a login session, which `systemctl --user` needs. `sudo -u` does not open one.
 
 #### SSH port
 
@@ -127,11 +135,11 @@ When they match, put the file content in the `DEPLOY_SSH_KNOWN_HOSTS` CI/CD vari
 ### Verify the host
 
 ```bash
-ssh -p <port> -i <key> deploy@<host> 'sudo -n true && python3 --version && sudo docker version && sudo docker compose version'
+ssh -p <port> -i <key> biergarten-deploy@<host> 'python3 --version && docker info --format "{{json .SecurityOptions}}" && docker compose version'
 ```
 
-All four commands must succeed.
-`sudo -n true` fails when the sudo rule is missing.
+All three commands must succeed.
+The `docker info` output must contain `name=rootless`.
 
 ## Setup
 
@@ -146,7 +154,6 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 - Edit host, port and user in `inventory.ini`.
 - Fill in every secret in `vault.yml` before encrypting.
 - Set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`. Review the other `SMTP_*` values.
-- `ansible.cfg` sets `become_ask_pass`, so `ansible-playbook` always asks for the sudo password. With a NOPASSWD rule, press Enter.
 - Add `--ask-vault-pass` when `vault.yml` is encrypted.
 
 ## What it does
@@ -159,17 +166,17 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 ## Layout
 
-| Path                              | Purpose                                                                 |
-| --------------------------------- | ----------------------------------------------------------------------- |
-| `ansible.cfg`                     | Inventory path, roles path, SSH pipelining, `sudo` become with a prompt |
-| `inventory.ini`                   | Host, port, user, key. Gitignored. Copy from `inventory.ini.example`    |
-| `group_vars/webservers/vars.yml`  | Non-secret settings and the `biergarten_env` map                        |
-| `group_vars/webservers/vault.yml` | Secrets (`vault_*`). Gitignored. Encrypt with `ansible-vault`           |
-| `playbooks/deploy.yml`            | Deploy (role `biergarten`)                                              |
-| `playbooks/reset.yml`             | Wipe stack and data volumes                                             |
-| `playbooks/nginx.yml`             | Reference nginx vhost (role `biergarten_nginx`)                         |
-| `roles/biergarten/`               | Deploy tasks, defaults, `env.prod.j2`                                   |
-| `roles/biergarten_nginx/`         | Reference vhost, handlers, template                                     |
+| Path                              | Purpose                                                              |
+| --------------------------------- | -------------------------------------------------------------------- |
+| `ansible.cfg`                     | Inventory path, roles path, SSH pipelining, `become` off             |
+| `inventory.ini`                   | Host, port, user, key. Gitignored. Copy from `inventory.ini.example` |
+| `group_vars/webservers/vars.yml`  | Non-secret settings and the `biergarten_env` map                     |
+| `group_vars/webservers/vault.yml` | Secrets (`vault_*`). Gitignored. Encrypt with `ansible-vault`        |
+| `playbooks/deploy.yml`            | Deploy (role `biergarten`)                                           |
+| `playbooks/reset.yml`             | Wipe stack and data volumes                                          |
+| `playbooks/nginx.yml`             | Reference nginx vhost (role `biergarten_nginx`)                      |
+| `roles/biergarten/`               | Deploy tasks, defaults, `env.prod.j2`                                |
+| `roles/biergarten_nginx/`         | Reference vhost, handlers, template                                  |
 
 ## Variables
 
@@ -196,7 +203,7 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 
 `group_vars/webservers/vars.yml`:
 
-- `biergarten_deploy_dir`: `/srv/docker/the-biergarten-app`.
+- `biergarten_deploy_dir`: `~/the-biergarten-app` in the home of `ansible_user`.
 - `biergarten_compose_files`: prod, migrate and seed compose files.
 - `biergarten_volumes`: `biergartendata-prod`, `seaweedfsdata-prod`, `dataprotection-prod`.
 - `container_registry`: `registry.gitlab.com`.
@@ -246,9 +253,9 @@ push to production → publish (sha-<commit> images) → deploy-production (manu
 - The job writes `inventory.ini` and `vault.yml` into `deploy/ansible/`, and `deploy-production-cleanup.sh` removes them in `after_script`.
 - `resource_group: production` runs one deploy at a time.
 - The job records a deployment in the `production` environment (**Operate → Environments**).
-- The job sets `ANSIBLE_BECOME_ASK_PASS=False`. Give `ansible_user` a NOPASSWD sudo rule, or set `DEPLOY_BECOME_PASSWORD`.
+- The playbook runs without `become`. `ansible_user` needs no sudo rule.
 - SSH checks the host key against `DEPLOY_SSH_KNOWN_HOSTS` (`StrictHostKeyChecking=yes`).
-- [Prepare the host](#prepare-the-host) gives the steps for the user, the key, the sudo rule and the host key.
+- [Prepare the host](#prepare-the-host) gives the steps for the user, the key, rootless Docker and the host key.
 
 ### CI/CD variables
 
@@ -256,14 +263,13 @@ Add each variable in **Settings → CI/CD → Variables**.
 Set type **File**, **Protected**, and environment scope `production`.
 Protect the `production` branch, so that only its pipelines can read the variables.
 
-| Variable                 | Required                    | Content                                                             |
-| ------------------------ | --------------------------- | ------------------------------------------------------------------- |
-| `DEPLOY_SSH_PRIVATE_KEY` | Yes                         | Private key of `ansible_user`. Use a key only for CI.               |
-| `DEPLOY_SSH_KNOWN_HOSTS` | Yes                         | Output of `ssh-keyscan -p <port> <host>`. Check the fingerprints.   |
-| `DEPLOY_INVENTORY`       | Yes                         | The content of `inventory.ini`                                      |
-| `DEPLOY_VAULT_YML`       | Yes                         | The content of `vault.yml`, plain or encrypted with `ansible-vault` |
-| `DEPLOY_VAULT_PASSWORD`  | If the vault is encrypted   | The vault password                                                  |
-| `DEPLOY_BECOME_PASSWORD` | If sudo asks for a password | The sudo password of `ansible_user`                                 |
+| Variable                 | Required                  | Content                                                             |
+| ------------------------ | ------------------------- | ------------------------------------------------------------------- |
+| `DEPLOY_SSH_PRIVATE_KEY` | Yes                       | Private key of `ansible_user`. Use a key only for CI.               |
+| `DEPLOY_SSH_KNOWN_HOSTS` | Yes                       | Output of `ssh-keyscan -p <port> <host>`. Check the fingerprints.   |
+| `DEPLOY_INVENTORY`       | Yes                       | The content of `inventory.ini`                                      |
+| `DEPLOY_VAULT_YML`       | Yes                       | The content of `vault.yml`, plain or encrypted with `ansible-vault` |
+| `DEPLOY_VAULT_PASSWORD`  | If the vault is encrypted | The vault password                                                  |
 
 The job fails before it connects when a required variable is missing or is not of type **File**.
 
@@ -285,18 +291,18 @@ First deploy (`biergarten_init`), `reset.yml` and `nginx.yml` stay manual comman
 
 Tasks run in this order (`roles/biergarten/tasks/main.yml`):
 
-| Step            | Tag         | Notes                                                                                      |
-| --------------- | ----------- | ------------------------------------------------------------------------------------------ |
-| `preflight.yml` | `preflight` | Validates tag, flags, required settings, secret characters, Docker and Compose             |
-| `files.yml`     | `files`     | Creates the deploy dir (`0750`), copies compose files, templates `.env.prod` (`0600`)      |
-| `login.yml`     | `login`     | `docker login registry.gitlab.com` from Vault. Credentials persist in root's Docker config |
-| `pull.yml`      | `pull`      | Pulls images for all three compose files                                                   |
-| `init.yml`      | `init`      | Only with `biergarten_init`. Creates missing external volumes                              |
-| `up_db.yml`     | `up`        | `up -d --wait sqlserver seaweedfs`                                                         |
-| `migrate.yml`   | `migrate`   | Runs `schema-application`, then `schema-application-staging`. Skipped by `skip_migrate`    |
-| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `pipeline-transform-load`                                |
-| `up_all.yml`    | `up`        | `up -d --wait` for the full stack                                                          |
-| `post.yml`      | `post`      | Polls `/healthz` (12 tries, 5 s), then prints `compose ps`                                 |
+| Step            | Tag         | Notes                                                                                                           |
+| --------------- | ----------- | --------------------------------------------------------------------------------------------------------------- |
+| `preflight.yml` | `preflight` | Validates tag, flags, required settings, secret characters, Docker and Compose                                  |
+| `files.yml`     | `files`     | Creates the deploy dir (`0750`), copies compose files, templates `.env.prod` (`0600`)                           |
+| `login.yml`     | `login`     | `docker login registry.gitlab.com` from Vault. Credentials persist in `~/.docker/config.json` of `ansible_user` |
+| `pull.yml`      | `pull`      | Pulls images for all three compose files                                                                        |
+| `init.yml`      | `init`      | Only with `biergarten_init`. Creates missing external volumes                                                   |
+| `up_db.yml`     | `up`        | `up -d --wait sqlserver seaweedfs`                                                                              |
+| `migrate.yml`   | `migrate`   | Runs `schema-application`, then `schema-application-staging`. Skipped by `skip_migrate`                         |
+| `seed.yml`      | `init`      | Only with `biergarten_init`. Runs `pipeline-transform-load`                                                     |
+| `up_all.yml`    | `up`        | `up -d --wait` for the full stack                                                                               |
+| `post.yml`      | `post`      | Polls `/healthz` (12 tries, 5 s), then prints `compose ps`                                                      |
 
 Notes:
 
@@ -348,7 +354,7 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 
 ## Host playbooks (ansible-project)
 
-A separate repository, [`aaronpo97/ansible-project`](https://github.com/aaronpo97/ansible-project), sets up the shared VPS and owns its live nginx config.
+A separate repository, [`aaronpo97/ansible-project`](https://gitlab.com/aaronpo97/ansible-project), sets up the shared VPS and owns its live nginx config.
 Run it before the first deploy. Run it again when the host or the proxy config changes.
 
 | Path                                  | Purpose                                                                                                     |
@@ -362,8 +368,9 @@ What the provision playbook changes on the host:
 - SSH moves to port 1997. `/etc/ssh/sshd_config.d/00-hardening.conf` turns off password and root login.
 - Docker manages its own NAT rules and turns on IPv4 forwarding.
 - Docker binds published ports to `127.0.0.1` by default. Only nginx is reachable from outside.
-- `ansible_user` of that repository joins the `docker` group.
-- Users in `deploy_users` get an SSH key and a NOPASSWD sudo rule. See [Prepare the host with ansible-project](#prepare-the-host-with-ansible-project).
+- `sshd` accepts only the `ansible_user` of that repository and the users in `deploy_users` (`AllowUsers`).
+- `biergarten-deploy` gets a restricted SSH key (no forwarding, no PTY), no sudo rule, and a rootless Docker daemon. See [Prepare the host with ansible-project](#prepare-the-host-with-ansible-project).
+- nginx can connect only to the ports in `app_ports`, which include `5656`.
 
 To change the public hostname or the upstream port of the app, edit `deploy-apps/domains/thebiergarten.app.yml` there and run `deploy-nginx-config.yml`.
 Use the same port as `biergarten_health_url` and the `web` service in `docker-compose.prod.yaml`.
@@ -376,11 +383,12 @@ Use the same port as `biergarten_health_url` and the `web` service in `docker-co
 - `vhost.yml` backs up the existing conf (when present), renders, tests and reloads. On failure it restores the backup or removes the new file.
 - The 443 block renders once the certificate exists. With `biergarten_nginx_manage_cert`, one run issues the certificate and renders the 443 block. If you create the certificate outside the role, run the role again after the certificate exists.
 - Certbot is off by default (`biergarten_nginx_manage_cert`). List every domain in `biergarten_nginx_cert_domains` when enabling it.
-- nginx needs SELinux `httpd_can_network_connect` on.
+- nginx needs SELinux permission to connect to the upstream port. Label the port `http_port_t`, or turn on `httpd_can_network_connect`.
 
 ## Troubleshooting
 
-- `Missing sudo password`: run from `deploy/ansible/` so `ansible.cfg` applies, or add `--ask-become-pass`.
+- `Cannot connect to the Docker daemon`: the rootless daemon of `ansible_user` is not on. Run `systemctl --user status docker` in a `machinectl shell` session as that user.
+- `Missing sudo password` from `nginx.yml`: that role needs root. Run it as an admin user with `--ask-become-pass`.
 - `Check docker` fails and `journalctl -u docker` shows `IPv4 forwarding is disabled`: set `net.ipv4.ip_forward = 1`. See [Docker](#docker).
 - `biergarten_env.X is empty`: set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`.
 - `image_tag is required`: pass `-e image_tag=...`.
@@ -391,4 +399,4 @@ Use the same port as `biergarten_health_url` and the `web` service in `docker-co
 
 - Never run the nginx playbook against the shared host.
 - The reset playbook is destructive and unrecoverable without a backup.
-- The registry deploy token lives in `/root/.docker/config.json`. Keep it read-only.
+- The registry deploy token lives in `~/.docker/config.json` of `ansible_user`. Keep it read-only.

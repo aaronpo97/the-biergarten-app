@@ -5,7 +5,7 @@
     quiet: true
     fail_msg: >-
       Reference role only. The live nginx config and the shared SAN certificate
-      are managed in aaronpo97/ansible-fedora-config; applying this would
+      are managed in aaronpo97/ansible-project; applying this would
       conflict. Pass -e biergarten_nginx_apply=true to override.
 
 - name: Ensure ACME webroot exists

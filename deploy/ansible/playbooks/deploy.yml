@@ -5,7 +5,8 @@
 # See docs/web/ansible.md for first deploy, rollback and vault setup.
 - name: Deploy Biergarten
   hosts: webservers
-  become: true
+  # The deploy user has no sudo. Its rootless Docker daemon runs the stack.
+  become: false
   environment:
     IMAGE_TAG: "{{ image_tag | default('') }}"
   roles:

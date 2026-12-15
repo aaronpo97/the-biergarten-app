@@ -8,7 +8,6 @@
 #   DEPLOY_INVENTORY         inventory.ini content
 #   DEPLOY_VAULT_YML         group_vars/webservers/vault.yml content, plain or ansible-vault encrypted
 #   DEPLOY_VAULT_PASSWORD    optional; required when DEPLOY_VAULT_YML is encrypted
-#   DEPLOY_BECOME_PASSWORD   optional; sudo password when ansible_user has no NOPASSWD rule
 # and DEPLOY_IMAGE_TAG (default sha-$CI_COMMIT_SHA) and SKIP_MIGRATE (default false).
 set -euo pipefail
 
@@ -50,7 +49,6 @@ docker_args=(
   -v "$DEPLOY_SSH_KNOWN_HOSTS:/run/secrets/known_hosts:ro"
   -e ANSIBLE_CONFIG="$ansible_dir/ansible.cfg"
   -e ANSIBLE_HOME=/tmp/ansible
-  -e ANSIBLE_BECOME_ASK_PASS=False
   -e ANSIBLE_PRIVATE_KEY_FILE=/run/secrets/ssh_key
   -e ANSIBLE_SSH_EXTRA_ARGS="-o UserKnownHostsFile=/run/secrets/known_hosts -o StrictHostKeyChecking=yes"
 )
@@ -61,13 +59,6 @@ if head -n 1 "$ansible_dir/group_vars/webservers/vault.yml" | grep -q '^\$ANSIBL
   docker_args+=(
     -v "$DEPLOY_VAULT_PASSWORD:/run/secrets/vault_password:ro"
     -e ANSIBLE_VAULT_PASSWORD_FILE=/run/secrets/vault_password
-  )
-fi
-if [ -n "${DEPLOY_BECOME_PASSWORD:-}" ]; then
-  require_file DEPLOY_BECOME_PASSWORD
-  docker_args+=(
-    -v "$DEPLOY_BECOME_PASSWORD:/run/secrets/become_password:ro"
-    -e ANSIBLE_BECOME_PASSWORD_FILE=/run/secrets/become_password
   )
 fi
 

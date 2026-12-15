@@ -2,9 +2,10 @@
 # REFERENCE ONLY. This is a copy of the thebiergarten.app nginx vhost.
 # The live shared nginx config (sites.conf) and the single SAN certificate
 # (cert-name ayerble.com, covering all of the owner's domains) are managed in
-# the separate repo aaronpo97/ansible-fedora-config. Running this against that
+# the separate repo aaronpo97/ansible-project. Running this against that
 # host would conflict with it, so the role refuses unless:
 #   -e biergarten_nginx_apply=true
+# The role needs root. Run it as an admin user with --ask-become-pass, not as the deploy user.
 - name: Biergarten nginx vhost (reference)
   hosts: webservers
   become: true

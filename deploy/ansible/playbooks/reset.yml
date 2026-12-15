@@ -7,7 +7,7 @@
 # See docs/web/ansible.md (Fresh start).
 - name: Wipe Biergarten stack and data volumes
   hosts: webservers
-  become: true
+  become: false
   tasks:
     - name: Require confirm_wipe
       ansible.builtin.assert:
