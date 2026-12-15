@@ -37,15 +37,17 @@ for name in DEPLOY_SSH_PRIVATE_KEY DEPLOY_SSH_KNOWN_HOSTS DEPLOY_INVENTORY DEPLO
 done
 
 # ansible.cfg and group_vars are found relative to deploy/ansible, so the inventory and
-# the vault go there. Both paths are gitignored, and deploy-production-cleanup.sh removes them.
+# the vault go there. These paths are gitignored, and deploy-production-cleanup.sh removes them.
 install -m 600 "$DEPLOY_INVENTORY" "$ansible_dir/inventory.ini"
 install -m 600 "$DEPLOY_VAULT_YML" "$ansible_dir/group_vars/webservers/vault.yml"
+# GitLab writes File variables as 0644, and ssh refuses a private key that others can read.
+install -m 600 "$DEPLOY_SSH_PRIVATE_KEY" "$ansible_dir/.ssh_key"
 
 docker_args=(
   --rm
   -v "$CI_PROJECT_DIR:$CI_PROJECT_DIR"
   -w "$ansible_dir"
-  -v "$DEPLOY_SSH_PRIVATE_KEY:/run/secrets/ssh_key:ro"
+  -v "$ansible_dir/.ssh_key:/run/secrets/ssh_key:ro"
   -v "$DEPLOY_SSH_KNOWN_HOSTS:/run/secrets/known_hosts:ro"
   -e ANSIBLE_CONFIG="$ansible_dir/ansible.cfg"
   -e ANSIBLE_HOME=/tmp/ansible
@@ -62,7 +64,8 @@ if head -n 1 "$ansible_dir/group_vars/webservers/vault.yml" | grep -q '^\$ANSIBL
   )
 fi
 
-docker build --quiet --tag "$controller" - < "$ansible_dir/Dockerfile"
+echo "Building the Ansible controller image."
+docker build --progress=plain --tag "$controller" - < "$ansible_dir/Dockerfile"
 
 echo "Deploying image_tag=$image_tag (skip_migrate=$skip_migrate)."
 docker run "${docker_args[@]}" "$controller" \

@@ -517,6 +517,7 @@ deploy/compose/test-results/frontend/playwright-storybook.xml
 deploy/ansible/inventory.ini
 deploy/ansible/group_vars/**/vault.yml
 deploy/ansible/.vault_pass
+deploy/ansible/.ssh_key
 
 # Written by `npx skills add` (.claude/fetch_skills.sh); the repo root has no package.json
 /package-lock.json
