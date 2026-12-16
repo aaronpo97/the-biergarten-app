@@ -1,4 +1,11 @@
-const AVATAR_COLOURS = ['bg-primary', 'bg-secondary', 'bg-accent', 'bg-neutral', 'bg-info'];
+// Each background is paired with its -content token, which every theme sets to pass 4.5:1.
+export const AVATAR_COLOURS = [
+    'bg-primary text-primary-content',
+    'bg-secondary text-secondary-content',
+    'bg-accent text-accent-content',
+    'bg-neutral text-neutral-content',
+    'bg-info text-info-content',
+];
 
 interface AvatarProps {
     initials: string;
@@ -9,7 +16,7 @@ const Avatar = ({ initials, colourIndex }: AvatarProps) => {
     const colourClass =
         colourIndex === undefined
             ? 'bg-secondary text-secondary-content'
-            : `${AVATAR_COLOURS[colourIndex % AVATAR_COLOURS.length]} text-white`;
+            : AVATAR_COLOURS[colourIndex % AVATAR_COLOURS.length];
 
     return (
         <div className="avatar avatar-placeholder shrink-0">
