@@ -11,7 +11,7 @@ const portlandLocation: BreweryLocation = {
     cityId: 'city-1',
     cityName: 'Portland',
     stateProvinceName: 'Oregon',
-    stateProvinceCode: 'OR',
+    stateProvinceCode: 'US-OR',
     countryName: 'United States',
     countryCode: 'US',
     addressLine1: '123 Hop Street',
@@ -58,7 +58,7 @@ export const WithoutCoordinates: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(
-            canvas.getByText('123 Hop Street, Portland, OR 97201, United States'),
+            canvas.getByText('123 Hop Street, Portland, Oregon 97201, United States'),
         ).toBeInTheDocument();
     },
 };

@@ -2,7 +2,6 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import BreweryCard from './BreweryCard';
 import type { Brewery, BreweryLocation } from '../../breweries.server';
-import { formatBreweryAddress } from '../../utils/format-address';
 
 const breweryCardDescription = `Link-card for a brewery shown in listing grids. These stories cover a brewery with a full mapped location, one whose location has no coordinates (no "View on map" link), and one with no location at all.`;
 
@@ -12,7 +11,7 @@ const portlandLocation: BreweryLocation = {
     cityId: 'city-1',
     cityName: 'Portland',
     stateProvinceName: 'Oregon',
-    stateProvinceCode: 'OR',
+    stateProvinceCode: 'US-OR',
     countryName: 'United States',
     countryCode: 'US',
     addressLine1: '123 Hop Street',
@@ -73,8 +72,11 @@ export const WithLocation: Story = {
         await expect(
             canvas.getByRole('heading', { name: 'Cascade Hollow Brewing' }),
         ).toBeInTheDocument();
-        await expect(canvas.getByText('Portland, OR')).toBeInTheDocument();
-        await expect(canvas.getByText(formatBreweryAddress(portlandLocation))).toBeInTheDocument();
+        await expect(canvas.getByText('Portland, Oregon')).toBeInTheDocument();
+        await expect(
+            canvas.getByText('123 Hop Street, Portland, Oregon 97201, United States'),
+        ).toBeInTheDocument();
+        await expect(canvasElement.textContent).not.toContain('US-OR');
 
         const cardLink = canvas.getByRole('link', { name: /cascade hollow brewing/i });
         await expect(cardLink).toHaveAttribute('href', '/breweries/brewery-1');
@@ -89,7 +91,7 @@ export const WithoutCoordinates: Story = {
     args: { brewery: breweryWithoutCoordinates },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Portland, OR')).toBeInTheDocument();
+        await expect(canvas.getByText('Portland, Oregon')).toBeInTheDocument();
         await expect(canvas.queryByRole('link', { name: /view on map/i })).not.toBeInTheDocument();
     },
 };
@@ -99,7 +101,7 @@ export const WithoutLocation: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('heading', { name: 'Unmapped Ales' })).toBeInTheDocument();
-        await expect(canvas.queryByText('Portland, OR')).not.toBeInTheDocument();
+        await expect(canvas.queryByText('Portland, Oregon')).not.toBeInTheDocument();
         await expect(canvas.queryByRole('link', { name: /view on map/i })).not.toBeInTheDocument();
     },
 };

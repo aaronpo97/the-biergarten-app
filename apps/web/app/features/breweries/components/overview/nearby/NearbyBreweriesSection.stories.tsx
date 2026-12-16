@@ -13,7 +13,7 @@ const portlandLocation: BreweryLocation = {
     cityId: 'city-1',
     cityName: 'Portland',
     stateProvinceName: 'Oregon',
-    stateProvinceCode: 'OR',
+    stateProvinceCode: 'US-OR',
     countryName: 'United States',
     countryCode: 'US',
     addressLine1: '123 Hop Street',

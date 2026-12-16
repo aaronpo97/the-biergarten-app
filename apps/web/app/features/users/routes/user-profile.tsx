@@ -82,7 +82,7 @@ const joinedLabel = (isoDate: string) =>
 
 /** Matches how the brewery cards label a city, so the same place reads the same way across the app. */
 const locationLabel = (location: ProfileLocation | null) =>
-    location ? `${location.cityName}, ${location.stateProvinceCode}` : undefined;
+    location ? `${location.cityName}, ${location.stateProvinceName}` : undefined;
 
 interface ProfileContentProps {
     profile: PublicUserProfile;

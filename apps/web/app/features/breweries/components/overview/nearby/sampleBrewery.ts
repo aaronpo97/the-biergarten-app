@@ -10,7 +10,7 @@ export const sampleBrewery: SimplifiedBrewery = {
         cityId: 'city-portland',
         cityName: 'Portland',
         stateProvinceName: 'Oregon',
-        stateProvinceCode: 'OR',
+        stateProvinceCode: 'US-OR',
         countryName: 'United States',
         countryCode: 'US',
         addressLine1: '123 Hops Street',

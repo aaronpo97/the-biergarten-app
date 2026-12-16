@@ -41,7 +41,7 @@ export const Default: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getByText('Close Quarters Brewing')).toBeInTheDocument();
         await expect(canvas.getByText('4.2 km')).toBeInTheDocument();
-        await expect(canvas.getByText('Portland, OR')).toBeInTheDocument();
+        await expect(canvas.getByText('Portland, Oregon')).toBeInTheDocument();
     },
 };
 
@@ -65,7 +65,7 @@ export const WithoutLocation: Story = {
     args: { brewery: { ...sampleBrewery, location: null } },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.queryByText('Portland, OR')).not.toBeInTheDocument();
+        await expect(canvas.queryByText('Portland, Oregon')).not.toBeInTheDocument();
     },
 };
 

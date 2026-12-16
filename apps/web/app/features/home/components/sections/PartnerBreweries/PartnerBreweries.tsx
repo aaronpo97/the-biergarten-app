@@ -45,7 +45,7 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
                             {brewery.location && (
                                 <p className="m-0 text-sm text-[var(--color-muted)]">
                                     {brewery.location.cityName},{' '}
-                                    {brewery.location.stateProvinceCode}
+                                    {brewery.location.stateProvinceName}
                                 </p>
                             )}
 
