@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Bookmark, BookmarkSolid, CheckCircle, ShareIos } from 'iconoir-react';
 import SrmSwatch from '../SrmSwatch';
 import StarRating from '../../../../../components/ui/StarRating';
+import LocalDate from '../../../../../components/ui/LocalDate';
 
 interface BeerHeroCardProps {
     name: string;
@@ -17,7 +18,8 @@ interface BeerHeroCardProps {
     description?: string;
     postedBy?: string;
     postedDaysAgo?: number;
-    updatedLabel?: string;
+    /** The API timestamp of the last edit, shown in the viewer's time zone. */
+    updatedAt?: string;
     /** Extra buttons, such as the poster's edit and delete controls. */
     actions?: ReactNode;
     wantToTry: boolean;
@@ -39,7 +41,7 @@ const BeerHeroCard = ({
     description,
     postedBy,
     postedDaysAgo,
-    updatedLabel,
+    updatedAt,
     actions,
     wantToTry,
     onToggleWantToTry,
@@ -95,7 +97,12 @@ const BeerHeroCard = ({
                                 : postedDaysAgo === 1
                                   ? ' yesterday'
                                   : ` ${postedDaysAgo} days ago`)}
-                        {updatedLabel && ` · updated ${updatedLabel}`}
+                        {updatedAt && (
+                            <>
+                                {' · updated '}
+                                <LocalDate value={updatedAt} />
+                            </>
+                        )}
                     </p>
                 )}
                 <div className="flex flex-wrap gap-2 mt-auto pt-2">

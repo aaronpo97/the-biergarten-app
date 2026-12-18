@@ -20,7 +20,7 @@ const meta = {
             'A clear, copper-gold West Coast IPA built on Simcoe and Centennial. Grapefruit pith and pine up front, a dry biscuit middle and a bitterness that clears quickly.',
         postedBy: 'Marta Okafor',
         postedDaysAgo: 41,
-        updatedLabel: '6 days ago',
+        updatedAt: '2026-12-10T14:00:00.000',
         wantToTry: false,
         onToggleWantToTry: fn(),
         onCheckIn: fn(),
@@ -66,7 +66,7 @@ export const LeanBeerNotYetRated: Story = {
         description: undefined,
         postedBy: undefined,
         postedDaysAgo: undefined,
-        updatedLabel: undefined,
+        updatedAt: undefined,
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
@@ -109,7 +109,7 @@ export const NoColourOrFamily: Story = {
         avgRating: null,
         ratingCount: 0,
         postedDaysAgo: 0,
-        updatedLabel: undefined,
+        updatedAt: undefined,
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);

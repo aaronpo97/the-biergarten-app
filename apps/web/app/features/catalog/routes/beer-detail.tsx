@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react';
 import { data, Form, Link, redirect, useNavigation } from 'react-router';
 import { EditPencil, Trash } from 'iconoir-react';
+import { parseApiDate } from '../../../components/ui/LocalDate';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import { showErrorToast, showSuccessToast } from '../../../components/ui/toast/toast';
 import { getOptionalAuth, requireAuth, setCookieHeaders } from '../../auth/auth.server';
@@ -121,10 +122,8 @@ const toRelatedBeer = (beer: Beer): RelatedBeer => ({
 
 const initials = (username: string) => username.slice(0, 2).toUpperCase();
 
-const daysSince = (iso: string) => Math.max(0, Math.floor((Date.now() - Date.parse(iso)) / DAY_MS));
-
-const formatDate = (iso: string) =>
-    new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+const daysSince = (iso: string) =>
+    Math.max(0, Math.floor((Date.now() - parseApiDate(iso).getTime()) / DAY_MS));
 
 const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
     const { beer, moreFromBrewery, similarBeers, loggedIn, username, isOwner } = loaderData;
@@ -266,7 +265,7 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
                         description={beer.description}
                         postedBy={beer.postedByUsername}
                         postedDaysAgo={daysSince(beer.createdAt)}
-                        updatedLabel={beer.updatedAt ? formatDate(beer.updatedAt) : undefined}
+                        updatedAt={beer.updatedAt ?? undefined}
                         actions={ownerActions}
                         wantToTry={wantToTry}
                         onToggleWantToTry={handleToggleWantToTry}
