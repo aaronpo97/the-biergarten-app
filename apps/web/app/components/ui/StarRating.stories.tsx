@@ -26,7 +26,20 @@ export const ReadOnly: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.queryByRole('radio')).not.toBeInTheDocument();
-        await expect(canvas.getByLabelText('4 out of 5 stars')).toBeInTheDocument();
+        await expect(canvas.getByRole('img', { name: '4 out of 5 stars' })).toBeInTheDocument();
+    },
+};
+
+export const ReadOnlyFractional: Story = {
+    args: { value: 4.1, size: 'md' },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const rating = canvas.getByRole('img', { name: '4.1 out of 5 stars' });
+        const fills = Array.from(rating.children).map((star) => star.getAttribute('data-fill'));
+        await expect(fills).toEqual(['100', '100', '100', '100', '10']);
+        for (const star of Array.from(rating.children)) {
+            await expect(star).toHaveAttribute('aria-hidden', 'true');
+        }
     },
 };
 

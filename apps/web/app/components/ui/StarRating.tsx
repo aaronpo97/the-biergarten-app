@@ -22,19 +22,30 @@ const StarRating = ({ value, max = 5, size = 'sm', onChange, label }: StarRating
     const stars = Array.from({ length: max }, (_, i) => i + 1);
 
     if (!onChange) {
+        const rounded = Math.round(value * 10) / 10;
         return (
             <div
+                role="img"
                 className={`rating ${SIZE_CLASS[size]}`}
-                aria-label={label ?? `${value} out of ${max} stars`}
+                aria-label={label ?? `${rounded} out of ${max} stars`}
             >
-                {stars.map((n) => (
-                    <div
-                        key={n}
-                        className="mask mask-star bg-warning"
-                        aria-label={`${n} star`}
-                        aria-current={n === value ? 'true' : undefined}
-                    />
-                ))}
+                {stars.map((n) => {
+                    const fill = Math.round(Math.min(Math.max(rounded - (n - 1), 0), 1) * 100);
+                    return (
+                        <div
+                            key={n}
+                            aria-hidden="true"
+                            data-fill={fill}
+                            className="mask mask-star"
+                            // daisyUI dims every read-only star to 20% and lights whole stars
+                            // only, so a gradient draws the partial fill at full opacity instead.
+                            style={{
+                                opacity: 1,
+                                background: `linear-gradient(to right, var(--color-warning) ${fill}%, color-mix(in oklab, var(--color-base-content) 20%, transparent) ${fill}%)`,
+                            }}
+                        />
+                    );
+                })}
             </div>
         );
     }
