@@ -74,7 +74,11 @@ const Navbar = ({ auth }: NavbarProps) => {
 
                             {auth ? (
                                 <>
-                                    <Link to="/dashboard" className="btn btn-primary btn-sm">
+                                    {/* Below sm the user menu carries Dashboard, so the app name has room. */}
+                                    <Link
+                                        to="/dashboard"
+                                        className="btn btn-primary btn-sm hidden sm:inline-flex"
+                                    >
                                         Dashboard
                                     </Link>
 

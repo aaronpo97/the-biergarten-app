@@ -52,6 +52,42 @@ export const Authenticated: Story = {
     },
 };
 
+const narrowAuth = { username: 'audit_tester', userAccountId: 'user-1' };
+
+const expectHeaderFits = async (canvasElement: HTMLElement, width: number) => {
+    // Guards against a runner that ignores the viewport parameter.
+    await expect(window.innerWidth).toBe(width);
+    const canvas = within(canvasElement);
+    const brand = canvas.getByRole('link', { name: /the biergarten app/i });
+    await expect(brand.scrollWidth).toBeLessThanOrEqual(brand.clientWidth);
+    await expect(canvas.queryByRole('link', { name: /^dashboard$/i })).not.toBeInTheDocument();
+    await expect(canvas.getByRole('button', { name: 'audit_tester' })).toBeVisible();
+};
+
+export const AuthenticatedNarrow: Story = {
+    args: { auth: narrowAuth },
+    // The design audit tested a 375 x 812 phone viewport.
+    parameters: {
+        viewport: {
+            options: {
+                phone375: { name: 'Phone 375', styles: { width: '375px', height: '812px' } },
+            },
+            defaultViewport: 'phone375',
+        },
+    },
+    play: async ({ canvasElement }) => expectHeaderFits(canvasElement, 375),
+};
+
+export const AuthenticatedNarrowest: Story = {
+    args: { auth: narrowAuth },
+    parameters: {
+        viewport: {
+            defaultViewport: 'mobile1',
+        },
+    },
+    play: async ({ canvasElement }) => expectHeaderFits(canvasElement, 320),
+};
+
 export const MobileMenu: Story = {
     args: {
         auth: null,

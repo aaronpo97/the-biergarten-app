@@ -1,5 +1,6 @@
 import { Menu, MenuButton, MenuItem, MenuItems } from '@headlessui/react';
 import { Link } from 'react-router';
+import { User } from 'iconoir-react';
 
 interface UserMenuProps {
     username: string;
@@ -8,7 +9,11 @@ interface UserMenuProps {
 
 const UserMenu = ({ username, userAccountId }: UserMenuProps) => (
     <Menu>
-        <MenuButton className="btn btn-ghost btn-sm">{username}</MenuButton>
+        {/* Below sm an icon stands in for the username, so the app name fits at 320px. */}
+        <MenuButton className="btn btn-ghost btn-sm" aria-label={username}>
+            <User className="size-5 sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">{username}</span>
+        </MenuButton>
         <MenuItems
             anchor="bottom end"
             transition
