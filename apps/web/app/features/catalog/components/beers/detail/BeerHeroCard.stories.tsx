@@ -19,6 +19,7 @@ const meta = {
         description:
             'A clear, copper-gold West Coast IPA built on Simcoe and Centennial. Grapefruit pith and pine up front, a dry biscuit middle and a bitterness that clears quickly.',
         postedBy: 'Marta Okafor',
+        postedByHref: '/users/user-42',
         postedDaysAgo: 41,
         updatedAt: '2026-12-10T14:00:00.000',
         wantToTry: false,
@@ -44,6 +45,10 @@ export const FullBeer: Story = {
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('heading', { name: 'Switchyard' })).toBeInTheDocument();
+        await expect(canvas.getByRole('link', { name: 'Marta Okafor' })).toHaveAttribute(
+            'href',
+            '/users/user-42',
+        );
         await userEvent.click(canvas.getByRole('button', { name: /check in/i }));
         await expect(args.onCheckIn).toHaveBeenCalledOnce();
     },

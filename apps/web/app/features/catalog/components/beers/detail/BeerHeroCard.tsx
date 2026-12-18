@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link } from 'react-router';
 import { Bookmark, BookmarkSolid, CheckCircle, ShareIos } from 'iconoir-react';
 import SrmSwatch from '../SrmSwatch';
 import StarRating from '../../../../../components/ui/StarRating';
@@ -17,6 +18,8 @@ interface BeerHeroCardProps {
     ratingCount: number;
     description?: string;
     postedBy?: string;
+    /** Links the poster's username to their profile when given. */
+    postedByHref?: string;
     postedDaysAgo?: number;
     /** The API timestamp of the last edit, shown in the viewer's time zone. */
     updatedAt?: string;
@@ -40,6 +43,7 @@ const BeerHeroCard = ({
     ratingCount,
     description,
     postedBy,
+    postedByHref,
     postedDaysAgo,
     updatedAt,
     actions,
@@ -64,9 +68,9 @@ const BeerHeroCard = ({
                 <p className="text-base-content/70 m-0">
                     Brewed by{' '}
                     {breweryHref ? (
-                        <a href={breweryHref} className="font-bold link link-hover">
+                        <Link to={breweryHref} className="font-bold link link-hover">
                             {brewery}
-                        </a>
+                        </Link>
                     ) : (
                         <span className="font-bold">{brewery}</span>
                     )}
@@ -90,7 +94,14 @@ const BeerHeroCard = ({
                 )}
                 {postedBy && (
                     <p className="text-sm text-base-content/70 m-0">
-                        Added by {postedBy}
+                        Added by{' '}
+                        {postedByHref ? (
+                            <Link to={postedByHref} className="font-semibold link link-hover">
+                                {postedBy}
+                            </Link>
+                        ) : (
+                            postedBy
+                        )}
                         {postedDaysAgo !== undefined &&
                             (postedDaysAgo === 0
                                 ? ' today'

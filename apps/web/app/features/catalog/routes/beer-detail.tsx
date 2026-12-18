@@ -264,6 +264,7 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
                         ratingCount={ratingStats.ratingCount}
                         description={beer.description}
                         postedBy={beer.postedByUsername}
+                        postedByHref={`/users/${beer.postedById}`}
                         postedDaysAgo={daysSince(beer.createdAt)}
                         updatedAt={beer.updatedAt ?? undefined}
                         actions={ownerActions}
