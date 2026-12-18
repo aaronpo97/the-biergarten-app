@@ -21,6 +21,7 @@ const EMPTY_FORM: CheckInPayload = { rating: 0, format: FORMATS[0], venue: '', n
 const CheckInModal = forwardRef<HTMLDialogElement, CheckInModalProps>(
     ({ beerName, onSubmit }, ref) => {
         const formId = useId();
+        const titleId = useId();
         const [form, setForm] = useState(EMPTY_FORM);
         const [showError, setShowError] = useState(false);
 
@@ -36,9 +37,11 @@ const CheckInModal = forwardRef<HTMLDialogElement, CheckInModalProps>(
         };
 
         return (
-            <dialog ref={ref} className="modal">
+            <dialog ref={ref} className="modal" aria-labelledby={titleId}>
                 <div className="modal-box">
-                    <h3 className="font-bold text-lg">Check in: {beerName}</h3>
+                    <h3 id={titleId} className="font-bold text-lg">
+                        Check in: {beerName}
+                    </h3>
                     <form id={formId} onSubmit={handleSubmit} className="flex flex-col gap-4 mt-4">
                         <fieldset className="flex flex-col gap-1.5">
                             <legend className="sr-only">Rating out of 5</legend>

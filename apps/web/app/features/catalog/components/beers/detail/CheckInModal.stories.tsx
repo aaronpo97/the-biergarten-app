@@ -29,6 +29,15 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+export const HasAccessibleName: Story = {
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(
+            canvas.getByRole('dialog', { name: 'Check in: Switchyard' }),
+        ).toBeInTheDocument();
+    },
+};
+
 export const RequiresRating: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
