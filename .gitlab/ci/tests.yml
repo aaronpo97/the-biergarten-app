@@ -13,6 +13,7 @@
     - .gitlab/ci/scripts/compose-tests-prepare.sh
   after_script:
     - .gitlab/ci/scripts/compose-tests-teardown.sh
+    - .gitlab/ci/scripts/runner-docker-prune.sh
   artifacts:
     when: always
     expire_in: 30 days
@@ -31,6 +32,7 @@ backend-tests:
           - deploy/compose/generate-env.sh
           - .gitlab/ci/scripts/compose-test-env.sh
           - .gitlab/ci/scripts/compose-tests-*.sh
+          - .gitlab/ci/scripts/runner-docker-prune.sh
           - .gitlab/ci/scripts/run-and-wait.sh
           - .gitlab/ci/scripts/check-exit-codes.sh
           - .gitlab/ci/scripts/backend-tests.sh
@@ -56,6 +58,7 @@ backend-tests:
   after_script:
     - .gitlab/ci/scripts/coverage-summary.sh
     - .gitlab/ci/scripts/compose-tests-teardown.sh
+    - .gitlab/ci/scripts/runner-docker-prune.sh
   artifacts:
     when: always
     expire_in: 30 days
@@ -79,6 +82,7 @@ frontend-tests:
           - deploy/compose/generate-env.sh
           - .gitlab/ci/scripts/compose-test-env.sh
           - .gitlab/ci/scripts/compose-tests-*.sh
+          - .gitlab/ci/scripts/runner-docker-prune.sh
           - .gitlab/ci/scripts/run-and-wait.sh
           - .gitlab/ci/scripts/check-exit-codes.sh
           - .gitlab/ci/scripts/frontend-tests.sh
@@ -102,6 +106,7 @@ pipeline-tests:
           - deploy/compose/docker-compose*.yaml
           - deploy/compose/generate-env.sh
           - .gitlab/ci/scripts/pipeline-tests-cleanup.sh
+          - .gitlab/ci/scripts/runner-docker-prune.sh
           - apps/pipeline/**/*
           - apps/database/Biergarten.Database.Pipeline/**/*
           - apps/database/Biergarten.Database.ApplicationStaging/**/*
@@ -124,6 +129,7 @@ pipeline-tests:
     - .gitlab/ci/scripts/pipeline-tests.sh
   after_script:
     - .gitlab/ci/scripts/pipeline-tests-cleanup.sh
+    - .gitlab/ci/scripts/runner-docker-prune.sh
   artifacts:
     when: always
     expire_in: 30 days

@@ -11,6 +11,7 @@
     - .gitlab/ci/scripts/registry-login.sh
   after_script:
     - .gitlab/ci/scripts/registry-logout.sh
+    - .gitlab/ci/scripts/runner-docker-prune.sh biergarten-builder
 
 publish:
   extends: .publish

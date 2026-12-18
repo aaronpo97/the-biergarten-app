@@ -5,5 +5,6 @@ set -uo pipefail
 
 : "${SQL_CONTAINER:?}" "${SQL_NETWORK:?}"
 # The container or network is absent when pipeline-tests.sh stopped before it made them.
-docker rm -f "$SQL_CONTAINER" >/dev/null 2>&1 || echo "No container $SQL_CONTAINER to remove."
+# -v also removes the container's anonymous volumes, which otherwise stay on the runner host.
+docker rm -f -v "$SQL_CONTAINER" >/dev/null 2>&1 || echo "No container $SQL_CONTAINER to remove."
 docker network rm "$SQL_NETWORK" >/dev/null 2>&1 || echo "No network $SQL_NETWORK to remove."

@@ -526,6 +526,17 @@ The compose stack uses fixed container names, and each of these jobs starts a SQ
 Two SQL Servers that start at the same time can use up the runner host's resources.
 GitLab runs these jobs one at a time.
 
+After each test job and each `publish` job, `.gitlab/ci/scripts/runner-docker-prune.sh` removes
+the Docker data that the builds leave on the runner host:
+
+- Dangling images, which each new build of a test image makes from the earlier build.
+- Build cache that no build used in the last 72 hours. The `publish` jobs also prune the cache of
+  the `biergarten-builder` buildx builder.
+
+The runner host also runs production, so the script never prunes volumes or tagged images.
+`pipeline-tests` removes its SQL Server container with `docker rm -v`, which also removes the
+anonymous volumes of that container.
+
 Each compose job builds only the services it needs and waits on just the
 containers it started, for example:
 

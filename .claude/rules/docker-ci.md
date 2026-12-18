@@ -46,5 +46,8 @@ docker compose --env-file deploy/compose/.env.test -f deploy/compose/docker-comp
   Never print or commit the inventory, vault or key that the job writes.
 - `publish` runs only on `production` and `v*` tags. `branch-policy` fails any MR into
   `production` whose source is not `development` or that squashes.
+- The runner host also runs production (`biergartendata-prod` and the other external volumes).
+  CI cleanup (`runner-docker-prune.sh`) removes only dangling images and old build cache.
+  Never add a volume prune or `image prune -a` to CI.
 - The compose test jobs and `pipeline-tests` share `resource_group: compose-test-env`: the
   stack uses fixed container names, and one of two SQL Servers that start together can crash.
