@@ -1,6 +1,8 @@
+import { useRef } from 'react';
 import { Form } from 'react-router';
 import FormField from '../../../../../components/ui/forms/FormField';
 import SubmitButton from '../../../../../components/ui/forms/SubmitButton';
+import { useFocusFirstInvalid } from '../../../../../components/ui/forms/useFocusFirstInvalid';
 import type { BeerStyle } from '../../../beers.server';
 import {
     BEER_ABV_MAX,
@@ -42,9 +44,11 @@ const BeerForm = ({
 }: BeerFormProps) => {
     const descriptionError = firstError(fieldErrors?.description);
     const styleError = firstError(fieldErrors?.beerStyleId);
+    const formRef = useRef<HTMLFormElement>(null);
+    useFocusFirstInvalid(formRef, fieldErrors);
 
     return (
-        <Form method="post" className="flex flex-col gap-4">
+        <Form ref={formRef} method="post" className="flex flex-col gap-4">
             {rowVersion && <input type="hidden" name="rowVersion" value={rowVersion} />}
 
             <FormField

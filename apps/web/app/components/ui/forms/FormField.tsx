@@ -1,4 +1,4 @@
-import { Description, Field, Label } from '@headlessui/react';
+import { useId } from 'react';
 
 type FormFieldProps = React.InputHTMLAttributes<HTMLInputElement> & {
     label: string;
@@ -19,30 +19,46 @@ const FormField = ({
     hintClassName,
     ...inputProps
 }: FormFieldProps) => {
+    const generatedId = useId();
+    const inputId = inputProps.id ?? generatedId;
+    const descriptionId = `${inputId}-description`;
+    const description = error || hint;
+    const describedBy =
+        [inputProps['aria-describedby'], description ? descriptionId : undefined]
+            .filter(Boolean)
+            .join(' ') || undefined;
+
     return (
-        <Field className={className ?? 'space-y-1'}>
-            <Label
-                htmlFor={inputProps.id}
+        <div className={className ?? 'space-y-1'}>
+            <label
+                htmlFor={inputId}
                 className={labelClassName ?? 'label text-sm font-semibold text-base-content'}
             >
                 {label}
-            </Label>
+            </label>
 
             <input
                 {...inputProps}
+                id={inputId}
+                aria-invalid={error ? true : inputProps['aria-invalid']}
+                aria-describedby={describedBy}
                 className={
                     inputClassName ?? `input h-11 w-full text-base ${error ? 'input-error' : ''}`
                 }
             />
 
-            {error ? (
-                <Description className={hintClassName ?? 'text-xs text-error'}>{error}</Description>
-            ) : hint ? (
-                <Description className={hintClassName ?? 'text-xs text-[var(--color-muted)]'}>
-                    {hint}
-                </Description>
-            ) : null}
-        </Field>
+            {description && (
+                <p
+                    id={descriptionId}
+                    className={
+                        hintClassName ??
+                        (error ? 'text-xs text-error' : 'text-xs text-[var(--color-muted)]')
+                    }
+                >
+                    {description}
+                </p>
+            )}
+        </div>
     );
 };
 

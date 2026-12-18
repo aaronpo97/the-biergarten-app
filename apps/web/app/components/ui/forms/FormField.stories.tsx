@@ -46,7 +46,6 @@ export const WithError: Story = {
     args: {
         error: 'Please enter a valid email address.',
         hint: undefined,
-        'aria-invalid': true,
         defaultValue: 'not-an-email',
     },
     play: async ({ canvasElement }) => {
@@ -55,6 +54,9 @@ export const WithError: Story = {
         await expect(canvas.getByLabelText(/email address/i)).toHaveAttribute(
             'aria-invalid',
             'true',
+        );
+        await expect(canvas.getByLabelText(/email address/i)).toHaveAccessibleDescription(
+            'Please enter a valid email address.',
         );
     },
 };
@@ -67,5 +69,14 @@ export const PasswordField: Story = {
         label: 'Password',
         placeholder: 'Enter a strong password',
         hint: 'Use 12 or more characters.',
+    },
+};
+
+export const EmptyErrorKeepsHint: Story = {
+    args: { error: '' },
+    play: async ({ canvasElement }) => {
+        const input = within(canvasElement).getByLabelText(/email address/i);
+        await expect(input).toHaveAccessibleDescription('We only use this to manage your account.');
+        await expect(input).not.toHaveAttribute('aria-invalid');
     },
 };

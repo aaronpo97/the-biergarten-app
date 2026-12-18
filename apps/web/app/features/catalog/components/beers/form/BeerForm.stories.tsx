@@ -146,6 +146,11 @@ export const ShowsServerFieldErrors: Story = {
         const canvas = within(canvasElement);
         await expect(canvas.getByText('ABV must be between 0 and 67.')).toBeInTheDocument();
         await expect(canvas.getByLabelText(/style/i)).toHaveAttribute('aria-invalid', 'true');
+        await expect(canvas.getByLabelText(/abv/i)).toHaveAccessibleDescription(
+            'ABV must be between 0 and 67.',
+        );
+        // The style select comes before ABV in the form, so it receives focus first.
+        await expect(canvas.getByLabelText(/style/i)).toHaveFocus();
     },
 };
 
@@ -156,7 +161,11 @@ export const RejectsBlankName: Story = {
         // Spaces pass the browser's `required` check, so the zod schema reports the error.
         await userEvent.type(canvas.getByLabelText(/name/i), '   ');
         await userEvent.click(canvas.getByRole('button', { name: 'Add beer' }));
-        await expect(await canvas.findByText('Beer name is required.')).toBeInTheDocument();
+        const error = await canvas.findByText('Beer name is required.');
+        const nameInput = canvas.getByLabelText(/name/i);
+        await expect(nameInput).toHaveAttribute('aria-invalid', 'true');
+        await expect(nameInput).toHaveAttribute('aria-describedby', error.id);
+        await expect(nameInput).toHaveFocus();
     },
 };
 
