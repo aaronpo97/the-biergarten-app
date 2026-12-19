@@ -198,7 +198,7 @@ inline:
       fans out per-city work concurrently, and user generation fully completes
       (including every export) before brewery generation starts.
 - [ ] The Wikipedia (one call per uncached cited revision) and Nominatim (one call per brewery)
-      lookups share a single process-wide `RateLimitingHandler`, gated to one
+      lookups share a single process-wide `RequestThrottle`, gated to one
       request per second via the `"rate-limited"` named `HttpClient`. That's a
       strict serialization point regardless of how much of the rest of the
       pipeline could otherwise run in parallel — the .NET equivalent of standing

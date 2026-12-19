@@ -59,7 +59,7 @@ CONFIRMATION_TOKEN_SECRET=<generated>
 SESSION_SECRET=<generated>
 WEBSITE_BASE_URL=http://localhost:3000
 
-# Email (Mailpit in dev); SMTP_HOST and SMTP_FROM_EMAIL have no default
+# Email (Mailpit in dev); SMTP_HOST, SMTP_PORT and SMTP_FROM_EMAIL have no default
 SMTP_HOST=mailpit
 SMTP_PORT=1025
 SMTP_FROM_EMAIL=noreply@thebiergarten.app

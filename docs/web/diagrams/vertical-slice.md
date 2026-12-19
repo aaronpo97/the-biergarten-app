@@ -79,8 +79,8 @@ else each of those pulls in.
     latter logs a warning for requests slower than
     `PerformanceLogging:SlowRequestThresholdMs`)
   - `ResponseBody`, the response envelope that most controllers return
-    (`UserController` returns DTOs directly, and the beer rating endpoints
-    return `204 No Content`)
+    (`UserController` returns DTOs directly, and the rating, like and follow
+    endpoints return `204 No Content`)
   - `ClaimsPrincipalExtensions`, which reads the caller's user ID from the JWT
 
 - **Biergarten.Api.Domain** (`apps/api/src`, used only by the API):
