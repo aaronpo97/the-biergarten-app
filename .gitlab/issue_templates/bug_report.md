@@ -34,4 +34,4 @@ What happens instead. Include exact error text, status codes or log lines.
 
 Links, screenshots, related issues or MRs.
 
-/label ~bug
+/label ~bug ~"status:backlog"

@@ -26,4 +26,4 @@ Given ... When ... Then ...
 - [ ] Task 2
 - [ ] Task 3
 
-/label ~feature ~BDD
+/label ~feature ~BDD ~"status:backlog"

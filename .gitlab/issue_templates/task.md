@@ -20,4 +20,4 @@ One or two sentences: what changes, and why it is needed.
 
 Links, constraints, related issues or MRs.
 
-/label ~task
+/label ~task ~"status:backlog"
