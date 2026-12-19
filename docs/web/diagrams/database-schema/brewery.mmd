@@ -11,6 +11,8 @@ erDiagram
     Brewery ||--o{ BreweryComment : "has comments"
     Brewery ||--o{ BreweryRating : "has ratings"
     Brewery ||--o{ BreweryLike : "has likes"
+    Brewery |o--o{ FeaturedBrewery : "is featured in"
+    FeaturedBrewerySelectionStrategy ||--o{ FeaturedBrewery : "selects"
 
     %% Cross-schema: defined in full in auth.mmd / geolocation.mmd / media.mmd / beer.mmd
     User ||--o{ Brewery : "posts"
@@ -70,4 +72,18 @@ erDiagram
         uniqueidentifier LikedByID FK
         datetime2 ValidFrom
         datetime2 ValidTo "nullable; filtered unique index enforces at most one row per (BreweryPostID, LikedByID) with ValidTo IS NULL (active like)"
+    }
+
+    FeaturedBrewery {
+        uniqueidentifier FeaturedBreweryID PK
+        uniqueidentifier BreweryPostID FK "nullable"
+        datetime2 ValidFrom UK
+        datetime2 ValidTo UK
+        int FeaturedBrewerySelectionStrategyID FK
+        datetime2 CreatedAt
+    }
+
+    FeaturedBrewerySelectionStrategy {
+        int FeaturedBrewerySelectionStrategyID PK
+        varchar Description UK
     }

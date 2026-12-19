@@ -7,4 +7,8 @@
     <ProjectGuid>{3f0e5d3a-9e0f-4a0b-9e95-982900ddf254}</ProjectGuid>
     <RootNamespace>Biergarten.Database.Application</RootNamespace>
   </PropertyGroup>
+  <ItemGroup>
+    <Build Remove="Scripts/PostDeployment.sql" />
+    <PostDeploy Include="Scripts/PostDeployment.sql" />
+  </ItemGroup>
 </Project>

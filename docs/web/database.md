@@ -2,7 +2,7 @@
 title: SQL Server database schema, migrations, and error handling
 description: "SQL Server 2025 schema, migration approach, and the app's SQL error-handling
   convention."
-lastUpdated: 2026-12-10
+lastUpdated: 2026-12-14
 tags:
   - sql
   - repository
@@ -39,10 +39,13 @@ Biergarten.Database.Application
   │     ├── Geolocation   (Country, StateProvince, City)
   │     ├── Media         (Photo)
   │     ├── Brewery       (BreweryPost, BreweryPostLocation, BreweryPostPhoto,
-  │     │                  BreweryPostComment, BreweryPostRating, BreweryPostLike)
+  │     │                  BreweryPostComment, BreweryPostRating, BreweryPostLike,
+  │     │                  FeaturedBrewery, FeaturedBrewerySelectionStrategy)
   │     ├── Beer          (BeerStyle, BeerPost, BeerPostPhoto, BeerPostComment,
   │     │                  BeerPostRating, BeerPostLike)
   │     └── Social        (UserFollow, UserProfile, UserAvatar, UserCoverPhoto)
+  ├── Scripts
+  │     └── PostDeployment.sql
   └── Views
         ├── Beer          (BeerPostAverageRating, BeerPostActiveRating, BeerPostLikeCount)
         ├── Brewery       (BreweryPostAverageRating, BreweryPostActiveRating)
@@ -66,8 +69,10 @@ A generated DBML copy of the schema (for import into a diagramming tool such as
 dbdiagram.io) lives at
 `apps/database/Biergarten.Database.Application/schema.dbml`.
 
-All tables use a `UNIQUEIDENTIFIER` primary key defaulting to
-`NEWSEQUENTIALID()`, and most carry a `RowVersion ROWVERSION` column used for
+All tables except `FeaturedBrewerySelectionStrategy` use a `UNIQUEIDENTIFIER` primary key
+defaulting to `NEWSEQUENTIALID()`.
+`FeaturedBrewerySelectionStrategy` uses an `INT IDENTITY` primary key.
+Most carry a `RowVersion ROWVERSION` column used for
 optimistic concurrency on updates
 (`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
 
@@ -99,15 +104,17 @@ optimistic concurrency on updates
 ### Tables defined in the schema but not yet wired to a feature slice
 
 These tables exist so the schema can support planned functionality. They have
-no repository and no seed data. `DapperUserStore.DeleteAsync` removes an
+no repository and no pipeline seed data. `DapperUserStore.DeleteAsync` removes an
 account's `BreweryPostLike` rows, but no feature writes them:
 
-| Table                | Purpose (from schema)                                                                                                                                                                                                                                                             |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BeerPostPhoto`      | Links a `BeerPost` to a `Photo`                                                                                                                                                                                                                                                   |
-| `BreweryPostPhoto`   | Links a `BreweryPost` to a `Photo`                                                                                                                                                                                                                                                |
-| `BreweryPostComment` | A comment on a `BreweryPost`                                                                                                                                                                                                                                                      |
-| `BreweryPostLike`    | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post |
+| Table                              | Purpose (from schema)                                                                                                                                                                                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BeerPostPhoto`                    | Links a `BeerPost` to a `Photo`                                                                                                                                                                                                                                                   |
+| `BreweryPostPhoto`                 | Links a `BreweryPost` to a `Photo`                                                                                                                                                                                                                                                |
+| `BreweryPostComment`               | A comment on a `BreweryPost`                                                                                                                                                                                                                                                      |
+| `BreweryPostLike`                  | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post |
+| `FeaturedBrewery`                  | The brewery featured during a time window from `ValidFrom` to `ValidTo`; each column has a unique constraint; `BreweryPostID` becomes `NULL` when the brewery is deleted                                                                                                          |
+| `FeaturedBrewerySelectionStrategy` | The ways to choose a featured brewery; the post-deployment script `Scripts/PostDeployment.sql` adds the `Manual` and `Random` rows                                                                                                                                                |
 
 ## Managing the schema (SQL Database Project)
 
@@ -346,7 +353,6 @@ gives the options and the sources.
   `System.ArgumentException` isn't one of the mapped types, so it falls through
   to the default case and returns 500; an unmapped `SqlException` (for example,
   a genuine connectivity or constraint-violation failure) maps to 503.
-
   - Write batches raise `THROW` numbers `50401`–`50409`, which `SqlWriteErrors.TryTranslate`
     converts to domain exceptions in the repository; see [Writes](#writes).
   - `Biergarten.Api.Features.Users`' `DapperUserStore` also catches `SqlException`

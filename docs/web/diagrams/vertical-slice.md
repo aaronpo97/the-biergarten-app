@@ -88,6 +88,7 @@ else each of those pulls in.
     - `UserAccount`, `UserCredential`, `UserVerification`, `UserProfile`,
       `UserAvatar`
     - `BreweryPost`, `BreweryPostLocation`
+    - `FeaturedBrewery`, `FeaturedBrewerySelectionStrategy`
     - `City`, `StateProvince`, `Country`
     - `BeerPost`, `BeerStyle`, `Photo` (`BeerPost` and `BeerStyle` are read
       and written by the `Biergarten.Api.Features.Beers` repositories)

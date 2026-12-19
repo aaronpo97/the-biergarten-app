@@ -5,8 +5,8 @@ description: 'Entity-relationship diagrams for each SQL Server schema in the dat
 
 Six diagrams, one per SQL Server schema — mirrors the `Auth` / `Geolocation` /
 `Media` / `Brewery` / `Beer` / `Social` schema split under
-`apps/database/Biergarten.Database.Application/`. Every table also has a
-`RowVersion ROWVERSION` column (optimistic concurrency), omitted below for
+`apps/database/Biergarten.Database.Application/`. Every table except
+`FeaturedBrewerySelectionStrategy` also has a `RowVersion ROWVERSION` column (optimistic concurrency), omitted below for
 brevity. For the tables that have no repository yet, see [Tables defined in
 the schema but not yet wired to a feature
 slice](../database.md#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice).

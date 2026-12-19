@@ -194,6 +194,28 @@ Table BreweryPostPhoto {
   }
 }
 
+Table FeaturedBrewery {
+  FeaturedBreweryID uniqueidentifier [pk, default: `newsequentialid()`]
+  BreweryPostID uniqueidentifier
+  ValidFrom datetime2(3) [not null, unique, default: `sysutcdatetime()`]
+  ValidTo datetime2(3) [not null, unique]
+  FeaturedBrewerySelectionStrategyID int [not null]
+  CreatedAt datetime2(3) [not null, default: `sysutcdatetime()`]
+  RowVersion rowversion
+
+  Note: 'BreweryPostID becomes NULL when the brewery is deleted. ValidTo is after ValidFrom.'
+
+  Indexes {
+    BreweryPostID
+    FeaturedBrewerySelectionStrategyID
+  }
+}
+
+Table FeaturedBrewerySelectionStrategy {
+  FeaturedBrewerySelectionStrategyID int [pk, increment]
+  Description varchar(32) [not null, unique]
+}
+
 Table BeerStyle {
   BeerStyleID uniqueidentifier [pk, default: `newsequentialid()`]
   StyleName nvarchar(100) [not null, unique]
@@ -301,6 +323,8 @@ Ref: BreweryPostLocation.BreweryPostID - BreweryPost.BreweryPostID [delete: casc
 Ref: BreweryPostLocation.CityID > City.CityID
 Ref: BreweryPostPhoto.BreweryPostID > BreweryPost.BreweryPostID [delete: cascade]
 Ref: BreweryPostPhoto.PhotoID > Photo.PhotoID [delete: cascade]
+Ref: FeaturedBrewery.BreweryPostID > BreweryPost.BreweryPostID [delete: set null]
+Ref: FeaturedBrewery.FeaturedBrewerySelectionStrategyID > FeaturedBrewerySelectionStrategy.FeaturedBrewerySelectionStrategyID
 Ref: BeerPost.PostedByID > UserAccount.UserAccountID [delete: no action]
 Ref: BeerPost.BeerStyleID > BeerStyle.BeerStyleID
 Ref: BeerPost.BrewedByID > BreweryPost.BreweryPostID

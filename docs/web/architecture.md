@@ -230,21 +230,23 @@ whichever slices need them
 
 **Components**:
 
-| Entity                | Description                                                                                                       |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `UserAccount`         | User profile data.                                                                                                |
-| `UserCredential`      | Authentication credentials.                                                                                       |
-| `UserVerification`    | Account verification state.                                                                                       |
-| `UserProfile`         | A user's biography and profile details.                                                                           |
-| `UserAvatar`          | The join between a user account and its active avatar photo.                                                      |
-| `BreweryPost`         | A user-submitted brewery listing.                                                                                 |
-| `BreweryPostLocation` | A brewery's address and coordinates.                                                                              |
-| `City`                | A city referenced by a brewery location.                                                                          |
-| `StateProvince`       | A state/province referenced by a city.                                                                            |
-| `Country`             | A country referenced by a state/province.                                                                         |
-| `BeerStyle`           | A beer style/category, read via `Biergarten.Api.Features.Beers`'s `IBeerStyleRepository`.                         |
-| `BeerPost`            | A beer listing tied to a brewery and style, written via `Biergarten.Api.Features.Beers`'s `IBeerRepository`.      |
-| `Photo`               | A photo uploaded by a user account, written via `Biergarten.Api.Features.PhotoUpload`'s `IPhotoUploadRepository`. |
+| Entity                             | Description                                                                                                       |
+| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `UserAccount`                      | User profile data.                                                                                                |
+| `UserCredential`                   | Authentication credentials.                                                                                       |
+| `UserVerification`                 | Account verification state.                                                                                       |
+| `UserProfile`                      | A user's biography and profile details.                                                                           |
+| `UserAvatar`                       | The join between a user account and its active avatar photo.                                                      |
+| `BreweryPost`                      | A user-submitted brewery listing.                                                                                 |
+| `BreweryPostLocation`              | A brewery's address and coordinates.                                                                              |
+| `FeaturedBrewery`                  | The brewery featured during a time window.                                                                        |
+| `FeaturedBrewerySelectionStrategy` | A way to choose a featured brewery.                                                                               |
+| `City`                             | A city referenced by a brewery location.                                                                          |
+| `StateProvince`                    | A state/province referenced by a city.                                                                            |
+| `Country`                          | A country referenced by a state/province.                                                                         |
+| `BeerStyle`                        | A beer style/category, read via `Biergarten.Api.Features.Beers`'s `IBeerStyleRepository`.                         |
+| `BeerPost`                         | A beer listing tied to a brewery and style, written via `Biergarten.Api.Features.Beers`'s `IBeerRepository`.      |
+| `Photo`                            | A photo uploaded by a user account, written via `Biergarten.Api.Features.PhotoUpload`'s `IPhotoUploadRepository`. |
 
 **Dependencies**:
 
@@ -571,7 +573,9 @@ directly through `Biergarten.Storage.S3FileStorageProvider`.
 `IBeerLikeRepository` and `IBeerRatingRepository`. `BreweryPostRating` is
 written by `IBreweryRatingRepository`. These four tables have no seed data.
 `BeerPostPhoto`, `BreweryPostPhoto`, `BreweryPostComment`, and
-`BreweryPostLike` have no repository and are not loaded.
+`BreweryPostLike`, `FeaturedBrewery`, and `FeaturedBrewerySelectionStrategy`
+have no repository and are not loaded.
+A post-deployment script adds the `FeaturedBrewerySelectionStrategy` rows.
 
 ## Deployment architecture
 
