@@ -351,8 +351,8 @@ Each `Generated.User`, `Generated.Brewery`, and `Generated.Beer` row has a uniqu
   Names-by-Country Dataset section for provenance.
 - Treat `Generated`/`Reference` rows as seed material for the app's brewery and
   user domains, not production data. `Biergarten.Pipeline.TransformLoad` loads
-  brewery, user, and geography rows into the app's own schema today. Beer rows
-  are generated but not yet loaded. Check-in, rating, and follow data has
+  brewery, user, geography, beer style, and beer rows into the app's own schema
+  today. Check-in, rating, and follow data has
   nothing to generate or load (see [Next steps](#next-steps)).
 
 ---
@@ -434,9 +434,9 @@ for the key of each table.
 Done: each exported brewery gets `--beers-per-brewery` beers, each in a distinct
 curated style, with a name, description, ABV, and IBU that fit the style.
 Beers link back to their brewery, and through it to the city.
+`Load.LoadBeers` loads them into `Beer.BeerPost`.
 
-To do: color, aroma notes, and food pairing hints, plus a way to load beers into
-the app schema. Keep style coverage wide enough to exercise search, sort, and
+To do: color, aroma notes, and food pairing hints. Keep style coverage wide enough to exercise search, sort, and
 category filters.
 
 ### Check-in system

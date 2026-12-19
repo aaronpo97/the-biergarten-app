@@ -67,6 +67,26 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
   including
   `UnhandledExceptionLoggingBehavior`, which redacts properties named `password`/`token`.
 
+## Domain rules
+
+_Read more: [Domain rules and current leaks](docs/web/domain-leakage.md)_
+
+| Rule | Statement |
+|---|---|
+| DR1 | The domain does not depend on feature code, data-access code or ASP.NET Core. |
+| DR2 | No public contract names a `Biergarten.Api.Domain.Entities` type, also in nested types. |
+| DR3 | A query returns a dedicated DTO, never a domain entity. |
+| DR4 | Each slice maps between entities and DTOs in its mapper or its handler. |
+| DR5 | Backend code reports a failure with a `Biergarten.Api.Domain.Exceptions` type. |
+
+- Public contracts are controller signatures, `[FromBody]` requests, commands, queries, DTOs and
+  their nested types.
+- `SliceBoundaryTests` enforces DR1. Architecture tests for DR2 to DR5 are planned.
+- Known DR2 leak: the domain record `CoordinateData` is in `BreweryLocationDto`,
+  `CreateBreweryLocation` and `UpdateBreweryLocation`. Do not add a new leak.
+- If you change one of these contracts, ask the user whether to replace `CoordinateData` with a
+  contract record.
+
 ## Testing
 
 _Read more: [Testing — Test structure](docs/web/testing.md#test-structure)_

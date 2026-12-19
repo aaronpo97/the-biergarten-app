@@ -89,9 +89,8 @@ else each of those pulls in.
       `UserAvatar`
     - `BreweryPost`, `BreweryPostLocation`
     - `City`, `StateProvince`, `Country`
-    - `BeerPost`, `BeerStyle`, `Photo` (schema tables exist for
-      `BeerPost`/`BeerStyle`; no repository yet because there is no beers
-      slice)
+    - `BeerPost`, `BeerStyle`, `Photo` (`BeerPost` and `BeerStyle` are read
+      and written by the `Biergarten.Api.Features.Beers` repositories)
   - `Exceptions/`: `ConflictException`, `NotFoundException` and the other types
     that `GlobalExceptionFilter` maps to HTTP status codes
 

@@ -51,6 +51,7 @@ export default defineConfig({
             { label: 'Getting Started', slug: 'web/getting-started' },
             { label: 'Database', slug: 'web/database' },
             { label: 'Write Design Decisions', slug: 'web/write-design' },
+            { label: 'Domain Rules', slug: 'web/domain-leakage' },
             { label: 'Ansible', slug: 'web/ansible' },
             { label: 'Branch Strategy', slug: 'web/branching' },
             { label: 'Docker', slug: 'web/docker' },

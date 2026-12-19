@@ -431,13 +431,13 @@ All component styling should prefer semantic tokens such as `primary`,
 
 ### Authentication flow
 
-| Flow                   | Details                                                                                                                                                                                                                             |
-| ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Biergarten.Api.Features.Emails`.                                                      |
-| **Email confirmation** | User follows the confirmation link/token from the email; `Biergarten.Api.Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                      |
-| **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; the access JWT is not stored, and a hash of the refresh JWT is stored in `Auth.UserRefreshToken`.   |
-| **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Biergarten.Api.Features.Users`' `RefreshToken` command; the stored hash is rotated, so the previous refresh token stops working after one use. |
-| **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                               |
+| Flow                   | Details                                                                                                                                                                                                                                                                                |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Registration**       | User submits credentials; password is hashed with Argon2id; user account is created as unverified and a confirmation email is dispatched via `Biergarten.Api.Features.Emails`.                                                                                                         |
+| **Email confirmation** | User follows the confirmation link/token from the email; `Biergarten.Api.Features.Users`' `ConfirmUser` command marks the account as verified.                                                                                                                                         |
+| **Login**              | User submits credentials; password is verified against the hash; access and refresh JWTs are issued and returned to the client; the server stores only a SHA-256 hash of the refresh token in `Auth.UserRefreshToken`.                                                                 |
+| **Token refresh**      | Client exchanges a valid, unexpired refresh token for a new access/refresh pair via `Biergarten.Api.Features.Users`' `RefreshToken` command; one SQL batch revokes the stored token and inserts the hash of the new one, so each refresh token works once and a reused token gets 401. |
+| **API requests**       | Client sends the access JWT in the `Authorization` header; `JwtAuthenticationHandler` validates the token; request proceeds if valid.                                                                                                                                                  |
 
 ### Password security
 
@@ -565,10 +565,11 @@ directly through `Biergarten.Storage.S3FileStorageProvider`.
 - Beer styles (`Load.LoadBeerStyles`)
 - Beer posts (`Load.LoadBeers`, with the `PostedByID` of the brewery post)
 
-`BeerStyle` and `BeerPost` are loaded but have no repository yet.
-`BeerPostPhoto`, `BeerPostComment`, `BreweryPostPhoto`, `BreweryPostComment`,
-`BreweryPostRating`, and `BreweryPostLike` have no repository and are not
-loaded.
+`BeerStyle` and `BeerPost` are read and written by the
+`Biergarten.Api.Features.Beers` repositories. `BreweryPostRating` is written by
+`IBreweryRatingRepository` and has no seed data. `BeerPostPhoto`,
+`BeerPostComment`, `BreweryPostPhoto`, `BreweryPostComment`, and
+`BreweryPostLike` have no repository and are not loaded.
 
 ## Deployment architecture
 
