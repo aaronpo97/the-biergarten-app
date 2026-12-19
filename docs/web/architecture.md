@@ -566,9 +566,11 @@ directly through `Biergarten.Storage.S3FileStorageProvider`.
 - Beer posts (`Load.LoadBeers`, with the `PostedByID` of the brewery post)
 
 `BeerStyle` and `BeerPost` are read and written by the
-`Biergarten.Api.Features.Beers` repositories. `BreweryPostRating` is written by
-`IBreweryRatingRepository` and has no seed data. `BeerPostPhoto`,
-`BeerPostComment`, `BreweryPostPhoto`, `BreweryPostComment`, and
+`Biergarten.Api.Features.Beers` repositories. `BeerPostComment`,
+`BeerPostLike` and `BeerPostRating` are written by `IBeerCommentRepository`,
+`IBeerLikeRepository` and `IBeerRatingRepository`. `BreweryPostRating` is
+written by `IBreweryRatingRepository`. These four tables have no seed data.
+`BeerPostPhoto`, `BreweryPostPhoto`, `BreweryPostComment`, and
 `BreweryPostLike` have no repository and are not loaded.
 
 ## Deployment architecture

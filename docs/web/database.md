@@ -94,20 +94,20 @@ optimistic concurrency on updates
 | `Country`             | `Biergarten.Api.Domain.Entities.Country`, `Biergarten.Api.Features.Locations`             | Referenced by `StateProvince.CountryID`; created on demand by `ILocationRepository.GetCountryIdAsync`/`CreateCountryAsync`, read via `IBreweryRepository`'s location joins                                                                                                                                                                                                                                                                                                                                               |
 | `Photo`               | `Biergarten.Api.Domain.Entities.Photo`, `Biergarten.Api.Features.PhotoUpload`             | Written via `IPhotoUploadRepository.CreateAsync`, sent as an `UploadPhotoCommand` from other features' handlers; `Hyperlink` holds the object key within the bucket, which readers sign into a time-limited URL via `IFileStorageProvider.GetPresignedUrl`; the active avatar's row is also read via `IUserListRepository`'s `Media.Photo` join; seeded as a generated avatar for each seeded user                                                                                                                       |
 | `UserCoverPhoto`      | `Biergarten.Api.Domain.Entities.UserCoverPhoto`, `Biergarten.Api.Features.Users`          | Links a `UserProfile` to a `Photo` as its cover photo; written via `IUserProfileRepository`, read via `UserDtoMapper`'s profile mapping; a filtered unique index (`WHERE ValidTo IS NULL`) enforces at most one active cover photo per profile, mirroring `UserAvatar`                                                                                                                                                                                                                                                   |
+| `BeerStyle`           | `Biergarten.Api.Domain.Entities.BeerStyle`, `Biergarten.Api.Features.Beers`               | A beer style/category; `BeerStyleRepository` lists its ID, name and description through `GET /api/beer-style`; `BeerRepository` reads it as the style of a beer post; seeded by `Load.LoadBeerStyles`; it has no range columns yet (#372)                                                                                                                                                                                                                                                                                |
 
 ### Tables defined in the schema but not yet wired to a feature slice
 
-These exist so the schema can support planned functionality, but have no
-repository yet. `Load.LoadBeerStyles` seeds `BeerStyle`. The other
-tables have no seed data yet:
+These tables exist so the schema can support planned functionality. They have
+no repository and no seed data. `DapperUserStore.DeleteAsync` removes an
+account's `BreweryPostLike` rows, but no feature writes them:
 
-| Table                | Purpose (from schema)                                                                                                                                                                                                                                                                             |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BeerStyle`          | A beer style/category; has a `Biergarten.Api.Domain.Entities.BeerStyle` type. `BeerStyleRepository` (`Biergarten.Api.Features.Beers`) lists its ID, name and description through `GET /api/beer-style`; `BeerRepository` reads it as the style of a beer post. It has no range columns yet (#372) |
-| `BeerPostPhoto`      | Links a `BeerPost` to a `Photo`                                                                                                                                                                                                                                                                   |
-| `BreweryPostPhoto`   | Links a `BreweryPost` to a `Photo`                                                                                                                                                                                                                                                                |
-| `BreweryPostComment` | A comment on a `BreweryPost`                                                                                                                                                                                                                                                                      |
-| `BreweryPostLike`    | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post                 |
+| Table                | Purpose (from schema)                                                                                                                                                                                                                                                             |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `BeerPostPhoto`      | Links a `BeerPost` to a `Photo`                                                                                                                                                                                                                                                   |
+| `BreweryPostPhoto`   | Links a `BreweryPost` to a `Photo`                                                                                                                                                                                                                                                |
+| `BreweryPostComment` | A comment on a `BreweryPost`                                                                                                                                                                                                                                                      |
+| `BreweryPostLike`    | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post |
 
 ## Managing the schema (SQL Database Project)
 
@@ -147,9 +147,9 @@ re-validating against user-input rules; the one exception is avatar photos,
 which `Biergarten.Pipeline.TransformLoad` re-uploads directly through
 `Biergarten.Storage.S3FileStorageProvider` when restoring from a
 backup. The load doesn't cover every feature slice that has a write path:
-`BreweryPostComment` and `BreweryPostLike`, for example,
-have no repository or seed data yet (see [Tables defined in the schema but
-not yet wired to a feature
+`BeerPostComment`, `BeerPostLike`, `BeerPostRating` and `BreweryPostRating`
+have repositories but no seed data. Other tables have neither (see [Tables
+defined in the schema but not yet wired to a feature
 slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
 
 ## Writes
