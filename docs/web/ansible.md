@@ -156,6 +156,27 @@ ansible-vault encrypt group_vars/webservers/vault.yml
 - Set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`. Review the other `SMTP_*` values.
 - Add `--ask-vault-pass` when `vault.yml` is encrypted.
 
+### Get the files from GitLab CI
+
+When the [CI/CD variables](#deploy-from-gitlab-ci) are set, copy `inventory.ini` and `vault.yml` from them with `glab`.
+You must have the Maintainer role or higher. The commands do not print the values.
+
+```bash
+cd deploy/ansible
+get_var() { # <variable name>
+  glab api "projects/:id/variables/$1?filter[environment_scope]=production" |
+    python3 -c 'import json, sys; print(json.load(sys.stdin)["value"], end="")'
+}
+(umask 077 &&
+  get_var DEPLOY_INVENTORY > inventory.ini &&
+  get_var DEPLOY_VAULT_YML > group_vars/webservers/vault.yml)
+```
+
+- `umask 077` makes both files readable only by you.
+- The files are gitignored. Do not commit them.
+- Add `--ask-vault-pass` when `DEPLOY_VAULT_YML` is encrypted.
+- To connect with the CI key, add `--private-key <key>` to each `ansible-playbook` command.
+
 ## What it does
 
 - Deploys `deploy/compose/docker-compose.prod.yaml` to a VPS.
