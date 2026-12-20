@@ -40,7 +40,7 @@
     <!-- Biergarten.Api.Features.Emails, Biergarten.Api.EmailTemplates -->
     <ItemGroup Label="Biergarten.Api.Features.Emails">
         <PackageVersion Include="MailKit" Version="4.16.0" />
-        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.1" />
+        <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
     </ItemGroup>
 
     <ItemGroup Label="Biergarten.Api.Features.PhotoUpload">
@@ -56,19 +56,19 @@
     <ItemGroup Label="Shared">
         <PackageVersion Include="FluentValidation" Version="12.2.0" />
         <PackageVersion Include="Konscious.Security.Cryptography.Argon2" Version="1.3.1" />
-        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.1" />
-        <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.1" />
+        <PackageVersion Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.16" />
+        <PackageVersion Include="Microsoft.Extensions.Options" Version="10.0.16" />
     </ItemGroup>
 
     <!-- Biergarten.Configuration, Biergarten.Data, Biergarten.Api.EmailTemplates -->
     <ItemGroup Label="Shared Infrastructure">
         <PackageVersion
             Include="Microsoft.Extensions.Configuration.Abstractions"
-            Version="10.0.1"
+            Version="10.0.16"
         />
         <PackageVersion
             Include="Microsoft.Extensions.DependencyInjection.Abstractions"
-            Version="10.0.1"
+            Version="10.0.16"
         />
     </ItemGroup>
 
