@@ -8,7 +8,7 @@ namespace Biergarten.Api.Features.Breweries.Queries.GetBreweryLocations;
 /// <summary>
 ///     Handles queries for brewery posts with locations.
 /// </summary>
-public class GetBreweryLocationsHandler(IBreweryRepository repository)
+public class GetBreweryLocationsHandler(IBreweryLocationRepository repository)
     : IRequestHandler<GetBreweryLocationsQuery, IEnumerable<BreweryWithLocationDto>>
 {
     /// <summary>

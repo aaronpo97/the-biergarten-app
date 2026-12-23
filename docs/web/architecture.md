@@ -305,7 +305,10 @@ only:
 
 - `Biergarten.Api.Features.Users/Repository/IUserListRepository.cs`,
   `Biergarten.Api.Features.Users/Repository/IUserProfileRepository.cs`
-- `Biergarten.Api.Features.Breweries/Repository/IBreweryRepository.cs`
+- `Biergarten.Api.Features.Breweries/Repository/IBreweryRepository.cs`,
+  `Biergarten.Api.Features.Breweries/Repository/IBreweryListRepository.cs`,
+  `Biergarten.Api.Features.Breweries/Repository/IBreweryLocationRepository.cs`,
+  `Biergarten.Api.Features.Breweries/Repository/IFeaturedBreweryRepository.cs`
 - `Biergarten.Api.Features.PhotoUpload/Repository/PhotoUploadRepository.cs`: declares and
   implements `IPhotoUploadRepository`
 - `Biergarten.Data/DefaultSqlConnectionFactory.cs`: the generic connection
@@ -573,8 +576,9 @@ directly through `Biergarten.Storage.S3FileStorageProvider`.
 `IBeerLikeRepository` and `IBeerRatingRepository`. `BreweryPostRating` is
 written by `IBreweryRatingRepository`. These four tables have no seed data.
 `BeerPostPhoto`, `BreweryPostPhoto`, `BreweryPostComment`, and
-`BreweryPostLike`, `FeaturedBrewery`, and `FeaturedBrewerySelectionStrategy`
-have no repository and are not loaded.
+`BreweryPostLike`, and `FeaturedBrewerySelectionStrategy` have no repository
+and are not loaded.
+`FeaturedBrewery` is read by `IFeaturedBreweryRepository.GetFeaturedAsync` and is not loaded.
 A post-deployment script adds the `FeaturedBrewerySelectionStrategy` rows.
 
 ## Deployment architecture

@@ -78,7 +78,7 @@ erDiagram
         uniqueidentifier FeaturedBreweryID PK
         uniqueidentifier BreweryPostID FK "nullable"
         datetime2 ValidFrom UK
-        datetime2 ValidTo UK
+        datetime2 ValidTo "computed"
         int FeaturedBrewerySelectionStrategyID FK
         datetime2 CreatedAt
     }

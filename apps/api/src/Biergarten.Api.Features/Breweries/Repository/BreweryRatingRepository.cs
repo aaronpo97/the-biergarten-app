@@ -37,38 +37,49 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
             // the active rating serialises requests by one user. See docs/web/write-design.md, D6.
             await connection.ExecuteAsync(
                 new CommandDefinition(
+                    // language=sql
                     """
                     SET XACT_ABORT ON;
                     BEGIN TRAN;
 
                     IF NOT EXISTS (
-                        SELECT 1 FROM Auth.UserAccount WITH (HOLDLOCK)
-                        WHERE UserAccountID = @UserId
+                        SELECT 1 FROM [Auth].[UserAccount] WITH (HOLDLOCK)
+                        WHERE [UserAccountID] = @UserId
                     )
                         THROW 50404, 'User not found.', 1;
 
                     IF NOT EXISTS (
-                        SELECT 1 FROM Brewery.BreweryPost WITH (HOLDLOCK)
-                        WHERE BreweryPostID = @BreweryPostId
+                        SELECT 1 FROM [Brewery].[BreweryPost] WITH (HOLDLOCK)
+                        WHERE [BreweryPostID] = @BreweryPostId
                     )
                         THROW 50404, 'Brewery not found.', 1;
 
                     IF NOT EXISTS (
-                        SELECT 1 FROM Brewery.BreweryPostRating WITH (UPDLOCK, HOLDLOCK)
-                        WHERE BreweryPostID = @BreweryPostId
-                          AND RatedByID = @UserId
-                          AND ValidTo IS NULL
-                          AND Rating = @Rating
+                        SELECT 1 FROM [Brewery].[BreweryPostRating] WITH (UPDLOCK, HOLDLOCK)
+                        WHERE [BreweryPostID] = @BreweryPostId
+                          AND [RatedByID] = @UserId
+                          AND [ValidTo] IS NULL
+                          AND [Rating] = @Rating
                     )
                     BEGIN
-                        UPDATE Brewery.BreweryPostRating
-                        SET ValidTo = SYSUTCDATETIME()
-                        WHERE BreweryPostID = @BreweryPostId
-                          AND RatedByID = @UserId
-                          AND ValidTo IS NULL;
+                        UPDATE [Brewery].[BreweryPostRating]
+                        SET [ValidTo] = SYSUTCDATETIME()
+                        WHERE [BreweryPostID] = @BreweryPostId
+                          AND [RatedByID] = @UserId
+                          AND [ValidTo] IS NULL;
 
-                        INSERT INTO Brewery.BreweryPostRating (BreweryPostID, RatedByID, Rating)
-                        VALUES (@BreweryPostId, @UserId, @Rating);
+                        INSERT INTO [Brewery].[BreweryPostRating]
+                            (
+                                  [BreweryPostID]
+                                , [RatedByID]
+                                , [Rating]
+                            )
+                        VALUES
+                            (
+                                  @BreweryPostId
+                                , @UserId
+                                , @Rating
+                            );
                     END;
 
                     COMMIT;

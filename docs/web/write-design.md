@@ -3,7 +3,7 @@ title: Write design decisions and their sources
 description:
   'Why repository writes are single SQL batches, how they handle concurrency and authorization,
   and the research behind each decision.'
-lastUpdated: 2026-12-11
+lastUpdated: 2026-12-20
 tags:
   - sql
   - repository
@@ -15,6 +15,7 @@ tags:
 
 This page records the design decisions for repository writes (create, update and delete) and the
 sources that support each decision.
+[D8](#d8-one-sql-statement-per-read) applies the round-trip rule to reads.
 The rules that code must follow are in [Database — Writes](../database/#writes).
 Numbers in square brackets refer to [References](#references).
 
@@ -29,6 +30,7 @@ Numbers in square brackets refer to [References](#references).
 | [D5. Child rows cascade from their parent](#d5-child-rows-cascade-from-their-parent)                                    | Delete                                                                          | [21], [22]          |
 | [D6. A check before an insert holds `UPDLOCK, HOLDLOCK`](#d6-a-check-before-an-insert-holds-updlock-holdlock)           | Follow, brewery and beer rating, beer like, avatar, cover photo, brewery delete | [23]–[30]           |
 | [D7. Closing a validity window in the same millisecond](#d7-closing-a-validity-window-in-the-same-millisecond)          | Beer rating, remove beer rating, unlike beer                                    | None                |
+| [D8. One SQL statement per read](#d8-one-sql-statement-per-read)                                                        | All reads                                                                       | [24], [31]          |
 
 ## D1. One SQL batch per write
 
@@ -326,6 +328,41 @@ SET @ChangedAt = ISNULL(@ChangedAt, @Now);
 - `BreweryRatingRepository` closes a row at `SYSUTCDATETIME()`.
   Use of this rule for brewery ratings is a follow-up.
 
+## D8. One SQL statement per read
+
+A read is one SQL statement, sent in one round trip, for the same reason as
+[D1](#d1-one-sql-batch-per-write).
+When the result depends on more than one table, or on a fallback, the statement contains that
+logic, for example as a subquery, `ISNULL` or a common table expression.
+The handler does not join the results of more than one repository call.
+
+`FeaturedBreweryRepository.GetFeaturedAsync` is an example.
+One statement chooses the brewery of the current window, or the most recently posted brewery, and
+reads it with its location and the caller's rating:
+
+```sql
+WHERE bp.BreweryPostID = ISNULL(
+    (SELECT fb.BreweryPostID FROM Brewery.FeaturedBrewery fb WHERE fb.ValidFrom = @DayStartUtc),
+    (SELECT TOP (1) latest.BreweryPostID FROM Brewery.BreweryPost latest
+     ORDER BY latest.CreatedAt DESC, latest.BreweryPostID DESC))
+```
+
+- Each repository call opens a connection and sends one more round trip.
+- Between two calls, another request can change or delete the row that the first call returned.
+  One statement makes this gap much smaller.
+- One statement does not read one snapshot.
+  This database uses the locking `READ COMMITTED` isolation level, with
+  `READ_COMMITTED_SNAPSHOT` off.
+  At this level, a statement releases its shared locks while it runs, so it can see changes that
+  commit during the statement [24].
+- Do not put a subquery in `COALESCE`.
+  SQL Server rewrites `COALESCE(<subquery>, x)` as a `CASE` expression that runs the subquery
+  twice, and at this isolation level the two runs can return different values [31].
+  For example, a brewery deleted between the two runs makes the result `NULL`.
+  `ISNULL` runs its first argument once [31].
+- The read logic is in SQL, so a unit test with mocks cannot test it.
+  Each read with a fallback must have a `Biergarten.Api.Specs` scenario for each branch.
+
 ## References
 
 [1] Microsoft, "TRY...CATCH (Transact-SQL)," Microsoft Learn. Accessed: Dec. 4, 2026. [Online].
@@ -428,3 +465,6 @@ Learn (blog archive). Accessed: Dec. 5, 2026. [Online]. Available:
 
 [30] Microsoft, "Optimized locking," Microsoft Learn (SQL Server). Accessed: Dec. 5, 2026. [Online].
 Available: <https://learn.microsoft.com/sql/relational-databases/performance/optimized-locking>
+
+[31] Microsoft, "COALESCE (Transact-SQL)," Microsoft Learn. Accessed: Dec. 20, 2026. [Online].
+Available: <https://learn.microsoft.com/sql/t-sql/language-elements/coalesce-transact-sql>

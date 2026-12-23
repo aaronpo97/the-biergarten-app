@@ -8,7 +8,7 @@ namespace Biergarten.Api.Features.Breweries.Queries.GetBreweryLocationsWithinRan
 /// <summary>
 ///     Handles proximity searches for brewery locations.
 /// </summary>
-public class GetBreweryLocationsWithinRangeHandler(IBreweryRepository repository)
+public class GetBreweryLocationsWithinRangeHandler(IBreweryLocationRepository repository)
     : IRequestHandler<GetBreweryLocationsWithinRangeQuery, IEnumerable<BreweryWithLocationDto>>
 {
     /// <summary>

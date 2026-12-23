@@ -36,3 +36,8 @@ GO
 CREATE
     NONCLUSTERED INDEX IX_BreweryPost_PostedByID
     ON [Brewery].[BreweryPost] ([PostedByID]);
+GO
+
+CREATE
+    NONCLUSTERED INDEX IX_BreweryPost_CreatedAt_BreweryPostID
+    ON [Brewery].[BreweryPost] ([CreatedAt] DESC, [BreweryPostID] DESC);

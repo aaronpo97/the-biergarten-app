@@ -10,7 +10,7 @@ namespace Biergarten.Api.Features.Tests.Breweries.Queries;
 public class GetBreweryLocationsWithinRangeHandlerTests
 {
     private readonly GetBreweryLocationsWithinRangeHandler _handler;
-    private readonly Mock<IBreweryRepository> _repoMock = new();
+    private readonly Mock<IBreweryLocationRepository> _repoMock = new();
 
     public GetBreweryLocationsWithinRangeHandlerTests()
     {

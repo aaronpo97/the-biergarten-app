@@ -8,7 +8,7 @@ namespace Biergarten.Api.Features.Tests.Breweries.Queries;
 public class GetBreweryCountHandlerTests
 {
     private readonly GetBreweryCountHandler _handler;
-    private readonly Mock<IBreweryRepository> _repoMock = new();
+    private readonly Mock<IBreweryListRepository> _repoMock = new();
 
     public GetBreweryCountHandlerTests()
     {

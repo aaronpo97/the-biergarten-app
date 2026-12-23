@@ -89,7 +89,7 @@ When the brewery average rating was added (PR #572), the shape used was:
    the aggregate(s).
 3. A `LEFT JOIN` of that view into the repository's existing Dapper query, with
    an added column (or columns) folded into the method's existing Dapper
-   `splitOn` string — e.g. `BreweryRepository`'s `RatingSplitOn` includes
+   `splitOn` string — e.g. `BreweryRepositoryBase`'s `RatingSplitOn` includes
    `AverageRating`.
 4. New field(s) on the domain entity to receive the joined value(s).
 

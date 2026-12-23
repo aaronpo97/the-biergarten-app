@@ -93,7 +93,7 @@ Eight places throw an exception type that is not in
 | `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:26`                              | `InvalidOperationException` |
 | `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:31`                              | `InvalidOperationException` |
 | `apps/api/src/Biergarten.Api.Features/Breweries/Commands/CreateBrewery/CreateBreweryHandler.cs:50` | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/BreweryRepository.cs:509`               | `ArgumentException`         |
+| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/BreweryRepository.cs:285`               | `ArgumentException`         |
 | `apps/api/src/Biergarten.Api.Features/Breweries/Repository/CoordinateDataTypeHandler.cs:23`        | `NotSupportedException`     |
 | `apps/api/src/Biergarten.Api.Features/Emails/Services/SmtpEmailProvider.cs:109`                    | `InvalidOperationException` |
 

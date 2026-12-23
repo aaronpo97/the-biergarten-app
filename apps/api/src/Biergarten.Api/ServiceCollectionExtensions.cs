@@ -12,6 +12,7 @@ using Biergarten.Configuration;
 using Biergarten.Data.DependencyInjection;
 using FluentValidation;
 using Microsoft.AspNetCore.DataProtection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.OpenApi.Models;
 
 namespace Biergarten.Api;
@@ -123,8 +124,12 @@ internal static class ServiceCollectionExtensions
                 .AddFeaturesPhotoUpload()
                 .AddFeaturesLocations();
 
-        public IServiceCollection AddCoreInfrastructure() =>
+        public IServiceCollection AddCoreInfrastructure()
+        {
             services.AddScoped<GlobalExceptionFilter>();
+            services.TryAddSingleton(TimeProvider.System);
+            return services;
+        }
 
         public IServiceCollection AddJwtAuthentication(IConfiguration configuration)
         {

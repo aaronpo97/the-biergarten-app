@@ -15,6 +15,9 @@ public static class FeaturesBreweriesServiceCollectionExtensions
     public static IServiceCollection AddFeaturesBreweries(this IServiceCollection services)
     {
         services.AddScoped<IBreweryRepository, BreweryRepository>();
+        services.AddScoped<IBreweryListRepository, BreweryListRepository>();
+        services.AddScoped<IBreweryLocationRepository, BreweryLocationRepository>();
+        services.AddScoped<IFeaturedBreweryRepository, FeaturedBreweryRepository>();
         services.AddScoped<IBreweryRatingRepository, BreweryRatingRepository>();
         return services;
     }

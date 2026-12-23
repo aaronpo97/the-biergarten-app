@@ -1,61 +1,61 @@
 CREATE TABLE [Brewery].[FeaturedBrewery]
 (
-    [FeaturedBreweryID] UNIQUEIDENTIFIER
-        CONSTRAINT DF_FeaturedBrewery_FeaturedBreweryID DEFAULT NEWSEQUENTIALID(),
 
-    [BreweryPostID]     UNIQUEIDENTIFIER NULL,
+    [FeaturedBreweryID]                  UNIQUEIDENTIFIER
+        CONSTRAINT [DF_FeaturedBrewery_FeaturedBreweryID] DEFAULT NEWSEQUENTIALID(),
 
-    [ValidFrom]         DATETIME2(3)     NOT NULL
-        CONSTRAINT DF_FeaturedBrewery_ValidFrom DEFAULT SYSUTCDATETIME(),
+    [BreweryPostID]                      UNIQUEIDENTIFIER NULL,
 
-    [ValidTo]           DATETIME2(3)     NOT NULL,
+    [ValidFrom]                          DATETIME2(3)     NOT NULL
+        CONSTRAINT [DF_FeaturedBrewery_ValidFrom]
+            DEFAULT CAST(CAST(SYSUTCDATETIME() AS DATE) AS DATETIME2(3)),
 
-    [FeaturedBrewerySelectionStrategyID] INT NOT NULL,
+    [ValidTo]                            AS DATEADD(MILLISECOND, -1,
+                                                    DATEADD(DAY, 1, [ValidFrom])) PERSISTED,
 
-    [CreatedAt]         DATETIME2(3)     NOT NULL
-        CONSTRAINT DF_FeaturedBrewery_CreatedAt DEFAULT SYSUTCDATETIME(),
+    [FeaturedBrewerySelectionStrategyID] INT              NOT NULL,
 
-    [RowVersion]        ROWVERSION,
+    [CreatedAt]                          DATETIME2(3)     NOT NULL
+        CONSTRAINT [DF_FeaturedBrewery_CreatedAt] DEFAULT SYSUTCDATETIME(),
 
-    CONSTRAINT CK_FeaturedBrewery_ValidTo
-        CHECK ([ValidTo] > [ValidFrom]),
+    [RowVersion]                         ROWVERSION,
 
-    CONSTRAINT PK_FeaturedBrewery
+    CONSTRAINT [CK_FeaturedBrewery_DailyWindow]
+        CHECK ([ValidFrom] = CAST(CAST([ValidFrom] AS DATE) AS DATETIME2(3))),
+
+    CONSTRAINT [PK_FeaturedBrewery]
         PRIMARY KEY ([FeaturedBreweryID]),
 
-    CONSTRAINT FK_FeaturedBrewery_BreweryPost
+    CONSTRAINT [FK_FeaturedBrewery_BreweryPost]
         FOREIGN KEY ([BreweryPostID])
             REFERENCES [Brewery].[BreweryPost] ([BreweryPostID])
             ON DELETE SET NULL,
 
-    CONSTRAINT FK_FeaturedBrewery_FeaturedBrewerySelectionStrategy
+    CONSTRAINT [FK_FeaturedBrewery_FeaturedBrewerySelectionStrategy]
         FOREIGN KEY ([FeaturedBrewerySelectionStrategyID])
             REFERENCES [Brewery].[FeaturedBrewerySelectionStrategy] ([FeaturedBrewerySelectionStrategyID]),
 
-    CONSTRAINT UQ_FeaturedBrewery_ValidFrom
-        UNIQUE ([ValidFrom]),
-
-    CONSTRAINT UQ_FeaturedBrewery_ValidTo
-        UNIQUE ([ValidTo])
+    CONSTRAINT [UQ_FeaturedBrewery_ValidFrom]
+        UNIQUE ([ValidFrom])
 );
 GO
 
-CREATE NONCLUSTERED INDEX IX_FeaturedBrewery_BreweryPostID
+CREATE NONCLUSTERED INDEX [IX_FeaturedBrewery_BreweryPostID]
     ON [Brewery].[FeaturedBrewery] ([BreweryPostID]);
 GO
 
-CREATE NONCLUSTERED INDEX IX_FeaturedBrewery_FeaturedBrewerySelectionStrategyID
+CREATE NONCLUSTERED INDEX [IX_FeaturedBrewery_FeaturedBrewerySelectionStrategyID]
     ON [Brewery].[FeaturedBrewery] ([FeaturedBrewerySelectionStrategyID]);
 GO
 
-EXEC sp_addextendedproperty
+EXEC [sp_addextendedproperty]
      @name = N'MS_Description',
      @value = N'The brewery featured during each time window.',
      @level0type = N'SCHEMA', @level0name = N'Brewery',
      @level1type = N'TABLE', @level1name = N'FeaturedBrewery';
 GO
 
-EXEC sp_addextendedproperty
+EXEC [sp_addextendedproperty]
      @name = N'MS_Description',
      @value = N'NULL indicates the featured brewery was deleted.',
      @level0type = N'SCHEMA', @level0name = N'Brewery',
@@ -63,7 +63,7 @@ EXEC sp_addextendedproperty
      @level2type = N'COLUMN', @level2name = N'BreweryPostID';
 GO
 
-EXEC sp_addextendedproperty
+EXEC [sp_addextendedproperty]
      @name = N'MS_Description',
      @value = N'Start of the window in UTC, inclusive.',
      @level0type = N'SCHEMA', @level0name = N'Brewery',
@@ -71,9 +71,9 @@ EXEC sp_addextendedproperty
      @level2type = N'COLUMN', @level2name = N'ValidFrom';
 GO
 
-EXEC sp_addextendedproperty
+EXEC [sp_addextendedproperty]
      @name = N'MS_Description',
-     @value = N'End of the window in UTC, exclusive.',
+     @value = N'End of the window in UTC, inclusive.',
      @level0type = N'SCHEMA', @level0name = N'Brewery',
      @level1type = N'TABLE', @level1name = N'FeaturedBrewery',
      @level2type = N'COLUMN', @level2name = N'ValidTo';

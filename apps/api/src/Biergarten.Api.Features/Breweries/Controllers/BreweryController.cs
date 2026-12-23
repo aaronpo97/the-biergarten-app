@@ -8,6 +8,7 @@ using Biergarten.Api.Features.Breweries.Queries.GetBreweryById;
 using Biergarten.Api.Features.Breweries.Queries.GetBreweryCount;
 using Biergarten.Api.Features.Breweries.Queries.GetBreweryLocations;
 using Biergarten.Api.Features.Breweries.Queries.GetBreweryLocationsWithinRange;
+using Biergarten.Api.Features.Breweries.Queries.GetFeaturedBrewery;
 using Biergarten.Api.Features.Common;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
@@ -87,6 +88,40 @@ public class BreweryController(IMediator mediator) : ControllerBase
             {
                 Message = "Breweries retrieved successfully.",
                 Payload = breweries,
+            }
+        );
+    }
+
+    /// <summary>
+    ///     Returns the brewery post that is featured now.
+    /// </summary>
+    /// <remarks>
+    ///     This endpoint permits anonymous access. When no window covers the current UTC time,
+    ///     the response contains the most recently posted brewery. When the caller is
+    ///     authenticated, the response includes their own rating for the brewery.
+    /// </remarks>
+    /// <returns>
+    ///     A successful response containing the post, or a successful response with a
+    ///     <see langword="null" /> payload when no brewery posts exist.
+    /// </returns>
+    [AllowAnonymous]
+    [HttpGet("featured")]
+    public async Task<ActionResult<ResponseBody<BreweryDto?>>> GetFeatured(
+        CancellationToken cancellationToken
+    )
+    {
+        BreweryDto? brewery = await mediator.Send(
+            new GetFeaturedBreweryQuery(User.GetAuthenticatedUserIdOrNull()),
+            cancellationToken
+        );
+
+        return Ok(
+            new ResponseBody<BreweryDto?>
+            {
+                Message = brewery is null
+                    ? "No brewery posts exist."
+                    : "Featured brewery retrieved successfully.",
+                Payload = brewery,
             }
         );
     }

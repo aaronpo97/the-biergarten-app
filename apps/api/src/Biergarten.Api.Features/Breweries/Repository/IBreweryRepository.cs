@@ -3,7 +3,7 @@ using Biergarten.Api.Domain.Entities;
 namespace Biergarten.Api.Features.Breweries.Repository;
 
 /// <summary>
-///     Defines persistence operations for brewery posts.
+///     Defines the read, ownership check and writes of one brewery post.
 /// </summary>
 public interface IBreweryRepository
 {
@@ -19,47 +19,6 @@ public interface IBreweryRepository
         Guid? requestingUserId = null,
         CancellationToken cancellationToken = default
     );
-
-    /// <summary>
-    ///     Gets the total number of brewery posts.
-    /// </summary>
-    Task<int> GetCountAsync(CancellationToken cancellationToken = default);
-
-    /// <summary>
-    ///     Gets brewery posts ordered by creation time descending (most recent first), with
-    ///     optional paging.
-    /// </summary>
-    /// <param name="limit">
-    ///     Limits returned posts; <see langword="null" /> applies no limit.
-    /// </param>
-    /// <param name="offset">
-    ///     Skips returned posts; <see langword="null" /> skips none.
-    /// </param>
-    Task<IEnumerable<BreweryPost>> GetAllAsync(
-        int? limit,
-        int? offset,
-        CancellationToken cancellationToken = default
-    );
-
-    /// <summary>
-    ///     Gets located brewery posts within a radius, ordered by distance.
-    /// </summary>
-    /// <param name="coords">
-    ///     Sets the point from which distance is measured.
-    /// </param>
-    /// <param name="rangeInMetres">
-    ///     Sets the maximum search distance in metres.
-    /// </param>
-    Task<IEnumerable<BreweryPost>> GetAllLocationsWithinRange(
-        CoordinateData coords,
-        double rangeInMetres,
-        CancellationToken cancellationToken = default
-    );
-
-    /// <summary>
-    ///     Gets brewery posts with location data.
-    /// </summary>
-    Task<IEnumerable<BreweryPost>> GetAllLocations(CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Saves a brewery post and its location using optimistic concurrency, in one SQL batch

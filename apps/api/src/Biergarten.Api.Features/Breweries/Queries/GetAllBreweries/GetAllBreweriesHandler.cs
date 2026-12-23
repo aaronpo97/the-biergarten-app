@@ -8,7 +8,7 @@ namespace Biergarten.Api.Features.Breweries.Queries.GetAllBreweries;
 /// <summary>
 ///     Handles ordered, paged brewery-post queries.
 /// </summary>
-public class GetAllBreweriesHandler(IBreweryRepository repository)
+public class GetAllBreweriesHandler(IBreweryListRepository repository)
     : IRequestHandler<GetAllBreweriesQuery, IEnumerable<BreweryDto>>
 {
     /// <summary>
