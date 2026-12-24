@@ -578,7 +578,9 @@ written by `IBreweryRatingRepository`. These four tables have no seed data.
 `BeerPostPhoto`, `BreweryPostPhoto`, `BreweryPostComment`, and
 `BreweryPostLike`, and `FeaturedBrewerySelectionStrategy` have no repository
 and are not loaded.
-`FeaturedBrewery` is read by `IFeaturedBreweryRepository.GetFeaturedAsync` and is not loaded.
+`IFeaturedBreweryRepository.GetFeaturedAsync` reads `FeaturedBrewery`.
+`FeatureRandomAsync` and `FeatureManualAsync` write to `FeaturedBrewery`.
+The load step does not load `FeaturedBrewery`.
 A post-deployment script adds the `FeaturedBrewerySelectionStrategy` rows.
 
 ## Deployment architecture

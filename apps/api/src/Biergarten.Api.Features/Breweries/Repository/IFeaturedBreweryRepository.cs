@@ -3,7 +3,7 @@ using Biergarten.Api.Domain.Entities;
 namespace Biergarten.Api.Features.Breweries.Repository;
 
 /// <summary>
-///     Defines the read of the featured brewery post.
+///     Gets and sets the featured brewery post for each UTC day.
 /// </summary>
 public interface IFeaturedBreweryRepository
 {
@@ -24,6 +24,60 @@ public interface IFeaturedBreweryRepository
     Task<BreweryPost?> GetFeaturedAsync(
         DateTime instantUtc,
         Guid? requestingUserId = null,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    ///     Selects a random brewery post as the feature for the UTC day of an instant.
+    /// </summary>
+    /// <remarks>
+    ///     The selection is random among the posts without a feature in the
+    ///     <paramref name="cooldownDays" /> days before that day. If each post is in cooldown,
+    ///     the method selects the post with the oldest feature in that period. If the day has a
+    ///     featured brewery, the method does not add a row.
+    /// </remarks>
+    /// <param name="cooldownDays">
+    ///     The number of days before the featured day in which the method looks for earlier
+    ///     features. The value 0 turns off the cooldown.
+    /// </param>
+    /// <returns>
+    ///     The ID of the post that this call features. The value is <see langword="null" /> if
+    ///     the day has a featured brewery, or if there are no brewery posts.
+    /// </returns>
+    /// <exception cref="Microsoft.Data.SqlClient.SqlException">
+    ///     Thrown with error 50000 if the database has no <c>Random</c> selection strategy row.
+    /// </exception>
+    /// <exception cref="ArgumentException">
+    ///     Thrown if <paramref name="instantUtc" /> is not a UTC value.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown if <paramref name="cooldownDays" /> is less than 0.
+    /// </exception>
+    Task<Guid?> FeatureRandomAsync(
+        DateTime instantUtc,
+        int cooldownDays,
+        CancellationToken cancellationToken = default
+    );
+
+    /// <summary>
+    ///     Selects a specified brewery post as the feature for the UTC day of a date.
+    /// </summary>
+    /// <remarks>If the day has a featured brewery, that brewery stays.</remarks>
+    /// <exception cref="ArgumentException">
+    ///     Thrown if <paramref name="dayUtc" /> is not a UTC value.
+    /// </exception>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
+    ///     Thrown if there is no brewery post with this ID.
+    /// </exception>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
+    ///     Thrown if the day has a featured brewery.
+    /// </exception>
+    /// <exception cref="Microsoft.Data.SqlClient.SqlException">
+    ///     Thrown with error 50000 if the database has no <c>Manual</c> selection strategy row.
+    /// </exception>
+    Task FeatureManualAsync(
+        Guid breweryPostId,
+        DateTime dayUtc,
         CancellationToken cancellationToken = default
     );
 }

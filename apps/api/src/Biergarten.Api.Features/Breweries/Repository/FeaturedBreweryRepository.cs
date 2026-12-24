@@ -1,12 +1,16 @@
 using System.Data;
+using System.Data.Common;
 using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
+using Biergarten.Api.Features.Common;
 using Biergarten.Data;
 using Dapper;
+using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Breweries.Repository;
 
 /// <summary>
-///     Implements the read of the featured brewery post with Dapper.
+///     Implements <see cref="IFeaturedBreweryRepository" /> with Dapper.
 /// </summary>
 public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
     : BreweryRepositoryBase(connectionFactory),
@@ -91,5 +95,165 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
                 cancellationToken: cancellationToken
             )
         );
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    ///     <c>UPDLOCK, HOLDLOCK</c> on the day check keeps a key-range lock until the insert.
+    ///     Thus, two concurrent calls cannot both pass the check and violate
+    ///     <c>UQ_FeaturedBrewery_ValidFrom</c>.
+    ///     <para>
+    ///         The maintainer requires the cooldown fallback. The cooldown is a sort key, thus
+    ///         the fallback is in the same statement. The fallback writes no warn log. If there
+    ///         are fewer posts than cooldown days, all posts in cooldown is an expected state.
+    ///     </para>
+    /// </remarks>
+    public async Task<Guid?> FeatureRandomAsync(
+        DateTime instantUtc,
+        int cooldownDays,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (instantUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException(
+                $"The instant must be UTC; its kind is {instantUtc.Kind}.",
+                nameof(instantUtc)
+            );
+        ArgumentOutOfRangeException.ThrowIfNegative(cooldownDays);
+
+        DynamicParameters parameters = new();
+        parameters.Add("DayStartUtc", instantUtc.Date, DbType.DateTime2);
+        parameters.Add("CooldownDays", cooldownDays, DbType.Int32);
+
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+        return await connection.QuerySingleOrDefaultAsync<Guid?>(
+            new CommandDefinition(
+                // language=sql
+                """
+                SET XACT_ABORT ON;
+
+                -- PostDeployment.sql adds this row. A missing row shows a deployment fault.
+                IF NOT EXISTS (
+                    SELECT 1
+                    FROM [Brewery].[FeaturedBrewerySelectionStrategy] [strategy]
+                    WHERE [strategy].[Description] = 'Random'
+                )
+                    THROW 50000, 'The Random featured brewery selection strategy is missing.', 1;
+
+                INSERT INTO [Brewery].[FeaturedBrewery]
+                (
+                      [BreweryPostID]
+                    , [FeaturedBrewerySelectionStrategyID]
+                    , [ValidFrom]
+                )
+                OUTPUT [inserted].[BreweryPostID]
+                SELECT TOP (1)
+                      [bp].[BreweryPostID]
+                    , [s].[FeaturedBrewerySelectionStrategyID]
+                    , @DayStartUtc
+                FROM [Brewery].[BreweryPost] [bp]
+                CROSS JOIN [Brewery].[FeaturedBrewerySelectionStrategy] [s]
+                -- Last feature of this brewery in the cooldown window, or NULL.
+                OUTER APPLY (
+                    SELECT MAX([fb].[ValidFrom]) AS [LastFeaturedAt]
+                    FROM [Brewery].[FeaturedBrewery] [fb]
+                    WHERE [fb].[BreweryPostID] = [bp].[BreweryPostID]
+                        AND [fb].[ValidFrom] >= DATEADD(day, -@CooldownDays, @DayStartUtc)
+                        AND [fb].[ValidFrom] < @DayStartUtc
+                ) [recent]
+                WHERE [s].[Description] = 'Random'
+                    -- Insert nothing if the day is taken. The locks stop two concurrent calls.
+                    AND NOT EXISTS (
+                        SELECT 1
+                        FROM [Brewery].[FeaturedBrewery] [today] WITH (UPDLOCK, HOLDLOCK)
+                        WHERE [today].[ValidFrom] = @DayStartUtc
+                    )
+                -- Cooldown fallback: NULL is first in the SQL Server sort order. LastFeaturedAt
+                -- is NULL for a post without a feature in the cooldown, and NEWID() makes a
+                -- random selection among those posts. If each post is in cooldown, the query
+                -- takes the post with the oldest feature.
+                ORDER BY
+                      [recent].[LastFeaturedAt]
+                    , NEWID();
+                """,
+                parameters,
+                cancellationToken: cancellationToken
+            )
+        );
+    }
+
+    /// <inheritdoc />
+    /// <remarks>
+    ///     The insert runs first and takes no lock. <c>UQ_FeaturedBrewery_ValidFrom</c> prevents
+    ///     a second row for the same day. If the insert adds no row, the batch finds the cause.
+    /// </remarks>
+    public async Task FeatureManualAsync(
+        Guid breweryPostId,
+        DateTime dayUtc,
+        CancellationToken cancellationToken = default
+    )
+    {
+        if (dayUtc.Kind != DateTimeKind.Utc)
+            throw new ArgumentException(
+                $"The day must be UTC; its kind is {dayUtc.Kind}.",
+                nameof(dayUtc)
+            );
+
+        DynamicParameters parameters = new();
+        parameters.Add("BreweryPostId", breweryPostId, DbType.Guid);
+        parameters.Add("DayStartUtc", dayUtc.Date, DbType.DateTime2);
+
+        await using DbConnection connection = await CreateConnection(cancellationToken);
+
+        try
+        {
+            await connection.ExecuteAsync(
+                new CommandDefinition(
+                    // language=sql
+                    """
+                    SET XACT_ABORT ON;
+
+                    INSERT INTO [Brewery].[FeaturedBrewery]
+                    (
+                          [BreweryPostID]
+                        , [FeaturedBrewerySelectionStrategyID]
+                        , [ValidFrom]
+                    )
+                    SELECT
+                          [bp].[BreweryPostID]
+                        , [s].[FeaturedBrewerySelectionStrategyID]
+                        , @DayStartUtc
+                    FROM [Brewery].[BreweryPost] [bp]
+                    CROSS JOIN [Brewery].[FeaturedBrewerySelectionStrategy] [s]
+                    WHERE [bp].[BreweryPostID] = @BreweryPostId
+                        AND [s].[Description] = 'Manual';
+
+                    IF @@ROWCOUNT = 0
+                    BEGIN
+                        IF NOT EXISTS (
+                            SELECT 1
+                            FROM [Brewery].[BreweryPost] [existing]
+                            WHERE [existing].[BreweryPostID] = @BreweryPostId
+                        )
+                            THROW 50404, 'Brewery not found.', 1;
+                        THROW 50000, 'The Manual featured brewery selection strategy is missing.', 1;
+                    END;
+                    """,
+                    parameters,
+                    cancellationToken: cancellationToken
+                )
+            );
+        }
+        catch (SqlException ex) when (ex.Number is 2601 or 2627)
+        {
+            throw new ConflictException(
+                $"A brewery is already featured for {dayUtc.Date:yyyy-MM-dd}."
+            );
+        }
+        catch (SqlException ex)
+            when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
+        {
+            throw domainException;
+        }
     }
 }
