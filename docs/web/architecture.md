@@ -581,6 +581,8 @@ written by `IBreweryRatingRepository`. These four tables have no seed data.
 `BreweryPostLike`, and `FeaturedBrewerySelectionStrategy` have no repository
 and are not loaded.
 `IFeaturedBreweryRepository.GetFeaturedAsync` reads `FeaturedBrewery`.
+The brewery reads and `IBreweryRepository.UpdateAsync` read `FeaturedBrewery` to fill
+`featuredDates`, the UTC days up to today on which a brewery was featured, newest first.
 `FeatureRandomAsync` and `FeatureManualAsync` write to `FeaturedBrewery`.
 The load step does not load `FeaturedBrewery`.
 A post-deployment script adds the `FeaturedBrewerySelectionStrategy` rows.

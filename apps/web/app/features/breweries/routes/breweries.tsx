@@ -4,7 +4,7 @@ import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import FeaturedBreweryCard from '../components/overview/FeaturedBreweryCard';
 import NearbyBreweriesSection from '../components/overview/nearby/NearbyBreweriesSection';
 import RecentBreweries from '../components/overview/RecentBreweries';
-import { getBreweries, getBreweryCount } from '../breweries.server';
+import { getBreweries, getBreweryCount, getFeaturedBrewery } from '../breweries.server';
 import type { Route } from './+types/breweries';
 
 export const meta = ({}: Route.MetaArgs) => {
@@ -18,12 +18,16 @@ export const meta = ({}: Route.MetaArgs) => {
 };
 
 export const loader = async () => {
-    // "Featured" is just the most recently posted brewery for now - see BREWERY_HANDOFF.md.
-    const [[featured, ...recent], totalCount] = await Promise.all([
+    const [featured, newest, totalCount] = await Promise.all([
+        getFeaturedBrewery(),
         getBreweries(4, 0),
         getBreweryCount(),
     ]);
-    return { featured: featured ?? null, recent, totalCount };
+    // One extra brewery is requested so that three remain when the featured one is among them.
+    const recent = newest
+        .filter((brewery) => brewery.breweryPostId !== featured?.breweryPostId)
+        .slice(0, 3);
+    return { featured, recent, totalCount };
 };
 
 const Breweries = ({ loaderData }: Route.ComponentProps) => {
@@ -47,6 +51,11 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
           }
         : null;
 
+    // The API serves the newest brewery when today has no feature, so the date can be older.
+    const latestFeature = featured?.featuredDates[0];
+    const featuredToday =
+        latestFeature === new Date().toISOString().slice(0, 10) ? latestFeature : null;
+
     return (
         <div className="min-h-dvh bg-base-200 text-base-content pb-16">
             <div className="max-w-7xl mx-auto px-5 pt-6 sm:pt-10">
@@ -54,7 +63,7 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
                     Breweries
                 </h1>
                 <p className="text-lg text-base-content/70 max-w-xl m-0">
-                    Discover our partner breweries — start with this week&apos;s feature, then see
+                    Discover our partner breweries — start with today&apos;s feature, then see
                     what&apos;s pouring near you.
                 </p>
             </div>
@@ -62,8 +71,15 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
             {featured && (
                 <section className="max-w-7xl mx-auto px-5 pt-8">
                     <div className="flex items-baseline gap-3 mb-3.5">
-                        <h2 className="font-serif text-2xl m-0">Featured brewery</h2>
-                        <span className="badge badge-primary badge-sm font-bold">This week</span>
+                        <h2 className="font-serif text-2xl m-0">Today's featured brewery</h2>
+                        {featuredToday && (
+                            <span className="badge badge-primary badge-sm font-bold">
+                                {new Date(featuredToday).toLocaleDateString('en-CA', {
+                                    dateStyle: 'long',
+                                    timeZone: 'UTC',
+                                })}
+                            </span>
+                        )}
                     </div>
                     <FeaturedBreweryCard
                         brewery={featured}

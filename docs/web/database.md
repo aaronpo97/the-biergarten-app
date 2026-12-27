@@ -48,7 +48,7 @@ Biergarten.Database.Application
   │     └── PostDeployment.sql
   └── Views
         ├── Beer          (BeerPostAverageRating, BeerPostActiveRating, BeerPostLikeCount)
-        ├── Brewery       (BreweryPostAverageRating, BreweryPostActiveRating)
+        ├── Brewery       (BreweryPostAverageRating, BreweryPostActiveRating, BreweryPostFeaturedDates)
         ├── Geolocation   (CityDetail)
         └── Social        (ActiveUserAvatar, ActiveUserCoverPhoto)
 ```
@@ -59,6 +59,8 @@ The views flatten joins that were repeated across multiple repositories:
 filtered to the row with `ValidTo IS NULL`.
 The rating views (`BreweryPostAverageRating`, `BreweryPostActiveRating` and their beer
 equivalents) read the active ratings of a post, and `BeerPostLikeCount` counts its active likes.
+`BreweryPostFeaturedDates` lists the UTC days up to today on which each brewery was featured.
+The list, get-by-id, featured and update queries read `featuredDates` from this view.
 
 Tables are referenced schema-qualified in code (e.g. `Auth.UserAccount`), not
 under the default `dbo` schema. Each table is queried directly by the owning

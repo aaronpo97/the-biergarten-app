@@ -31,6 +31,7 @@ const harbourline: Brewery = {
     averageRating: 4,
     ratingCount: 76,
     yourRating: null,
+    featuredDates: [],
 };
 
 const oldMill: Brewery = {
@@ -50,6 +51,7 @@ const oldMill: Brewery = {
     averageRating: 3.5,
     ratingCount: 12,
     yourRating: null,
+    featuredDates: [],
 };
 
 const cedarAndHop: Brewery = {
@@ -63,6 +65,7 @@ const cedarAndHop: Brewery = {
     averageRating: null,
     ratingCount: 0,
     yourRating: null,
+    featuredDates: [],
 };
 
 const meta = {

@@ -11,6 +11,8 @@ namespace Biergarten.Api.Features.Breweries.Repository;
 /// <remarks>
 ///     Queries must select <c>GEOGRAPHY</c> columns as <c>varbinary(max)</c> for
 ///     <see cref="CoordinateDataTypeHandler" />, which the static constructor registers.
+///     They must select <c>FeaturedDates</c> before <c>BreweryPostLocationID</c>, so that it maps
+///     to the post.
 /// </remarks>
 public abstract class BreweryRepositoryBase(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory)
@@ -21,6 +23,7 @@ public abstract class BreweryRepositoryBase(ISqlConnectionFactory connectionFact
     static BreweryRepositoryBase()
     {
         SqlMapper.AddTypeHandler(new CoordinateDataTypeHandler());
+        SqlMapper.AddTypeHandler(new FeaturedDatesTypeHandler());
     }
 
     /// <summary>

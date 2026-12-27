@@ -31,6 +31,7 @@ const cascadeHollow: Brewery = {
     averageRating: 4,
     ratingCount: 76,
     yourRating: null,
+    featuredDates: [],
 };
 
 const midrangeMalts: Brewery = {
@@ -44,6 +45,7 @@ const midrangeMalts: Brewery = {
     averageRating: 3.5,
     ratingCount: 12,
     yourRating: null,
+    featuredDates: [],
 };
 
 const unmappedAles: Brewery = {
@@ -57,6 +59,7 @@ const unmappedAles: Brewery = {
     averageRating: null,
     ratingCount: 0,
     yourRating: null,
+    featuredDates: [],
 };
 
 const meta = {

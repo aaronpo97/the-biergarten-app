@@ -36,6 +36,8 @@ export interface Brewery {
     updatedAt: string | null;
     location: BreweryLocation | null;
     averageRating: number | null;
+    /** UTC days (YYYY-MM-DD), newest first. */
+    featuredDates: string[];
     ratingCount: number;
     yourRating: number | null;
 }
@@ -75,6 +77,21 @@ export const getBreweries = async (limit?: number, offset?: number): Promise<Bre
     }
 
     const body: ApiResponse<Brewery[]> = await res.json();
+    return body.payload;
+};
+
+/** Returns null when no brewery posts exist. */
+export const getFeaturedBrewery = async (): Promise<Brewery | null> => {
+    const res = await fetchApi('/api/brewery/featured');
+
+    if (!res.ok) {
+        throw data(`Failed to load the featured brewery (${res.status}).`, {
+            status: res.status,
+            statusText: res.statusText,
+        });
+    }
+
+    const body: ApiResponse<Brewery | null> = await res.json();
     return body.payload;
 };
 

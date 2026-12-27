@@ -44,6 +44,10 @@ public record BreweryLocationDto(
 ///     Contains the requesting user's own active rating, or null when they have not rated the
 ///     brewery or the request is anonymous.
 /// </param>
+/// <param name="FeaturedDates">
+///     Contains the UTC days, newest first, on which the brewery was featured. Empty when it has
+///     not been featured.
+/// </param>
 public record BreweryDto(
     Guid BreweryPostId,
     Guid PostedById,
@@ -55,7 +59,8 @@ public record BreweryDto(
     BreweryLocationDto? Location,
     double? AverageRating,
     int RatingCount,
-    int? YourRating
+    int? YourRating,
+    IReadOnlyList<DateOnly> FeaturedDates
 );
 
 /// <summary>

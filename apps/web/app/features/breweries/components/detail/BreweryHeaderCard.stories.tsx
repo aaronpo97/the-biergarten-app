@@ -32,6 +32,7 @@ const brewery: Brewery = {
     averageRating: 4,
     ratingCount: 76,
     yourRating: null,
+    featuredDates: [],
 };
 
 const meta = {

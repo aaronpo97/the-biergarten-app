@@ -35,6 +35,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     , [bp].[CreatedAt]
                     , [bp].[UpdatedAt]
                     , [bp].[RowVersion]
+                    , [fd].[FeaturedDates]
                     , [bpl].[BreweryPostLocationID]
                     , [bpl].[AddressLine1]
                     , [bpl].[AddressLine2]
@@ -58,6 +59,8 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     ON [bpl].[CityID] = [cd].[CityID]
                 LEFT JOIN [Brewery].[BreweryPostAverageRating] [pr]
                     ON [pr].[BreweryPostID] = [bp].[BreweryPostID]
+                LEFT JOIN [Brewery].[BreweryPostFeaturedDates] [fd]
+                    ON [fd].[BreweryPostID] = [bp].[BreweryPostID]
                 LEFT JOIN [Brewery].[BreweryPostActiveRating] [ubr]
                     ON [ubr].[BreweryPostID] = [bp].[BreweryPostID]
                     AND [ubr].[RatedByID] = @RequestingUserId
@@ -162,6 +165,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         , [bp].[CreatedAt]
                         , [bp].[UpdatedAt]
                         , [bp].[RowVersion]
+                        , [fd].[FeaturedDates]
                         , [bpl].[BreweryPostLocationID]
                         , [bpl].[AddressLine1]
                         , [bpl].[AddressLine2]
@@ -185,6 +189,8 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         ON [bpl].[CityID] = [cd].[CityID]
                     LEFT JOIN [Brewery].[BreweryPostAverageRating] [pr]
                         ON [pr].[BreweryPostID] = [bp].[BreweryPostID]
+                    LEFT JOIN [Brewery].[BreweryPostFeaturedDates] [fd]
+                        ON [fd].[BreweryPostID] = [bp].[BreweryPostID]
                     WHERE [bp].[BreweryPostID] = @BreweryPostId;
                     """,
                     new
