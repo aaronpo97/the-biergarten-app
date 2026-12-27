@@ -5,6 +5,7 @@ using Biergarten.Storage;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Biergarten.Api.Specs;
 
@@ -43,6 +44,14 @@ internal class TestApiFactory : WebApplicationFactory<Program>
                 services.Remove(fileStorageDescriptor);
 
             services.AddSingleton<IFileStorageProvider, MockFileStorageProvider>();
+
+            // The rotation writes to the specs database, thus it does not run in the specs.
+            services.Remove(
+                services.Single(d =>
+                    d.ServiceType == typeof(IHostedService)
+                    && d.ImplementationType?.Name == "FeaturedBreweryBackgroundService"
+                )
+            );
         });
     }
 }

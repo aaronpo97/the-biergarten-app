@@ -41,8 +41,7 @@ public interface IFeaturedBreweryRepository
     ///     features. The value 0 turns off the cooldown.
     /// </param>
     /// <returns>
-    ///     The ID of the post that this call features. The value is <see langword="null" /> if
-    ///     the day has a featured brewery, or if there are no brewery posts.
+    ///     The featured post, or the cause if this call features no post.
     /// </returns>
     /// <exception cref="Microsoft.Data.SqlClient.SqlException">
     ///     Thrown with error 50000 if the database has no <c>Random</c> selection strategy row.
@@ -53,7 +52,7 @@ public interface IFeaturedBreweryRepository
     /// <exception cref="ArgumentOutOfRangeException">
     ///     Thrown if <paramref name="cooldownDays" /> is less than 0.
     /// </exception>
-    Task<Guid?> FeatureRandomAsync(
+    Task<FeaturedBrewerySelectionResult> FeatureRandomAsync(
         DateTime instantUtc,
         int cooldownDays,
         CancellationToken cancellationToken = default

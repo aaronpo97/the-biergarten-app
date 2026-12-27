@@ -54,6 +54,11 @@ else each of those pulls in.
     (`Commands/Account`), and profile/avatar (`Commands/Profile`)
   - `Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no controller — invoked
     only via MediatR commands sent from other slices
+  - `Biergarten.Api.Features.Breweries` also has `FeaturedBreweryBackgroundService`, a hosted
+    service that sends `FeatureBreweryCommand` at startup and at each UTC midnight; the handler calls
+    `IFeaturedBrewerySelectionStrategy` (the keyed strategy that `FEATURED_BREWERY_SELECTION_STRATEGY` names)
+    and returns the featured post, or the cause if it features no post; a failed startup run is retried up to
+    `FEATURED_BREWERY_STARTUP_MAX_RETRIES` times
   - `Biergarten.Api.Features.Locations` exposes `CityController`, which `Biergarten.Api` references
     and registers; `Geolocation.*` rows are also written directly by
     `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)

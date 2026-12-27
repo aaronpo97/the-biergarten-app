@@ -194,6 +194,10 @@ The default (`headless: true`) is set in `apps/web/vite.config.ts`.
 - Brewery create/update/delete commands and get-by-id/get-all/count queries
 - Brewery location queries: all locations, and locations within a given range of
   a coordinate
+- `FeaturedBreweryBackgroundService`: the logged brewery post or cause, the
+  midnight schedule, the startup retries, and the error log and retry after a
+  failed run
+- `FeatureBreweryCommand`, `RandomSelection` and `ManualSelection`
 
 **Biergarten.Api.Features.Tests/Emails**:
 

@@ -1,4 +1,7 @@
+using Biergarten.Api.Features.Breweries.BackgroundServices;
 using Biergarten.Api.Features.Breweries.Repository;
+using Biergarten.Api.Features.Breweries.Selection;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Biergarten.Api.Features.Breweries.DependencyInjection;
@@ -9,16 +12,38 @@ namespace Biergarten.Api.Features.Breweries.DependencyInjection;
 public static class FeaturesBreweriesServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers the repository services used by the Breweries feature.
+    ///     Registers the repository and background services used by the Breweries feature.
     /// </summary>
     /// <returns>The supplied service collection.</returns>
-    public static IServiceCollection AddFeaturesBreweries(this IServiceCollection services)
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown if a featured-brewery setting is not valid.
+    /// </exception>
+    public static IServiceCollection AddFeaturesBreweries(
+        this IServiceCollection services,
+        IConfiguration configuration
+    )
     {
+        FeaturedBrewerySelectionOptions selection =
+            FeaturedBrewerySelectionOptions.FromConfiguration(configuration);
+
+        FeaturedBreweryRotationOptions rotation = FeaturedBreweryRotationOptions.FromConfiguration(
+            configuration
+        );
+
         services.AddScoped<IBreweryRepository, BreweryRepository>();
         services.AddScoped<IBreweryListRepository, BreweryListRepository>();
         services.AddScoped<IBreweryLocationRepository, BreweryLocationRepository>();
         services.AddScoped<IFeaturedBreweryRepository, FeaturedBreweryRepository>();
         services.AddScoped<IBreweryRatingRepository, BreweryRatingRepository>();
+        services.AddSingleton(selection);
+        services.AddSingleton(rotation);
+        services.AddKeyedScoped<IFeaturedBrewerySelectionStrategy, RandomSelection>(
+            RandomSelection.Name
+        );
+        services.AddScoped(provider =>
+            provider.GetRequiredKeyedService<IFeaturedBrewerySelectionStrategy>(selection.Strategy)
+        );
+        services.AddHostedService<FeaturedBreweryBackgroundService>();
         return services;
     }
 }

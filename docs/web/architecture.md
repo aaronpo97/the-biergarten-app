@@ -149,6 +149,8 @@ below for what it deliberately excludes)
 | `Controllers/`                                     | HTTP endpoints; bodies bind to Command types, and reads build Query types from parameters                                                  |
 | `Commands/<Operation>/` and `Queries/<Operation>/` | One folder per operation, each containing the Command/Query record, its `IRequestHandler`, and (for commands) a FluentValidation validator |
 | `Repository/`                                      | The slice's own Dapper repository implementation                                                                                           |
+| `BackgroundServices/` (Breweries)                  | Hosted services; `FeaturedBreweryBackgroundService` sends `FeatureBreweryCommand` at startup and each UTC midnight                         |
+| `Selection/` (Breweries)                           | The featured-brewery selection strategies, registered by key                                                                               |
 | `Dtos/`                                            | Response shapes returned by query handlers (never the raw domain entity)                                                                   |
 | `DependencyInjection/`                             | An `AddFeaturesX()` extension method registering the slice's repository/services                                                           |
 

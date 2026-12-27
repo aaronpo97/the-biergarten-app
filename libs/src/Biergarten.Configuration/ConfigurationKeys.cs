@@ -45,5 +45,22 @@ public static class ConfigurationKeys
     public const string PipelineBakRestorePath = "PIPELINE_BAK_RESTORE_PATH";
     public const string PipelineDataDirectory = "PIPELINE_DATA_DIRECTORY";
 
+    /// <summary>
+    ///     The name of the featured-brewery selection strategy. Defaults to <c>Random</c>.
+    /// </summary>
+    public const string FeaturedBrewerySelectionStrategy = "FEATURED_BREWERY_SELECTION_STRATEGY";
+
+    /// <summary>
+    ///     The number of days for which the rotation does not select a featured brewery again. If each
+    ///     brewery is in cooldown, the rotation selects the least recently featured one. From 1 to 30;
+    ///     defaults to 7.
+    /// </summary>
+    public const string FeaturedBreweryCooldownDays = "FEATURED_BREWERY_COOLDOWN_DAYS";
+
+    /// <summary>
+    ///     The number of times that a failed startup rotation is tried again. From 0 to 5; defaults to 5.
+    /// </summary>
+    public const string FeaturedBreweryStartupMaxRetries = "FEATURED_BREWERY_STARTUP_MAX_RETRIES";
+
     public const string ClearDatabase = "CLEAR_DATABASE";
 }

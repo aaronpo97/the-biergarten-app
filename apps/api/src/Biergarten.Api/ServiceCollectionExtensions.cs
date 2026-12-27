@@ -114,10 +114,10 @@ internal static class ServiceCollectionExtensions
             return services;
         }
 
-        public IServiceCollection AddFeatureModules() =>
+        public IServiceCollection AddFeatureModules(IConfiguration configuration) =>
             services
                 .AddDatabaseConnection()
-                .AddFeaturesBreweries()
+                .AddFeaturesBreweries(configuration)
                 .AddFeaturesBeers()
                 .AddFeaturesUsers()
                 .AddFeaturesEmails()

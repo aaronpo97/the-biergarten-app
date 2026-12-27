@@ -62,9 +62,10 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
         for (int i = 1; i < posts.Count; i++)
             await FeatureManualAsync(posts[i], _day.AddDays(-i));
 
-        Guid? picked = await Repository().FeatureRandomAsync(_day, posts.Count);
+        FeaturedBrewerySelectionResult picked = await Repository()
+            .FeatureRandomAsync(_day, posts.Count);
 
-        picked.Should().Be(posts[0]);
+        picked.Should().Be(FeaturedBrewerySelectionResult.Featured(posts[0]));
         (await GetStrategyAsync(_day)).Should().Be("Random");
     }
 
@@ -75,9 +76,10 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
         for (int i = 0; i < posts.Count; i++)
             await FeatureManualAsync(posts[i], _day.AddDays(-(i + 1)));
 
-        Guid? picked = await Repository().FeatureRandomAsync(_day, posts.Count);
+        FeaturedBrewerySelectionResult picked = await Repository()
+            .FeatureRandomAsync(_day, posts.Count);
 
-        picked.Should().Be(posts[^1]);
+        picked.Should().Be(FeaturedBrewerySelectionResult.Featured(posts[^1]));
     }
 
     [Fact]
@@ -86,9 +88,9 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
         IReadOnlyList<Guid> posts = await GetPostIdsAsync();
         await FeatureManualAsync(posts[0], _day);
 
-        Guid? picked = await Repository().FeatureRandomAsync(_day, 7);
+        FeaturedBrewerySelectionResult picked = await Repository().FeatureRandomAsync(_day, 7);
 
-        picked.Should().BeNull();
+        picked.Outcome.Should().Be(FeaturedBrewerySelectionOutcome.DayAlreadyFeatured);
         (await GetStrategyAsync(_day)).Should().Be("Manual");
     }
 

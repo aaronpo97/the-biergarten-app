@@ -15,7 +15,7 @@ internal class Program
             .AddPersistentDataProtection(builder.Configuration["DATAPROTECTION_KEYS_PATH"])
             .AddValidationAndMediatR()
             .AddApplicationServices()
-            .AddFeatureModules()
+            .AddFeatureModules(builder.Configuration)
             .AddCoreInfrastructure()
             .AddJwtAuthentication(builder.Configuration);
 

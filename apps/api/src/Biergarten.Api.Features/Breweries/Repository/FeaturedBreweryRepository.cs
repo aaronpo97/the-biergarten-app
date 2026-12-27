@@ -108,7 +108,7 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
     ///         are fewer posts than cooldown days, all posts in cooldown is an expected state.
     ///     </para>
     /// </remarks>
-    public async Task<Guid?> FeatureRandomAsync(
+    public async Task<FeaturedBrewerySelectionResult> FeatureRandomAsync(
         DateTime instantUtc,
         int cooldownDays,
         CancellationToken cancellationToken = default
@@ -126,7 +126,7 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
         parameters.Add("CooldownDays", cooldownDays, DbType.Int32);
 
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.QuerySingleOrDefaultAsync<Guid?>(
+        (Guid? featured, bool dayIsTaken) = await connection.QuerySingleAsync<(Guid?, bool)>(
             new CommandDefinition(
                 // language=sql
                 """
@@ -140,13 +140,15 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
                 )
                     THROW 50000, 'The Random featured brewery selection strategy is missing.', 1;
 
+                DECLARE @Featured TABLE ([BreweryPostID] uniqueidentifier NOT NULL);
+
                 INSERT INTO [Brewery].[FeaturedBrewery]
                 (
                       [BreweryPostID]
                     , [FeaturedBrewerySelectionStrategyID]
                     , [ValidFrom]
                 )
-                OUTPUT [inserted].[BreweryPostID]
+                OUTPUT [inserted].[BreweryPostID] INTO @Featured
                 SELECT TOP (1)
                       [bp].[BreweryPostID]
                     , [s].[FeaturedBrewerySelectionStrategyID]
@@ -175,10 +177,33 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
                 ORDER BY
                       [recent].[LastFeaturedAt]
                     , NEWID();
+
+                -- If the insert added no row, a row for the day shows the cause.
+                SELECT
+                      (SELECT [BreweryPostID] FROM @Featured) AS [BreweryPostID]
+                    , CAST(
+                        CASE
+                            WHEN EXISTS (
+                                SELECT 1
+                                FROM [Brewery].[FeaturedBrewery] [day]
+                                WHERE [day].[ValidFrom] = @DayStartUtc
+                            ) THEN 1
+                            ELSE 0
+                        END AS bit
+                    ) AS [DayIsTaken];
                 """,
                 parameters,
                 cancellationToken: cancellationToken
             )
+        );
+
+        if (featured is Guid breweryPostId)
+            return FeaturedBrewerySelectionResult.Featured(breweryPostId);
+
+        return new(
+            dayIsTaken
+                ? FeaturedBrewerySelectionOutcome.DayAlreadyFeatured
+                : FeaturedBrewerySelectionOutcome.NoBreweries
         );
     }
 
