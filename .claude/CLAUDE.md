@@ -122,6 +122,9 @@ Before reporting a task complete, run the checks for what changed:
 - Edited `.cs` files are formatted with csharpier; frontend `.ts`/`.tsx`/`.css` and `docs/` Markdown
   with prettier (root `.prettierrc.json`).
 - `cp deploy/compose/.env.example` is blocked; use `deploy/compose/generate-env.sh <file>`.
+- Tool and session attribution in commit messages and MR text is blocked.
+- Pushes to `production`, Docker volume removal and `prune --all` are blocked.
+- When Claude stops, uncommitted web changes get typecheck and lint, and .NET changes get unit tests.
 
 ## Project skills
 
