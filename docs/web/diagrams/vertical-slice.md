@@ -26,7 +26,7 @@ their schemas directly.
 All slices are folders in one `Biergarten.Api.Features` project, so a slice-to-slice
 dependency is a type that one slice uses from another, not a project
 reference. Solid arrows show the two that exist: `Biergarten.Api.Features.Users` on `Biergarten.Api.Features.PhotoUpload` for avatar
-uploads, and `Biergarten.Api.Features.Emails` on `Biergarten.Api.Features.Users` for the registration and
+and cover photo uploads, and `Biergarten.Api.Features.Emails` on `Biergarten.Api.Features.Users` for the registration and
 resend-confirmation notifications. `SliceBoundaryTests` (NetArchTest, in
 `Biergarten.Api.Features.Tests/Architecture/`) fails the build when a slice uses
 any other slice, or when `Common` or the domain depend on a slice; the two
@@ -52,8 +52,10 @@ else each of those pulls in.
   commands/queries + handlers, validators, and Dapper repository
   - `Biergarten.Api.Features.Users` covers auth (`Commands/Authentication`), account management
     (`Commands/Account`), and profile/avatar (`Commands/Profile`)
-  - `Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no controller — invoked
+  - `Biergarten.Api.Features.PhotoUpload` has no controller — invoked
     only via MediatR commands sent from other slices
+  - `Biergarten.Api.Features.Emails` has no controller — it handles MediatR
+    notifications that the Users slice publishes
   - `Biergarten.Api.Features.Breweries` also has `FeaturedBreweryBackgroundService`, a hosted
     service that sends `FeatureBreweryCommand` at startup and at each UTC midnight; the handler calls
     `IFeaturedBrewerySelectionStrategy` (the keyed strategy that `FEATURED_BREWERY_SELECTION_STRATEGY` names)
@@ -70,7 +72,7 @@ else each of those pulls in.
 
 - **The exceptions to slice isolation**:
   - `Biergarten.Api.Features.Users` uses types from `Biergarten.Api.Features.PhotoUpload`
-    - sends its `UploadPhotoCommand` via MediatR from `UploadAvatarHandler`
+    - sends its `UploadPhotoCommand` via MediatR from `UploadAvatarHandler` and the cover photo handler
     - the command type lives in the target slice itself
   - `Biergarten.Api.Features.Emails` uses types from `Biergarten.Api.Features.Users`
     - handles `UserRegisteredNotification` (published from
@@ -91,8 +93,8 @@ else each of those pulls in.
 - **Biergarten.Api.Domain** (`apps/api/src`, used only by the API):
   - `Entities/`:
     - `UserAccount`, `UserCredential`, `UserVerification`, `UserProfile`,
-      `UserAvatar`
-    - `BreweryPost`, `BreweryPostLocation`
+      `UserAvatar`, `UserCoverPhoto`, `RefreshToken`
+    - `BreweryPost`, `BreweryPostLocation`, `BreweryPostRating`
     - `FeaturedBrewery`, `FeaturedBrewerySelectionStrategy`
     - `City`, `StateProvince`, `Country`
     - `BeerPost`, `BeerStyle`, `Photo` (`BeerPost` and `BeerStyle` are read
@@ -125,6 +127,6 @@ else each of those pulls in.
 
 - **Omitted from the diagram**:
   - `Biergarten.Configuration` (the shared configuration-key library that
-    `Biergarten.Data`, `Biergarten.Storage` and the `Biergarten.Api.Features` project use)
+    `Biergarten.Data`, `Biergarten.Storage`, the `Biergarten.Api` host, the `Biergarten.Api.Features` project and the test projects use)
   - it is a plumbing-level dependency of nearly everything above, and drawing
     it would just add a second copy of the same fan-in

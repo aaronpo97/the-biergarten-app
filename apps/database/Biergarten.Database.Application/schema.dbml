@@ -305,6 +305,68 @@ Table BeerPostLike {
   }
 }
 
+Table UserRefreshToken {
+  UserRefreshTokenID uniqueidentifier [pk, default: `newsequentialid()`]
+  UserAccountID uniqueidentifier [not null]
+  CreatedAt datetime2 [not null, default: `sysutcdatetime()`]
+  Expiry datetime2 [not null, default: `dateadd(day, 21, sysutcdatetime())`]
+  Hash nvarchar(256) [not null, note: 'SHA-256 hash of the refresh token; the token itself is never stored']
+  RevokedAt datetime2
+  RowVersion rowversion
+
+  Indexes {
+    (UserAccountID, RevokedAt, Expiry) [name: 'IX_UserRefreshToken_Account_Active', note: 'INCLUDE Hash']
+    Hash [unique]
+  }
+}
+
+Table BreweryPostComment {
+  BreweryPostCommentID uniqueidentifier [pk, default: `newsequentialid()`]
+  Comment nvarchar(250) [not null]
+  BreweryPostID uniqueidentifier [not null]
+  CommentedByID uniqueidentifier [not null]
+  CreatedAt datetime2 [not null, default: `sysutcdatetime()`]
+  UpdatedAt datetime2
+  RowVersion rowversion
+
+  Indexes {
+    BreweryPostID
+    CommentedByID
+  }
+}
+
+Table BreweryPostRating {
+  BreweryPostRatingID uniqueidentifier [pk, default: `newsequentialid()`]
+  BreweryPostID uniqueidentifier [not null]
+  RatedByID uniqueidentifier [not null]
+  Rating int [not null, note: 'CHECK Rating BETWEEN 1 AND 5']
+  ValidFrom datetime2 [not null, default: `sysutcdatetime()`]
+  ValidTo datetime2 [note: 'NULL marks the current rating; CHECK ValidTo > ValidFrom']
+  RowVersion rowversion
+
+  Indexes {
+    (BreweryPostID, RatedByID) [unique, note: 'filtered: ValidTo IS NULL']
+    BreweryPostID
+    RatedByID
+    BreweryPostID [name: 'IX_BreweryPostRating_BreweryPost_Active', note: 'INCLUDE Rating; filtered: ValidTo IS NULL']
+  }
+}
+
+Table BreweryPostLike {
+  BreweryPostLikeID uniqueidentifier [pk, default: `newsequentialid()`]
+  BreweryPostID uniqueidentifier [not null]
+  LikedByID uniqueidentifier [not null]
+  ValidFrom datetime2 [not null, default: `sysutcdatetime()`]
+  ValidTo datetime2 [note: 'NULL marks an active like; CHECK ValidTo > ValidFrom']
+  RowVersion rowversion
+
+  Indexes {
+    (BreweryPostID, LikedByID) [unique, note: 'filtered: ValidTo IS NULL']
+    BreweryPostID
+    LikedByID
+  }
+}
+
 Ref: Photo.UploadedByID > UserAccount.UserAccountID [delete: no action]
 Ref: UserAvatar.PhotoID > Photo.PhotoID [delete: no action]
 Ref: UserAvatar.UserProfileID > UserProfile.UserProfileID [delete: cascade]
@@ -336,3 +398,10 @@ Ref: BeerPostRating.BeerPostID > BeerPost.BeerPostID [delete: cascade]
 Ref: BeerPostRating.RatedByID > UserAccount.UserAccountID [delete: no action]
 Ref: BeerPostLike.BeerPostID > BeerPost.BeerPostID [delete: cascade]
 Ref: BeerPostLike.LikedByID > UserAccount.UserAccountID [delete: no action]
+Ref: UserRefreshToken.UserAccountID > UserAccount.UserAccountID [delete: cascade]
+Ref: BreweryPostComment.BreweryPostID > BreweryPost.BreweryPostID [delete: cascade]
+Ref: BreweryPostComment.CommentedByID > UserAccount.UserAccountID [delete: no action]
+Ref: BreweryPostRating.BreweryPostID > BreweryPost.BreweryPostID [delete: cascade]
+Ref: BreweryPostRating.RatedByID > UserAccount.UserAccountID [delete: no action]
+Ref: BreweryPostLike.BreweryPostID > BreweryPost.BreweryPostID [delete: cascade]
+Ref: BreweryPostLike.LikedByID > UserAccount.UserAccountID [delete: no action]

@@ -1,7 +1,7 @@
 ---
 title: Getting started — local setup for backend and frontend
 description: 'Local setup guide for the .NET backend and React Router frontend.'
-lastUpdated: 2026-11-03
+lastUpdated: 2026-12-28
 tags:
   - getting-started
   - setup
@@ -17,7 +17,6 @@ This guide covers local setup for the Biergarten stack: the .NET backend in
 - **.NET SDK 10+**
 - **Node.js 22+**
 - **Docker Desktop** or equivalent Docker Engine setup
-- **Java 8+** if you want to regenerate PlantUML diagrams
 
 ## Recommended path: Docker for backend, Node for frontend
 
@@ -152,7 +151,7 @@ The API accepts `DB_CONNECTION_STRING` or the four `DB_*` parts.
 The loader (`Biergarten.Pipeline.TransformLoad`) reads only the four parts, so set them.
 
 ```bash
-export DB_SERVER="localhost,1433"
+export DB_SERVER="localhost,1433"   # compose SQL Server: localhost,1434
 export DB_NAME="Biergarten"
 export DB_USER="sa"
 export DB_PASSWORD='YourStrong!Passw0rd'

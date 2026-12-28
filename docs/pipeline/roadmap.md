@@ -1,8 +1,8 @@
 ---
 title: Pipeline roadmap — closing the remaining domain gaps
 description: "Engineering breakdown of what's left to build in the seed-data pipeline:
-  beer/check-in/rating generation, policy/strategy extraction, and concurrency."
-lastUpdated: 2026-11-22
+  check-in/rating generation, policy/strategy extraction, and concurrency."
+lastUpdated: 2026-12-28
 tags:
   - pipeline
   - roadmap
@@ -11,9 +11,9 @@ tags:
 ---
 
 Engineering breakdown of what's left to build in the seed-data pipeline, grouped
-by layer, roughly in dependency order. The pipeline generates brewery and user
+by layer, roughly in dependency order. The pipeline generates brewery, user and beer
 records today; the gaps below are what stand between that and exercising the
-rest of the app's domains (beers, check-ins, ratings, follows) without live
+rest of the app's domains (check-ins, ratings, follows) without live
 data.
 
 Everything in the pipeline runs sequentially today: sampling, enrichment,
@@ -62,10 +62,12 @@ concurrency would actually buy here and what it would take.
 - [x] `PipelineOrchestrator` keeps the `BreweryID` that `ProcessBreweryAsync`
       returns, as `ExportedBrewery` entries, so beer generation can
       foreign-key back to its brewery.
-- [ ] Nothing captures the database-assigned `UserID` after insert.
+- [ ] Nothing captures the database-assigned integer `UserID` after insert.
       `ProcessUserAsync` returns it, but `PipelineOrchestrator` discards the
-      result immediately. Check-in and rating generation will need it to
-      foreign-key back to the user they decorate.
+      result immediately. The run keeps each `UserRecord` with its provisioned
+      `UserAccountId` (a `Guid`), which the brewery stage uses as the owner key.
+      Check-in and rating generation need a key to foreign-key back to the user
+      they decorate.
 
 ## 2. Data preloading
 
@@ -163,8 +165,8 @@ inline:
       with the user prompt and any error. `Metadata.SystemPrompt` has one row
       per system prompt text, found by its SHA-256 hash. See
       [Saved prompts](../#saved-prompts).
-- [x] `ExportBeerStylesAsync` upserts curated styles once per run, keyed by
-      `StyleName` — safe to call on every run, not just the first.
+- [x] `ExportBeerStylesAsync` inserts the curated styles that are not yet present,
+      once per run, keyed by `StyleName` — safe to call on every run, not just the first.
 - [x] `ProcessBeerAsync` writes `Generated.Beer` (`BreweryID` foreign key to
       `Generated.Brewery`, `BeerStyleID` foreign key to `Reference.BeerStyle`,
       `Abv`/`Ibu` check constraints). It resolves the style row by
@@ -235,8 +237,8 @@ inline:
       policy (fail the batch vs. log-and-skip) — would replace all three without
       changing their behavior.
 - [ ] Routing decisions sit inline inside a worker's loop rather than as their
-      own filter stage — `IBeerSelectionStrategy.SelectStyles` runs as a step
-      inside the beer LLM worker, not a filter ahead of it. The orchestrator's
+      own filter stage — `BeerSelectionStrategy.SelectStyles` (a static class today) runs as a step
+      inside the beer loop in `GenerateBeersAsync`, not a filter ahead of it. The orchestrator's
       job should be wiring filters together, not performing selection logic
       itself.
 - [ ] `userPool`/`breweryPool`/`beerPool` are mutable lists one phase's SQL
@@ -257,7 +259,7 @@ inline:
       worth revisiting if throughput or reproducibility become real
       requirements, not before.
 - [ ] `PipelineOrchestrator` draws from one `Random _random` instance for the
-      whole run (`Orchestration/PipelineOrchestrator.cs:27-29`), which is not
+      whole run (`Orchestration/PipelineOrchestrator.cs:38-40`), which is not
       thread-safe for concurrent callers. Once Checkin and Follow generation run
       as concurrent `Task`s (§6), both draw from `_random`; access needs at
       least a lock so it doesn't corrupt internal state, but no amount of
@@ -385,7 +387,7 @@ there's no separate restore project.
       registered strategy. If a run has breweries to generate but exported no
       users, the brewery batch fails.
 - [ ] Add a strategy that weights the assignment by `Generated.User`'s activity
-      data, the same bias `ActivityWeightedFollowStrategy` (§6/§9, once follows are
+      data, the same bias a follow strategy (`FollowGenerationStrategy` in §3 and the planned diagrams, once follows are
       generated) would apply to in-degree instead. Exactly one owner per
       `BreweryPost`; no uniqueness constraint on the user side, so a single
       highly-active user owning several breweries is expected, not a bug.
@@ -446,9 +448,9 @@ there's no separate restore project.
 4. Concurrency/orchestration rewrite (§6) once there's enough per-city work
    (beers + check-ins + ratings, not just breweries + users) to make fanning it
    out worthwhile.
-5. Enrichment cache pre-warming and the city/region query decision (§7) — most
+5. Enrichment cache pre-warming (§7) — most
    valuable once phases run concurrently and a slow first lookup can't hide
    behind sequential work elsewhere.
-6. Extending promotion/ETL (§10) to beers, check-ins, ratings, and follows as
+6. Extending promotion/ETL (§10) to check-ins, ratings, and follows as
    those phases land — the user/brewery promotion path already built is the
    template.

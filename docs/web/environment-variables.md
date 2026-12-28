@@ -1,7 +1,7 @@
 ---
 title: Environment variables for the backend, frontend, and Docker
 description: 'Environment variables used by the backend, frontend, and Docker containers.'
-lastUpdated: 2026-11-04
+lastUpdated: 2026-12-28
 tags:
   - environment-variables
   - configuration
@@ -24,7 +24,7 @@ The application uses environment variables for:
 ### Backend (.NET API)
 
 Configuration is read through `IConfiguration`, with the keys named as constants
-in `Configuration/ConfigurationKeys.cs`. Required values go through
+in `libs/src/Biergarten.Configuration/ConfigurationKeys.cs`. Required values go through
 `ConfigurationHelpers.GetKeyOrThrow` (and the typed `GetIntKeyOrThrow` /
 `GetBooleanKeyOrThrow`), which throw an `InvalidOperationException` when a value
 is missing or unparseable.
@@ -160,7 +160,7 @@ $rng.Dispose()
 - **Refresh tokens**: 21 days
 - **Confirmation tokens**: 30 minutes
 
-(Defined in `TokenServiceExpirationHours` class)
+(Defined in the `TokenServiceExpirationHours` class in `apps/api/src/Biergarten.Api.Features/Users/Services/ITokenService.cs`.)
 
 **JWT Implementation**:
 
@@ -411,6 +411,8 @@ from the template in place; edit them manually if you go that route.
 - `deploy/compose/docker-compose.test.yaml` → `deploy/compose/.env.test`
 - `deploy/compose/docker-compose.prod.yaml` → `deploy/compose/.env.prod`
 - `deploy/compose/docker-compose.prod.seed.yaml` → `deploy/compose/.env.prod`
+- `deploy/compose/docker-compose.prod.migrate.yaml` → `deploy/compose/.env.prod`
+- `deploy/compose/docker-compose.db.yaml` → `deploy/compose/.env.dev`
 
 ## Variable reference table
 
@@ -448,7 +450,7 @@ from the template in place; edit them manually if you go that route.
 | `NODE_ENV`                             |         |    ✓     |   ✓    |    No     | Runtime mode                                                                   |
 | `PORT`                                 |         |    ✓     |   ✓    |    No     | Frontend server port                                                           |
 | `CLEAR_DATABASE`                       |         |          |   ✓    |    No     | Read by the schema publish script                                              |
-| `ASPNETCORE_ENVIRONMENT`               |    ✓    |          |   ✓    |    Yes    | ASP.NET environment                                                            |
+| `ASPNETCORE_ENVIRONMENT`               |    ✓    |          |   ✓    |    No     | ASP.NET environment (defaults to Production when unset)                        |
 | `ASPNETCORE_URLS`                      |    ✓    |          |   ✓    |  Yes\*\*  | API binding address                                                            |
 | `DOTNET_RUNNING_IN_CONTAINER`          |    ✓    |          |   ✓    |    No     | Container flag                                                                 |
 

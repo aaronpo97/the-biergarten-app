@@ -2,7 +2,7 @@
 title: Docker deployment, configuration, and troubleshooting
 description: 'Docker Compose environments, deployment topology, and troubleshooting for The
   Biergarten App.'
-lastUpdated: 2026-11-08
+lastUpdated: 2026-12-28
 tags:
   - docker
   - docker-compose
@@ -111,7 +111,7 @@ pipeline                     # Pipeline generation (--mocked --truncate)
 pipeline-transform-load      # Loads the pipeline's output into the app schema
 seaweedfs          # S3-compatible object storage
 api-specs          # Reqnroll BDD tests
-unit-tests         # Biergarten.Api.Features.Tests and all Shared.*.Tests unit test projects
+unit-tests         # Biergarten.Api.Features.Tests and Biergarten.Storage.Tests unit test projects
 web-tests     # Storybook Vitest + Playwright suites (own Playwright image)
 ```
 
@@ -196,11 +196,11 @@ enforcing distributions such as RHEL, AlmaLinux and Fedora.
 
 #### Publishing images (`.gitlab/ci/publish.yml`)
 
-`api`, `schema-application`, `schema-application-staging`,
-`schema-pipeline`, `pipeline`,
-`pipeline-transform-load`, and `web` each carry an `image:`
-reference alongside their `build:` section, so the same compose files either
-build locally or pull a published image without edits. The `publish` job
+The prod compose files pull the published images: `api` and `web` in `docker-compose.prod.yaml`,
+`schema-application` and `schema-application-staging` in `docker-compose.prod.migrate.yaml`, and
+`pipeline-transform-load` in `docker-compose.prod.seed.yaml`.
+The dev, test and database-only files use bare local image names such as `schema-pipeline`.
+`schema-pipeline` and `pipeline` are published but no prod compose file pulls them. The `publish` job
 builds and pushes six of these to the GitLab container registry from one matrix job;
 `pipeline-transform-load` is published separately by the
 `publish-pipeline-transform-load` job, which also bakes the Git LFS seed
@@ -449,8 +449,9 @@ graph TD
     E[seaweedfs: container started] --> G
     H --> C[pipeline-transform-load: completes successfully]
     G --> C
-    C --> D[api / tests: start when ready]
-    E --> D
+    C --> D[api-specs / unit-tests: start when ready]
+    C --> W[web-tests: no depends_on, starts at once]
+    E --> API[dev api: starts when ready]
 ```
 
 In development, `pipeline` also depends on `seaweedfs`
@@ -496,6 +497,7 @@ api:
 **Testing**:
 
 - `sqlserverdata-test` - Temporary, typically removed after tests
+- `seaweedfsdata-test` - Temporary SeaweedFS object storage data, removed with the test stack
 
 **Production**:
 
@@ -562,7 +564,7 @@ error until all three exist, hence the `docker volume create` step in
 [Deploy Production](#3-production-docker-composeprodyaml). External volumes also
 carry their literal name rather than a `<project>_` prefix, so
 `docker volume ls` shows `biergartendata-prod`, `seaweedfsdata-prod` and
-`dataprotection-prod` unprefixed, unlike the `web_`-prefixed volumes of the dev
+`dataprotection-prod` unprefixed, unlike the `biergarten-dev_` and `biergarten-test_` prefixed volumes of the dev
 and test stacks.
 
 Both live under `/var/lib/docker/volumes`. To put them on a specific disk, point
@@ -734,10 +736,14 @@ RUN dotnet restore "Project/Project.csproj"
 COPY . .
 RUN dotnet build "Project/Project.csproj" -c Release
 
-# Stage 2: Runtime
+# Stage 2: Publish
+FROM build AS publish
+RUN dotnet publish "Project/Project.csproj" -c Release -o /app/publish
+
+# Stage 3: Runtime
 FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
 WORKDIR /app
-COPY --from=build /app/build .
+COPY --from=publish /app/publish .
 ENTRYPOINT ["dotnet", "Project.dll"]
 ```
 

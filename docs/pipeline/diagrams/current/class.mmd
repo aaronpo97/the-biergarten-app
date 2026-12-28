@@ -11,6 +11,7 @@ classDiagram
         -IAddressService addressService
         -IExportService exporter
         -IBreweryOwnerStrategy breweryOwnerStrategy
+        -IUserAccountProvisioner userAccountProvisioner
         -ApplicationOptions options
         -ILogger~PipelineOrchestrator~ logger
         -TimeProvider timeProvider
@@ -20,9 +21,12 @@ classDiagram
         -RunGenerationBatchAsync(entityType, systemPrompt, recordsRequested, generate, cancellationToken) Task~(int, int)~
         -GenerateUsersAsync(cities, exportedUsers, batchId, cancellationToken) Task~(int, int)~
         -GenerateBreweriesAsync(cities, users, exportedBreweries, batchId, cancellationToken) Task~(int, int)~
+        -GenerateBeersAsync(breweries, styles, batchId, cancellationToken) Task~(int, int)~
+        -ResolveAddressAsync(city, cancellationToken) Task~BreweryAddress~
+        -IsSkippable(exception) bool$
         -RunRequestAsync~T, TResult~(batchId, call, export, cancellationToken) Task~TResult~
     }
-    note for PipelineOrchestrator "GenerateUsersAsync/GenerateBreweriesAsync jitter each brewery's address via CoordinateJitter.WithinRange(), uniformly within 5km of the city centre. GenerateBreweriesAsync additionally reverse-geocodes the jittered coordinates via addressService. Users carry no coordinate pair at all."
+    note for PipelineOrchestrator "GenerateBreweriesAsync calls ResolveAddressAsync, which jitters each brewery's address via CoordinateJitter.WithinRange(), uniformly within 5km of the city centre, and then reverse-geocodes the jittered coordinates via addressService. GenerateUsersAsync does no jitter. Users carry no coordinate pair at all."
 
     class PipelineResult {
         <<record>>
@@ -30,7 +34,9 @@ classDiagram
         +int CitiesEnriched
         +int BreweriesGenerated
         +int UsersGenerated
+        +int BeersGenerated
         +int Skipped
+        +int BeersSkipped
     }
 
     class IBreweryOwnerStrategy {
@@ -159,6 +165,10 @@ classDiagram
         +PrepareRegionContext(regionContext, maxChars) string
         +ValidateBrewery(raw, out brewery) string?
         +ValidateUser(raw, out user) string?
+        +ValidateBeer(raw, style, usedNames, out beer) string?
+        +MaxBeerNameLength int
+        +MaxAbv decimal
+        +MaxIbu int
     }
 
     class IPromptDirectory {
@@ -199,6 +209,7 @@ classDiagram
         +FailGenerationBatchAsync(batchId, errorMessage, cancellationToken) Task
         +ProcessBreweryAsync(record, cancellationToken) Task~int~
         +ProcessUserAsync(record, cancellationToken) Task~int~
+        +ProcessBeerAsync(record, cancellationToken) Task~int~
         +FinalizeAsync(cancellationToken) Task
     }
 
@@ -214,9 +225,10 @@ classDiagram
         +FailGenerationBatchAsync(...) Task
         +ProcessBreweryAsync(record, cancellationToken) Task~int~
         +ProcessUserAsync(record, cancellationToken) Task~int~
+        +ProcessBeerAsync(record, cancellationToken) Task~int~
         +FinalizeAsync(cancellationToken) Task
         -EnsureGenerationBatchStatusesSeededAsync(cancellationToken) Task
-        -ResolveCityIdAsync(city, transaction, cancellationToken) Task~int~
+        -ResolveCityIdAsync(city, transaction, cancellationToken) Task~(int CityId, CityKey? PendingKey)~
         -ResolveSystemPromptIdAsync(systemPrompt, cancellationToken) Task~int~
         -ClearAsync(cancellationToken) Task
     }
@@ -307,6 +319,10 @@ classDiagram
         +string Email
         +DateOnly DateOfBirth
         +Guid GenerationRequestId
+        +Guid UserAccountId
+        +Guid AvatarPhotoId
+        +string AvatarKey
+        +string PasswordHash
     }
 
     class GeneratedUser {
@@ -314,6 +330,22 @@ classDiagram
         +string Username
         +string Bio
         +double ActivityWeight
+    }
+
+    class BeerRecord {
+        <<record>>
+        +int BreweryId
+        +BeerStyle Style
+        +GeneratedBeer Beer
+        +Guid GenerationRequestId
+    }
+
+    class GeneratedBeer {
+        <<record>>
+        +string Name
+        +string Description
+        +decimal Abv
+        +int Ibu
     }
 
     class BeerStyle {

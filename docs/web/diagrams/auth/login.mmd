@@ -51,7 +51,7 @@ sequenceDiagram
         else User found
             LoginHandler->>UserMgr: CheckPasswordAsync(user, password)
             activate UserMgr
-            Note right of UserMgr: HasPasswordAsync short-circuits to false (no active credential hydrated) without calling the hasher — otherwise delegates to Argon2PasswordHasher
+            Note right of UserMgr: CheckPasswordAsync reads the hash through GetPasswordHashAsync; a null hash (no active credential hydrated) fails without calling the hasher — otherwise it delegates to Argon2PasswordHasher
             UserMgr->>Argon2: VerifyHashedPassword(user, user.PasswordHash, password)
             activate Argon2
             Note right of Argon2: Parse stored PHC string ($argon2id$v=19$m=...,t=...,p=...$salt$hash), rehash password with the embedded salt/parameters, constant-time compare (CryptographicOperations.FixedTimeEquals)
@@ -65,7 +65,7 @@ sequenceDiagram
                 Mediator->>API: propagate
                 API->>User: 401 Unauthorized
             else Password valid
-                LoginHandler->>TokenSvc: GenerateAccessToken(user)
+                LoginHandler->>TokenSvc: GenerateAccessToken(userId, username)
                 activate TokenSvc
                 TokenSvc->>JWT: GenerateJwt(...)
                 activate JWT
@@ -74,13 +74,13 @@ sequenceDiagram
                 TokenSvc-->>LoginHandler: Access Token
                 deactivate TokenSvc
 
-                LoginHandler->>TokenSvc: GenerateRefreshToken(user)
+                LoginHandler->>TokenSvc: GenerateRefreshToken(userId, username)
                 activate TokenSvc
                 TokenSvc->>JWT: GenerateJwt(...)
                 activate JWT
                 JWT-->>TokenSvc: Refresh Token
                 deactivate JWT
-                TokenSvc->>RefreshTokenRepo: AddAsync(userId, Hash(token))
+                TokenSvc->>RefreshTokenRepo: AddAsync(RefreshToken{UserAccountId, Hash})
                 activate RefreshTokenRepo
                 Note right of RefreshTokenRepo: Hash is SHA-256 of the raw token, only the hash is persisted
                 RefreshTokenRepo->>DB: INSERT INTO Auth.UserRefreshToken (UserAccountID, Hash)

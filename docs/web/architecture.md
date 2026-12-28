@@ -49,9 +49,8 @@ Authentication workflow diagrams, one per flow, under
 The backend organizes business capabilities as feature slices instead of
 technical layers.
 
-Each feature (`Biergarten.Api.Features.Users`, `Biergarten.Api.Features.Beers`, `Biergarten.Api.Features.Breweries`, `Biergarten.Api.Features.Emails`,
-`Biergarten.Api.Features.Locations`, `Biergarten.Api.Features.PhotoUpload`) is a single project that owns its
-own MediatR commands/queries/handlers, validators, and repository end to end.
+Each feature (`Users`, `Beers`, `Breweries`, `Emails`, `Locations`, `PhotoUpload`) is a folder and namespace in the `Biergarten.Api.Features` project.
+Each feature folder owns its own MediatR commands/queries/handlers, validators, and repository end to end.
 
 `Biergarten.Api.Features.Emails` and `Biergarten.Api.Features.PhotoUpload` have no `Controllers/` folder; both
 are invoked internally by other slices via MediatR/DI, never over HTTP.
@@ -73,7 +72,7 @@ flowchart TB
         S1["Biergarten.Api.Features.Users<br/>Controllers, Commands/Queries,<br/>Handlers, Repository"]
         S2["Biergarten.Api.Features.Breweries<br/>Controller, Commands/Queries,<br/>Handlers, Repository"]
         S3["Biergarten.Api.Features.Emails<br/>(internal only)<br/>Notifications,<br/>EmailDispatcher"]
-        S4["Biergarten.Api.Features.Locations<br/>CityController, Queries,<br/>Repository"]
+        S4["Biergarten.Api.Features.Locations<br/>CityController, Commands,<br/>Queries, Repository"]
         S5["Biergarten.Api.Features.PhotoUpload<br/>(internal only)<br/>Commands, Handlers,<br/>Repository"]
         S6["Biergarten.Api.Features.Beers<br/>Controller, Commands/Queries,<br/>Handlers, Repository"]
     end
@@ -121,17 +120,18 @@ below for what it deliberately excludes)
 
 **Components**:
 
-| Component                                                                  | Description                                                                                                                                                  |
-| -------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Program.cs`                                                               | Thin composition root: builds the host and calls the `ServiceCollectionExtensions` methods below.                                                            |
-| `ServiceCollectionExtensions.cs`                                           | Registers MediatR (scanning every `Features.*` assembly), FluentValidation, and uses `AddApplicationPart` so each slice's controllers are discovered by MVC. |
-| `GlobalException.cs`                                                       | Global exception filter (host-level cross-cutting concern).                                                                                                  |
-| `Authentication/JwtAuthenticationHandler.cs`                               | JWT auth scheme middleware.                                                                                                                                  |
-| OpenAPI document, Swagger UI (non-Production only), health check endpoints | Host-level documentation and health endpoints.                                                                                                               |
+| Component                                                                  | Description                                                                                                                                                                                    |
+| -------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Program.cs`                                                               | Thin composition root: builds the host and calls the `ServiceCollectionExtensions` methods below.                                                                                              |
+| `ServiceCollectionExtensions.cs`                                           | Registers MediatR (scanning the `Biergarten.Api` and `Biergarten.Api.Features` assemblies), FluentValidation, and uses `AddApplicationPart` so each slice's controllers are discovered by MVC. |
+| `GlobalException.cs`                                                       | Global exception filter (host-level cross-cutting concern).                                                                                                                                    |
+| `Authentication/JwtAuthenticationHandler.cs`                               | JWT auth scheme middleware.                                                                                                                                                                    |
+| OpenAPI document, Swagger UI (non-Production only), health check endpoints | Host-level documentation and health endpoints.                                                                                                                                                 |
 
 **Dependencies**:
 
 - The `Biergarten.Api.Features` project (for controller, validator and MediatR discovery)
+- `Biergarten.Api.Domain`, `Biergarten.Data` and `Biergarten.Configuration`
 
 **Rules**:
 
@@ -156,8 +156,8 @@ below for what it deliberately excludes)
 
 ##### Note
 
-`Biergarten.Api.Features.Emails` has no `Controllers/` folder. It's invoked only via MediatR
-commands sent from other slices, never over HTTP.
+`Biergarten.Api.Features.Emails` has no `Controllers/` folder. It handles MediatR notifications
+(`INotificationHandler`) that the Users slice publishes, never over HTTP.
 
 `Biergarten.Api.Features.PhotoUpload` also has no `Controllers/` folder; its
 `UploadPhotoCommand` is sent by other features' handlers (for example, a future
@@ -171,8 +171,8 @@ retried.
 
 - `Biergarten.Api.Domain` (entities and exceptions)
 - `Biergarten.Data` (generic ADO.NET connection/command plumbing)
-- Slice-specific code stays inside the slice: Argon2id password hashing lives in
-  `Biergarten.Api.Features/Users/Identity`, and email template rendering lives in the
+- Slice-specific code stays inside the slice: Argon2id password hashing lives in `Biergarten.Security`
+  (`Argon2Infrastructure`), with the `Argon2PasswordHasher` adapter in `Biergarten.Api.Features/Users/Identity`, and email template rendering lives in the
   `Biergarten.Api.EmailTemplates` project, which the `Biergarten.Api.Features` project references
 - `Biergarten.Api.Features/Common/` for the cross-slice request plumbing
 - No other slice, with two exceptions: `Biergarten.Api.Features.Users` uses
@@ -197,7 +197,7 @@ needs it, or because duplicating it four times would be worse than sharing it
 
 | Area                | Purpose                                                                                                                                                                                                                                                                                                                           |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Common/` (root)    | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped. `ClaimsPrincipalExtensions` reads the caller's user ID from the JWT.                                                               |
+| `Common/` (root)    | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BeerController`, `BeerStyleController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped. `ClaimsPrincipalExtensions` reads the caller's user ID from the JWT.                      |
 | `Common/Behaviors/` | The three MediatR pipeline behaviors: `ValidationBehavior<TRequest,TResponse>` (runs FluentValidation before a handler executes), `PerformanceLoggingBehavior` (logs requests slower than the configured threshold) and `UnhandledExceptionLoggingBehavior` (logs and rethrows, redacting properties named `password` or `token`) |
 
 **Rules**:
@@ -212,9 +212,12 @@ whichever slices need them
 
 **Components**:
 
-| Project           | Description                                                                                                                                                                    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `Biergarten.Data` | Generic ADO.NET connection/command plumbing (`DefaultSqlConnectionFactory`, the abstract `DapperRepository` base class); each slice's own `Repository/` folder builds on this. |
+| Project                    | Description                                                                                                                                                                    |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Biergarten.Data`          | Generic ADO.NET connection/command plumbing (`DefaultSqlConnectionFactory`, the abstract `DapperRepository` base class); each slice's own `Repository/` folder builds on this. |
+| `Biergarten.Storage`       | S3-compatible file storage (`S3FileStorageProvider`, `S3RetryPolicy`).                                                                                                         |
+| `Biergarten.Security`      | Password hashing (`Argon2Infrastructure`).                                                                                                                                     |
+| `Biergarten.Configuration` | Typed configuration keys (`ConfigurationKeys`) and helpers (`ConfigurationHelpers`).                                                                                           |
 
 **Dependencies**:
 
@@ -239,6 +242,9 @@ whichever slices need them
 | `UserVerification`                 | Account verification state.                                                                                       |
 | `UserProfile`                      | A user's biography and profile details.                                                                           |
 | `UserAvatar`                       | The join between a user account and its active avatar photo.                                                      |
+| `UserCoverPhoto`                   | The join between a user profile and its active cover photo.                                                       |
+| `RefreshToken`                     | A stored refresh-token hash for a user account.                                                                   |
+| `BreweryPostRating`                | A user's rating of a brewery.                                                                                     |
 | `BreweryPost`                      | A user-submitted brewery listing.                                                                                 |
 | `BreweryPostLocation`              | A brewery's address and coordinates.                                                                              |
 | `FeaturedBrewery`                  | The brewery featured during a time window.                                                                        |
@@ -272,14 +278,14 @@ of the `Biergarten.Api.Features` project
 **Implementation**:
 
 - Each HTTP write operation is a `Command` (for example, `CreateBreweryCommand`
-  in `Biergarten.Api.Features.Breweries/Commands/CreateBrewery/`); each read operation is a
+  in `Biergarten.Api.Features/Breweries/Commands/CreateBrewery/`); each read operation is a
   `Query` (for example, `GetBreweryByIdQuery`)
 - Controllers bind a request body directly to its Command;
   there is no separate request DTO + mapping step for writes
   - The exception to this is for authenticated routes, when the current user id
     needs to be extracted from the authentication token to be used in a command.
 - Reads take query-string and route values as explicit action parameters, and the
-  action builds the Query (for example, `new GetAllBeersQuery(limit, offset)`)
+  action builds the Query (for example, `new GetAllBeersQuery(limit, offset, callerUserId)` (the optional caller ID))
 - A single shared `ValidationBehavior<TRequest,TResponse>`
   (`Biergarten.Api.Features/Common/Behaviors/`) runs FluentValidation validators in the
   MediatR pipeline before any handler executes
@@ -305,13 +311,13 @@ public class CreateBreweryHandler(IBreweryRepository repository) : IRequestHandl
 **Implementation**: each slice owns its own repository, scoped to that feature
 only:
 
-- `Biergarten.Api.Features.Users/Repository/IUserListRepository.cs`,
-  `Biergarten.Api.Features.Users/Repository/IUserProfileRepository.cs`
-- `Biergarten.Api.Features.Breweries/Repository/IBreweryRepository.cs`,
-  `Biergarten.Api.Features.Breweries/Repository/IBreweryListRepository.cs`,
-  `Biergarten.Api.Features.Breweries/Repository/IBreweryLocationRepository.cs`,
-  `Biergarten.Api.Features.Breweries/Repository/IFeaturedBreweryRepository.cs`
-- `Biergarten.Api.Features.PhotoUpload/Repository/PhotoUploadRepository.cs`: declares and
+- `Biergarten.Api.Features/Users/Repository/IUserListRepository.cs`,
+  `Biergarten.Api.Features/Users/Repository/IUserProfileRepository.cs`
+- `Biergarten.Api.Features/Breweries/Repository/IBreweryRepository.cs`,
+  `Biergarten.Api.Features/Breweries/Repository/IBreweryListRepository.cs`,
+  `Biergarten.Api.Features/Breweries/Repository/IBreweryLocationRepository.cs`,
+  `Biergarten.Api.Features/Breweries/Repository/IFeaturedBreweryRepository.cs`
+- `Biergarten.Api.Features/PhotoUpload/Repository/PhotoUploadRepository.cs`: declares and
   implements `IPhotoUploadRepository`
 - `Biergarten.Data/DefaultSqlConnectionFactory.cs`: the generic connection
   factory every slice's repository builds on
@@ -331,8 +337,9 @@ only:
 ```csharp
 public interface IUserListRepository
 {
-    Task<UserAccount?> GetByIdAsync(Guid id);
-    Task<IEnumerable<UserAccount>> GetAllAsync(int? limit, int? offset);
+    Task<UserAccount?> GetByIdAsync(Guid id, CancellationToken cancellationToken);
+    Task<IEnumerable<UserAccount>> GetAllAsync(int? limit, int? offset, CancellationToken cancellationToken);
+    // plus GetFollowingAsync and other reads; shortened here
 }
 ```
 
@@ -340,8 +347,7 @@ public interface IUserListRepository
 
 **Purpose**: Loose coupling and testability
 
-**Configuration**: `Program.cs` wires up MediatR/FluentValidation across every
-`Features.*` assembly; each slice exposes its own `AddFeaturesX()` extension
+**Configuration**: `Program.cs` calls `AddValidationAndMediatR()` (in `ServiceCollectionExtensions`), which wires up MediatR/FluentValidation across the `Biergarten.Api` and `Biergarten.Api.Features` assemblies; each slice exposes its own `AddFeaturesX()` extension
 method that registers its repository and slice-internal services
 
 **Lifetimes**:
@@ -383,9 +389,9 @@ The website is a React Router 8 application with server-side rendering enabled.
 ```text
 apps/web/
 ├── app/
-│   ├── components/      Shared UI: Navbar, FormField, SubmitButton, ToastProvider,
-│   │                    RouteErrorState, ClientOnly (defers client-only children,
-│   │                    for example Leaflet maps, past hydration)
+│   ├── components/      ClientOnly (defers client-only children, for example
+│   │                    Leaflet maps, past hydration) and ui/ (shared UI: navbar,
+│   │                    forms, toast, error, PanelCard, StarRating, LocalDate)
 │   ├── features/        One folder per feature slice, each owning its own
 │   │                    routes/, components/, hooks/, schemas, and server-side
 │   │                    loader helpers:
@@ -403,7 +409,8 @@ apps/web/
 │   ├── root.tsx          App shell and global providers
 │   └── app.css           Theme tokens and global styling
 ├── .storybook/          Storybook config and preview setup
-├── stories/             Storybook stories for shared UI and themes
+├── stories/             Configure.mdx (Storybook docs page); stories sit next to
+│                        their components as ../app/**/*.stories.tsx
 ├── tests/playwright/    Storybook Playwright coverage
 └── package.json         Frontend scripts and dependencies
 ```
@@ -578,8 +585,9 @@ directly through `Biergarten.Storage.S3FileStorageProvider`.
 `IBeerLikeRepository` and `IBeerRatingRepository`. `BreweryPostRating` is
 written by `IBreweryRatingRepository`. These four tables have no seed data.
 `BeerPostPhoto`, `BreweryPostPhoto`, `BreweryPostComment`, and
-`BreweryPostLike`, and `FeaturedBrewerySelectionStrategy` have no repository
-and are not loaded.
+and `BreweryPostLike` have no repository; `DapperUserStore` reads and deletes
+`BreweryPostLike` rows when a user deletes the account.
+`FeaturedBrewerySelectionStrategy` is read by `FeaturedBreweryRepository`.
 `IFeaturedBreweryRepository.GetFeaturedAsync` reads `FeaturedBrewery`.
 The brewery reads and `IBreweryRepository.UpdateAsync` read `FeaturedBrewery` to fill
 `featuredDates`, the UTC days up to today on which a brewery was featured, newest first.
@@ -608,12 +616,14 @@ A post-deployment script adds the `FeaturedBrewerySelectionStrategy` rows.
 
 **Environments**:
 
-| Environment     | Compose file                    |
-| --------------- | ------------------------------- |
-| Development     | `docker-compose.dev.yaml`       |
-| Testing         | `docker-compose.test.yaml`      |
-| Production      | `docker-compose.prod.yaml`      |
-| Production seed | `docker-compose.prod.seed.yaml` |
+| Environment        | Compose file                       |
+| ------------------ | ---------------------------------- |
+| Development        | `docker-compose.dev.yaml`          |
+| Testing            | `docker-compose.test.yaml`         |
+| Production         | `docker-compose.prod.yaml`         |
+| Production seed    | `docker-compose.prod.seed.yaml`    |
+| Production migrate | `docker-compose.prod.migrate.yaml` |
+| Database only      | `docker-compose.db.yaml`           |
 
 For details, see [Docker Guide](../../web/docker/).
 

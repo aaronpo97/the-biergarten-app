@@ -63,7 +63,7 @@ sequenceDiagram
             activate UserStore
             UserStore->>DB: UPDATE UserAccount SET ... WHERE UserAccountID = @Id AND RowVersion = @RowVersion
             UserStore->>DB: INSERT INTO UserVerification (UserAccountId, VerificationDateTime)
-            Note right of UserStore: Idempotent — skipped (duplicate-key exception swallowed) if a verification row already exists
+            Note right of UserStore: Idempotent — the INSERT runs only when no verification row exists (checked under UPDLOCK, HOLDLOCK)
             UserStore-->>UserMgr: IdentityResult.Success
             deactivate UserStore
             UserMgr-->>ConfirmHandler: IdentityResult

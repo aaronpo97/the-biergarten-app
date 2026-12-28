@@ -72,7 +72,7 @@ sequenceDiagram
         UserStore->>DB: INSERT INTO UserCredential (UserAccountId, Hash)
         UserStore->>DB: COMMIT TRANSACTION
         deactivate DB
-        Note right of UserStore: Both statements run via Dapper against a single DbTransaction
+        Note right of UserStore: Both inserts run in one SQL batch and one transaction (SET XACT_ABORT ON; BEGIN TRAN ... COMMIT)
 
         UserStore-->>UserMgr: IdentityResult.Success (user.Id set)
         deactivate UserStore
@@ -97,7 +97,7 @@ sequenceDiagram
             Mediator-->>RegHandler: UserProfileId
             deactivate Mediator
 
-            RegHandler->>TokenSvc: GenerateAccessToken(user)
+            RegHandler->>TokenSvc: GenerateAccessToken(userId, username)
             activate TokenSvc
             TokenSvc->>JWT: GenerateJwt(userId, username, expiry)
             activate JWT
@@ -108,14 +108,14 @@ sequenceDiagram
             TokenSvc-->>RegHandler: Access Token
             deactivate TokenSvc
 
-            RegHandler->>TokenSvc: GenerateRefreshToken(user)
+            RegHandler->>TokenSvc: GenerateRefreshToken(userId, username)
             activate TokenSvc
             TokenSvc->>JWT: GenerateJwt(userId, username, expiry)
             activate JWT
             Note right of JWT: Expires 21 days (504h), same structure as access token, signed with a separate secret
             JWT-->>TokenSvc: Refresh Token
             deactivate JWT
-            TokenSvc->>RefreshTokenRepo: AddAsync(userId, Hash(token))
+            TokenSvc->>RefreshTokenRepo: AddAsync(RefreshToken{UserAccountId, Hash})
             activate RefreshTokenRepo
             Note right of RefreshTokenRepo: Hash is SHA-256 of the raw token, only the hash is persisted
             RefreshTokenRepo->>DB: INSERT INTO Auth.UserRefreshToken (UserAccountID, Hash)

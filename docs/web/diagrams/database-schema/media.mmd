@@ -8,6 +8,7 @@ erDiagram
 
     %% Cross-schema: defined in full in auth.mmd / social.mmd / brewery.mmd / beer.mmd
     Avatar }o--|| Photo : "uses photo"
+    CoverPhoto }o--|| Photo : "uses photo"
     Photo ||--o{ BreweryPhoto : "used in"
     Photo ||--o{ BeerPhoto : "used in"
 

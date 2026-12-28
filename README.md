@@ -121,16 +121,18 @@ npm run test:storybook:playwright
 Biergarten.slnx     All .NET projects; Directory.*.props and global.json beside it
 
 apps/
-  api/              src/: Biergarten.Api (host), Features.* (vertical slices)
+  api/              src/: Biergarten.Api (host), Biergarten.Api.Features (vertical slices),
+                    Biergarten.Api.Domain, Biergarten.Api.EmailTemplates
                     tests/: Biergarten.Api.Features.Tests, Biergarten.Api.Specs
-  pipeline/         src/: seed-data generator + transform-load; tests/
+  pipeline/         src/: Biergarten.Pipeline (seed-data generator), Biergarten.Pipeline.TransformLoad; tests/
   database/         SQL Database Projects (Biergarten.Database.*)
   web/              React Router website + Storybook + Playwright/Vitest
   docs/             Astro Starlight site that renders the root docs/
 
 libs/
-  src/              Shared.*, Domain.*, Configuration, Biergarten.Data
-  tests/            Shared.*.Tests
+  src/              Biergarten.Configuration, Biergarten.Data, Biergarten.Security,
+                    Biergarten.Storage
+  tests/            Biergarten.Storage.Tests
 
 docs/               Documentation pages and Mermaid sources: web/, pipeline/
 

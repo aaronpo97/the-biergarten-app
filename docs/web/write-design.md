@@ -3,7 +3,7 @@ title: Write design decisions and their sources
 description:
   'Why repository writes are single SQL batches, how they handle concurrency and authorization,
   and the research behind each decision.'
-lastUpdated: 2026-12-20
+lastUpdated: 2026-12-28
 tags:
   - sql
   - repository
@@ -29,7 +29,7 @@ Numbers in square brackets refer to [References](#references).
 | [D4. Creates rely on the foreign key, with no lock](#d4-creates-rely-on-the-foreign-key-with-no-lock)                   | Create                                                                          | [1], [2], [15]–[20] |
 | [D5. Child rows cascade from their parent](#d5-child-rows-cascade-from-their-parent)                                    | Delete                                                                          | [21], [22]          |
 | [D6. A check before an insert holds `UPDLOCK, HOLDLOCK`](#d6-a-check-before-an-insert-holds-updlock-holdlock)           | Follow, brewery and beer rating, beer like, avatar, cover photo, brewery delete | [23]–[30]           |
-| [D7. Closing a validity window in the same millisecond](#d7-closing-a-validity-window-in-the-same-millisecond)          | Beer rating, remove beer rating, unlike beer                                    | None                |
+| [D7. Closing a validity window in the same millisecond](#d7-closing-a-validity-window-in-the-same-millisecond)          | Beer rating, remove beer rating, unlike beer, set avatar, set cover photo       | None                |
 | [D8. One SQL statement per read](#d8-one-sql-statement-per-read)                                                        | All reads                                                                       | [24], [31]          |
 
 ## D1. One SQL batch per write
@@ -307,6 +307,7 @@ closes the row at that time or at `ValidFrom` + 1 ms, whichever is later.
 
 `BeerRatingRepository.UpsertAsync` computes this time once from the active row, after it takes its
 locks.
+`IUserProfileRepository.SaveAvatarAsync` and `SaveCoverPhotoAsync` compute `@ChangedAt` with the same rule.
 It uses the time as the `ValidTo` of the old row and as the `ValidFrom` of the new row.
 If there is no active row, the new row starts at the clock time.
 

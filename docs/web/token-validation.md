@@ -1,7 +1,7 @@
 ---
 title: JWT token validation architecture
 description: 'JWT token validation architecture for access, refresh, and confirmation tokens.'
-lastUpdated: 2026-11-07
+lastUpdated: 2026-12-28
 tags:
   - jwt
   - authentication
@@ -78,7 +78,7 @@ entirely: `JwtAuthenticationHandler` (the host-level auth middleware) calls
 **Implementation:**
 [TokenService.cs](../../apps/api/src/Biergarten.Api.Features/Users/Services/TokenService.cs)
 
-- Reads token secrets from environment variables
+- Reads token secrets from configuration (the `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` and `CONFIRMATION_TOKEN_SECRET` keys)
 - Extracts and validates claims (Sub, UniqueName)
 - Throws `UnauthorizedException` on validation failure
 
@@ -234,7 +234,8 @@ distinguish failure reasons in the response.
 
 ## Testing
 
-All of the following live in `Biergarten.Api.Features.Tests/Users/`.
+The unit tests live in `Biergarten.Api.Features.Tests/Users/`.
+The BDD features live in `Biergarten.Api.Specs/Features/`.
 
 ### Unit tests
 

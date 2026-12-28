@@ -2,7 +2,7 @@
 title: Domain rules and current leaks
 description: 'Rules that keep the domain model out of the public API contracts, and the
   places where the API breaks those rules today.'
-lastUpdated: 2026-12-18
+lastUpdated: 2026-12-28
 tags:
   - architecture
   - domain
@@ -83,19 +83,24 @@ check slice-to-slice, `Common`-to-slice and domain-outward dependencies.
 
 ## Other open violations (DR5)
 
-Eight places throw an exception type that is not in
+Thirteen places throw an exception type that is not in
 `Biergarten.Api.Domain.Exceptions`:
 
-| File and line                                                                                      | Exception                   |
-| -------------------------------------------------------------------------------------------------- | --------------------------- |
-| `apps/api/src/Biergarten.Api.Features/Beers/Commands/CreateBeer/CreateBeerHandler.cs:41`           | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:21`                              | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:26`                              | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:31`                              | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Commands/CreateBrewery/CreateBreweryHandler.cs:50` | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/BreweryRepository.cs:285`               | `ArgumentException`         |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/CoordinateDataTypeHandler.cs:23`        | `NotSupportedException`     |
-| `apps/api/src/Biergarten.Api.Features/Emails/Services/SmtpEmailProvider.cs:109`                    | `InvalidOperationException` |
+| File and line                                                                                              | Exception                   |
+| ---------------------------------------------------------------------------------------------------------- | --------------------------- |
+| `apps/api/src/Biergarten.Api.Features/Beers/Commands/CreateBeer/CreateBeerHandler.cs:41`                   | `InvalidOperationException` |
+| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:21`                                      | `InvalidOperationException` |
+| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:26`                                      | `InvalidOperationException` |
+| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:31`                                      | `InvalidOperationException` |
+| `apps/api/src/Biergarten.Api.Features/Breweries/Commands/CreateBrewery/CreateBreweryHandler.cs:50`         | `InvalidOperationException` |
+| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/BreweryRepository.cs:310`                       | `ArgumentException`         |
+| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/CoordinateDataTypeHandler.cs:23`                | `NotSupportedException`     |
+| `apps/api/src/Biergarten.Api.Features/Emails/Services/SmtpEmailProvider.cs:109`                            | `InvalidOperationException` |
+| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/FeaturedBreweryRepository.cs:32`                | `ArgumentException`         |
+| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/FeaturedBreweryRepository.cs:121`               | `ArgumentException`         |
+| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/FeaturedBreweryRepository.cs:225`               | `ArgumentException`         |
+| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/FeaturedDatesTypeHandler.cs:22`                 | `NotSupportedException`     |
+| `apps/api/src/Biergarten.Api.Features/Breweries/BackgroundServices/FeaturedBreweryBackgroundService.cs:95` | `InvalidOperationException` |
 
 The `CoordinateDataTypeHandler` exception is a guard against a programming
 error. Dapper calls `SetValue` only if code binds a `CoordinateData` value as a

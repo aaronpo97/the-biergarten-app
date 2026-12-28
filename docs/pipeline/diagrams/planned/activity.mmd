@@ -111,7 +111,7 @@ flowchart LR
     BrewJoin --> BeerPhase["PipelineOrchestrator: RunBeerPhaseAsync()"]
     BeerPhase --> BeCreate["Create Channel&lt;BreweryRecord&gt; breweryChannel, Channel&lt;IReadOnlyList~BeerRecord~&gt; exportChannel"]
 
-    subgraph BEERGEN["Phase 1b — Beer Generation (concurrent)"]
+    subgraph BEERGEN["Phase 1b — Beer Generation (concurrent; a sequential beer batch already runs via GenerateBeersAsync, static BeerSelectionStrategy, PrepareBeer and ProcessBeerAsync)"]
         direction LR
         subgraph BE_PROD["Orchestrator (producer Task)"]
             BeP1["Loop: write (breweryId, record) → breweryChannel"]

@@ -1,7 +1,7 @@
 ---
 title: Pipeline ethics, bias, and known issues
 description: Ethics, bias, and known-issue disclosures for the pipeline's AI-generated fixture data.
-lastUpdated: 2026-12-02
+lastUpdated: 2026-12-28
 tags: [pipeline, ethics, bias, known-issues, ai-generated, audit]
 ---
 
@@ -96,20 +96,20 @@ again. The [How to audit a seed](#how-to-audit-a-seed) section lists the checks.
 
 Dates come from the repository's Git history.
 
-| Date       | Change                                                                                                                                        | Source           |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| 2026-04-18 | First pipeline: a C++ program that ran a local GGUF model through llama.cpp (`google_gemma-4-E4B-it-Q6_K.gguf`)                               | #199             |
-| 2026-04-21 | Gemma 4 E4B generates the Osaka example in [Hallucinated brewing techniques](#hallucinated-brewing-techniques)                                | Log timestamp    |
-| 2026-04-27 | First ethics sections: model bias, Western lens, Wikipedia enrichment, CHOKE                                                                  | #212             |
-| 2026-08-04 | Known issues added: hallucinated brewing techniques, low-resource languages; names-by-country dataset                                         | #236             |
-| 2026-08-23 | Reverse geocoding of brewery addresses; synthetic coordinates documented                                                                      | #245             |
-| 2026-11-15 | .NET pipeline replaces the C++ program; generation goes through OpenAI-compatible HTTP endpoints                                              | #646, #651, #652 |
-| 2026-11-22 | First committed seed generated with gpt-4o-mini; kept as `apps/pipeline/seed/archive/Biergarten.Database.Pipeline-2026-11-22-gpt-4o-mini.bak` | 7857afc8 (#784)  |
-| 2026-11-25 | C++ program removed from the repository (`archive/`)                                                                                          | #779             |
-| 2026-11-29 | City context from pinned Wikipedia revisions, with a citation for each extract                                                                | #802             |
-| 2026-11-30 | Wikidata names for countries without curated names                                                                                            | #807             |
-| 2026-12-01 | Committed seed generated with gpt-6-luna                                                                                                      | #828             |
-| 2026-12-02 | Audit of the committed seed (this document)                                                                                                   | —                |
+| Date       | Change                                                                                                                                                                     | Source           |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
+| 2026-04-18 | First pipeline: a C++ program that ran a local GGUF model through llama.cpp (`google_gemma-4-E4B-it-Q6_K.gguf`)                                                            | #199             |
+| 2026-04-21 | Gemma 4 E4B generates the Osaka example in [Hallucinated brewing techniques](#hallucinated-brewing-techniques)                                                             | Log timestamp    |
+| 2026-04-27 | First ethics sections: model bias, Western lens, Wikipedia enrichment, CHOKE                                                                                               | #212             |
+| 2026-08-04 | Known issues added: hallucinated brewing techniques, low-resource languages; names-by-country dataset                                                                      | #236             |
+| 2026-08-23 | Reverse geocoding of brewery addresses; synthetic coordinates documented                                                                                                   | #245             |
+| 2026-11-15 | .NET pipeline replaces the C++ program; generation goes through OpenAI-compatible HTTP endpoints                                                                           | #646, #651, #652 |
+| 2026-11-26 | First committed seed generated with gpt-4o-mini (backup finished 2026-11-22); kept as `apps/pipeline/seed/archive/Biergarten.Database.Pipeline-2026-11-22-gpt-4o-mini.bak` | 7857afc8 (#784)  |
+| 2026-11-25 | C++ program removed from the repository (`archive/`)                                                                                                                       | #779             |
+| 2026-11-29 | City context from pinned Wikipedia revisions, with a citation for each extract                                                                                             | #802             |
+| 2026-11-30 | Wikidata names for countries without curated names                                                                                                                         | #807             |
+| 2026-12-01 | Committed seed generated with gpt-6-luna                                                                                                                                   | #828             |
+| 2026-12-02 | Audit of the committed seed (this document)                                                                                                                                | —                |
 
 The examples from April to August 2026 come from Gemma 4 E4B, a small instruction-tuned model. The
 [Current seed audit](#current-seed-audit) comes from gpt-6-luna in December 2026.
@@ -175,8 +175,8 @@ release assets), released under CC0 (public domain). That dataset took its foren
 lists from Wikipedia's "Lists of most common surnames" and "List of most popular given names" as of
 the week of 2023-07-08; that project's README gives the full source history. A language model did
 not generate the names. They are curated fixture data, as `roadmap.md` §2 defines. The pipeline
-keeps the gender of each forename from the source data in the sampled `SampledName`, so persona and
-bio generation can use it later.
+keeps the gender of each forename from the source data in the sampled `SampledName`.
+The user prompt receives this gender, and it is stored in `Generated.User.Gender`.
 
 The full multinational dataset stays as it is (106 countries for forenames, 75 for surnames). It is
 not trimmed to the country list in `locations.json`, so a new country needs no new source.

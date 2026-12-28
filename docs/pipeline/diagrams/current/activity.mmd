@@ -11,7 +11,7 @@ flowchart LR
     CreateOrch --> Run["PipelineOrchestrator.RunAsync()"]
 
     Run --> ExpInit["IExportService.InitializeAsync()<br/>SqlServerExportService seeds Metadata.GenerationBatchStatus if missing; if --truncate, clears Generated.Beer/Brewery/User, Metadata.GenerationRequest/GenerationBatch, and Reference.City, and keeps Metadata.SystemPrompt"]
-    ExpInit --> ExpStyles["IExportService.ExportBeerStylesAsync(curatedData.LoadBeerStyles())<br/>upserts Reference.BeerStyle rows by StyleName, idempotent on every run"]
+    ExpInit --> ExpStyles["IExportService.ExportBeerStylesAsync(curatedData.LoadBeerStyles())<br/>inserts the missing Reference.BeerStyle rows by StyleName, idempotent on every run"]
     ExpStyles --> SampleLoc["PipelineOrchestrator.SampleCities()<br/>ICuratedDataService.LoadCities(), pick-and-remove sample of --location-count (default 10)"]
 
     SampleLoc --> EnrichLoop{For each sampled City}
@@ -38,7 +38,9 @@ flowchart LR
 
     UserPostProc --> UserExport["IExportService.ProcessUserAsync(UserRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.User (FK CityID, GenerationRequestID) in its own transaction"]
     UserExport --> UserExportFail{Exception during insert?}
-    UserExportFail -- yes --> UserExportWarn["Log warning: export failed"] --> UserLoop
+    UserExportFail -- yes --> UserExportKind{Skippable exception?}
+    UserExportKind -- yes --> UserExportWarn["Log warning: export failed"] --> UserLoop
+    UserExportKind -- no, DbException or GenerationEndpointException --> FailUserBatch
     UserExportFail -- no --> UserLoop
     UserLoop -- done --> CompleteUserBatch["IExportService.CompleteGenerationBatchAsync(userBatchId, ...)<br/>sets Metadata.GenerationBatch status to Completed"]
     SkipCity2 ~~~ CompleteUserBatch
@@ -69,6 +71,16 @@ flowchart LR
     BrewExportWarn ~~~ CompleteBrewBatch
     BrewExportFail ~~~ CompleteBrewBatch
 
-    CompleteBrewBatch --> Finalize["IExportService.FinalizeAsync()<br/>logs the count of distinct cities written"]
-    Finalize --> PrintSummary["Program.cs: print Spectre.Console summary table"]
+    CompleteBrewBatch --> BeginBeerBatch["IExportService.BeginGenerationBatchAsync('Beer', generator.ModelName, generator.BeerSystemPrompt, exported breweries x BeersPerBrewery)"]
+    BeginBeerBatch --> BeerLoop{For each exported brewery}
+    BeerLoop --> BeerStyles["BeerSelectionStrategy.SelectStyles(styles, BeersPerBrewery, random)<br/>IDataGenerator.PrepareBeer(brewery, style, usedNames); same retry/validation path as user generation"]
+    BeerStyles --> BeerGenDone{Generation successful?}
+    BeerGenDone -- yes --> BeerExport["IExportService.ProcessBeerAsync(BeerRecord)<br/>insert Generated.Beer in its own transaction"]
+    BeerGenDone -- no --> BeerSkip["FailGenerationRequestAsync records the error; log warning, count a skipped beer"] --> BeerLoop
+    BeerExport --> BeerLoop
+    BeerLoop -- done --> CompleteBeerBatch["IExportService.CompleteGenerationBatchAsync(beerBatchId, ...)"]
+    BeerSkip ~~~ CompleteBeerBatch
+
+    CompleteBeerBatch --> Finalize["IExportService.FinalizeAsync()<br/>logs the count of distinct cities written"]
+    Finalize --> PrintSummary["Program.cs: print Spectre.Console summary table (cities, breweries, users, beers generated, skipped counts)"]
     PrintSummary --> Stop2(["return 0 / stop"])

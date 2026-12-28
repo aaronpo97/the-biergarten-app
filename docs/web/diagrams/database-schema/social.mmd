@@ -8,14 +8,18 @@ erDiagram
     User ||--o{ Follow : "follows"
     User ||--o{ Follow : "followed by"
     Profile ||--o{ Avatar : "has avatar history"
+    Profile ||--o{ CoverPhoto : "has cover photo history"
 
     %% Cross-schema: defined in full in auth.mmd / media.mmd
     Avatar }o--|| Photo : "uses photo"
+    CoverPhoto }o--|| Photo : "uses photo"
+    Profile }o--o| City : "located in"
 
     Profile {
         uniqueidentifier UserProfileID PK
         uniqueidentifier UserAccountID "FK, UK"
         nvarchar Biography
+        uniqueidentifier CityID FK "nullable"
     }
 
     Follow {
@@ -31,4 +35,12 @@ erDiagram
         uniqueidentifier PhotoID FK
         datetime2 ValidFrom
         datetime2 ValidTo "nullable; filtered unique index enforces at most one row per UserProfileID with ValidTo IS NULL (active avatar)"
+    }
+
+    CoverPhoto {
+        uniqueidentifier UserCoverPhotoID PK
+        uniqueidentifier UserProfileID FK
+        uniqueidentifier PhotoID FK
+        datetime2 ValidFrom
+        datetime2 ValidTo "nullable; filtered unique index enforces at most one row per UserProfileID with ValidTo IS NULL (active cover photo)"
     }
