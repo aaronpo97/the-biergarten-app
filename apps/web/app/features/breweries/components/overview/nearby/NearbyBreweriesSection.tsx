@@ -71,6 +71,7 @@ const NearbyBreweriesSection = ({
     const centerLabel = userLocation
         ? DEFAULT_LOCATION_LABEL
         : (fallbackCenter?.label ?? DEFAULT_LOCATION_LABEL);
+    const locationNeeded = geoAttempted && !center;
 
     useEffect(() => {
         if (!center) return;
@@ -120,6 +121,7 @@ const NearbyBreweriesSection = ({
         <section id="breweries-near-you" className="max-w-7xl mx-auto px-5 pt-11">
             <NearbyBreweriesHeader
                 center={center}
+                locationNeeded={locationNeeded}
                 withDistance={withDistance}
                 radiusKm={radiusKm}
                 unit={unit}
@@ -160,6 +162,12 @@ const NearbyBreweriesSection = ({
                                         userLocationLabel={centerLabel}
                                     />
                                 </Suspense>
+                            ) : locationNeeded ? (
+                                <div className="min-h-[30rem] h-full w-full rounded-box bg-base-100 flex items-center justify-center p-6 text-center">
+                                    <p className="m-0">
+                                        Share your location to see nearby breweries.
+                                    </p>
+                                </div>
                             ) : (
                                 <div className={MAP_PLACEHOLDER_CLASS} />
                             )

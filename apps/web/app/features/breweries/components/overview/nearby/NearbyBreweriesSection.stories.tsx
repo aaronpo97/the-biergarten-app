@@ -178,3 +178,37 @@ export const NoBreweriesWithinRadius: Story = {
         );
     },
 };
+
+const NoFallbackHarness = () => {
+    const [router] = useState(() =>
+        createMemoryRouter([
+            {
+                path: '/',
+                element: (
+                    <NearbyBreweriesSection
+                        featured={null}
+                        fallbackCenter={null}
+                        selectedId={null}
+                        onSelect={() => undefined}
+                    />
+                ),
+            },
+        ]),
+    );
+
+    return <RouterProvider router={router} />;
+};
+
+export const NoLocationAvailable: Story = {
+    render: () => <NoFallbackHarness />,
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await waitFor(
+            () =>
+                expect(
+                    canvas.getByText('Share your location to see nearby breweries.'),
+                ).toBeInTheDocument(),
+            { timeout: 3000 },
+        );
+    },
+};

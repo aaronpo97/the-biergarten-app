@@ -2,9 +2,14 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import FeaturedBreweryCard from '../components/overview/FeaturedBreweryCard';
-import NearbyBreweriesSection from '../components/overview/nearby/NearbyBreweriesSection';
+import FeaturedNearbyBreweries from '../components/overview/nearby/FeaturedNearbyBreweries';
 import RecentBreweries from '../components/overview/RecentBreweries';
-import { getBreweries, getBreweryCount, getFeaturedBrewery } from '../breweries.server';
+import {
+    getBreweries,
+    getBreweryCount,
+    getBreweryLocations,
+    getFeaturedBrewery,
+} from '../breweries.server';
 import type { Route } from './+types/breweries';
 
 export const meta = ({}: Route.MetaArgs) => {
@@ -27,29 +32,18 @@ export const loader = async () => {
     const recent = newest
         .filter((brewery) => brewery.breweryPostId !== featured?.breweryPostId)
         .slice(0, 3);
-    return { featured, recent, totalCount };
+    // The map needs a fallback centre if the featured brewery has no coordinates.
+    const locatedBrewery =
+        featured && !featured.location?.coordinates
+            ? ((await getBreweryLocations()).find((brewery) => brewery.location?.coordinates) ??
+              null)
+            : null;
+    return { featured, recent, totalCount, locatedBrewery };
 };
 
 const Breweries = ({ loaderData }: Route.ComponentProps) => {
-    const { featured, recent, totalCount } = loaderData;
+    const { featured, recent, totalCount, locatedBrewery } = loaderData;
     const [selectedId, setSelectedId] = useState<string | null>(null);
-
-    const featuredPin = featured?.location?.coordinates
-        ? {
-              id: featured.breweryPostId,
-              name: featured.breweryName,
-              latitude: featured.location.coordinates.latitude,
-              longitude: featured.location.coordinates.longitude,
-          }
-        : null;
-
-    const fallbackCenter = featured?.location?.coordinates
-        ? {
-              latitude: featured.location.coordinates.latitude,
-              longitude: featured.location.coordinates.longitude,
-              label: featured.location.cityName,
-          }
-        : null;
 
     // The API serves the newest brewery when today has no feature, so the date can be older.
     const latestFeature = featured?.featuredDates[0];
@@ -93,9 +87,9 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
                 </section>
             )}
 
-            <NearbyBreweriesSection
-                featured={featuredPin}
-                fallbackCenter={fallbackCenter}
+            <FeaturedNearbyBreweries
+                featured={featured}
+                locatedBrewery={locatedBrewery}
                 selectedId={selectedId}
                 onSelect={setSelectedId}
             />

@@ -4,6 +4,7 @@ import type { BreweryWithDistance } from '../types';
 
 interface NearbyBreweriesHeaderProps {
     center: LatLngTuple | null;
+    locationNeeded?: boolean;
     withDistance: BreweryWithDistance[];
     radiusKm: number;
     unit: DistanceUnit;
@@ -13,6 +14,7 @@ interface NearbyBreweriesHeaderProps {
 const NearbyBreweriesHeader = ({
     center,
     centerLabel,
+    locationNeeded,
     radiusKm,
     unit,
     withDistance,
@@ -20,11 +22,13 @@ const NearbyBreweriesHeader = ({
     return (
         <div className="flex items-baseline justify-between gap-x-4 gap-y-1 flex-wrap mb-3.5">
             <h2 className="font-serif text-2xl m-0">Breweries near you</h2>
-            <span className="text-sm text-base-content/70">
-                {center
-                    ? `${withDistance.length} within ${formatDistance(radiusKm * 1000, unit)} of ${centerLabel}`
-                    : 'Finding breweries near you…'}
-            </span>
+            {!locationNeeded && (
+                <span className="text-sm text-base-content/70">
+                    {center
+                        ? `${withDistance.length} within ${formatDistance(radiusKm * 1000, unit)} of ${centerLabel}`
+                        : 'Finding breweries near you…'}
+                </span>
+            )}
         </div>
     );
 };
