@@ -59,24 +59,24 @@ A designed fallback is correct behaviour.
 
 Classify each case before you write the handling:
 
-| Case | Definition | Action |
-|---|---|---|
-| Expected condition | Normal operation includes this state. | Handle it as usual logic. |
-| Designed fallback | A fault occurs, and the design permits another path. | Use that path. |
-| Failure | No permitted path gives an acceptable result. | Raise an error. |
+| Case               | Definition                                           | Action                    |
+| ------------------ | ---------------------------------------------------- | ------------------------- |
+| Expected condition | Normal operation includes this state.                | Handle it as usual logic. |
+| Designed fallback  | A fault occurs, and the design permits another path. | Use that path.            |
+| Failure            | No permitted path gives an acceptable result.        | Raise an error.           |
 
 Examples:
 
-| Situation | Handling | Warn log |
-|---|---|---|
-| Cache entry is absent or expired | Get the data from the source. | No |
-| Cache entry is corrupt, or a cache read fails | Treat it as a miss, and get the data from the source. | Yes |
-| Cache write fails | Return the source data. | Yes |
-| Source also fails after a cache miss | Raise an error. | Not applicable |
-| Optional setting is absent and has a documented default | Use the default. | No |
-| Setting is present but invalid | Raise an error. | Not applicable |
-| Query succeeds with no rows | Return an empty result. | No |
-| Query fails | Raise an error. Do not return an empty result. | Not applicable |
+| Situation                                               | Handling                                              | Warn log       |
+| ------------------------------------------------------- | ----------------------------------------------------- | -------------- |
+| Cache entry is absent or expired                        | Get the data from the source.                         | No             |
+| Cache entry is corrupt, or a cache read fails           | Treat it as a miss, and get the data from the source. | Yes            |
+| Cache write fails                                       | Return the source data.                               | Yes            |
+| Source also fails after a cache miss                    | Raise an error.                                       | Not applicable |
+| Optional setting is absent and has a documented default | Use the default.                                      | No             |
+| Setting is present but invalid                          | Raise an error.                                       | Not applicable |
+| Query succeeds with no rows                             | Return an empty result.                               | No             |
+| Query fails                                             | Raise an error. Do not return an empty result.        | Not applicable |
 
 A fallback is permitted when all of these are true:
 

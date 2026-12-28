@@ -1,13 +1,12 @@
 ---
 name: sqlserver-query-performance
-description:
-  Investigate and improve SQL Server query performance for this app's
-  Dapper/SSDT data layer (apps/database/Biergarten.Database.Application, apps/api/src/Features.*/Repository) —
-  execution plans, missing or unused indexes, filtered covering indexes,
-  aggregating views, and index design, using the docker-only dev/test database.
-  Use when asked to speed up a slow query, explain a query plan, add or review a
-  SQL Server index, investigate query/database performance, or work with DMVs or
-  Query Store in this repo.
+description: Investigate and improve SQL Server query performance for this app's
+    Dapper/SSDT data layer (apps/database/Biergarten.Database.Application, apps/api/src/Features.*/Repository) —
+    execution plans, missing or unused indexes, filtered covering indexes,
+    aggregating views, and index design, using the docker-only dev/test database.
+    Use when asked to speed up a slow query, explain a query plan, add or review a
+    SQL Server index, investigate query/database performance, or work with DMVs or
+    Query Store in this repo.
 ---
 
 # SQL Server query performance

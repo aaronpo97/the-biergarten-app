@@ -1,8 +1,8 @@
 ---
 paths:
-  - "apps/database/**"
-  - "apps/pipeline/**"
-  - "libs/src/Biergarten.Data/**"
+    - 'apps/database/**'
+    - 'apps/pipeline/**'
+    - 'libs/src/Biergarten.Data/**'
 ---
 
 # Database

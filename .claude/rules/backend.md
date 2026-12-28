@@ -1,8 +1,8 @@
 ---
 paths:
-  - "apps/api/**"
-  - "apps/pipeline/**"
-  - "libs/**"
+    - 'apps/api/**'
+    - 'apps/pipeline/**'
+    - 'libs/**'
 ---
 
 # Backend (`apps/api/`, `libs/`)
@@ -71,13 +71,13 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
 
 _Read more: [Domain rules and current leaks](docs/web/domain-leakage.md)_
 
-| Rule | Statement |
-|---|---|
-| DR1 | The domain does not depend on feature code, data-access code or ASP.NET Core. |
-| DR2 | No public contract names a `Biergarten.Api.Domain.Entities` type, also in nested types. |
-| DR3 | A query returns a dedicated DTO, never a domain entity. |
-| DR4 | Each slice maps between entities and DTOs in its mapper or its handler. |
-| DR5 | Backend code reports a failure with a `Biergarten.Api.Domain.Exceptions` type. |
+| Rule | Statement                                                                               |
+| ---- | --------------------------------------------------------------------------------------- |
+| DR1  | The domain does not depend on feature code, data-access code or ASP.NET Core.           |
+| DR2  | No public contract names a `Biergarten.Api.Domain.Entities` type, also in nested types. |
+| DR3  | A query returns a dedicated DTO, never a domain entity.                                 |
+| DR4  | Each slice maps between entities and DTOs in its mapper or its handler.                 |
+| DR5  | Backend code reports a failure with a `Biergarten.Api.Domain.Exceptions` type.          |
 
 - Public contracts are controller signatures, `[FromBody]` requests, commands, queries, DTOs and
   their nested types.

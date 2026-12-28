@@ -28,13 +28,13 @@ STALE.
 
 Use one verdict for each statement:
 
-| Verdict | Meaning |
-| --- | --- |
-| CORRECT | The code confirms the statement. |
-| INCORRECT | The code contradicts the statement. |
-| STALE | The statement was true once, but the code changed. Use `git log -S` or `git log -- <path>` when that is fast. |
-| PARTIAL | Part of the statement is correct. Name the incorrect part. |
-| UNVERIFIABLE | The statement depends on external systems, runtime state or intent. Say why. |
+| Verdict      | Meaning                                                                                                       |
+| ------------ | ------------------------------------------------------------------------------------------------------------- |
+| CORRECT      | The code confirms the statement.                                                                              |
+| INCORRECT    | The code contradicts the statement.                                                                           |
+| STALE        | The statement was true once, but the code changed. Use `git log -S` or `git log -- <path>` when that is fast. |
+| PARTIAL      | Part of the statement is correct. Name the incorrect part.                                                    |
+| UNVERIFIABLE | The statement depends on external systems, runtime state or intent. Say why.                                  |
 
 `docs/pipeline/roadmap.md` and `docs/pipeline/diagrams/planned/` describe planned work.
 A planned item that does not exist yet is not an error.
@@ -49,12 +49,12 @@ UNVERIFIABLE needs a token only when a source exists.
 CORRECT rows have no tokens. Check them in the code all the same.
 Write the tokens inline, in this exact form:
 
-| Token | Use |
-| --- | --- |
+| Token                                   | Use                                                                                   |
+| --------------------------------------- | ------------------------------------------------------------------------------------- |
 | `{{cite:REPO_RELATIVE_PATH:START-END}}` | A range of lines, for example `{{cite:apps/api/src/Biergarten.Api/Program.cs:29-35}}` |
-| `{{cite:REPO_RELATIVE_PATH:LINE}}` | One line |
-| `{{cite:REPO_RELATIVE_PATH}}` | A whole file or a folder |
-| `{{cite:commit:SHA}}` | A commit, when you use the history |
+| `{{cite:REPO_RELATIVE_PATH:LINE}}`      | One line                                                                              |
+| `{{cite:REPO_RELATIVE_PATH}}`           | A whole file or a folder                                                              |
+| `{{cite:commit:SHA}}`                   | A commit, when you use the history                                                    |
 
 Use one token for each range. Do not put two ranges in one token.
 Check each line number with `grep -n` or `sed -n`.

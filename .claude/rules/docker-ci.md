@@ -1,10 +1,10 @@
 ---
 paths:
-  - "deploy/compose/docker-compose*.yaml"
-  - "deploy/compose/generate-env.sh"
-  - "deploy/compose/.env*"
-  - ".gitlab-ci.yml"
-  - ".gitlab/ci/**"
+    - 'deploy/compose/docker-compose*.yaml'
+    - 'deploy/compose/generate-env.sh'
+    - 'deploy/compose/.env*'
+    - '.gitlab-ci.yml'
+    - '.gitlab/ci/**'
 ---
 
 # Docker and CI

@@ -1,5 +1,5 @@
 ---
-title: "The Biergarten Data Pipeline (Current — Synchronous Data Path)"
+title: 'The Biergarten Data Pipeline (Current — Synchronous Data Path)'
 description: "Activity diagram of the pipeline's current, synchronous data path."
 ---
 
@@ -11,4 +11,5 @@ next, and user generation fully completes (including every export) before
 brewery generation starts.
 
 ```mermaid file=./activity.mmd
+
 ```

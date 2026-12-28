@@ -1,8 +1,7 @@
 ---
-name: "dotnet-review"
-description:
-  "Run a read-only, evidence-graded codebase review with parallel subagents on a smaller
-  model and produce one Markdown report."
+name: 'dotnet-review'
+description: 'Run a read-only, evidence-graded codebase review with parallel subagents on a smaller
+    model and produce one Markdown report.'
 ---
 
 # Codebase review and report
@@ -116,10 +115,10 @@ Treat the reports as claims, not facts. They are model output.
    clearly worthwhile.
 2. Rate each finding's confidence by its weakest load-bearing sub-claim. Do not relabel "a
    reviewer said so" as High.
-   - High: read in the code by you, or confirmed by a search or primary source.
-   - Medium: a reviewer's specific report, or confirmed only through secondary sources.
-   - Low: inferred, recalled from memory, dependent on runtime behaviour, or dependent on
-     an unreachable source.
+    - High: read in the code by you, or confirmed by a search or primary source.
+    - Medium: a reviewer's specific report, or confirmed only through secondary sources.
+    - Low: inferred, recalled from memory, dependent on runtime behaviour, or dependent on
+      an unreachable source.
 3. **Verify every High-severity finding yourself** (re-read the cited code and its
    callers) before writing. None may rest on a subagent's word alone. If verification is
    impossible, say so and keep confidence at Low.

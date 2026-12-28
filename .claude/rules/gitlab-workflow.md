@@ -1,7 +1,7 @@
 ---
 paths:
-  - ".gitlab/**"
-  - ".gitlab-ci.yml"
+    - '.gitlab/**'
+    - '.gitlab-ci.yml'
 ---
 
 # GitLab workflow
@@ -18,18 +18,19 @@ label, not an order. Labels beyond defaults: `segment:*`, `area:*`, `priority:*`
 
 - Each MR needs one issue. Pick the template in `.gitlab/issue_templates/` by the kind of work:
 
-  | Work | Template | Labels |
-  | --- | --- | --- |
-  | New behaviour, for app users or for operators | `feature_request.md` (BDD) | `feature` + `BDD` |
-  | Defect | `bug_report.md` | `bug` |
-  | Engineering work with no new behaviour for anyone | `task.md` | `task` |
+    | Work                                              | Template                   | Labels            |
+    | ------------------------------------------------- | -------------------------- | ----------------- |
+    | New behaviour, for app users or for operators     | `feature_request.md` (BDD) | `feature` + `BDD` |
+    | Defect                                            | `bug_report.md`            | `bug`             |
+    | Engineering work with no new behaviour for anyone | `task.md`                  | `task`            |
 
-  Operators are users too. New behaviour for the maintainer who runs the app (for example a CI
-  deploy job) is a story with an "As a maintainer" user story. Refactors, script moves and
-  dependency updates are tasks.
+    Operators are users too. New behaviour for the maintainer who runs the app (for example a CI
+    deploy job) is a story with an "As a maintainer" user story. Refactors, script moves and
+    dependency updates are tasks.
 
-  Each template applies its labels with a `/label` quick action. Add an area label and a
-  `priority:*` label.
+    Each template applies its labels with a `/label` quick action. Add an area label and a
+    `priority:*` label.
+
 - The BDD template has User Story, numbered Given-When-Then criteria, Subtasks and Context.
   The bug template has Steps to Reproduce, Expected and Actual Behaviour.
   The task template has Goal, Done When and Subtasks.

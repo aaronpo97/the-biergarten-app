@@ -1,13 +1,12 @@
 ---
 name: pull-request-descriptions
-description:
-  Write, review or improve pull request titles and descriptions (what and why, approach,
-  testing, compatibility, linked issues, release notes), based on practice from Google,
-  Kubernetes, .NET, GitHub, Git and Conventional Commits. Use this skill whenever the user
-  asks to open, draft, write, summarise, polish or review a PR or pull request description
-  or title, asks for a PR summary from a branch or diff, or says things like "write up
-  this change", "describe these changes" or "fill in the PR template", even if they never
-  say "description".
+description: Write, review or improve pull request titles and descriptions (what and why, approach,
+    testing, compatibility, linked issues, release notes), based on practice from Google,
+    Kubernetes, .NET, GitHub, Git and Conventional Commits. Use this skill whenever the user
+    asks to open, draft, write, summarise, polish or review a PR or pull request description
+    or title, asks for a PR summary from a branch or diff, or says things like "write up
+    this change", "describe these changes" or "fill in the PR template", even if they never
+    say "description".
 ---
 
 # Writing pull request descriptions

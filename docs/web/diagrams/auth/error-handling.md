@@ -1,6 +1,6 @@
 ---
-title: "User Authentication Flow — Error Handling"
-description: "Shared GlobalExceptionFilter mapping used by every authentication flow."
+title: 'User Authentication Flow — Error Handling'
+description: 'Shared GlobalExceptionFilter mapping used by every authentication flow.'
 ---
 
 Global exception mapping performed by `Biergarten.Api`'s `GlobalExceptionFilter`.
@@ -10,4 +10,5 @@ delete-account) — see the per-flow diagrams for where each exception type is
 thrown.
 
 ```mermaid file=./error-handling.mmd
+
 ```

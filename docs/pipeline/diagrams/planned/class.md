@@ -1,9 +1,10 @@
 ---
-title: "Biergarten Data Pipeline — Class Diagram (Planned)"
+title: 'Biergarten Data Pipeline — Class Diagram (Planned)'
 description: "Class diagram of the pipeline's planned, concurrent architecture."
 ---
 
 ```mermaid file=./class.mmd
+
 ```
 
 ## Notes

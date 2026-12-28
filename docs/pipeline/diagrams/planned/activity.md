@@ -1,5 +1,5 @@
 ---
-title: "The Biergarten Data Pipeline — Activity Diagram (Planned)"
+title: 'The Biergarten Data Pipeline — Activity Diagram (Planned)'
 description: "Activity diagram of the pipeline's planned producer/consumer concurrency model."
 ---
 
@@ -18,4 +18,5 @@ The Checkin and Follow phases run in parallel with each other once the user
 and brewery pools are populated.
 
 ```mermaid file=./activity.mmd
+
 ```

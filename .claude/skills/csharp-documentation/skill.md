@@ -1,12 +1,12 @@
 ---
 name: csharp-documentation
 description:
-  Write, review, or repair XML documentation comments (///) in C#. Use this skill whenever
-  the user asks to document C# code, add or improve summaries on
-  classes/methods/properties, prepare a library for NuGet or DocFX publication, fix
-  CS1591/CS1573 build warnings, or asks Claude to write C# that will be consumed by other
-  developers. Also use it when reviewing C# and the existing comments are noisy, stale, or
-  merely restate the identifier — even if the user did not use the word "documentation".
+    Write, review, or repair XML documentation comments (///) in C#. Use this skill whenever
+    the user asks to document C# code, add or improve summaries on
+    classes/methods/properties, prepare a library for NuGet or DocFX publication, fix
+    CS1591/CS1573 build warnings, or asks Claude to write C# that will be consumed by other
+    developers. Also use it when reviewing C# and the existing comments are noisy, stale, or
+    merely restate the identifier — even if the user did not use the word "documentation".
 ---
 
 # C# Documentation
