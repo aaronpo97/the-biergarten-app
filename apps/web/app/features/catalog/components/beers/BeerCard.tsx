@@ -11,10 +11,7 @@ interface BeerCardProps {
 }
 
 const BeerCard = ({ beer, wantToTry, onToggleWantToTry }: BeerCardProps) => (
-    <Link
-        to={`/beers/${beer.id}`}
-        className="card bg-base-100 shadow hover:shadow-lg transition-shadow relative"
-    >
+    <Link to={`/beers/${beer.id}`} className="card card-link bg-base-100 shadow relative">
         <button
             type="button"
             onClick={(e) => {
@@ -25,7 +22,7 @@ const BeerCard = ({ beer, wantToTry, onToggleWantToTry }: BeerCardProps) => (
             aria-pressed={wantToTry}
             aria-label={`Want to try ${beer.name}`}
             className={`btn btn-circle btn-sm absolute top-3 right-3 z-10 ${
-                wantToTry ? 'btn-primary' : 'btn-neutral btn-outline bg-base-100'
+                wantToTry ? 'btn-primary' : 'btn-primary btn-outline bg-base-100'
             }`}
         >
             {wantToTry ? (
@@ -38,7 +35,9 @@ const BeerCard = ({ beer, wantToTry, onToggleWantToTry }: BeerCardProps) => (
             <SrmSwatch srm={beer.srm} size="sm" />
             <h3 className="card-title text-lg">{beer.name}</h3>
             <p className="text-sm font-medium text-base-content/70 m-0">{beer.brewery}</p>
-            <span className="badge badge-sm justify-self-start">{beer.style}</span>
+            <span className="badge border-base-300 bg-base-300 badge-sm justify-self-start">
+                {beer.style}
+            </span>
             <div className="flex gap-3 text-sm font-medium tabular-nums">
                 <span>{beer.abv}% ABV</span>
                 <span>{beer.ibu} IBU</span>

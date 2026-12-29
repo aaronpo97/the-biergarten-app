@@ -100,8 +100,10 @@ const FiltersPanel = ({
                             type="button"
                             onClick={() => onToggleFamily(family)}
                             aria-pressed={activeFamilies.has(family)}
-                            className={`btn btn-xs rounded-full ${
-                                activeFamilies.has(family) ? 'btn-primary' : 'btn-outline'
+                            className={`btn btn-xs ${
+                                activeFamilies.has(family)
+                                    ? 'btn-primary'
+                                    : 'btn-outline btn-primary'
                             }`}
                         >
                             {family}

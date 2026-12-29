@@ -66,9 +66,7 @@ const EditBeer = ({ loaderData, actionData }: Route.ComponentProps) => {
                 >
                     &larr; Back to {beer.name}
                 </Link>
-                <h1 className="font-serif text-4xl font-bold leading-tight mt-2 mb-1">
-                    Edit {beer.name}
-                </h1>
+                <h1 className="font-serif text-form mt-2 mb-1">Edit {beer.name}</h1>
                 <p className="text-base-content/70 mb-6">Brewed by {beer.brewery.breweryName}</p>
                 {actionData?.error && (
                     <div role="alert" className="alert alert-error mb-4">

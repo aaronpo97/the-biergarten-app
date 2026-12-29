@@ -10,7 +10,7 @@ interface UserMenuProps {
 const UserMenu = ({ username, userAccountId }: UserMenuProps) => (
     <Menu>
         {/* Below sm an icon stands in for the username, so the app name fits at 320px. */}
-        <MenuButton className="btn btn-ghost btn-sm" aria-label={username}>
+        <MenuButton className="btn btn-ghost btn-sm min-h-11" aria-label={username}>
             <User className="size-5 sm:hidden" aria-hidden="true" />
             <span className="hidden sm:inline">{username}</span>
         </MenuButton>

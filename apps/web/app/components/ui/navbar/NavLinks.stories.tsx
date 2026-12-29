@@ -1,4 +1,4 @@
-import { Disclosure, DisclosurePanel } from '@headlessui/react';
+import { Popover, PopoverPanel } from '@headlessui/react';
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import NavLinks from './NavLinks';
@@ -31,11 +31,11 @@ export const MobileGuest: Story = {
     args: { variant: 'mobile', showRegister: true },
     decorators: [
         (Story) => (
-            <Disclosure>
-                <DisclosurePanel static>
+            <Popover>
+                <PopoverPanel static>
                     <Story />
-                </DisclosurePanel>
-            </Disclosure>
+                </PopoverPanel>
+            </Popover>
         ),
     ],
     play: async ({ canvasElement }) => {
@@ -55,11 +55,11 @@ export const MobileAuthenticated: Story = {
     args: { variant: 'mobile', showRegister: false },
     decorators: [
         (Story) => (
-            <Disclosure>
-                <DisclosurePanel static>
+            <Popover>
+                <PopoverPanel static>
                     <Story />
-                </DisclosurePanel>
-            </Disclosure>
+                </PopoverPanel>
+            </Popover>
         ),
     ],
     play: async ({ canvasElement }) => {

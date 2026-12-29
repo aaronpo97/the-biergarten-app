@@ -23,16 +23,14 @@ const BreweryHeaderCard = ({
     onToggleLike,
 }: BreweryHeaderCardProps) => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4 p-5 sm:p-7">
+        <div className="card-body gap-4 p-4 sm:p-7">
             <div className="flex flex-col gap-1">
                 <div className="flex items-center gap-2 flex-wrap">
                     <span className="badge bg-[var(--color-highlight)] text-[var(--color-highlight-content)]">
                         Est. {foundedYear}
                     </span>
                 </div>
-                <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-tight m-0">
-                    {brewery.breweryName}
-                </h1>
+                <h1 className="font-serif text-page m-0">{brewery.breweryName}</h1>
                 {brewery.location && (
                     <p className="text-sm text-base-content/70 flex items-center gap-1 m-0">
                         <MapPin className="size-4" aria-hidden="true" />
@@ -44,7 +42,7 @@ const BreweryHeaderCard = ({
                 <button
                     type="button"
                     onClick={onToggleLike}
-                    className={`btn btn-sm ${liked ? 'btn-primary' : 'btn-outline'}`}
+                    className={`btn btn-sm ${liked ? 'btn-primary' : 'btn-outline btn-primary'}`}
                 >
                     {liked ? (
                         <HeartSolid className="size-4" aria-hidden="true" />

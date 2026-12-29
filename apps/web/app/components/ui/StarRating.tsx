@@ -1,4 +1,4 @@
-import { useId } from 'react';
+import { useId, useState } from 'react';
 
 interface StarRatingProps {
     value: number;
@@ -19,6 +19,7 @@ const SIZE_CLASS: Record<NonNullable<StarRatingProps['size']>, string> = {
 /** Read-only when `onChange` is omitted, interactive otherwise. */
 const StarRating = ({ value, max = 5, size = 'sm', onChange, label }: StarRatingProps) => {
     const name = useId();
+    const [preview, setPreview] = useState(0);
     const stars = Array.from({ length: max }, (_, i) => i + 1);
 
     if (!onChange) {
@@ -51,15 +52,27 @@ const StarRating = ({ value, max = 5, size = 'sm', onChange, label }: StarRating
     }
 
     return (
-        <div className={`rating gap-1 ${SIZE_CLASS[size]}`}>
+        <div
+            role="radiogroup"
+            aria-label={label ?? 'Rating'}
+            // The star mask clips an outline on the input, so the group draws it.
+            className={`rating gap-1 rounded-field has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary ${SIZE_CLASS[size]}`}
+            onMouseLeave={() => setPreview(0)}
+        >
             {stars.map((n) => (
                 <input
                     key={n}
                     type="radio"
                     name={name}
+                    // daisyUI lights the stars up to the checked one; the rest of the preview is opacity.
                     className="mask mask-star bg-warning"
+                    style={preview ? { opacity: n <= preview ? 1 : 0.2 } : undefined}
+                    onMouseEnter={() => setPreview(n)}
                     checked={value === n}
-                    onChange={() => onChange(n)}
+                    onChange={() => {
+                        setPreview(0);
+                        onChange(n);
+                    }}
                     aria-label={`Rate ${n} of ${max}`}
                 />
             ))}

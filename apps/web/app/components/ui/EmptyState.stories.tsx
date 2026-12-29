@@ -3,7 +3,7 @@ import { expect, within } from 'storybook/test';
 import EmptyState from './EmptyState';
 
 const meta = {
-    title: 'Beers/EmptyState',
+    title: 'Feedback/EmptyState',
     component: EmptyState,
     tags: ['autodocs'],
     args: { children: 'No comments yet. Start the conversation.' },
@@ -12,7 +12,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'Dashed-border placeholder shared by every card with a legitimate empty state (comments, activity, tasting notes, ratings, venues).',
+                    'Card for a successful request with no results: one sentence, plus one action if the reader can fix the gap. A failed request shows an error state instead.',
             },
         },
     },
@@ -27,5 +27,20 @@ export const Default: Story = {
         await expect(
             canvas.getByText('No comments yet. Start the conversation.'),
         ).toBeInTheDocument();
+    },
+};
+
+export const WithAction: Story = {
+    args: {
+        children: 'No beers yet.',
+        action: (
+            <button type="button" className="btn btn-primary btn-sm">
+                Add a beer
+            </button>
+        ),
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByRole('button', { name: 'Add a beer' })).toBeInTheDocument();
     },
 };

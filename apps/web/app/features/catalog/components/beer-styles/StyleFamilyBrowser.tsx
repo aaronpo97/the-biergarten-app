@@ -14,7 +14,7 @@ const StyleFamilyBrowser = ({ families }: StyleFamilyBrowserProps) => {
     return (
         <section className="mx-auto max-w-7xl px-5 pt-11">
             <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <h2 className="m-0 font-serif text-2xl">Browse by family</h2>
+                <h2 className="m-0 font-serif text-section">Browse by family</h2>
                 <p className="m-0 text-sm text-base-content/70">
                     Styles grouped by how they are brewed and where they came from
                 </p>

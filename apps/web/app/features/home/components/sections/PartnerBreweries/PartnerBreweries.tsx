@@ -10,9 +10,7 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
     <section className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-12 sm:py-16">
         <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
             <div className="flex flex-col gap-1">
-                <h2 className="m-0 font-serif text-3xl leading-tight">
-                    Discover our partner breweries
-                </h2>
+                <h2 className="m-0 font-serif text-section">Discover our partner breweries</h2>
                 <p className="m-0 text-[var(--color-muted)]">
                     A few recent additions to the directory.
                 </p>
@@ -34,7 +32,7 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
                     <div key={brewery.breweryPostId} className="card bg-base-100 shadow-md">
                         <div className="card-body gap-3">
                             <div className="flex items-start justify-between gap-3">
-                                <h3 className="card-title m-0 font-serif text-xl">
+                                <h3 className="card-title m-0 font-serif text-lg">
                                     {brewery.breweryName}
                                 </h3>
                                 <span className="badge badge-accent badge-sm whitespace-nowrap font-semibold">

@@ -62,10 +62,11 @@ const ThemePage = () => {
                         <div className="card-body">
                             <h3 className="card-title">Core style outline</h3>
                             <ul className="list list-disc space-y-2 pl-5 text-base-content/80">
-                                <li>Warm serif headings paired with clear sans-serif body text</li>
+                                <li>Display headings paired with clear sans-serif body text</li>
                                 <li>Rounded, tactile surfaces with subtle depth and grain</li>
                                 <li>
-                                    Semantic token usage to keep contrast consistent in both themes
+                                    Semantic token usage to keep contrast consistent in all four
+                                    themes
                                 </li>
                             </ul>
                         </div>

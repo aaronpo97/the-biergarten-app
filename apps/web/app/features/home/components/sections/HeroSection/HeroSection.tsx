@@ -5,7 +5,7 @@ const HeroSection = () => (
     <section className="mx-auto max-w-7xl px-5 pt-8 pb-12 sm:pt-18 sm:pb-16">
         <div className="grid items-center gap-8 sm:gap-12 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
             <div className="flex flex-col gap-6">
-                <h1 className="m-0 font-serif text-[clamp(2.5rem,5vw,4rem)] leading-[1.08] text-balance">
+                <h1 className="m-0 font-serif text-display text-balance">
                     Find the breweries worth the trip.
                 </h1>
 
@@ -18,7 +18,7 @@ const HeroSection = () => (
                     <Link to="/register" className="btn btn-primary">
                         Create an account
                     </Link>
-                    <Link to="/breweries" className="btn btn-outline">
+                    <Link to="/breweries" className="btn btn-outline btn-primary">
                         Browse breweries
                     </Link>
                 </div>

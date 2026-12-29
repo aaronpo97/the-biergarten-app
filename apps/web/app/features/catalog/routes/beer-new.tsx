@@ -80,7 +80,7 @@ const NewBeer = ({ loaderData, actionData }: Route.ComponentProps) => {
                         >
                             &larr; Back to {brewery.breweryName}
                         </Link>
-                        <h1 className="font-serif text-4xl font-bold leading-tight mt-2 mb-6">
+                        <h1 className="font-serif text-form mt-2 mb-6">
                             Add a beer to {brewery.breweryName}
                         </h1>
                         <div className="card bg-base-100 shadow">

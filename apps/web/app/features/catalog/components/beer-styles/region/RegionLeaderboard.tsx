@@ -14,9 +14,9 @@ const RegionLeaderboard = ({ region, fromLocation }: RegionLeaderboardProps) => 
 
     return (
         <div className="card bg-base-100 shadow">
-            <div className="card-body gap-4 p-5 sm:p-6">
+            <div className="card-body gap-4 p-4 sm:p-6">
                 <div>
-                    <h3 className="card-title text-xl leading-tight">
+                    <h3 className="card-title text-lg leading-tight">
                         {region.regionName}, {region.countryName}
                     </h3>
                     <p className="m-0 text-sm text-base-content/70 tabular-nums">

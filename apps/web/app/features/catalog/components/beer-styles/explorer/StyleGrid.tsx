@@ -21,8 +21,8 @@ const StyleGrid = ({
     if (styles.length === 0) {
         return (
             <div className="card bg-base-100 shadow">
-                <div className="card-body items-start gap-3 p-6 sm:p-8">
-                    <h3 className="card-title text-xl leading-tight">
+                <div className="card-body items-start gap-3 p-4 sm:p-8">
+                    <h3 className="card-title text-lg leading-tight">
                         No styles match all of those
                     </h3>
                     <p className="m-0 max-w-prose text-base-content/70">
@@ -49,7 +49,11 @@ const StyleGrid = ({
                 ))}
             </div>
             {remaining > 0 && (
-                <button type="button" className="btn btn-outline self-center" onClick={onShowMore}>
+                <button
+                    type="button"
+                    className="btn btn-outline btn-primary self-center"
+                    onClick={onShowMore}
+                >
                     Show {Math.min(remaining, PAGE_SIZE)} more
                     <span className="font-normal opacity-70 tabular-nums">{remaining} left</span>
                 </button>

@@ -1,5 +1,5 @@
 import type { BeerIngredient } from '../types';
-import EmptyState from '../EmptyState';
+import EmptyState from '../../../../../components/ui/EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';
 
 interface TastingNotesCardProps {
@@ -14,7 +14,7 @@ const ChipRow = ({ label, items }: { label: string; items: string[] }) => (
         <div className="text-sm text-base-content/70 mb-1.5">{label}</div>
         <div className="flex flex-wrap gap-2">
             {items.map((item) => (
-                <span key={item} className="badge badge-soft">
+                <span key={item} className="badge border-base-300 bg-base-300">
                     {item}
                 </span>
             ))}

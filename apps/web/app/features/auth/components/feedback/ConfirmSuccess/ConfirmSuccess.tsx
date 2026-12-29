@@ -7,7 +7,7 @@ interface ConfirmSuccessProps {
 const ConfirmSuccess = ({ confirmedDate }: ConfirmSuccessProps) => (
     <>
         <div className="text-success text-6xl">✓</div>
-        <h1 className="card-title text-2xl">Email Confirmed!</h1>
+        <h1 className="card-title text-form">Email Confirmed!</h1>
         <p className="text-base-content/70">Your email address has been successfully verified.</p>
         <div className="bg-base-200 rounded-box w-full p-3 text-sm text-left">
             <span className="text-base-content/70 text-xs font-semibold">Confirmed at</span>

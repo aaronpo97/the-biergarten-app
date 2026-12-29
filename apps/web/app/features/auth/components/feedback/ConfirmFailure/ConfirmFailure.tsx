@@ -8,7 +8,7 @@ interface ConfirmFailureProps {
 const ConfirmFailure = ({ error }: ConfirmFailureProps) => (
     <>
         <div className="text-error text-6xl">✕</div>
-        <h1 className="card-title text-2xl">Confirmation Failed</h1>
+        <h1 className="card-title text-form">Confirmation Failed</h1>
         <AuthErrorAlert message={error} className="w-full" />
         <p className="text-base-content/70 text-sm">
             The confirmation link may have expired (valid for 30 minutes) or already been used.

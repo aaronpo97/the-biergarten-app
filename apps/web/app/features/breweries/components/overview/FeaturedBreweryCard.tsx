@@ -10,14 +10,14 @@ interface FeaturedBreweryCardProps {
 
 const FeaturedBreweryCard = ({ brewery, onShowOnMap }: FeaturedBreweryCardProps) => (
     <div className="card bg-base-100 shadow-md rounded-box">
-        <div className="card-body gap-3.5 p-5 sm:p-8 md:grid md:grid-cols-[1.35fr_1fr] md:gap-10 md:items-start">
+        <div className="card-body gap-3.5 p-4 sm:p-8 md:grid md:grid-cols-[1.35fr_1fr] md:gap-10 md:items-start">
             <div className="flex flex-col gap-3.5">
                 {brewery.location && (
                     <div className="text-sm font-semibold text-base-content/70">
                         {formatCityState(brewery.location)}
                     </div>
                 )}
-                <h3 className="font-serif text-2xl sm:text-4xl leading-tight m-0 text-balance">
+                <h3 className="font-serif text-subsection m-0 text-balance">
                     {brewery.breweryName}
                 </h3>
                 <p className="text-base sm:text-lg leading-snug text-pretty whitespace-pre-line m-0">
@@ -33,7 +33,11 @@ const FeaturedBreweryCard = ({ brewery, onShowOnMap }: FeaturedBreweryCardProps)
                         View brewery
                     </Link>
                     {brewery.location?.coordinates && (
-                        <button type="button" onClick={onShowOnMap} className="btn btn-outline">
+                        <button
+                            type="button"
+                            onClick={onShowOnMap}
+                            className="btn btn-outline btn-primary"
+                        >
                             Show on map
                         </button>
                     )}

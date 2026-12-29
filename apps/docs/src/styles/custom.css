@@ -15,7 +15,7 @@
   --font-serif: 'Volkhov', Georgia, serif;
 }
 
-/* Headings use the serif face, as in the app (app.css:51-59). */
+/* Headings use the serif face. The docs site keeps its own fonts, which differ from the app's. */
 .sl-markdown-content :is(h1, h2, h3, h4, h5, h6),
 h1#_top,
 .site-title,

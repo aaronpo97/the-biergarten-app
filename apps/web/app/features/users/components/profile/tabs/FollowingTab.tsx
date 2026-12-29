@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import EmptyState from '../EmptyState';
+import EmptyState from '../../../../../components/ui/EmptyState';
 
 export interface FollowingEntry {
     userAccountId: string;
@@ -24,7 +24,7 @@ interface FollowingTabProps {
 
 const FollowingTab = ({ following, onUnfollow }: FollowingTabProps) => {
     if (following.length === 0) {
-        return <EmptyState message="Not following anyone yet." />;
+        return <EmptyState>Not following anyone yet.</EmptyState>;
     }
 
     return (
@@ -60,7 +60,7 @@ const FollowingTab = ({ following, onUnfollow }: FollowingTabProps) => {
                             <button
                                 type="button"
                                 onClick={() => onUnfollow(f.userAccountId)}
-                                className="btn btn-sm btn-outline shrink-0"
+                                className="btn btn-sm btn-outline btn-primary shrink-0"
                             >
                                 Following
                             </button>

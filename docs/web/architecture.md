@@ -396,7 +396,7 @@ apps/web/
 ├── app/
 │   ├── components/      ClientOnly (defers client-only children, for example
 │   │                    Leaflet maps, past hydration) and ui/ (shared UI: navbar,
-│   │                    forms, toast, error, PanelCard, StarRating, LocalDate)
+│   │                    forms, toast, error, PanelCard, EmptyState, StarRating, LocalDate)
 │   ├── features/        One folder per feature slice, each owning its own
 │   │                    routes/, components/, hooks/, schemas, and server-side
 │   │                    loader helpers:

@@ -27,7 +27,7 @@ const RegionStyleSection = ({ regions, selection }: RegionStyleSectionProps) => 
     return (
         <section id="styles-by-region" className="mx-auto max-w-7xl px-5 pt-11">
             <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <h2 className="m-0 font-serif text-2xl">What each region drinks</h2>
+                <h2 className="m-0 font-serif text-section">What each region drinks</h2>
                 <p className="m-0 text-sm text-base-content/70">
                     Every marker is tinted by the style that region lists most
                 </p>
@@ -61,7 +61,7 @@ const RegionStyleSection = ({ regions, selection }: RegionStyleSectionProps) => 
                         </div>
                         <button
                             type="button"
-                            className="btn btn-outline"
+                            className="btn btn-outline btn-primary"
                             onClick={selection.requestLocation}
                         >
                             <MapPin className="h-4 w-4" aria-hidden="true" />
@@ -71,7 +71,7 @@ const RegionStyleSection = ({ regions, selection }: RegionStyleSectionProps) => 
 
                     {selection.pending ? (
                         <div className="card bg-base-100 shadow">
-                            <div className="card-body gap-2 p-5 sm:p-6">
+                            <div className="card-body gap-2 p-4 sm:p-6">
                                 <h3 className="card-title text-lg leading-tight">
                                     Finding your region
                                 </h3>
@@ -87,7 +87,7 @@ const RegionStyleSection = ({ regions, selection }: RegionStyleSectionProps) => 
                         />
                     ) : (
                         <div className="card bg-base-100 shadow">
-                            <div className="card-body gap-2 p-5 sm:p-6">
+                            <div className="card-body gap-2 p-4 sm:p-6">
                                 <h3 className="card-title text-lg leading-tight">
                                     No region selected
                                 </h3>

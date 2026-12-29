@@ -5,9 +5,34 @@
 
 @theme {
     --font-sans:
-        'DM Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Public Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
-    --font-serif: 'Volkhov', ui-serif, Georgia, serif;
+    --font-serif: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+
+    /* Heading scale. Card headings use text-lg. */
+    --text-display: clamp(2.75rem, 7.2vw, 5.5rem);
+    --text-display--line-height: 1.04;
+    --text-display--letter-spacing: -0.015em;
+    --text-display--font-weight: 800;
+    --text-hero: clamp(3rem, 1.9rem + 4vw, 4.5rem);
+    --text-hero--line-height: 1.04;
+    --text-hero--letter-spacing: -0.015em;
+    --text-hero--font-weight: 800;
+    --text-page: clamp(2.5rem, 1.6rem + 3.6vw, 4.25rem);
+    --text-page--line-height: 1.04;
+    --text-page--letter-spacing: -0.015em;
+    --text-page--font-weight: 800;
+    --text-form: clamp(2.25rem, 1.7rem + 2.4vw, 3.5rem);
+    --text-form--line-height: 1.04;
+    --text-form--letter-spacing: -0.015em;
+    --text-form--font-weight: 800;
+    --text-section: clamp(1.875rem, 1.5rem + 1.5vw, 2.625rem);
+    --text-section--line-height: 1.1;
+    --text-section--letter-spacing: -0.015em;
+    --text-section--font-weight: 800;
+    --text-subsection: 1.375rem;
+    --text-subsection--line-height: 1.2;
+    --text-subsection--font-weight: 700;
 
     /* 12px is hard to read on phones; secondary copy floors at 13px */
     --text-xs: 0.8125rem;
@@ -56,6 +81,53 @@ h5,
 h6,
 .card-title {
     font-family: var(--font-serif);
+    text-wrap: balance;
+}
+
+@layer base {
+    h1,
+    h2,
+    h3 {
+        font-weight: 700;
+        /* Lets a long name break inside a flex heading such as .card-title. */
+        overflow-wrap: anywhere;
+    }
+}
+
+/* Inputs take 8px, buttons 6px (--radius-field) */
+:is(.input, .select, .textarea) {
+    border-radius: 0.5rem;
+}
+
+/* :where() keeps any utility able to override, and still beats daisyUI's 600 */
+@layer utilities {
+    :where(.card-title) {
+        font-weight: 700;
+    }
+}
+
+/* A card that is a link */
+.card-link {
+    border: 1px solid transparent;
+    transition:
+        border-color 150ms,
+        box-shadow 150ms;
+}
+
+.card-link:hover {
+    border-color: var(--color-primary);
+}
+
+.card-link:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 2px;
+}
+
+/* Tighter cards on phones */
+@media (max-width: 639px) {
+    .card-body {
+        --card-p: 1rem;
+    }
 }
 
 /* ─────────────────────────────────────────
@@ -105,8 +177,8 @@ h6,
     --color-highlight: oklch(78% 0.055 65); /* warm amber, hover and active states */
     --color-highlight-content: oklch(22% 0.025 55); /* dark brown */
 
-    --radius-selector: 0.375rem;
-    --radius-field: 0.5rem;
+    --radius-selector: 0.3125rem;
+    --radius-field: 0.375rem;
     --radius-box: 0.875rem;
     --size-selector: 0.25rem;
     --size-field: 0.25rem;
@@ -162,8 +234,8 @@ h6,
     --color-highlight: oklch(32% 0.025 48); /* warm dark brown, hover and active states */
     --color-highlight-content: oklch(88% 0.008 75); /* warm off-white */
 
-    --radius-selector: 0.375rem;
-    --radius-field: 0.5rem;
+    --radius-selector: 0.3125rem;
+    --radius-field: 0.375rem;
     --radius-box: 0.875rem;
     --size-selector: 0.25rem;
     --size-field: 0.25rem;
@@ -219,9 +291,9 @@ h6,
     --color-highlight: oklch(35% 0.04 295); /* cassis-tinted hover and active state */
     --color-highlight-content: oklch(90% 0.014 300); /* pale lavender-white */
 
-    --radius-selector: 0.5rem;
-    --radius-field: 0.5rem;
-    --radius-box: 1rem;
+    --radius-selector: 0.3125rem;
+    --radius-field: 0.375rem;
+    --radius-box: 0.875rem;
     --size-selector: 0.25rem;
     --size-field: 0.25rem;
     --border: 1px;
@@ -276,9 +348,9 @@ h6,
     --color-highlight: oklch(85% 0.04 118); /* green-tinted hover and active state */
     --color-highlight-content: oklch(20% 0.022 122); /* deep green-black */
 
-    --radius-selector: 2rem;
-    --radius-field: 2rem;
-    --radius-box: 1rem;
+    --radius-selector: 0.3125rem;
+    --radius-field: 0.375rem;
+    --radius-box: 0.875rem;
     --size-selector: 0.25rem;
     --size-field: 0.25rem;
     --border: 1px;

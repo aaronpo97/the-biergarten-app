@@ -12,7 +12,9 @@ const PairingsCard = ({ pairings, servingNote }: PairingsCardProps) => (
             <ul className="m-0 flex list-none flex-wrap gap-1.5 p-0">
                 {pairings.map((pairing) => (
                     <li key={pairing}>
-                        <span className="badge badge-soft badge-sm">{pairing}</span>
+                        <span className="badge border-base-300 bg-base-300 badge-sm">
+                            {pairing}
+                        </span>
                     </li>
                 ))}
             </ul>

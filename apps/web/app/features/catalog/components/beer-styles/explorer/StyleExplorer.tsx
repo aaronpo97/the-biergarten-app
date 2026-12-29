@@ -133,7 +133,7 @@ const StyleExplorer = ({ styles, totals }: StyleExplorerProps) => {
     return (
         <section id="style-explorer" className="mx-auto max-w-7xl px-5 pt-11">
             <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <h2 className="m-0 font-serif text-2xl">Every style</h2>
+                <h2 className="m-0 font-serif text-section">Every style</h2>
                 <p className="m-0 text-sm text-base-content/70">
                     Narrow by taste, family, or anything in a description
                 </p>

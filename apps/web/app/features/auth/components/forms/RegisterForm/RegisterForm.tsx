@@ -104,7 +104,7 @@ const RegisterForm = ({ wizard, submitting }: RegisterFormProps) => {
                     <Button
                         type="button"
                         onClick={wizard.back}
-                        className="btn btn-outline min-h-12"
+                        className="btn btn-outline btn-primary min-h-12"
                     >
                         Back
                     </Button>

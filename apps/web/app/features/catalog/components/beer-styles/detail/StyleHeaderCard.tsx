@@ -9,16 +9,14 @@ interface StyleHeaderCardProps {
 
 const StyleHeaderCard = ({ style, beerCount }: StyleHeaderCardProps) => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4 p-5 sm:p-6">
+        <div className="card-body gap-4 p-4 sm:p-6">
             <ColourScale minSrm={style.minSrm} maxSrm={style.maxSrm} />
 
             <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                <h1 className="m-0 font-serif text-3xl leading-tight font-bold text-balance sm:text-4xl">
-                    {style.name}
-                </h1>
+                <h1 className="m-0 font-serif text-page text-balance">{style.name}</h1>
                 <Link
                     to={`/beer-styles?family=${encodeURIComponent(style.family)}`}
-                    className="badge badge-soft badge-lg"
+                    className="badge border-base-300 bg-base-300 badge-lg"
                 >
                     {style.family}
                 </Link>

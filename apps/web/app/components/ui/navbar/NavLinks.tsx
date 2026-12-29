@@ -1,4 +1,4 @@
-import { DisclosureButton } from '@headlessui/react';
+import { CloseButton } from '@headlessui/react';
 import { Link } from 'react-router';
 
 const navLinks = [
@@ -18,7 +18,7 @@ const NavLinks = ({ variant, showRegister }: NavLinksProps) => {
         return (
             <div className="navbar-center hidden lg:flex gap-2">
                 {navLinks.map((link) => (
-                    <Link key={link.to} to={link.to} className="btn btn-ghost btn-sm">
+                    <Link key={link.to} to={link.to} className="btn btn-ghost btn-sm min-h-11">
                         {link.label}
                     </Link>
                 ))}
@@ -29,23 +29,23 @@ const NavLinks = ({ variant, showRegister }: NavLinksProps) => {
     return (
         <div className="flex flex-col gap-2">
             {navLinks.map((link) => (
-                <DisclosureButton
+                <CloseButton
                     key={link.to}
                     as={Link}
                     to={link.to}
-                    className="btn btn-ghost justify-start text-base"
+                    className="btn btn-ghost min-h-11 justify-start text-base"
                 >
                     {link.label}
-                </DisclosureButton>
+                </CloseButton>
             ))}
             {showRegister && (
-                <DisclosureButton
+                <CloseButton
                     as={Link}
                     to="/register"
-                    className="btn btn-ghost justify-start text-base"
+                    className="btn btn-ghost min-h-11 justify-start text-base"
                 >
                     Create account
-                </DisclosureButton>
+                </CloseButton>
             )}
         </div>
     );

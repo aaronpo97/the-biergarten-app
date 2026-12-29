@@ -1,5 +1,5 @@
 import StarRating from '../../../../../components/ui/StarRating';
-import EmptyState from '../EmptyState';
+import EmptyState from '../../../../../components/ui/EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';
 
 interface RatingsCardProps {

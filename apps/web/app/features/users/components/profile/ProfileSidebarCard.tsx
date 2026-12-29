@@ -31,21 +31,21 @@ const ProfileSidebarCard = ({
     onToggleFollow,
 }: ProfileSidebarCardProps) => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4 p-5 sm:p-6">
+        <div className="card-body gap-4 p-4 sm:p-6">
             <div>
-                <h1 className="text-2xl font-bold m-0 leading-tight">{displayName}</h1>
+                <h1 className="text-4xl font-extrabold m-0 leading-tight">{displayName}</h1>
                 <p className="text-sm text-base-content/70 m-0 mt-0.5">@{username}</p>
             </div>
 
             {isOwnProfile ? (
-                <Link to="/account" className="btn btn-outline btn-block">
+                <Link to="/account" className="btn btn-outline btn-primary btn-block">
                     Edit profile
                 </Link>
             ) : (
                 <button
                     type="button"
                     onClick={onToggleFollow}
-                    className={`btn btn-block ${isFollowing ? 'btn-outline' : 'btn-primary'}`}
+                    className={`btn btn-block ${isFollowing ? 'btn-outline btn-primary' : 'btn-primary'}`}
                 >
                     {isFollowing ? 'Following' : 'Follow'}
                 </button>

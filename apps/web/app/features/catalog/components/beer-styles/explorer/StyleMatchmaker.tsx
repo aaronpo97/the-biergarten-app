@@ -47,7 +47,7 @@ const ChoiceRow = ({
                     type="button"
                     aria-pressed={value === option.id}
                     onClick={() => onSelect(option.id)}
-                    className={`btn btn-sm ${value === option.id ? 'btn-primary' : 'btn-outline'}`}
+                    className={`btn btn-sm ${value === option.id ? 'btn-primary' : 'btn-outline btn-primary'}`}
                 >
                     {option.label}
                     {option.hint && (
@@ -63,9 +63,9 @@ const ChoiceRow = ({
 
 const StyleMatchmaker = ({ choice, onChange, matchCount }: StyleMatchmakerProps) => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4 p-5 sm:p-6">
+        <div className="card-body gap-4 p-4 sm:p-6">
             <div>
-                <h3 className="card-title text-xl leading-tight">Find your style</h3>
+                <h3 className="card-title text-lg leading-tight">Find your style</h3>
                 <p className="m-0 text-sm text-base-content/70">
                     Three picks, then read the matches below.{' '}
                     <a href="#taste-glossary" className="link link-primary">

@@ -1,6 +1,6 @@
 import { MapPin } from 'iconoir-react';
 import type { BeerVenue } from '../types';
-import EmptyState from '../EmptyState';
+import EmptyState from '../../../../../components/ui/EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';
 
 interface WhereToFindItCardProps {
@@ -28,7 +28,10 @@ const WhereToFindItCard = ({ venues }: WhereToFindItCardProps) => (
                             </div>
                             <div className="flex flex-wrap gap-1.5">
                                 {venue.formats.map((format) => (
-                                    <span key={format} className="badge badge-soft badge-sm">
+                                    <span
+                                        key={format}
+                                        className="badge border-base-300 bg-base-300 badge-sm"
+                                    >
                                         {format}
                                     </span>
                                 ))}

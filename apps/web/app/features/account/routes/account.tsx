@@ -221,9 +221,7 @@ const AccountPage = ({ loaderData, actionData }: Route.ComponentProps) => {
                 <div className="flex items-center gap-3">
                     <Settings className="size-7" aria-hidden="true" />
                     <div>
-                        <h1 className="font-serif text-4xl sm:text-5xl font-bold leading-tight">
-                            Account Settings
-                        </h1>
+                        <h1 className="font-serif text-form">Account Settings</h1>
                         <p className="text-base-content/70">
                             Manage the account details for{' '}
                             <span className="font-mono">{username}</span>

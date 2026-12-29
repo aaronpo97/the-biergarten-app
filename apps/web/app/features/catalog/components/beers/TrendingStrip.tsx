@@ -21,7 +21,9 @@ const TrendingStrip = ({ items, mode, onModeChange }: TrendingStripProps) => (
             <div className="flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="card-title text-lg m-0">
                     {mode === 'trending' ? 'Trending this week' : 'Newly added'}
-                    <span className="badge badge-ghost badge-sm font-normal">Mock data</span>
+                    <span className="badge border-base-300 bg-base-300 badge-sm font-normal">
+                        Mock data
+                    </span>
                 </h2>
                 <div className="join" role="group" aria-label="Featured list">
                     <button

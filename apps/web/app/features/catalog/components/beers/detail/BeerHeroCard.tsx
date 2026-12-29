@@ -60,11 +60,9 @@ const BeerHeroCard = ({
                     <span className="badge bg-[var(--color-highlight)] text-[var(--color-highlight-content)]">
                         {style}
                     </span>
-                    {family && <span className="badge badge-outline">{family}</span>}
+                    {family && <span className="badge border-base-300 bg-base-300">{family}</span>}
                 </div>
-                <h1 className="font-serif text-3xl sm:text-5xl font-bold leading-tight m-0">
-                    {name}
-                </h1>
+                <h1 className="font-serif text-page m-0">{name}</h1>
                 <p className="text-base-content/70 m-0">
                     Brewed by{' '}
                     {breweryHref ? (
@@ -125,7 +123,7 @@ const BeerHeroCard = ({
                         type="button"
                         onClick={onToggleWantToTry}
                         aria-pressed={wantToTry}
-                        className={`btn ${wantToTry ? 'btn-neutral' : 'btn-outline'}`}
+                        className={`btn ${wantToTry ? 'btn-primary' : 'btn-outline btn-primary'}`}
                     >
                         {wantToTry ? (
                             <BookmarkSolid className="size-4" aria-hidden="true" />
@@ -134,7 +132,7 @@ const BeerHeroCard = ({
                         )}
                         {wantToTry ? 'Saved to want-to-try' : 'Want to try'}
                     </button>
-                    <button type="button" onClick={onShare} className="btn btn-outline">
+                    <button type="button" onClick={onShare} className="btn btn-outline btn-primary">
                         <ShareIos className="size-4" aria-hidden="true" />
                         Share
                     </button>

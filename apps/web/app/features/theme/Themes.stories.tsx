@@ -113,7 +113,7 @@ const ThemePanel = ({ label, value, vibe }: { label: string; value: string; vibe
                 <div className="flex flex-wrap gap-2">
                     <button className="btn btn-primary btn-sm">Primary</button>
                     <button className="btn btn-secondary btn-sm">Secondary</button>
-                    <button className="btn btn-outline btn-sm">Outline</button>
+                    <button className="btn btn-outline btn-primary btn-sm">Outline</button>
                 </div>
 
                 <div role="alert" className="alert alert-success alert-soft">

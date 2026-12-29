@@ -92,9 +92,7 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
                 >
                     &larr; Back to breweries
                 </Link>
-                <h1 className="font-serif text-4xl sm:text-5xl font-bold leading-tight mb-4">
-                    Full brewery directory
-                </h1>
+                <h1 className="font-serif text-page mb-4">Full brewery directory</h1>
                 <p className="text-base-content/70 mb-6">
                     All of our partner breweries, newest first.
                 </p>

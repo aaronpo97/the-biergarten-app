@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { BeerComment } from '../types';
 import Avatar from '../Avatar';
-import EmptyState from '../EmptyState';
+import EmptyState from '../../../../../components/ui/EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';
 import CommentItem from './CommentItem';
 

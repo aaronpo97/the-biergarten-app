@@ -44,9 +44,7 @@ const BeerStyles = () => {
     return (
         <div className="min-h-dvh bg-base-200 pb-16 text-base-content">
             <header className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10">
-                <h1 className="mb-2 font-serif text-4xl leading-tight font-bold text-balance sm:text-5xl">
-                    Beer styles
-                </h1>
+                <h1 className="mb-2 font-serif text-hero text-balance">Beer styles</h1>
                 <p className="m-0 max-w-2xl text-lg leading-7 text-base-content/70">
                     All {FILLER_BEER_STYLES.length} styles in the catalogue, from a 0.5% Russian
                     kvass to a 14% Belgian quadrupel. Start with the colour chart, then narrow down
@@ -59,7 +57,7 @@ const BeerStyles = () => {
 
             <section className="mx-auto max-w-7xl px-5 pt-11">
                 <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                    <h2 className="m-0 font-serif text-2xl">What people are listing</h2>
+                    <h2 className="m-0 font-serif text-section">What people are listing</h2>
                     <p className="m-0 text-sm text-base-content/70 tabular-nums">
                         Across {FILLER_TOTAL_LISTINGS.toLocaleString()} beers on the site
                     </p>

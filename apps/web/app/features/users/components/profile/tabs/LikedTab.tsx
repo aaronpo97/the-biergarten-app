@@ -1,4 +1,4 @@
-import EmptyState from '../EmptyState';
+import EmptyState from '../../../../../components/ui/EmptyState';
 import StarRating from '../../../../../components/ui/StarRating';
 import type { FillerLiked } from '../../../utils/filler-user-profile';
 
@@ -8,7 +8,7 @@ interface LikedTabProps {
 
 const LikedTab = ({ liked }: LikedTabProps) => {
     if (liked.length === 0) {
-        return <EmptyState message="No likes yet." />;
+        return <EmptyState>No likes yet.</EmptyState>;
     }
 
     return (

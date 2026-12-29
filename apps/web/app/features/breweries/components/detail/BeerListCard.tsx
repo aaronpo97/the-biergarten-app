@@ -10,9 +10,9 @@ interface BeerListCardProps {
 
 const BeerListCard = ({ beers, addBeerHref }: BeerListCardProps) => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body gap-3 p-5 sm:p-6">
+        <div className="card-body gap-3 p-4 sm:p-6">
             <div className="flex items-baseline justify-between gap-4">
-                <h3 className="text-xl m-0">Beers ({beers.length})</h3>
+                <h3 className="text-lg m-0">Beers ({beers.length})</h3>
                 <div className="flex items-center gap-4">
                     {addBeerHref && (
                         <Link to={addBeerHref} className="btn btn-sm btn-primary">
@@ -48,7 +48,7 @@ const BeerListCard = ({ beers, addBeerHref }: BeerListCardProps) => (
                             </span>
                         </div>
                         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:contents">
-                            <span className="badge badge-ghost bg-base-300 text-xs font-semibold whitespace-nowrap">
+                            <span className="badge border-base-300 bg-base-300 text-xs font-semibold whitespace-nowrap">
                                 {beer.style}
                             </span>
                             <span className="text-xs text-base-content/70 tabular-nums whitespace-nowrap">

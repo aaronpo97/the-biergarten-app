@@ -50,6 +50,7 @@ const FormField = ({
             {description && (
                 <p
                     id={descriptionId}
+                    role={error ? 'alert' : undefined}
                     className={
                         hintClassName ??
                         (error ? 'text-xs text-error' : 'text-xs text-[var(--color-muted)]')

@@ -14,19 +14,18 @@ const RouteErrorState = ({ error }: { error: unknown }) => {
 
     return (
         <div className="min-h-[50vh] flex items-center justify-center p-4">
-            <div
-                role="alert"
-                className="alert alert-error alert-soft max-w-md flex-col items-start gap-2"
-            >
-                <span className="font-semibold">{title}</span>
-                <span>{message}</span>
-                <button
-                    type="button"
-                    className="btn btn-sm btn-outline mt-2"
-                    onClick={() => window.location.reload()}
-                >
-                    Try again
-                </button>
+            <div role="alert" className="card w-full max-w-md bg-base-100 shadow">
+                <div className="card-body items-center gap-3 text-center">
+                    <h1 className="card-title text-subsection">{title}</h1>
+                    <p className="m-0 text-base-content/70">{message}</p>
+                    <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => window.location.reload()}
+                    >
+                        Try again
+                    </button>
+                </div>
             </div>
         </div>
     );

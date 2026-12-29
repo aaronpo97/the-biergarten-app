@@ -22,10 +22,10 @@ const StyleBeersCard = ({ beers, styleName }: StyleBeersCardProps) => (
                         </Link>
                     </div>
                     <div className="flex shrink-0 gap-1.5 self-center">
-                        <span className="badge badge-outline badge-sm tabular-nums">
+                        <span className="badge border-base-300 bg-base-300 badge-sm tabular-nums">
                             {beer.abv.toFixed(1)}%
                         </span>
-                        <span className="badge badge-outline badge-sm tabular-nums">
+                        <span className="badge border-base-300 bg-base-300 badge-sm tabular-nums">
                             {beer.ibu} IBU
                         </span>
                     </div>

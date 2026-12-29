@@ -15,7 +15,7 @@ const ThemeSwitcher = () => {
         <>
             <section className="card border border-base-300 bg-base-100 shadow-xl">
                 <div className="card-body gap-4">
-                    <h1 className="card-title text-3xl sm:text-4xl">Theme Guide</h1>
+                    <h1 className="card-title text-page">Theme Guide</h1>
                     <p className="text-base-content/70">
                         Four themes, four moods — from the sun-bleached clarity of a Weizen
                         afternoon to the deep berry dark of a Cassis barrel. Every theme shares the

@@ -274,9 +274,7 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
             <div className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10 pb-16">
                 <header className="flex justify-between items-end gap-4 flex-wrap pb-4">
                     <div>
-                        <h1 className="font-serif text-4xl sm:text-5xl font-bold leading-tight mb-1">
-                            Beers
-                        </h1>
+                        <h1 className="font-serif text-hero mb-1">Beers</h1>
                         <p className="text-base-content/70 m-0">
                             {hasMore
                                 ? `${allBeers.length} beers loaded, more on scroll`

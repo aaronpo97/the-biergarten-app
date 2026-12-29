@@ -10,7 +10,7 @@ const AvailabilityCard = ({ type, formats }: AvailabilityCardProps) => (
         <div className="flex flex-wrap gap-2">
             <span className="badge badge-outline badge-success">{type}</span>
             {formats.map((format) => (
-                <span key={format} className="badge badge-soft">
+                <span key={format} className="badge border-base-300 bg-base-300">
                     {format}
                 </span>
             ))}

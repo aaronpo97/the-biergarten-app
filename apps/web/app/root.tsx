@@ -36,7 +36,7 @@ export const links: Route.LinksFunction = () => [
     },
     {
         rel: 'stylesheet',
-        href: 'https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..900;1,9..40,100..900&family=Volkhov:ital,wght@0,400;0,700;1,400;1,700&display=swap',
+        href: 'https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Public+Sans:ital,wght@0,400..700;1,400..700&display=swap',
     },
 ];
 
@@ -80,10 +80,16 @@ const App = ({ loaderData }: Route.ComponentProps) => {
     const { auth } = loaderData;
     return (
         <div className="flex min-h-dvh flex-col">
+            <a
+                href="#main"
+                className="btn btn-primary sr-only focus:not-sr-only focus:px-3 focus:py-2 focus:fixed focus:top-2 focus:left-2 focus:z-70"
+            >
+                Skip to content
+            </a>
             <Navbar auth={auth} />
             <ToastProvider />
             <AiDisclosureDialog />
-            <div className="flex flex-1 flex-col">
+            <div id="main" tabIndex={-1} className="flex flex-1 scroll-mt-16 flex-col outline-none">
                 <Outlet />
             </div>
         </div>

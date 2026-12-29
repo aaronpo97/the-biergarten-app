@@ -69,10 +69,6 @@ folder rather than shared:
 - `components/beers/Avatar.tsx` reimplements the initials-placeholder avatar
   markup already inlined in breweries' `CommentItem.tsx` and as the fallback
   branch of users' `ProfileAvatar.tsx`.
-- `components/beers/EmptyState.tsx` is a differently-styled sibling of
-  `features/users/components/profile/EmptyState.tsx` (a card with padding, not a
-  dashed-border inline block) - not a drop-in match today, but another candidate
-  for the same future extraction.
 
 None of this is a functional gap; it is frontend cleanup worth doing once a
 fuller `app/components/ui/` extraction is in scope, not backend work.

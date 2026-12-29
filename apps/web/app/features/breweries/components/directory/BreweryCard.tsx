@@ -7,12 +7,9 @@ interface BreweryCardProps {
 }
 
 const BreweryCard = ({ brewery }: BreweryCardProps) => (
-    <Link
-        to={`/breweries/${brewery.breweryPostId}`}
-        className="card bg-base-100 shadow hover:shadow-lg transition-shadow"
-    >
+    <Link to={`/breweries/${brewery.breweryPostId}`} className="card card-link bg-base-100 shadow">
         <div className="card-body">
-            <h2 className="card-title">{brewery.breweryName}</h2>
+            <h2 className="card-title text-subsection">{brewery.breweryName}</h2>
             {brewery.location && (
                 <p className="text-sm font-medium text-base-content/70">
                     {formatCityState(brewery.location)}

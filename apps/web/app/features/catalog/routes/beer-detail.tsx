@@ -215,7 +215,7 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
 
     const ownerActions = isOwner ? (
         <>
-            <Link to={`/beers/${beer.beerPostId}/edit`} className="btn btn-outline">
+            <Link to={`/beers/${beer.beerPostId}/edit`} className="btn btn-outline btn-primary">
                 <EditPencil className="size-4" aria-hidden="true" />
                 Edit
             </Link>

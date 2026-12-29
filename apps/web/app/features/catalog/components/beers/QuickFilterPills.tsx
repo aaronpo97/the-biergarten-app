@@ -17,7 +17,7 @@ const QuickFilterPills = ({ activePresetIds, onTogglePreset }: QuickFilterPillsP
                     type="button"
                     onClick={() => onTogglePreset(id)}
                     aria-pressed={activePresetIds.has(id)}
-                    className={`btn btn-sm rounded-full ${activePresetIds.has(id) ? 'btn-primary' : 'btn-outline'}`}
+                    className={`btn btn-sm ${activePresetIds.has(id) ? 'btn-primary' : 'btn-outline btn-primary'}`}
                 >
                     {preset.label}
                 </button>

@@ -1,5 +1,5 @@
 import { ChatBubble, Heart, Star } from 'iconoir-react';
-import EmptyState from '../EmptyState';
+import EmptyState from '../../../../../components/ui/EmptyState';
 import StarRating from '../../../../../components/ui/StarRating';
 import type { FillerActivity } from '../../../utils/filler-user-profile';
 
@@ -12,7 +12,9 @@ interface ActivityTabProps {
 const ActivityTab = ({ activity }: ActivityTabProps) => {
     if (activity.length === 0) {
         return (
-            <EmptyState message="No activity yet. Ratings, likes, and comments will show up here." />
+            <EmptyState>
+                No activity yet. Ratings, likes, and comments will show up here.
+            </EmptyState>
         );
     }
 

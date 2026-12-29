@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { expect, screen, userEvent, within } from 'storybook/test';
+import { expect, screen, userEvent, waitFor, within } from 'storybook/test';
 import Navbar from './Navbar';
 
 const navbarDescription = `Top-level navigation for the Biergarten website. These stories cover guest, authenticated, and mobile states so you can review branding, route visibility, account menu behavior, and responsive collapse without leaving Storybook.`;
@@ -99,7 +99,38 @@ export const MobileMenu: Story = {
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await userEvent.click(canvas.getByRole('button', { name: /toggle navigation/i }));
+        await userEvent.click(canvas.getByRole('button', { name: /^menu$/i }));
         await expect(canvas.getByRole('link', { name: /beer styles/i })).toBeInTheDocument();
+        await userEvent.keyboard('{Escape}');
+        await waitFor(() =>
+            expect(canvas.queryByRole('link', { name: /beer styles/i })).not.toBeInTheDocument(),
+        );
     },
 };
+
+const widthStory = (width: number): Story => ({
+    args: { auth: null },
+    parameters: {
+        viewport: {
+            options: {
+                [`w${width}`]: {
+                    name: `${width}px`,
+                    styles: { width: `${width}px`, height: '800px' },
+                },
+            },
+            defaultViewport: `w${width}`,
+        },
+    },
+    play: async ({ canvasElement }) => {
+        await expect(window.innerWidth).toBe(width);
+        const canvas = within(canvasElement);
+        const menu = canvas.queryByRole('button', { name: /^menu$/i });
+        // Inline links replace the menu button from 1024px.
+        if (width >= 1024) await expect(menu).not.toBeInTheDocument();
+        else await expect(menu).toBeVisible();
+    },
+});
+
+export const Phone: Story = widthStory(390);
+export const Tablet: Story = widthStory(834);
+export const Desktop: Story = widthStory(1280);

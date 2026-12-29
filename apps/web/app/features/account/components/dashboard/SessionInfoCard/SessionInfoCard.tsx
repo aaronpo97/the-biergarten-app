@@ -8,7 +8,7 @@ interface SessionInfoCardProps {
 const SessionInfoCard = ({ username, userAccountId }: SessionInfoCardProps) => (
     <div className="card bg-base-100 shadow">
         <div className="card-body">
-            <h2 className="card-title text-2xl">Welcome, {username}!</h2>
+            <h2 className="card-title text-form">Welcome, {username}!</h2>
             <p className="text-base-content/70">
                 You are successfully authenticated. This is a protected page that requires a valid
                 session.
@@ -29,7 +29,7 @@ const SessionInfoCard = ({ username, userAccountId }: SessionInfoCardProps) => (
             </div>
 
             <div className="card-actions mt-4">
-                <Link to="/account" className="btn btn-outline btn-sm">
+                <Link to="/account" className="btn btn-outline btn-primary btn-sm">
                     Account Settings
                 </Link>
             </div>
