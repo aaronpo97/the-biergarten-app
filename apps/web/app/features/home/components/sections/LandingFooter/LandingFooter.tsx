@@ -10,41 +10,33 @@ interface LandingFooterProps {
     isAuthenticated: boolean;
 }
 
-const LandingFooter = ({ isAuthenticated }: LandingFooterProps) => (
-    <div className="border-t border-base-300 bg-base-100">
-        <footer className="footer footer-vertical sm:footer-horizontal mx-auto max-w-7xl items-center justify-between gap-4 px-5 py-6 text-sm text-[var(--color-muted)]">
-            <aside>
-                <span className="font-bold text-base-content">🍺 The Biergarten App</span>
-            </aside>
+const linkClass = 'link link-primary inline-flex min-h-11 items-center text-sm font-medium';
 
-            <nav className="-mx-2 flex flex-row flex-wrap gap-x-3">
+const LandingFooter = ({ isAuthenticated }: LandingFooterProps) => (
+    <div className="bg-base-100">
+        <footer className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-6 gap-y-1 px-5 py-8 text-center tablet:justify-between tablet:gap-y-6 tablet:max-lg:px-8">
+            <p className="m-0 w-full font-bold tablet:w-auto">The Biergarten App</p>
+
+            <nav aria-label="Footer" className="contents">
                 {footerLinks.map((link) => (
-                    <Link
-                        key={link.to}
-                        to={link.to}
-                        className="link link-hover inline-flex min-h-11 items-center px-2 hover:text-primary"
-                    >
+                    <Link key={link.to} to={link.to} className={linkClass}>
                         {link.label}
                     </Link>
                 ))}
                 {isAuthenticated ? (
-                    <Link
-                        to="/dashboard"
-                        className="link link-hover inline-flex min-h-11 items-center px-2 hover:text-primary"
-                    >
+                    <Link to="/dashboard" className={linkClass}>
                         Dashboard
                     </Link>
                 ) : (
-                    <Link
-                        to="/login"
-                        className="link link-hover inline-flex min-h-11 items-center px-2 hover:text-primary"
-                    >
+                    <Link to="/login" className={linkClass}>
                         Sign in
                     </Link>
                 )}
             </nav>
 
-            <p className="m-0">Please drink responsibly.</p>
+            <p className="m-0 mt-2 w-full border-t border-base-300 pt-4 text-sm text-[var(--color-muted)] tablet:mt-0 tablet:w-auto tablet:border-0 tablet:pt-0 tablet:text-base">
+                Please drink responsibly.
+            </p>
         </footer>
     </div>
 );

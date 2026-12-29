@@ -38,3 +38,30 @@ export const Default: Story = {
         );
     },
 };
+
+// Joined buttons overlap by 1px, so the joined gap is -1.
+const widthStory = (width: number, gap: number): Story => ({
+    parameters: {
+        viewport: {
+            options: {
+                [`w${width}`]: {
+                    name: `${width}px`,
+                    styles: { width: `${width}px`, height: '800px' },
+                },
+            },
+            defaultViewport: `w${width}`,
+        },
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(window.innerWidth).toBe(width);
+
+        const [first, second] = canvas.getAllByRole('link');
+        await expect(
+            Math.round(second.getBoundingClientRect().left - first.getBoundingClientRect().right),
+        ).toBe(gap);
+    },
+});
+
+export const Phone: Story = widthStory(599, -1);
+export const Tablet: Story = widthStory(600, 12);

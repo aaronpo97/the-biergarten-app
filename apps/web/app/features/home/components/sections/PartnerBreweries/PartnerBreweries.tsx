@@ -7,8 +7,8 @@ interface PartnerBreweriesProps {
 }
 
 const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
-    <section className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-12 sm:py-16">
-        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-1">
+    <section className="mx-auto flex max-w-7xl flex-col gap-8 px-5 py-12 sm:py-16 tablet:max-lg:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex flex-col gap-1">
                 <h2 className="m-0 font-serif text-section">Discover our partner breweries</h2>
                 <p className="m-0 text-[var(--color-muted)]">
@@ -18,7 +18,7 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
 
             <Link
                 to="/breweries"
-                className="inline-flex min-h-11 items-center font-semibold text-primary hover:text-secondary hover:underline"
+                className="inline-flex min-h-11 items-center text-sm font-medium text-primary underline hover:text-secondary"
             >
                 View all breweries
             </Link>
@@ -27,15 +27,15 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
         {breweries.length === 0 ? (
             <p className="m-0 text-[var(--color-muted)]">No breweries have been posted yet.</p>
         ) : (
-            <div className="grid gap-6 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))]">
+            <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
                 {breweries.map((brewery, index) => (
-                    <div key={brewery.breweryPostId} className="card bg-base-100 shadow-md">
-                        <div className="card-body gap-3">
+                    <div key={brewery.breweryPostId} className="card bg-base-100 shadow-sm">
+                        <div className="card-body gap-3 p-4">
                             <div className="flex items-start justify-between gap-3">
                                 <h3 className="card-title m-0 font-serif text-lg">
                                     {brewery.breweryName}
                                 </h3>
-                                <span className="badge badge-accent badge-sm whitespace-nowrap font-semibold">
+                                <span className="badge border-base-300 bg-base-300 whitespace-nowrap">
                                     {FILLER_BEER_COUNTS[index % FILLER_BEER_COUNTS.length]} beers
                                 </span>
                             </div>
@@ -47,12 +47,12 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
                                 </p>
                             )}
 
-                            <p className="m-0 leading-[1.55]">{brewery.description}</p>
+                            <p className="m-0 line-clamp-3 leading-normal">{brewery.description}</p>
 
                             <div className="card-actions">
                                 <Link
                                     to={`/breweries/${brewery.breweryPostId}`}
-                                    className="btn btn-ghost btn-sm"
+                                    className="btn btn-sm"
                                 >
                                     View brewery
                                 </Link>

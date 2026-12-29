@@ -19,20 +19,20 @@ const features = [
 ];
 
 const FeatureHighlights = () => (
-    <section className="border-y border-base-300 bg-base-100">
-        <div className="mx-auto flex max-w-7xl flex-col gap-10 px-5 py-12 sm:py-16">
-            <h2 className="m-0 max-w-[36rem] font-serif text-section">
+    <section className="bg-base-100">
+        <div className="mx-auto flex max-w-7xl flex-col gap-10 px-5 py-12 sm:py-16 tablet:max-lg:px-8">
+            <h2 className="m-0 max-w-[32.5rem] font-serif text-section">
                 Everything you need to plan the next round
             </h2>
 
             <div className="grid gap-8 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
                 {features.map(({ icon: Icon, title, body }) => (
                     <div key={title} className="flex flex-col gap-3">
-                        <div className="flex size-11 items-center justify-center rounded-field bg-[var(--color-highlight)] text-[var(--color-highlight-content)]">
-                            <Icon width={20} height={20} aria-hidden />
+                        <div className="flex size-11 items-center justify-center rounded-lg bg-[var(--color-highlight)] text-primary">
+                            <Icon width={24} height={24} aria-hidden />
                         </div>
                         <h3 className="m-0 font-serif text-lg">{title}</h3>
-                        <p className="m-0 leading-[1.55] text-[var(--color-muted)]">{body}</p>
+                        <p className="m-0 leading-normal text-[var(--color-muted)]">{body}</p>
                     </div>
                 ))}
             </div>

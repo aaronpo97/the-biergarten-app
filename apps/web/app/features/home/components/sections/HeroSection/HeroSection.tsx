@@ -2,14 +2,14 @@ import { Link } from 'react-router';
 import barBackground from '../../../../../assets/bar-background.jpg';
 
 const HeroSection = () => (
-    <section className="mx-auto max-w-7xl px-5 pt-8 pb-12 sm:pt-18 sm:pb-16">
-        <div className="grid items-center gap-8 sm:gap-12 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
-            <div className="flex flex-col gap-6">
+    <section className="mx-auto max-w-7xl px-5 py-8 sm:py-14 tablet:max-lg:px-8">
+        <div className="grid items-center gap-6 sm:gap-12 grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))]">
+            <div className="flex flex-col gap-5">
                 <h1 className="m-0 font-serif text-display text-balance">
                     Find the breweries worth the trip.
                 </h1>
 
-                <p className="m-0 max-w-[34rem] text-lg leading-[1.55] text-[var(--color-muted)]">
+                <p className="m-0 text-lg leading-normal text-[var(--color-muted)]">
                     Browse our partner breweries, see what they pour, and keep track of the beers
                     you have tried — all in one account.
                 </p>
@@ -23,7 +23,7 @@ const HeroSection = () => (
                     </Link>
                 </div>
 
-                <p className="m-0 text-sm text-[var(--color-muted)]">
+                <p className="m-0 text-[var(--color-muted)]">
                     Free to join. Must be 19 years or older.
                 </p>
             </div>
@@ -31,7 +31,7 @@ const HeroSection = () => (
             <img
                 src={barBackground}
                 alt="A glass of lager on a bar counter"
-                className="w-full max-h-[22rem] sm:max-h-[34rem] aspect-[4/3] sm:aspect-[4/5] rounded-box bg-base-300 object-cover shadow-xl"
+                className="h-[clamp(280px,70vw,520px)] w-full rounded-box bg-base-300 object-cover shadow-xl"
             />
         </div>
     </section>
