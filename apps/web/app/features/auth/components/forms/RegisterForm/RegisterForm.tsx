@@ -43,7 +43,7 @@ const RegisterForm = ({ wizard, submitting }: RegisterFormProps) => {
 
             {step === 2 && (
                 <div className="flex flex-col gap-4">
-                    <div className="grid grid-cols-1 gap-3.5 min-[420px]:grid-cols-2">
+                    <div className="grid grid-cols-1 gap-3.5 xs:grid-cols-2">
                         <FormField
                             id="firstName"
                             type="text"

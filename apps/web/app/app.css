@@ -9,6 +9,17 @@
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
 
+    /*
+     * Layout breakpoints, used as variants (tablet:, max-tablet:, @paired:).
+     * Keep them in rem so that Tailwind can sort them with its own breakpoints.
+     * app/utils/breakpoints.ts repeats the ones that script reads.
+     */
+    --breakpoint-xs: 26.25rem;
+    --breakpoint-tablet: 37.5rem;
+    --breakpoint-split: 51.25rem;
+    --breakpoint-aside: 56.25rem;
+    --container-paired: 30rem;
+
     /* Heading scale. Card headings use text-lg. */
     --text-display: clamp(2.75rem, 7.2vw, 5.5rem);
     --text-display--line-height: 1.04;
@@ -67,7 +78,7 @@
 }
 
 /* Prevent iOS Safari zooming into focused fields (needs >= 16px) */
-@media (max-width: 639px) {
+@variant max-sm {
     :is(.input, .select, .textarea) {
         font-size: 1rem;
     }
@@ -124,7 +135,7 @@ h6,
 }
 
 /* Tighter cards on phones */
-@media (max-width: 639px) {
+@variant max-sm {
     .card-body {
         --card-p: 1rem;
     }
