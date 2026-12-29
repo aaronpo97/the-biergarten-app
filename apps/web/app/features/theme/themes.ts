@@ -22,7 +22,7 @@ export const biergartenThemes: ThemeOption[] = [
         label: 'Biergarten Lager',
         shortLabel: 'Lager',
         shortVibe: 'Muted parchment',
-        vibe: 'Muted parchment, mellow amber, daytime beer garden',
+        vibe: 'Muted parchment, daytime beer garden',
         swatch: 'linear-gradient(135deg, #f5c451 0%, #a96728 100%)',
     },
     {
@@ -30,7 +30,7 @@ export const biergartenThemes: ThemeOption[] = [
         label: 'Biergarten Stout',
         shortLabel: 'Stout',
         shortVibe: 'Charred barrel',
-        vibe: 'Charred barrel, deep roast, cozy evening cellar',
+        vibe: 'Charred barrel, golden amber',
         swatch: 'linear-gradient(135deg, #d69b45 0%, #382116 100%)',
     },
     {
@@ -38,7 +38,7 @@ export const biergartenThemes: ThemeOption[] = [
         label: 'Biergarten Cassis',
         shortLabel: 'Cassis',
         shortVibe: 'Blackberry barrel',
-        vibe: 'Blackberry barrel, sour berry dark, vivid night market',
+        vibe: 'Blackberry barrel, berry purple',
         swatch: 'linear-gradient(135deg, #c777b9 0%, #4c214e 100%)',
     },
     {
@@ -46,7 +46,7 @@ export const biergartenThemes: ThemeOption[] = [
         label: 'Biergarten Weizen',
         shortLabel: 'Weizen',
         shortVibe: 'Bright spring',
-        vibe: 'Ultra-light young barley, green undertone, bright spring afternoon',
+        vibe: 'Barley green, bright spring',
         swatch: 'linear-gradient(135deg, #f7e6a5 0%, #82a85d 100%)',
     },
 ];

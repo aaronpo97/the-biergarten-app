@@ -1,19 +1,8 @@
-import ThemeSwitcher from '../components/ThemeSwitcher';
+import ColorTokens from '../components/ColorTokens';
+import ComponentSamples from '../components/ComponentSamples';
+import ThemeTiles from '../components/ThemeTiles';
+import TypeSamples from '../components/TypeSamples';
 import type { Route } from './+types/theme';
-
-const BRAND_SWATCHES = [
-    { label: 'Primary', className: 'bg-primary text-primary-content' },
-    { label: 'Secondary', className: 'bg-secondary text-secondary-content' },
-    { label: 'Accent', className: 'bg-accent text-accent-content' },
-    { label: 'Neutral', className: 'bg-neutral text-neutral-content' },
-];
-
-const STATUS_SWATCHES = [
-    { label: 'Info', className: 'bg-info text-info-content' },
-    { label: 'Success', className: 'bg-success text-success-content' },
-    { label: 'Warning', className: 'bg-warning text-warning-content' },
-    { label: 'Error', className: 'bg-error text-error-content' },
-];
 
 export const meta = ({}: Route.MetaArgs) => {
     return [
@@ -25,76 +14,30 @@ export const meta = ({}: Route.MetaArgs) => {
     ];
 };
 
-const ThemePage = () => {
-    return (
-        <main className="min-h-dvh bg-base-200 px-4 py-8 sm:px-6 lg:px-8">
-            <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-                <ThemeSwitcher />
-
-                <section className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-                    <div className="card border border-base-300 bg-base-100 shadow-lg">
-                        <div className="card-body">
-                            <h3 className="card-title">Brand colors</h3>
-                            <div className="grid grid-cols-2 gap-2 text-sm font-medium">
-                                {BRAND_SWATCHES.map(({ label, className }) => (
-                                    <div key={label} className={`rounded-box p-3 ${className}`}>
-                                        {label}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="card border border-base-300 bg-base-100 shadow-lg">
-                        <div className="card-body">
-                            <h3 className="card-title">Status colors</h3>
-                            <div className="space-y-2 text-sm font-medium">
-                                {STATUS_SWATCHES.map(({ label, className }) => (
-                                    <div key={label} className={`rounded-box p-3 ${className}`}>
-                                        {label}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                    </div>
-
-                    <div className="card border border-base-300 bg-base-100 shadow-lg md:col-span-2 xl:col-span-1">
-                        <div className="card-body">
-                            <h3 className="card-title">Core style outline</h3>
-                            <ul className="list list-disc space-y-2 pl-5 text-base-content/80">
-                                <li>Display headings paired with clear sans-serif body text</li>
-                                <li>Rounded, tactile surfaces with subtle depth and grain</li>
-                                <li>
-                                    Semantic token usage to keep contrast consistent in all four
-                                    themes
-                                </li>
-                            </ul>
-                        </div>
-                    </div>
-                </section>
-
-                <section className="card border border-base-300 bg-base-100 shadow-xl">
-                    <div className="card-body gap-4">
-                        <h2 className="card-title text-2xl">Component preview</h2>
-                        <div className="flex flex-wrap gap-3">
-                            <button className="btn btn-primary">Primary action</button>
-                            <button className="btn btn-secondary">Secondary action</button>
-                            <button className="btn btn-accent">Accent action</button>
-                            <button className="btn btn-ghost">Ghost action</button>
-                        </div>
-                        <div className="grid gap-3 md:grid-cols-2">
-                            <div role="alert" className="alert alert-success alert-soft">
-                                <span>Theme tokens are applied consistently.</span>
-                            </div>
-                            <div role="alert" className="alert alert-warning alert-soft">
-                                <span>Use semantic colors over hard-coded color values.</span>
-                            </div>
-                        </div>
-                    </div>
-                </section>
+const ThemePage = () => (
+    <main className="flex-1 bg-base-200 px-4 pt-[clamp(1.25rem,4vw,2rem)] pb-[clamp(2.5rem,8vw,4rem)] tablet:px-8 lg:px-5">
+        <div className="mx-auto flex w-full max-w-[1112px] flex-col gap-4">
+            <div className="flex flex-col gap-2">
+                <h1 className="m-0 text-page">Theme guide</h1>
+                <p className="m-0 max-w-xl text-base-content/70">
+                    Four themes share one set of tokens, so each component is built once. Pick a
+                    theme to preview it.
+                </p>
             </div>
-        </main>
-    );
-};
+
+            <ThemeTiles />
+            <ColorTokens />
+
+            <div className="flex flex-wrap items-start gap-4">
+                <div className="min-w-0 grow basis-[280px]">
+                    <TypeSamples />
+                </div>
+                <div className="min-w-0 grow-2 basis-[420px] tablet:max-lg:basis-[380px]">
+                    <ComponentSamples />
+                </div>
+            </div>
+        </div>
+    </main>
+);
 
 export default ThemePage;

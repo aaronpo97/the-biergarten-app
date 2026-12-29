@@ -1,14 +1,8 @@
 import { useState } from 'react';
 import { useRouteLoaderData } from 'react-router';
 import type { loader as rootLoader } from '../../../root';
-import { biergartenThemes, defaultThemeName, themeCookieName, type ThemeName } from '../themes';
-
-// The semantic aliases resolve at :root, so the attribute has to land on <html>
-// rather than a nested element for the whole document to switch.
-const applyTheme = (theme: ThemeName) => {
-    document.documentElement.setAttribute('data-theme', theme);
-    document.cookie = `${themeCookieName}=${theme}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax`;
-};
+import { applyTheme } from '../applyTheme';
+import { biergartenThemes, defaultThemeName, type ThemeName } from '../themes';
 
 interface ThemeSegmentedControlProps {
     /** `short` renders "Lager"; `full` renders "Biergarten Lager". */
@@ -33,7 +27,7 @@ const ThemeSegmentedControl = ({
                 return (
                     <label
                         key={theme.value}
-                        className={`group flex min-h-20 cursor-pointer items-center gap-3 rounded-box border p-3 text-left transition-all duration-200 ${
+                        className={`group flex min-h-20 cursor-pointer items-center gap-3 rounded-box border p-3 text-left transition-all duration-200 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-base-content ${
                             checked
                                 ? 'border-primary bg-primary text-primary-content shadow-md'
                                 : 'border-base-content/15 bg-base-200/45 hover:-translate-y-0.5 hover:border-primary/50 hover:bg-base-200'

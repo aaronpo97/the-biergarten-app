@@ -5,7 +5,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import { biergartenThemes, defaultThemeName, themeCookieName, type ThemeName } from '../themes';
 import ThemeSegmentedControl from './ThemeSegmentedControl';
 
-const themeSegmentedControlDescription = `The shared theme picker, used by the theme guide and by the landing page's try-out band. Each option pairs a gradient swatch of the theme's palette with its name and \`shortVibe\` mood line, and selection is carried by both color and elevation. Picking an option sets \`data-theme\` on \`<html>\` and writes the \`${themeCookieName}\` cookie, so the choice survives the next request and the server renders the same theme. The initial selection comes from the root route's loader, so these stories run behind a memory data router whose \`root\` route supplies the theme the cookie would have provided.`;
+const themeSegmentedControlDescription = `The theme picker of the landing page's try-out band. Each option pairs a gradient swatch of the theme's palette with its name and \`shortVibe\` mood line, and selection is carried by both color and elevation. Picking an option sets \`data-theme\` on \`<html>\` and writes the \`${themeCookieName}\` cookie, so the choice survives the next request and the server renders the same theme. The initial selection comes from the root route's loader, so these stories run behind a memory data router whose \`root\` route supplies the theme the cookie would have provided.`;
 
 interface HarnessProps {
     labels?: 'full' | 'short';
@@ -81,7 +81,7 @@ const getOptions = (canvasElement: HTMLElement) => {
     return { group, radios: within(group).getAllByRole('radio') as HTMLInputElement[] };
 };
 
-/** Full labels, as the theme guide renders it. */
+/** Full labels, the default. */
 export const Default: Story = {
     play: async ({ canvasElement }) => {
         const { group, radios } = getOptions(canvasElement);

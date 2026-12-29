@@ -27,8 +27,8 @@ frontend). No data needs. Replace the photo when real photography exists.
 ## Theme try-out
 
 ✅ Fully real: renders `ThemeSegmentedControl`
-(`../theme/components/ThemeSegmentedControl.tsx`), the same `join` + radio
-control the theme guide uses. Selection sets `data-theme` on `<html>` and
+(`../theme/components/ThemeSegmentedControl.tsx`), a radio group. The theme
+guide has its own tile picker (`ThemeTiles`). Selection sets `data-theme` on `<html>` and
 persists through the `biergarten-theme` cookie that the root loader reads.
 
 ## Footer
