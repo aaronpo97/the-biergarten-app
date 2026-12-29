@@ -4,36 +4,46 @@ import { formatCityState } from '../../utils/format-address';
 
 interface RecentBreweriesProps {
     breweries: Brewery[];
+    /** Size of the whole directory, shown on the link to it. */
+    totalCount: number;
 }
 
-const RecentBreweries = ({ breweries }: RecentBreweriesProps) => {
-    if (breweries.length === 0) return null;
+const RecentBreweries = ({ breweries, totalCount }: RecentBreweriesProps) => {
+    if (totalCount === 0) return null;
 
     return (
-        <section className="max-w-7xl mx-auto px-5 pt-11">
-            <h2 className="font-serif text-subsection mb-3.5">Recently added</h2>
-            <div className="grid gap-5 grid-cols-[repeat(auto-fit,minmax(15rem,1fr))]">
-                {breweries.map((brewery) => (
-                    <div key={brewery.breweryPostId} className="card bg-base-100 shadow">
-                        <div className="card-body gap-1.5">
-                            <h3 className="card-title font-serif text-lg">{brewery.breweryName}</h3>
-                            {brewery.location && (
-                                <div className="text-sm text-base-content/70">
-                                    {formatCityState(brewery.location)}
-                                </div>
-                            )}
-                            <p className="text-sm leading-snug mt-1 line-clamp-2">
-                                {brewery.description}
-                            </p>
-                            <Link
-                                to={`/breweries/${brewery.breweryPostId}`}
-                                className="link link-hover text-sm font-semibold text-secondary hover:text-primary mt-1 inline-flex min-h-11 items-center"
-                            >
-                                View brewery
-                            </Link>
-                        </div>
-                    </div>
-                ))}
+        <section className="card h-full bg-base-100 shadow">
+            <div className="card-body gap-2 p-4 tablet:px-6">
+                {breweries.length > 0 && (
+                    <>
+                        <h2 className="card-title m-0 text-subsection">Recently added</h2>
+                        <ul className="m-0 flex list-none flex-col divide-y divide-base-300 p-0">
+                            {breweries.map((brewery) => (
+                                <li key={brewery.breweryPostId}>
+                                    <Link
+                                        to={`/breweries/${brewery.breweryPostId}`}
+                                        className="group block py-3"
+                                    >
+                                        <h3 className="mb-1 line-clamp-2 font-serif text-lg leading-tight group-hover:text-primary">
+                                            {brewery.breweryName}
+                                        </h3>
+                                        <p className="m-0 truncate text-sm text-base-content/70">
+                                            {brewery.location
+                                                ? formatCityState(brewery.location)
+                                                : 'Address unavailable'}
+                                        </p>
+                                    </Link>
+                                </li>
+                            ))}
+                        </ul>
+                    </>
+                )}
+                <Link
+                    to="/breweries/directory"
+                    className="link link-primary inline-flex min-h-11 items-center self-start text-sm font-semibold"
+                >
+                    View all {totalCount} breweries
+                </Link>
             </div>
         </section>
     );

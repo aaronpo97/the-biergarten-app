@@ -157,5 +157,3 @@ export const FILLER_BREWERY_STATS: FillerBreweryStat[] = [
     { label: 'Beers listed', value: '18' },
     { label: 'House style', value: 'Seasonal ale' },
 ];
-
-export const FILLER_NEARBY_NOTE = 'A stop worth the detour.';

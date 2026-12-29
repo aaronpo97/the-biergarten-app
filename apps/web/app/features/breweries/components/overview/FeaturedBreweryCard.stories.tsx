@@ -74,10 +74,12 @@ export const WithCoordinates: Story = {
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(
-            canvas.getByRole('heading', { name: 'Cascade Hollow Brewing', level: 3 }),
+            canvas.getByRole('heading', { name: 'Cascade Hollow Brewing', level: 2 }),
         ).toBeInTheDocument();
-        await expect(canvas.getByText('Founded')).toBeInTheDocument();
-        await expect(canvas.getByText('2014')).toBeInTheDocument();
+        await expect(canvas.getByText('Featured brewery')).toBeInTheDocument();
+        await expect(
+            canvas.getByText('Founded 2014, 18 beers listed, known for seasonal ale.'),
+        ).toBeInTheDocument();
         await expect(canvas.getByRole('link', { name: /view brewery/i })).toHaveAttribute(
             'href',
             '/breweries/brewery-1',
@@ -85,6 +87,15 @@ export const WithCoordinates: Story = {
 
         await userEvent.click(canvas.getByRole('button', { name: /show on map/i }));
         await expect(args.onShowOnMap).toHaveBeenCalledOnce();
+    },
+};
+
+export const FeaturedToday: Story = {
+    args: { brewery: breweryWithLocation, featuredToday: '2026-12-29' },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('Featured today')).toBeInTheDocument();
+        await expect(canvas.getByText('December 29, 2026')).toBeInTheDocument();
     },
 };
 
@@ -103,6 +114,7 @@ export const WithoutLocation: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('heading', { name: 'Unmapped Ales' })).toBeInTheDocument();
+        await expect(canvas.getByText('Address unavailable')).toBeInTheDocument();
         await expect(
             canvas.queryByRole('button', { name: /show on map/i }),
         ).not.toBeInTheDocument();

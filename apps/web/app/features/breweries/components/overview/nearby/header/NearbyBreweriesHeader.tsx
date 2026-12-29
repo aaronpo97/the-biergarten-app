@@ -20,8 +20,8 @@ const NearbyBreweriesHeader = ({
     withDistance,
 }: NearbyBreweriesHeaderProps) => {
     return (
-        <div className="flex items-baseline justify-between gap-x-4 gap-y-1 flex-wrap mb-3.5">
-            <h2 className="font-serif text-lg m-0">Breweries near you</h2>
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="card-title m-0 text-lg">Breweries near you</h2>
             {!locationNeeded && (
                 <span className="text-sm text-base-content/70">
                     {center

@@ -49,7 +49,11 @@ export const Selected: Story = {
     args: { selected: true },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByRole('button')).toHaveClass('border-primary');
+        await expect(canvas.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
+        await expect(canvas.getByRole('link', { name: 'Close Quarters Brewing' })).toHaveAttribute(
+            'href',
+            '/breweries/brewery-close',
+        );
     },
 };
 

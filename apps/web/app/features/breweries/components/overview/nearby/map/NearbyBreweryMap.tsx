@@ -117,7 +117,7 @@ const NearbyBreweryMap = ({
         zoom={DEFAULT_ZOOM}
         minZoom={MIN_ZOOM}
         scrollWheelZoom={false}
-        className="min-h-[30rem] h-full w-full rounded-box relative z-0"
+        className="relative z-0 h-full w-full rounded-field"
     >
         <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILE_URL} />
         <FitAndFocus pins={pins} userLocation={userLocation} selectedId={selectedId} />

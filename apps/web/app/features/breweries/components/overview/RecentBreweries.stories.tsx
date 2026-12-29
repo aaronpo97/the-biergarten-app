@@ -3,7 +3,7 @@ import { expect, within } from 'storybook/test';
 import RecentBreweries from './RecentBreweries';
 import type { Brewery, BreweryLocation } from '../../breweries.server';
 
-const recentBreweriesDescription = `Grid of recently-added breweries shown on the breweries index page. Renders nothing when the list is empty.`;
+const recentBreweriesDescription = `Card that lists recently-added breweries shown on the breweries index page. Renders nothing when the list is empty.`;
 
 const portlandLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-1',
@@ -80,7 +80,7 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const WithBreweries: Story = {
-    args: { breweries: [cascadeHollow, midrangeMalts, unmappedAles] },
+    args: { breweries: [cascadeHollow, midrangeMalts, unmappedAles], totalCount: 42 },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('heading', { name: 'Recently added' })).toBeInTheDocument();
@@ -88,14 +88,29 @@ export const WithBreweries: Story = {
             canvas.getByRole('heading', { name: 'Cascade Hollow Brewing' }),
         ).toBeInTheDocument();
 
-        const links = canvas.getAllByRole('link', { name: /view brewery/i });
-        await expect(links).toHaveLength(3);
-        await expect(links[0]).toHaveAttribute('href', '/breweries/brewery-1');
+        await expect(canvas.getByRole('link', { name: /cascade hollow/i })).toHaveAttribute(
+            'href',
+            '/breweries/brewery-1',
+        );
+        await expect(canvas.getByText('Address unavailable')).toBeInTheDocument();
+        await expect(canvas.getByRole('link', { name: 'View all 42 breweries' })).toHaveAttribute(
+            'href',
+            '/breweries/directory',
+        );
+    },
+};
+
+export const OnlyTheDirectoryLink: Story = {
+    args: { breweries: [], totalCount: 1 },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.queryByRole('heading')).not.toBeInTheDocument();
+        await expect(canvas.getByRole('link', { name: /view all/i })).toBeInTheDocument();
     },
 };
 
 export const Empty: Story = {
-    args: { breweries: [] },
+    args: { breweries: [], totalCount: 0 },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(

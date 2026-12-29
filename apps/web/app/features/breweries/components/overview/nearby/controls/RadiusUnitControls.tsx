@@ -20,38 +20,41 @@ const RadiusUnitControls = ({
     onSelectMi,
 }: RadiusUnitControlsProps) => {
     return (
-        <div className="flex items-center justify-between gap-3">
-            <label className="flex-1 flex flex-col gap-1 text-sm text-base-content/70">
-                <span className="flex justify-between">
-                    <span>Search radius</span>
+        <div className="flex flex-col gap-2 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-base-content/70">Search radius</span>
+                <div className="flex items-center gap-2">
                     <span className="font-semibold">{formatDistance(radiusKm * 1000, unit)}</span>
-                </span>
-                <input
-                    type="range"
-                    min={MIN_RADIUS_KM}
-                    max={MAX_RADIUS_KM}
-                    step={RADIUS_STEP_KM}
-                    value={radiusKm}
-                    onChange={onRadiusChange}
-                    className="range range-primary range-sm"
-                />
-            </label>
-            <div className="join self-end">
-                <button
-                    type="button"
-                    onClick={onSelectKm}
-                    className={`btn btn-xs join-item ${unit === 'km' ? 'btn-active' : ''}`}
-                >
-                    km
-                </button>
-                <button
-                    type="button"
-                    onClick={onSelectMi}
-                    className={`btn btn-xs join-item ${unit === 'mi' ? 'btn-active' : ''}`}
-                >
-                    mi
-                </button>
+                    <div className="join">
+                        <button
+                            type="button"
+                            onClick={onSelectKm}
+                            aria-pressed={unit === 'km'}
+                            className={`btn btn-xs join-item ${unit === 'km' ? 'btn-primary btn-active' : ''}`}
+                        >
+                            km
+                        </button>
+                        <button
+                            type="button"
+                            onClick={onSelectMi}
+                            aria-pressed={unit === 'mi'}
+                            className={`btn btn-xs join-item ${unit === 'mi' ? 'btn-primary btn-active' : ''}`}
+                        >
+                            mi
+                        </button>
+                    </div>
+                </div>
             </div>
+            <input
+                type="range"
+                aria-label="Search radius"
+                min={MIN_RADIUS_KM}
+                max={MAX_RADIUS_KM}
+                step={RADIUS_STEP_KM}
+                value={radiusKm}
+                onChange={onRadiusChange}
+                className="range range-primary range-xs w-full"
+            />
         </div>
     );
 };

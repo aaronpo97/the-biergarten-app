@@ -21,7 +21,7 @@ const NearbyBreweryList = ({
     onSelect,
 }: NearbyBreweryListProps) => {
     return (
-        <>
+        <div>
             {withDistance.length === 0 && center && (
                 <p className="text-sm text-base-content/70">
                     No partner breweries within {formatDistance(radiusKm * 1000, unit)}.
@@ -37,7 +37,7 @@ const NearbyBreweryList = ({
                     onSelect={onSelect}
                 />
             ))}
-        </>
+        </div>
     );
 };
 

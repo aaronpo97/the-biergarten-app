@@ -1,12 +1,7 @@
+import { Link } from 'react-router';
 import type { SimplifiedBrewery } from '../../../../breweries.server';
 import { formatDistance, type DistanceUnit } from '../../../../utils/distance';
 import { formatCityState } from '../../../../utils/format-address';
-import { FILLER_NEARBY_NOTE } from '../../../../utils/filler-brewery-detail';
-
-const cardClassName = (selected: boolean) =>
-    `card card-sm card-border bg-base-100 text-left shadow transition-shadow hover:shadow-lg ${
-        selected ? 'border-2 border-primary' : ''
-    }`;
 
 interface NearbyBreweryListItemProps {
     brewery: SimplifiedBrewery;
@@ -16,6 +11,7 @@ interface NearbyBreweryListItemProps {
     onSelect: (id: string) => void;
 }
 
+// The button covers the row and selects the pin; the name link sits above it.
 const NearbyBreweryListItem = ({
     brewery,
     distanceMetres,
@@ -23,26 +19,37 @@ const NearbyBreweryListItem = ({
     selected,
     onSelect,
 }: NearbyBreweryListItemProps) => (
-    <button
-        type="button"
-        onClick={() => onSelect(brewery.breweryPostId)}
-        className={cardClassName(selected)}
+    <div
+        className={`relative flex justify-between gap-3 border-t border-base-300 py-3 ${
+            selected ? 'border-l-4 border-l-primary pl-2' : ''
+        }`}
     >
-        <div className="card-body">
-            <div className="flex justify-between items-baseline gap-3">
-                <h3 className="card-title font-serif text-lg">{brewery.breweryName}</h3>
-                <span className="text-sm font-semibold text-primary whitespace-nowrap">
-                    {formatDistance(distanceMetres, unit)}
-                </span>
-            </div>
+        <button
+            type="button"
+            onClick={() => onSelect(brewery.breweryPostId)}
+            aria-label={`Show ${brewery.breweryName} on map`}
+            aria-pressed={selected}
+            className="absolute inset-0 cursor-pointer rounded-field focus-visible:outline-2 focus-visible:outline-primary"
+        />
+        <div className="min-w-0">
+            <h3 className="mb-1 line-clamp-2 font-serif text-lg leading-tight">
+                <Link
+                    to={`/breweries/${brewery.breweryPostId}`}
+                    className="link link-hover relative z-10"
+                >
+                    {brewery.breweryName}
+                </Link>
+            </h3>
             {brewery.location && (
-                <div className="text-sm text-base-content/70">
+                <p className="m-0 truncate text-sm text-base-content/70">
                     {formatCityState(brewery.location)}
-                </div>
+                </p>
             )}
-            <div className="text-sm mt-2">{FILLER_NEARBY_NOTE}</div>
         </div>
-    </button>
+        <span className="text-sm whitespace-nowrap text-base-content/70">
+            {formatDistance(distanceMetres, unit)}
+        </span>
+    </div>
 );
 
 export default NearbyBreweryListItem;

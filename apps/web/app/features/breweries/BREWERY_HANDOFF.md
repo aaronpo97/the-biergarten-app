@@ -28,7 +28,6 @@ lists what's real vs. filler, and what backend work closes each gap.
 | ------------------------------------------------------- | ------ | --------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | Nearby breweries by coordinates + radius                | ✅     | `GET /api/brewery/locations/nearby?latitude&longitude&rangeInMetres`                    |                                                                                                                |
 | Distance from search center                             | ✅     | `SimplifiedBreweryDto.DistanceMetres`, computed server-side via `geography::STDistance` |                                                                                                                |
-| One-line note per brewery                               | ❌     | none                                                                                    | `SimplifiedBreweryDto` has no description-like field. Needs a tagline field, or a truncated `Description`.     |
 | User's current location                                 | ✅     | Browser Geolocation API                                                                 |                                                                                                                |
 | Fallback region (before permission granted / on denial) | ⚠️     | Featured brewery's coordinates, else those of another brewery                           | Works, but isn't a deliberate default. A real deployment wants a configured default (e.g. per-tenant HQ city). |
 | Manual location entry ("Change location")               | ❌     | Re-requests browser geolocation only                                                    | No geocoding/place-search endpoint to resolve a typed address to coordinates.                                  |
@@ -38,12 +37,11 @@ lists what's real vs. filler, and what backend work closes each gap.
 
 ✅ Fully real: `GET /api/brewery`, already sorted newest-first. No gaps.
 
-### Directory CTA
+### Directory link
 
-| Field                                   | Status | Source                   | Gap                                                                                                                            |
-| --------------------------------------- | ------ | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| Total partner brewery count             | ✅     | `GET /api/brewery/count` |                                                                                                                                |
-| Filter by country / region / beer style | ❌     | Copy only                | Describes the future directory page's capability, not a data need of this page. Implies the directory will need filter params. |
+| Field               | Status | Source                   | Gap |
+| ------------------- | ------ | ------------------------ | --- |
+| Total brewery count | ✅     | `GET /api/brewery/count` |     |
 
 ## Brewery detail (`/breweries/:id`)
 
@@ -78,14 +76,13 @@ lists what's real vs. filler, and what backend work closes each gap.
 reads a brewery's beers from `GET /api/brewery/{id}/beers`. Still open:
 
 - "Beers listed" count and "House style" on the index page's featured card.
-- Any future beer-style filter on the directory.
 
 ## Summary of backend work
 
 1. ~~Featured brewery rotation~~ Done: the API rotates the featured brewery, and `/breweries` reads `GET /api/brewery/featured`.
 2. `FoundedAt`/`FoundedYear`, `Type`, `Website` columns on `BreweryPost` (+ `BreweryDto`).
-3. A tagline/note field on `BreweryPost`, surfaced through `SimplifiedBreweryDto`.
-4. ~~Stand up a `Beers` slice in `Biergarten.Api.Features`~~ Done: `GET /api/brewery/{id}/beers` serves a brewery's beers. Beer counts on the index card and style filters on the directory still need wiring.
+3. ~~Tagline field on `BreweryPost`~~ Dropped: the nearby list shows no note.
+4. ~~Stand up a `Beers` slice in `Biergarten.Api.Features`~~ Done: `GET /api/brewery/{id}/beers` serves a brewery's beers. Beer counts on the index card still need wiring.
 5. `GET /api/brewery/count`.
 6. A geocoding/place-search endpoint for manual location entry.
 7. `BreweryPostLike` join table + command/query/controller (toggle, read count/liked-by-current-user); public GET, JWT-required toggle, mirroring `BreweryController`'s `[AllowAnonymous]`-on-reads pattern.

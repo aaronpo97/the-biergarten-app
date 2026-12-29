@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import FeaturedBreweryCard from '../components/overview/FeaturedBreweryCard';
 import FeaturedNearbyBreweries from '../components/overview/nearby/FeaturedNearbyBreweries';
@@ -51,65 +50,45 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
         latestFeature === new Date().toISOString().slice(0, 10) ? latestFeature : null;
 
     return (
-        <div className="min-h-dvh bg-base-200 text-base-content pb-16">
-            <div className="max-w-7xl mx-auto px-5 pt-6 sm:pt-10">
-                <h1 className="font-serif text-hero mb-2">Breweries</h1>
-                <p className="text-lg text-base-content/70 max-w-xl m-0">
-                    Discover our partner breweries — start with today&apos;s feature, then see
-                    what&apos;s pouring near you.
-                </p>
-            </div>
-
-            {featured && (
-                <section className="max-w-7xl mx-auto px-5 pt-8">
-                    <div className="flex items-baseline gap-3 mb-3.5">
-                        <h2 className="font-serif text-subsection m-0">Today's featured brewery</h2>
-                        {featuredToday && (
-                            <span className="badge badge-primary badge-sm font-bold">
-                                {new Date(featuredToday).toLocaleDateString('en-CA', {
-                                    dateStyle: 'long',
-                                    timeZone: 'UTC',
-                                })}
-                            </span>
-                        )}
-                    </div>
-                    <FeaturedBreweryCard
-                        brewery={featured}
-                        onShowOnMap={() => {
-                            setSelectedId(featured.breweryPostId);
-                            document
-                                .getElementById('breweries-near-you')
-                                ?.scrollIntoView({ behavior: 'smooth' });
-                        }}
-                    />
-                </section>
-            )}
-
-            <FeaturedNearbyBreweries
-                featured={featured}
-                locatedBrewery={locatedBrewery}
-                selectedId={selectedId}
-                onSelect={setSelectedId}
-            />
-
-            <RecentBreweries breweries={recent} />
-
-            <section className="max-w-7xl mx-auto px-5 pt-11">
-                <div className="bg-[var(--color-highlight)] text-[var(--color-highlight-content)] rounded-box p-5 sm:p-7 flex items-center justify-between gap-6 flex-wrap">
-                    <div>
-                        <h2 className="font-serif text-subsection mb-1">
-                            Looking for something specific?
-                        </h2>
-                        <p className="m-0">
-                            All {totalCount} partner breweries, filterable by country, region, and
-                            beer style.
-                        </p>
-                    </div>
-                    <Link to="/breweries/directory" className="btn btn-primary w-full sm:w-auto">
-                        Browse the full directory
-                    </Link>
+        <div className="bg-base-200 px-[clamp(16px,2.6vw,20px)] pt-[clamp(20px,4vw,32px)] pb-[clamp(40px,8vw,64px)] text-base-content tablet:max-lg:px-8 flex-1">
+            <div className="mx-auto flex max-w-308 flex-col gap-4">
+                <div className="flex flex-col gap-2">
+                    <h1 className="mb-1 font-serif text-hero">Breweries</h1>
+                    <p className="m-0 max-w-[520px] text-base-content/70">
+                        Discover our partner breweries — see what&apos;s pouring near you, then meet
+                        today&apos;s featured brewery.
+                    </p>
                 </div>
-            </section>
+
+                <FeaturedNearbyBreweries
+                    featured={featured}
+                    locatedBrewery={locatedBrewery}
+                    selectedId={selectedId}
+                    onSelect={setSelectedId}
+                />
+
+                <div className="flex flex-wrap items-stretch gap-4">
+                    {featured && (
+                        <div className="min-w-0 flex-[3_1_24rem]">
+                            <FeaturedBreweryCard
+                                brewery={featured}
+                                featuredToday={featuredToday}
+                                onShowOnMap={() => {
+                                    setSelectedId(featured.breweryPostId);
+                                    document
+                                        .getElementById('breweries-near-you')
+                                        ?.scrollIntoView({ behavior: 'smooth' });
+                                }}
+                            />
+                        </div>
+                    )}
+                    {totalCount > 0 && (
+                        <div className="min-w-0 flex-[2_1_17rem]">
+                            <RecentBreweries breweries={recent} totalCount={totalCount} />
+                        </div>
+                    )}
+                </div>
+            </div>
         </div>
     );
 };

@@ -4,8 +4,8 @@ interface ChangeLocationButtonProps {
 
 const ChangeLocationButton = ({ onClick }: ChangeLocationButtonProps) => {
     return (
-        <div className="pt-1">
-            <button type="button" onClick={onClick} className="btn btn-ghost btn-sm -ml-3">
+        <div>
+            <button type="button" onClick={onClick} className="btn btn-sm min-h-9">
                 Change location
             </button>
         </div>

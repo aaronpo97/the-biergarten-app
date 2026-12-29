@@ -18,7 +18,8 @@ const NearbyBreweryMap = lazy(() => import('./map/NearbyBreweryMap'));
 
 const DEFAULT_RADIUS_KM = 120;
 const RADIUS_DEBOUNCE_MS = 300;
-const MAP_PLACEHOLDER_CLASS = 'skeleton min-h-[30rem] h-full w-full rounded-box';
+const MAP_BOX_CLASS = 'aspect-2/1 max-h-[360px] w-full';
+const MAP_PLACEHOLDER_CLASS = 'skeleton h-full w-full rounded-field';
 const DEFAULT_LOCATION_LABEL = 'your location';
 
 export interface FeaturedPin {
@@ -118,61 +119,67 @@ const NearbyBreweriesSection = ({
     }, [withDistance, featured]);
 
     return (
-        <section id="breweries-near-you" className="max-w-7xl mx-auto px-5 pt-11">
-            <NearbyBreweriesHeader
-                center={center}
-                locationNeeded={locationNeeded}
-                withDistance={withDistance}
-                radiusKm={radiusKm}
-                unit={unit}
-                centerLabel={centerLabel}
-            />
+        <section id="breweries-near-you" className="card scroll-mt-20 bg-base-100 shadow">
+            <div className="card-body gap-3 p-4">
+                <NearbyBreweriesHeader
+                    center={center}
+                    locationNeeded={locationNeeded}
+                    withDistance={withDistance}
+                    radiusKm={radiusKm}
+                    unit={unit}
+                    centerLabel={centerLabel}
+                />
 
-            <div className="grid gap-5 items-stretch md:grid-cols-[22rem_1fr]">
-                <div className="flex flex-col gap-3 order-2 md:order-1">
-                    <RadiusUnitControls
-                        radiusKm={radiusKm}
-                        unit={unit}
-                        onRadiusChange={(e) => setRadiusKm(Number(e.target.value))}
-                        onSelectKm={() => setUnit('km')}
-                        onSelectMi={() => setUnit('mi')}
-                    />
-                    <NearbyBreweryList
-                        withDistance={withDistance}
-                        center={center}
-                        radiusKm={radiusKm}
-                        unit={unit}
-                        selectedId={selectedId}
-                        onSelect={onSelect}
-                    />
-                    <ChangeLocationButton onClick={requestGeolocation} />
-                </div>
+                <div className="flex flex-wrap items-start gap-4">
+                    <div className="min-w-0 flex-[2_1_20rem]">
+                        <div className={MAP_BOX_CLASS}>
+                            <ClientOnlyMap
+                                placeholderClassName={MAP_PLACEHOLDER_CLASS}
+                                render={() =>
+                                    center ? (
+                                        <Suspense
+                                            fallback={<div className={MAP_PLACEHOLDER_CLASS} />}
+                                        >
+                                            <NearbyBreweryMap
+                                                pins={pins}
+                                                selectedId={selectedId}
+                                                onSelect={onSelect}
+                                                userLocation={userLocation}
+                                                userLocationLabel={centerLabel}
+                                            />
+                                        </Suspense>
+                                    ) : locationNeeded ? (
+                                        <div className="flex h-full w-full items-center justify-center rounded-field bg-base-200 p-6 text-center">
+                                            <p className="m-0">
+                                                Share your location to see nearby breweries.
+                                            </p>
+                                        </div>
+                                    ) : (
+                                        <div className={MAP_PLACEHOLDER_CLASS} />
+                                    )
+                                }
+                            />
+                        </div>
+                    </div>
 
-                <div className="order-1 md:order-2">
-                    <ClientOnlyMap
-                        placeholderClassName={MAP_PLACEHOLDER_CLASS}
-                        render={() =>
-                            center ? (
-                                <Suspense fallback={<div className={MAP_PLACEHOLDER_CLASS} />}>
-                                    <NearbyBreweryMap
-                                        pins={pins}
-                                        selectedId={selectedId}
-                                        onSelect={onSelect}
-                                        userLocation={userLocation}
-                                        userLocationLabel={centerLabel}
-                                    />
-                                </Suspense>
-                            ) : locationNeeded ? (
-                                <div className="min-h-[30rem] h-full w-full rounded-box bg-base-100 flex items-center justify-center p-6 text-center">
-                                    <p className="m-0">
-                                        Share your location to see nearby breweries.
-                                    </p>
-                                </div>
-                            ) : (
-                                <div className={MAP_PLACEHOLDER_CLASS} />
-                            )
-                        }
-                    />
+                    <div className="flex min-w-0 flex-[1_1_17rem] flex-col gap-2">
+                        <RadiusUnitControls
+                            radiusKm={radiusKm}
+                            unit={unit}
+                            onRadiusChange={(e) => setRadiusKm(Number(e.target.value))}
+                            onSelectKm={() => setUnit('km')}
+                            onSelectMi={() => setUnit('mi')}
+                        />
+                        <NearbyBreweryList
+                            withDistance={withDistance}
+                            center={center}
+                            radiusKm={radiusKm}
+                            unit={unit}
+                            selectedId={selectedId}
+                            onSelect={onSelect}
+                        />
+                        <ChangeLocationButton onClick={requestGeolocation} />
+                    </div>
                 </div>
             </div>
         </section>

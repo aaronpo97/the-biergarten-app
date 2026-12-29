@@ -65,8 +65,9 @@ export const WithSelection: Story = {
     args: { selectedId: 'brewery-mid' },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByRole('button', { name: /midrange malts/i })).toHaveClass(
-            'border-primary',
+        await expect(canvas.getByRole('button', { name: /midrange malts/i })).toHaveAttribute(
+            'aria-pressed',
+            'true',
         );
     },
 };
