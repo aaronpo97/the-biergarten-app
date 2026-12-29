@@ -10,6 +10,8 @@ interface BeerGridProps {
     onClearFilters?: () => void;
     /** Replaces the default "no beers match these filters" empty state. */
     emptyState?: ReactNode;
+    /** More pages exist, so filters have only searched the loaded beers. */
+    hasMore?: boolean;
 }
 
 const BeerGrid = ({
@@ -18,20 +20,31 @@ const BeerGrid = ({
     onToggleWantToTry,
     onClearFilters,
     emptyState,
+    hasMore = false,
 }: BeerGridProps) => {
     if (beers.length === 0) {
         return (
-            <div className="card bg-base-100 shadow">
+            <div className="card bg-base-100 shadow-sm">
                 <div className="card-body items-center text-center gap-3 py-12">
                     {emptyState ?? (
                         <p className="m-0">
-                            <span className="font-bold">No beers match these filters.</span>
+                            <span className="font-bold">
+                                {hasMore
+                                    ? 'No loaded beers match these filters.'
+                                    : 'No beers match these filters.'}
+                            </span>
                             <br />
-                            Widen the ranges or remove a style to see more.
+                            {hasMore
+                                ? 'Load more beers, widen the ranges or remove a style.'
+                                : 'Widen the ranges or remove a style to see more.'}
                         </p>
                     )}
                     {onClearFilters && (
-                        <button type="button" onClick={onClearFilters} className="btn btn-sm">
+                        <button
+                            type="button"
+                            onClick={onClearFilters}
+                            className="btn btn-sm [--size:2.25rem]"
+                        >
                             Clear all filters
                         </button>
                     )}
@@ -41,9 +54,9 @@ const BeerGrid = ({
     }
 
     return (
-        <ul className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 list-none p-0 m-0">
+        <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3 list-none p-0 m-0 tablet:max-lg:grid-cols-2">
             {beers.map((beer) => (
-                <li key={beer.id}>
+                <li key={beer.id} className="min-w-0">
                     <BeerCard
                         beer={beer}
                         wantToTry={wantToTryIds.has(beer.id)}

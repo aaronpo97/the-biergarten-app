@@ -7,9 +7,7 @@ interface QuickFilterPillsProps {
 
 const QuickFilterPills = ({ activePresetIds, onTogglePreset }: QuickFilterPillsProps) => (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Quick filters">
-        <span className="text-xs font-bold uppercase tracking-wide text-base-content/70 mr-1">
-            Quick filters
-        </span>
+        <span className="text-sm text-base-content/70">Quick filters</span>
         {(Object.entries(PRESETS) as [PresetId, (typeof PRESETS)[PresetId]][]).map(
             ([id, preset]) => (
                 <button
@@ -17,7 +15,7 @@ const QuickFilterPills = ({ activePresetIds, onTogglePreset }: QuickFilterPillsP
                     type="button"
                     onClick={() => onTogglePreset(id)}
                     aria-pressed={activePresetIds.has(id)}
-                    className={`btn btn-sm ${activePresetIds.has(id) ? 'btn-primary' : 'btn-outline btn-primary'}`}
+                    className={`btn btn-sm [--size:2.25rem] ${activePresetIds.has(id) ? 'btn-primary' : 'btn-outline btn-primary'}`}
                 >
                     {preset.label}
                 </button>

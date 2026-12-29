@@ -71,6 +71,14 @@ export const Empty: Story = {
     },
 };
 
+export const EmptyWithMorePages: Story = {
+    args: { beers: [], hasMore: true },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText('No loaded beers match these filters.')).toBeInTheDocument();
+    },
+};
+
 export const NoBeersYet: Story = {
     args: {
         beers: [],

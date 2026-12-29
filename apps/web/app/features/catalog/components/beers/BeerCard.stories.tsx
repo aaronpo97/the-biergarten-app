@@ -28,7 +28,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'Grid card on the Beers index page. The whole card links to the beer detail page; the bookmark button stops propagation so it toggles independently.',
+                    'Grid card on the Beers index page. The whole card links to the beer detail page; the Save button stops propagation so it toggles independently.',
             },
         },
     },
@@ -41,13 +41,18 @@ export const NotSaved: Story = {
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('heading', { name: 'Switchyard' })).toBeInTheDocument();
-        await userEvent.click(canvas.getByRole('button', { name: /want to try switchyard/i }));
+        await userEvent.click(canvas.getByRole('button', { name: 'Save Switchyard' }));
         await expect(args.onToggleWantToTry).toHaveBeenCalledWith('switchyard');
     },
 };
 
 export const Saved: Story = {
     args: { wantToTry: true },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const button = canvas.getByRole('button', { name: 'Save Switchyard' });
+        await expect(button).toHaveAttribute('aria-pressed', 'true');
+    },
 };
 
 export const NotYetRated: Story = {

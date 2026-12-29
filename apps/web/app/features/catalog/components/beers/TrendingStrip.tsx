@@ -15,48 +15,46 @@ interface TrendingStripProps {
     onModeChange: (mode: 'trending' | 'newly-added') => void;
 }
 
+const MODES = [
+    ['trending', 'Trending'],
+    ['newly-added', 'Newly added'],
+] as const;
+
 const TrendingStrip = ({ items, mode, onModeChange }: TrendingStripProps) => (
-    <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-                <h2 className="card-title text-lg m-0">
-                    {mode === 'trending' ? 'Trending this week' : 'Newly added'}
-                    <span className="badge border-base-300 bg-base-300 badge-sm font-normal">
-                        Mock data
-                    </span>
-                </h2>
-                <div className="join" role="group" aria-label="Featured list">
-                    <button
-                        type="button"
-                        onClick={() => onModeChange('trending')}
-                        aria-pressed={mode === 'trending'}
-                        className={`btn btn-sm join-item ${mode === 'trending' ? 'btn-active' : ''}`}
-                    >
-                        Trending
-                    </button>
-                    <button
-                        type="button"
-                        onClick={() => onModeChange('newly-added')}
-                        aria-pressed={mode === 'newly-added'}
-                        className={`btn btn-sm join-item ${mode === 'newly-added' ? 'btn-active' : ''}`}
-                    >
-                        Newly added
-                    </button>
+    <div className="card bg-base-100 shadow-sm">
+        <div className="card-body gap-3 p-[clamp(1rem,4vw,1.25rem)]">
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+                <div className="flex flex-wrap items-center gap-2">
+                    <h2 className="card-title text-lg leading-tight m-0">
+                        {mode === 'trending' ? 'Trending this week' : 'Newly added'}
+                    </h2>
+                    <span className="badge border-base-300 bg-base-300 text-xs">Mock data</span>
+                </div>
+                <div className="flex flex-wrap gap-1" role="group" aria-label="Featured list">
+                    {MODES.map(([key, label]) => (
+                        <button
+                            key={key}
+                            type="button"
+                            onClick={() => onModeChange(key)}
+                            aria-pressed={mode === key}
+                            className={`btn btn-sm [--size:2.25rem] ${mode === key ? 'btn-secondary' : 'btn-ghost'}`}
+                        >
+                            {label}
+                        </button>
+                    ))}
                 </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3">
                 {items.map((item) => (
                     <Link
                         key={item.id}
                         to={`/beers/${item.id}`}
-                        className="flex items-center gap-3 rounded-field border border-base-content/10 p-3 hover:border-base-content/30 transition-colors"
+                        className="card-link flex min-w-0 items-center gap-2 rounded-[0.625rem] bg-base-200 p-2"
                     >
-                        <SrmSwatch srm={item.srm} size="sm" className="h-10 w-10" />
+                        <SrmSwatch srm={item.srm} size="xs" />
                         <span className="flex flex-col min-w-0">
-                            <span className="font-serif font-bold leading-tight truncate">
-                                {item.name}
-                            </span>
-                            <span className="text-xs text-base-content/70 truncate">
+                            <span className="text-sm font-bold line-clamp-2">{item.name}</span>
+                            <span className="text-sm text-base-content/70 truncate">
                                 {item.brewery}
                             </span>
                             <span className="text-xs text-base-content/70 tabular-nums">

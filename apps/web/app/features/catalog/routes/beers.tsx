@@ -12,6 +12,7 @@ import QuickFilterPills from '../components/beers/QuickFilterPills';
 import FiltersPanel from '../components/beers/FiltersPanel';
 import SearchSortToolbar from '../components/beers/SearchSortToolbar';
 import BeerGrid from '../components/beers/BeerGrid';
+import LoadMoreButton from '../components/beers/LoadMoreButton';
 import { PRESETS, type PresetId } from '../components/beers/presets';
 import type { BeerListItem, SortKey } from '../components/beers/types';
 import type { Route } from './+types/beers';
@@ -115,11 +116,11 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
     const { loggedIn } = loaderData;
     const [searchParams, setSearchParams] = useSearchParams();
     const fetcher = useFetcher<typeof loader>();
+    const countRef = useRef<HTMLParagraphElement>(null);
     const [allBeers, setAllBeers] = useState(loaderData.beers);
     const [hasMore, setHasMore] = useState(loaderData.hasMore);
     const [prevLoaderData, setPrevLoaderData] = useState(loaderData);
     const [loadedPage, setLoadedPage] = useState<typeof fetcher.data>(undefined);
-    const sentinelRef = useRef<HTMLDivElement>(null);
 
     // A revalidation of the first page (for example, after a delete) starts the list again.
     if (prevLoaderData !== loaderData) {
@@ -134,7 +135,6 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
         setHasMore(fetcher.data.hasMore);
     }
 
-    const families = useMemo(() => [...new Set(allBeers.map((b) => b.family))].sort(), [allBeers]);
     const breweries = useMemo(
         () => [...new Set(allBeers.map((b) => b.brewery))].sort(),
         [allBeers],
@@ -151,6 +151,11 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
         return family ? new Set([family]) : new Set();
     });
     const [brewery, setBrewery] = useState('');
+    // An active family (for example from ?family=) keeps its chip before its beers load.
+    const families = useMemo(
+        () => [...new Set([...allBeers.map((b) => b.family), ...activeFamilies])].sort(),
+        [allBeers, activeFamilies],
+    );
     // null follows abvBounds, which grow when a later page brings a stronger beer.
     const [abvSelection, setAbvSelection] = useState<[number, number] | null>(null);
     const abvRange = abvSelection ?? abvBounds;
@@ -196,21 +201,12 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
         sort,
     ]);
 
-    // The next page loads when the end of the grid scrolls into view. A new observer after each
-    // page fires at once while the sentinel stays visible, so a narrow filter keeps loading.
+    // The last page removes the "Load more" button, so focus moves from the body to the count.
     useEffect(() => {
-        const sentinel = sentinelRef.current;
-        if (!sentinel || !hasMore) return;
-
-        const observer = new IntersectionObserver((entries) => {
-            if (entries[0]?.isIntersecting && fetcher.state === 'idle') {
-                fetcher.load(`/beers?offset=${allBeers.length}`);
-            }
-        });
-
-        observer.observe(sentinel);
-        return () => observer.disconnect();
-    }, [hasMore, allBeers.length, fetcher]);
+        if (loadedPage && !loadedPage.hasMore && document.activeElement === document.body) {
+            countRef.current?.focus();
+        }
+    }, [loadedPage]);
 
     const stripItems: TrendingStripItem[] = useMemo(() => {
         const sorted = [...allBeers].sort((a, b) =>
@@ -271,61 +267,59 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
 
     return (
         <div className="min-h-dvh bg-base-200">
-            <div className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10 pb-16">
-                <header className="flex justify-between items-end gap-4 flex-wrap pb-4">
+            <div className="mx-auto flex max-w-316 flex-col gap-4 px-[clamp(1rem,2.6vw,1.25rem)] pt-[clamp(1.25rem,4vw,2rem)] pb-[clamp(2.5rem,8vw,4rem)] tablet:max-lg:px-8">
+                <header className="flex justify-between items-end gap-4 flex-wrap">
                     <div>
-                        <h1 className="font-serif text-hero mb-1">Beers</h1>
-                        <p className="text-base-content/70 m-0">
+                        <h1 className="font-serif text-hero mb-2">Beers</h1>
+                        <p className="text-sm text-base-content/70 m-0">
                             {hasMore
-                                ? `${allBeers.length} beers loaded, more on scroll`
+                                ? `${allBeers.length} beers loaded`
                                 : `${allBeers.length} beers from ${breweries.length} breweries`}
                         </p>
                     </div>
                     {loggedIn && (
-                        <Link to="/beers/new" className="btn btn-primary">
+                        <Link to="/beers/new" className="btn btn-primary btn-sm [--size:2.25rem]">
                             Add a beer
                         </Link>
                     )}
                 </header>
 
                 {allBeers.length > 0 && (
-                    <div className="mb-4">
-                        <TrendingStrip
-                            items={stripItems}
-                            mode={stripMode}
-                            onModeChange={setStripMode}
-                        />
-                    </div>
+                    <TrendingStrip
+                        items={stripItems}
+                        mode={stripMode}
+                        onModeChange={setStripMode}
+                    />
                 )}
 
-                <div className="mb-4">
-                    <QuickFilterPills
-                        activePresetIds={activePresets}
-                        onTogglePreset={handleTogglePreset}
-                    />
-                </div>
+                <QuickFilterPills
+                    activePresetIds={activePresets}
+                    onTogglePreset={handleTogglePreset}
+                />
 
-                <div className="grid grid-cols-1 lg:grid-cols-[260px_1fr] gap-4 items-start">
-                    <FiltersPanel
-                        families={families}
-                        activeFamilies={activeFamilies}
-                        onToggleFamily={handleToggleFamily}
-                        breweries={breweries}
-                        brewery={brewery}
-                        onBreweryChange={setBrewery}
-                        abv={abvRange}
-                        abvBounds={abvBounds}
-                        onAbvChange={setAbvSelection}
-                        ibu={ibuRange}
-                        ibuBounds={IBU_BOUNDS}
-                        onIbuChange={setIbuRange}
-                        srm={srmRange}
-                        srmBounds={SRM_BOUNDS}
-                        onSrmChange={setSrmRange}
-                        onClear={handleClearFilters}
-                    />
+                <div className="flex flex-wrap items-start gap-3">
+                    <div className="min-w-0 flex-[1_1_250px]">
+                        <FiltersPanel
+                            families={families}
+                            activeFamilies={activeFamilies}
+                            onToggleFamily={handleToggleFamily}
+                            breweries={breweries}
+                            brewery={brewery}
+                            onBreweryChange={setBrewery}
+                            abv={abvRange}
+                            abvBounds={abvBounds}
+                            onAbvChange={setAbvSelection}
+                            ibu={ibuRange}
+                            ibuBounds={IBU_BOUNDS}
+                            onIbuChange={setIbuRange}
+                            srm={srmRange}
+                            srmBounds={SRM_BOUNDS}
+                            onSrmChange={setSrmRange}
+                            onClear={handleClearFilters}
+                        />
+                    </div>
 
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 flex-[999_1_min(100%,480px)] flex-col gap-3 tablet:max-lg:basis-[min(100%,420px)]">
                         <SearchSortToolbar
                             query={query}
                             onQueryChange={setQuery}
@@ -333,9 +327,11 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
                             onSortChange={setSort}
                             resultCount={filteredSorted.length}
                             totalCount={allBeers.length}
+                            countRef={countRef}
                         />
                         <BeerGrid
                             beers={filteredSorted}
+                            hasMore={hasMore}
                             wantToTryIds={wantToTryIds}
                             onToggleWantToTry={handleToggleWantToTry}
                             onClearFilters={allBeers.length > 0 ? handleClearFilters : undefined}
@@ -349,7 +345,12 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
                                 ) : undefined
                             }
                         />
-                        {hasMore && <div ref={sentinelRef} className="h-1" />}
+                        {hasMore && (
+                            <LoadMoreButton
+                                loading={fetcher.state !== 'idle'}
+                                onLoadMore={() => fetcher.load(`/beers?offset=${allBeers.length}`)}
+                            />
+                        )}
                     </div>
                 </div>
             </div>

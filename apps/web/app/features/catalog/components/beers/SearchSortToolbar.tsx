@@ -1,3 +1,4 @@
+import type { Ref } from 'react';
 import { SORTS, type SortKey } from './types';
 
 interface SearchSortToolbarProps {
@@ -7,6 +8,8 @@ interface SearchSortToolbarProps {
     onSortChange: (sort: SortKey) => void;
     resultCount: number;
     totalCount: number;
+    /** Lets the page move focus to the result count. */
+    countRef?: Ref<HTMLParagraphElement>;
 }
 
 const SearchSortToolbar = ({
@@ -16,10 +19,11 @@ const SearchSortToolbar = ({
     onSortChange,
     resultCount,
     totalCount,
+    countRef,
 }: SearchSortToolbarProps) => (
-    <div className="flex flex-col gap-2 mb-4">
-        <div className="flex flex-wrap gap-3 items-center">
-            <div className="flex-1 min-w-60">
+    <div className="flex flex-col gap-3">
+        <div className="flex flex-wrap gap-3 tablet:max-lg:flex-nowrap">
+            <div className="min-w-0 flex-[999_1_min(100%,480px)] tablet:max-lg:flex-[1_1_0]">
                 <label htmlFor="beer-search" className="sr-only">
                     Search beers
                 </label>
@@ -29,7 +33,7 @@ const SearchSortToolbar = ({
                     placeholder="Search by beer, brewery or style"
                     value={query}
                     onChange={(e) => onQueryChange(e.target.value)}
-                    className="input input-sm w-full"
+                    className="input w-full text-sm [--size:2.25rem]"
                 />
             </div>
             <label htmlFor="beer-sort" className="sr-only">
@@ -39,7 +43,7 @@ const SearchSortToolbar = ({
                 id="beer-sort"
                 value={sort}
                 onChange={(e) => onSortChange(e.target.value as SortKey)}
-                className="select select-sm"
+                className="select select-primary w-auto min-w-0 flex-[1_1_220px] rounded-field! text-sm font-semibold text-primary [--size:2.25rem] tablet:max-lg:flex-none [&>option]:text-base-content"
             >
                 {(Object.entries(SORTS) as [SortKey, string][]).map(([key, label]) => (
                     <option key={key} value={key}>
@@ -48,7 +52,13 @@ const SearchSortToolbar = ({
                 ))}
             </select>
         </div>
-        <p className="text-sm text-base-content/70 m-0" role="status" aria-live="polite">
+        <p
+            ref={countRef}
+            tabIndex={-1}
+            className="text-xs text-base-content/70 m-0"
+            role="status"
+            aria-live="polite"
+        >
             {resultCount} of {totalCount} beers
         </p>
     </div>
