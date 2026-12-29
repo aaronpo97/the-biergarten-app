@@ -41,7 +41,10 @@ public static class BreweryDtoMapper
             brewery.AverageRating,
             brewery.RatingCount,
             yourRating,
-            brewery.FeaturedDates
+            brewery.FeaturedDates,
+            brewery.FoundedYear,
+            brewery.BreweryType,
+            brewery.Website
         );
 
     /// <summary>

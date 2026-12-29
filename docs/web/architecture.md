@@ -604,7 +604,8 @@ The brewery reads and `IBreweryRepository.UpdateAsync` read `FeaturedBrewery` to
 `featuredDates`, the UTC days up to today on which a brewery was featured, newest first.
 `FeatureRandomAsync` and `FeatureManualAsync` write to `FeaturedBrewery`.
 The load step does not load `FeaturedBrewery`.
-A post-deployment script adds the `FeaturedBrewerySelectionStrategy` rows.
+The brewery reads join `BreweryType` to fill `breweryType`.
+A post-deployment script adds the `FeaturedBrewerySelectionStrategy` and `BreweryType` rows.
 
 ## Deployment architecture
 

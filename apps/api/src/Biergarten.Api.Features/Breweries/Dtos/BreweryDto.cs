@@ -51,6 +51,15 @@ public record BreweryLocationDto(
 ///     Contains the UTC days, newest first, on which the brewery was featured. Empty when it has
 ///     not been featured.
 /// </param>
+/// <param name="FoundedYear">
+///     Contains the year the brewery was founded, when known.
+/// </param>
+/// <param name="BreweryType">
+///     Contains the name of the brewery type, when known.
+/// </param>
+/// <param name="Website">
+///     Contains the address of the brewery's website, when known.
+/// </param>
 public record BreweryDto(
     Guid BreweryPostId,
     Guid PostedById,
@@ -63,7 +72,10 @@ public record BreweryDto(
     double? AverageRating,
     int RatingCount,
     int? YourRating,
-    IReadOnlyList<DateOnly> FeaturedDates
+    IReadOnlyList<DateOnly> FeaturedDates,
+    short? FoundedYear,
+    string? BreweryType,
+    string? Website
 );
 
 /// <summary>

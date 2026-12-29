@@ -58,6 +58,36 @@ public class GetBreweryByIdHandlerTests
             .Be("""{"latitude":43.5,"longitude":-79.25}""");
     }
 
+    [Theory]
+    [InlineData((short)1998, "Brewpub", "https://brewery.example.com")]
+    [InlineData(null, null, null)]
+    public async Task Handle_MapsFoundingYearTypeAndWebsite(
+        short? foundedYear,
+        string? breweryType,
+        string? website
+    )
+    {
+        BreweryPost brewery = new()
+        {
+            BreweryPostId = Guid.NewGuid(),
+            FoundedYear = foundedYear,
+            BreweryType = breweryType,
+            Website = website,
+        };
+        _repoMock
+            .Setup(r => r.GetByIdAsync(brewery.BreweryPostId, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(brewery);
+
+        BreweryDto? result = await _handler.Handle(
+            new GetBreweryByIdQuery(brewery.BreweryPostId),
+            CancellationToken.None
+        );
+
+        result!.FoundedYear.Should().Be(foundedYear);
+        result.BreweryType.Should().Be(breweryType);
+        result.Website.Should().Be(website);
+    }
+
     [Fact]
     public async Task Handle_ReturnsNull_WhenNotFound()
     {
