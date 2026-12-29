@@ -21,13 +21,15 @@ The project uses a multi-layered testing approach across backend and frontend:
 | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Biergarten.Api.Specs**          | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                     |
 | **Biergarten.Api.Features.Tests** | One unit test project for all backend feature slices, with one folder per slice (`Users/`, `Beers/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`), covering each slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
+| **Biergarten.Pipeline.Tests**     | Tests for the seed-data pipeline, run by the `pipeline-tests` CI job against its own SQL Server                                                                                                                                                                         |
 | **Storybook Vitest project**      | Browser-based interaction tests for shared website stories                                                                                                                                                                                                              |
 | **Storybook Playwright suite**    | Browser checks against Storybook-rendered components                                                                                                                                                                                                                    |
 
 ## Running tests with Docker (recommended)
 
-To run all tests, use Docker Compose, which sets up an isolated test
-environment:
+To run the API, library and web tests, use Docker Compose, which sets up an isolated test
+environment.
+The `pipeline-tests` CI job runs the pipeline tests separately.
 
 ```bash
 deploy/compose/generate-env.sh deploy/compose/.env.test   # once per checkout; the file is git-ignored
@@ -40,8 +42,8 @@ This command:
 1. Starts a fresh SQL Server instance
 2. Publishes the database schema
 3. Seeds test data
-4. Executes all test suites in parallel, including the frontend's Storybook
-   Vitest and Playwright suites (`web-tests`, which needs no database)
+4. Runs `api-specs`, `unit-tests` and `web-tests`. `web-tests` holds the frontend's Storybook
+   Vitest and Playwright suites and needs no database
 5. Exports results to `./test-results/`
 6. Returns once all three test containers have exited
 
@@ -92,7 +94,7 @@ dotnet test --project apps/api/tests/Biergarten.Api.Features.Tests/Biergarten.Ap
 dotnet test --project apps/api/tests/Biergarten.Api.Features.Tests/Biergarten.Api.Features.Tests.csproj -- --filter-namespace "Biergarten.Api.Features.Tests.Users*"  # one slice
 dotnet test --project libs/tests/Biergarten.Storage.Tests/Biergarten.Storage.Tests.csproj
 
-# Or run all of them at once via the solution:
+# Or run all of them with one loop:
 for proj in apps/api/tests/*.Tests/*.csproj libs/tests/*.Tests/*.csproj; do dotnet test --project "$proj"; done
 ```
 
@@ -126,7 +128,8 @@ dotnet test --project apps/api/tests/Biergarten.Api.Specs/Biergarten.Api.Specs.c
 
 - SQL Server instance running
 - Database migrated and seeded
-- Environment variables set (DB connection, JWT secret)
+- Environment variables set: the DB connection, `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`
+  and `CONFIRMATION_TOKEN_SECRET`
 
 ### Frontend Playwright Storybook tests
 
@@ -145,8 +148,8 @@ npm run test:storybook:playwright
 
 ### Running Storybook tests with a visible browser
 
-Both of the above run headless by default. To watch the browser while debugging
-a failure:
+The Playwright and Vitest Storybook suites run headless by default. To watch the browser while
+debugging a failure:
 
 ```bash
 # Playwright Storybook suite
@@ -156,11 +159,12 @@ npx playwright test -c playwright.storybook.config.ts --ui
 
 # Vitest/story play-function suite
 npx vitest run --project storybook --browser.headless=false
-# or Vitest's own UI (drop `run` for watch mode)
+# or Vitest's own UI (watch mode; first install @vitest/ui at the same version as vitest)
 npx vitest --project storybook --browser.headless=false --ui
 ```
 
-The default (`headless: true`) is set in `apps/web/vite.config.ts`.
+`apps/web/vite.config.ts` sets `headless: true` for the Vitest suite.
+The Playwright suite uses the Playwright default, which is headless.
 
 ## Test coverage
 
@@ -249,7 +253,7 @@ since these xUnit v3 projects run as standalone `Microsoft.Testing.Platform`
 executables (see `global.json`); `coverlet.collector` only works under VSTest.
 
 Each `dotnet test` invocation passes
-`--coverage --coverage-output-format cobertura`, so every run now writes a
+`--coverage --coverage-output-format cobertura`, so every container and CI run writes a
 Cobertura XML report alongside its `.trx` file:
 
 - `test-results/<Project>.cobertura.xml` for `Biergarten.Api.Features.Tests` and
@@ -373,15 +377,18 @@ Biergarten.Api.Specs/
 
 ```gherkin
 Feature: User Registration
-  As a user
-  I want to register
-  So that I can access the platform
+As a new user
+I want to register an account
+So that I can log in and access authenticated routes
 
-Scenario: Successful user registration
-  Given I have valid registration details
-  When I register a new account
-  Then I should receive a JWT token
-  And my account should be created
+Scenario: Successful registration with valid details
+    Given the API is running
+    When I submit a registration request with values:
+        | Username | FirstName | LastName | Email               | DateOfBirth | Password   |
+        | newuser  | New       | User     | newuser@example.com | 1990-01-01  | Password1! |
+    Then the response has HTTP status 201
+    And the response JSON should have "message" equal "User registered successfully."
+    And the response JSON should have an access token
 ```
 
 ### Biergarten.Api.Features.Tests/Architecture
@@ -401,7 +408,7 @@ inside `nameof`) is not checked.
 `ContractBoundaryTests` uses reflection and fails when a public contract names a
 domain entity. `ExceptionBoundaryTests` reads the source files of `apps/api/src`
 and fails when the code creates an exception that is not a domain exception. See
-[Domain rules](domain-leakage.md).
+[Domain rules](../domain-leakage/).
 
 ### Biergarten.Api.Features.Tests/Users
 
@@ -483,19 +490,22 @@ public class LoginHandlerTests
 ### Integration test example (Reqnroll)
 
 ```gherkin
-Scenario: User login with valid credentials
-  Given a registered user with username "testuser"
-  When I POST to "/api/auth/login" with valid credentials
-  Then the response status should be 200
-  And the response should contain a JWT token
+Scenario: Successful login with valid credentials
+    Given the API is running
+    And I have an existing account
+    When I submit a login request with a username and password
+    Then the response has HTTP status 200
+    And the response JSON should have "message" equal "Logged in successfully."
+    And the response JSON should have an access token
 ```
 
 ## Continuous integration
 
 GitLab CI/CD (`.gitlab-ci.yml`, with the jobs in `.gitlab/ci/`) runs the test
-jobs on every push to `development` and in every merge request. The jobs use the same
-test Docker Compose configuration as local runs, so backend and frontend tests
+jobs on every push to `development` and in every merge request. The backend and frontend jobs use
+the same test Docker Compose configuration as local runs, so their tests
 execute in the same containerized environment in CI as on a developer machine.
+`pipeline-tests` starts its own SQL Server with `docker run`.
 
 In a merge request, each test job has `rules:changes`, which compares the
 branch with the target branch. A job runs only when its paths change. On
@@ -523,7 +533,8 @@ pipeline, so no separate gate job is needed. **Pipelines must succeed** is on, s
 pipeline blocks the merge.
 
 The two compose jobs and `pipeline-tests` share `resource_group: compose-test-env`.
-The compose stack uses fixed container names, and each of these jobs starts a SQL Server.
+The compose stack uses fixed container names.
+`backend-tests` and `pipeline-tests` each start a SQL Server.
 Two SQL Servers that start at the same time can use up the runner host's resources.
 GitLab runs these jobs one at a time.
 
@@ -587,7 +598,7 @@ CI run on your own machine.
 **Stale local state**: `docker-compose.test.yaml` uses fixed container names and
 named volumes (`sqlserverdata-test`, `seaweedfsdata-test`) scoped to the `biergarten-test`
 compose project. If a previous local run didn't get torn down, its SQL Server volume can persist with an old
-`sa` password baked in, while a fresh `.env.test` generates a new one each run,
+`sa` password baked in, while a newly generated `.env.test` has a new password,
 causing `Login failed for user 'sa'` errors that look like a test bug but are
 really a leftover volume. Clear it before re-running:
 

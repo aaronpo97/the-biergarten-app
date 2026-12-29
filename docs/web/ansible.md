@@ -1,7 +1,7 @@
 ---
 title: Ansible deployment
 description: 'Ansible playbooks and roles that deploy, reset and proxy The Biergarten App production stack.'
-lastUpdated: 2026-12-14
+lastUpdated: 2026-12-28
 tags:
   - ansible
   - deployment
@@ -187,17 +187,17 @@ get_var() { # <variable name>
 
 ## Layout
 
-| Path                              | Purpose                                                              |
-| --------------------------------- | -------------------------------------------------------------------- |
-| `ansible.cfg`                     | Inventory path, roles path, SSH pipelining, `become` off             |
-| `inventory.ini`                   | Host, port, user, key. Gitignored. Copy from `inventory.ini.example` |
-| `group_vars/webservers/vars.yml`  | Non-secret settings and the `biergarten_env` map                     |
-| `group_vars/webservers/vault.yml` | Secrets (`vault_*`). Gitignored. Encrypt with `ansible-vault`        |
-| `playbooks/deploy.yml`            | Deploy (role `biergarten`)                                           |
-| `playbooks/reset.yml`             | Wipe stack and data volumes                                          |
-| `playbooks/nginx.yml`             | Reference nginx vhost (role `biergarten_nginx`)                      |
-| `roles/biergarten/`               | Deploy tasks, defaults, `env.prod.j2`                                |
-| `roles/biergarten_nginx/`         | Reference vhost, handlers, template                                  |
+| Path                              | Purpose                                                         |
+| --------------------------------- | --------------------------------------------------------------- |
+| `ansible.cfg`                     | Inventory path, roles path, SSH pipelining, `become` off        |
+| `inventory.ini`                   | Host, port, user. Gitignored. Copy from `inventory.ini.example` |
+| `group_vars/webservers/vars.yml`  | Non-secret settings and the `biergarten_env` map                |
+| `group_vars/webservers/vault.yml` | Secrets (`vault_*`). Gitignored. Encrypt with `ansible-vault`   |
+| `playbooks/deploy.yml`            | Deploy (role `biergarten`)                                      |
+| `playbooks/reset.yml`             | Wipe stack and data volumes                                     |
+| `playbooks/nginx.yml`             | Reference nginx vhost (role `biergarten_nginx`)                 |
+| `roles/biergarten/`               | Deploy tasks, defaults, `env.prod.j2`                           |
+| `roles/biergarten_nginx/`         | Reference vhost, handlers, template                             |
 
 ## Variables
 
@@ -232,10 +232,10 @@ get_var() { # <variable name>
 ### `biergarten_env`
 
 - Rendered into `.env.prod` by `env.prod.j2`.
-- Mirrors `deploy/compose/.env.example`. See [Environment Variables](../environment-variables/).
+- Mirrors `deploy/compose/.env.example`, without `DB_CONNECTION_STRING` and the `FEATURED_BREWERY_*` variables. Compose supplies the defaults for those variables. See [Environment Variables](../environment-variables/).
 - `SMTP_HOST` and `SEAWEEDFS_PUBLIC_URL` come from `vault_smtp_host` and `vault_seaweedfs_public_url`. Preflight fails while either is empty.
 - `SEAWEEDFS_PUBLIC_URL` must be reachable from browsers. Download URLs are signed against it.
-- The host proxy must route that URL to `seaweedfs:8333`. The `seaweedfs` service publishes no host port.
+- The host proxy must route that URL to port `8333` of `seaweedfs`. `docker-compose.prod.yaml` publishes only the `web` port, so this route needs a published `seaweedfs` port first.
 
 ### Vault secrets
 
@@ -243,7 +243,7 @@ get_var() { # <variable name>
 - `vault_db_password`, `vault_access_token_secret`, `vault_refresh_token_secret`, `vault_confirmation_token_secret`, `vault_session_secret`.
 - `vault_smtp_username`, `vault_smtp_password`.
 - `vault_seaweedfs_access_key_id`, `vault_seaweedfs_secret_access_key`.
-- Values must not contain a single quote or newline (preflight checks).
+- Values that go into `.env.prod` must not contain a single quote or newline (preflight checks).
 - Generate with `openssl rand -base64 32`.
 
 ## Deploy
@@ -344,8 +344,7 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=sha-<40hex> 
 
 - Creates the three external volumes, applies the schema, seeds, starts the stack.
 - Seed content is AI-generated. Keep `AiDisclosureDialog` in the frontend.
-- `dataprotection-prod` holds the ASP.NET DataProtection key ring (`/keys` in `api`). Auth cookies and tokens survive restarts.
-- Images built before the `/keys` directory was added lack it. Deploy a `sha-` tag built from this change.
+- `dataprotection-prod` holds the ASP.NET DataProtection key ring (`/keys` in `api`) across restarts. Session cookies and tokens use the secrets in `.env.prod`.
 
 ## Fresh start
 
@@ -371,8 +370,9 @@ ansible-playbook playbooks/deploy.yml --ask-vault-pass -e image_tag=<previous> -
 - Reverse data changes by hand if needed.
 - Ansible deploys the compose files from the commit you run it from, and those files name the
   images. The images were renamed in #769 (for example `api-core` → `api`, `frontend` → `web`),
-  and tags from before the rename exist only under the old names. To roll back to such a tag,
-  check out a commit from before the rename and run the playbook from that checkout.
+  and tags from before the rename exist only under the old names, in `ghcr.io`. To roll back to
+  such a tag, check out a commit from before the rename. Then run the playbook from that checkout,
+  with `vault_ghcr_username` and `vault_ghcr_token` in the vault.
 - The "up" task passes `--remove-orphans`, so containers of a renamed or removed service stop
   and free their host ports.
 
@@ -405,7 +405,7 @@ Use the same port as `biergarten_health_url` and the `web` service in `docker-co
 - The live config and the SAN certificate (`cert-name ayerble.com`) belong to [ansible-project](#host-playbooks-ansible-project).
 - The role refuses to run unless `-e biergarten_nginx_apply=true`.
 - `vhost.yml` backs up the existing conf (when present), renders, tests and reloads. On failure it restores the backup or removes the new file.
-- The 443 block renders once the certificate exists. With `biergarten_nginx_manage_cert`, one run issues the certificate and renders the 443 block. If you create the certificate outside the role, run the role again after the certificate exists.
+- The 443 block renders once the certificate exists. With `biergarten_nginx_manage_cert`, the role runs certbot before it reloads nginx. On a new host, first run the role with this flag off to load the vhost. Then run it again with the flag on. If you create the certificate outside the role, run the role again after the certificate exists.
 - Certbot is off by default (`biergarten_nginx_manage_cert`). List every domain in `biergarten_nginx_cert_domains` when enabling it.
 - nginx needs SELinux permission to connect to the upstream port. Label the port `http_port_t`, or turn on `httpd_can_network_connect`.
 
@@ -413,7 +413,8 @@ Use the same port as `biergarten_health_url` and the `web` service in `docker-co
 
 - `Cannot connect to the Docker daemon`: the rootless daemon of `ansible_user` is not on. Run `systemctl --user status docker` in a `machinectl shell` session as that user.
 - `Missing sudo password` from `nginx.yml`: that role needs root. Run it as an admin user with `--ask-become-pass`.
-- `Check docker` fails and `journalctl -u docker` shows `IPv4 forwarding is disabled`: set `net.ipv4.ip_forward = 1`. See [Docker](#docker).
+- `Check docker` fails: examine the rootless daemon. Run `journalctl --user -u docker` in a `machinectl shell` session as `ansible_user`.
+- The system Docker service stops with `IPv4 forwarding is disabled`: set `net.ipv4.ip_forward = 1`. See [Docker](#docker).
 - `biergarten_env.X is empty`: set `vault_smtp_host` and `vault_seaweedfs_public_url` in `vault.yml`.
 - `image_tag is required`: pass `-e image_tag=...`.
 - Changing `vault_db_password` leaves an existing `sa` password unchanged. Recreate the volume or change it inside SQL Server.

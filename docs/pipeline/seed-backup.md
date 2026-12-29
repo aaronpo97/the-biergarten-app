@@ -2,7 +2,7 @@
 title: Create the seed backup
 description: 'Create an empty pipeline database, generate seed data, and save it as
   pipeline.bak for production.'
-lastUpdated: 2026-12-01
+lastUpdated: 2026-12-28
 tags:
   - pipeline
   - sql-server
@@ -270,7 +270,7 @@ seed_sql -Q "DROP DATABASE SeedRestoreTest;"
 ```
 
 If the counts are correct, copy the backup to the repository. **This replaces
-the current `pipeline.bak` in your checkout:**
+the current `apps/pipeline/seed/Biergarten.Database.Pipeline.bak` in your checkout:**
 
 ```bash
 docker cp \
@@ -303,7 +303,7 @@ before you release the backup. To find out how the load works, see
    `git add --renormalize apps/pipeline/seed/Biergarten.Database.Pipeline.bak`, and check again.
 
 3. Make sure that Git will commit only the correct files. Then commit them, and
-   open a pull request:
+   open a merge request:
 
    ```bash
    git commit -m "Regenerate the pipeline seed backup"

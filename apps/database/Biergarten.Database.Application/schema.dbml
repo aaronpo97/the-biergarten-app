@@ -9,8 +9,8 @@ Table UserAccount {
   FirstName nvarchar(128) [not null]
   LastName nvarchar(128) [not null]
   Email varchar(128) [not null, unique]
-  CreatedAt datetime [not null, default: `getdate()`]
-  UpdatedAt datetime
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  UpdatedAt "datetime2(3)"
   DateOfBirth date [not null]
   RowVersion rowversion
 }
@@ -19,7 +19,7 @@ Table Photo {
   PhotoID uniqueidentifier [pk, default: `newsequentialid()`]
   Hyperlink nvarchar(256) [note: 'storage handled via filesystem/cloud service']
   UploadedByID uniqueidentifier [not null]
-  UploadedAt datetime [not null, default: `getdate()`]
+  UploadedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
   RowVersion rowversion
 
   Note: 'A user account cannot be deleted while it has uploaded photos'
@@ -42,6 +42,7 @@ Table UserAvatar {
   Indexes {
     UserProfileID [unique, name: 'UX_UserAvatar_ActiveOne', note: 'filtered: WHERE ValidTo IS NULL']
     PhotoID [name: 'IX_UserAvatar_Photo']
+    UserProfileID [name: 'IX_UserAvatar_Profile']
   }
 }
 
@@ -58,6 +59,7 @@ Table UserCoverPhoto {
   Indexes {
     UserProfileID [unique, name: 'UX_UserCoverPhoto_ActiveOne', note: 'filtered: WHERE ValidTo IS NULL']
     PhotoID [name: 'IX_UserCoverPhoto_Photo']
+    UserProfileID [name: 'IX_UserCoverPhoto_Profile']
   }
 }
 
@@ -78,7 +80,7 @@ Table UserProfile {
 Table UserVerification {
   UserVerificationID uniqueidentifier [pk, default: `newsequentialid()`]
   UserAccountID uniqueidentifier [not null, unique]
-  VerificationDateTime datetime [not null, default: `getdate()`]
+  VerificationDateTime "datetime2(3)" [not null, default: `sysutcdatetime()`]
   RowVersion rowversion
 
   Note: 'Deleted when the user account is deleted'
@@ -87,18 +89,17 @@ Table UserVerification {
 Table UserCredential {
   UserCredentialID uniqueidentifier [pk, default: `newsequentialid()`]
   UserAccountID uniqueidentifier [not null]
-  CreatedAt datetime [not null, default: `getdate()`]
-  Expiry datetime [not null, default: `dateadd(day, 90, getdate())`]
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  Expiry "datetime2(3)" [not null, default: `dateadd(day, 90, sysutcdatetime())`]
   Hash nvarchar(256) [not null, note: 'argon2 hash']
-  IsRevoked bit [not null, default: 0]
-  RevokedAt datetime
+  RevokedAt "datetime2(3)"
   RowVersion rowversion
 
   Note: 'Deleted when the user account is deleted'
 
   Indexes {
     UserAccountID
-    (UserAccountID, IsRevoked, Expiry) [name: 'IX_UserCredential_Account_Active', note: 'includes Hash']
+    (UserAccountID, RevokedAt, Expiry) [name: 'IX_UserCredential_Account_Active', note: 'includes Hash']
   }
 }
 
@@ -106,7 +107,7 @@ Table UserFollow {
   UserFollowID uniqueidentifier [pk, default: `newsequentialid()`]
   UserAccountID uniqueidentifier [not null]
   FollowingID uniqueidentifier [not null]
-  CreatedAt datetime [not null, default: `getdate()`]
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
   RowVersion rowversion
 
   Note: 'CHECK: UserAccountID != FollowingID (cannot follow own account)'
@@ -119,7 +120,7 @@ Table UserFollow {
 
 Table Country {
   CountryID int [pk, increment]
-  CountryName nvarchar(100) [not null]
+  CountryName nvarchar(100) [not null, unique]
   ISO3166_1 char(2) [not null, unique]
 }
 
@@ -131,6 +132,7 @@ Table StateProvince {
 
   Indexes {
     CountryID
+    (CountryID, StateProvinceName) [unique]
   }
 }
 
@@ -140,7 +142,7 @@ Table City {
   StateProvinceID int [not null]
 
   Indexes {
-    StateProvinceID
+    (StateProvinceID, CityName) [unique]
   }
 }
 
@@ -149,14 +151,15 @@ Table BreweryPost {
   BreweryName nvarchar(256) [not null]
   PostedByID uniqueidentifier [not null]
   Description "nvarchar(max)" [not null]
-  CreatedAt datetime [not null, default: `getdate()`]
-  UpdatedAt datetime
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  UpdatedAt "datetime2(3)"
   RowVersion rowversion
 
   Note: 'A user cannot be deleted if they have a post'
 
   Indexes {
     PostedByID
+    (CreatedAt, BreweryPostID) [name: 'IX_BreweryPost_CreatedAt_BreweryPostID', note: 'both DESC']
   }
 }
 
@@ -171,7 +174,6 @@ Table BreweryPostLocation {
   RowVersion rowversion
 
   Indexes {
-    BreweryPostID
     CityID
   }
 }
@@ -180,24 +182,24 @@ Table BreweryPostPhoto {
   BreweryPostPhotoID uniqueidentifier [pk, default: `newsequentialid()`]
   BreweryPostID uniqueidentifier [not null]
   PhotoID uniqueidentifier [not null]
-  LinkedAt datetime [not null, default: `getdate()`]
+  LinkedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
   RowVersion rowversion
 
   Note: 'All photos linked to a post are deleted if the post is deleted'
 
   Indexes {
-    (PhotoID, BreweryPostID)
-    (BreweryPostID, PhotoID)
+    PhotoID [name: 'IX_BreweryPostPhoto_Photo']
+    (BreweryPostID, PhotoID) [unique]
   }
 }
 
 Table FeaturedBrewery {
   FeaturedBreweryID uniqueidentifier [pk, default: `newsequentialid()`]
   BreweryPostID uniqueidentifier
-  ValidFrom datetime2(3) [not null, unique, default: `sysutcdatetime()`]
-  ValidTo datetime2(3) [not null, unique]
+  ValidFrom "datetime2(3)" [not null, unique, default: `cast(cast(sysutcdatetime() as date) as datetime2(3))`]
+  ValidTo "datetime2(3)" [note: 'computed, persisted: ValidFrom + 1 day - 1 ms']
   FeaturedBrewerySelectionStrategyID int [not null]
-  CreatedAt datetime2(3) [not null, default: `sysutcdatetime()`]
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
   RowVersion rowversion
 
   Note: 'BreweryPostID becomes NULL when the brewery is deleted. ValidTo is after ValidFrom.'
@@ -228,8 +230,8 @@ Table BeerPost {
   PostedByID uniqueidentifier [not null]
   BeerStyleID uniqueidentifier [not null]
   BrewedByID uniqueidentifier [not null]
-  CreatedAt datetime [not null, default: `getdate()`]
-  UpdatedAt datetime
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  UpdatedAt "datetime2(3)"
   RowVersion rowversion
 
   Indexes {
@@ -243,14 +245,14 @@ Table BeerPostPhoto {
   BeerPostPhotoID uniqueidentifier [pk, default: `newsequentialid()`]
   BeerPostID uniqueidentifier [not null]
   PhotoID uniqueidentifier [not null]
-  LinkedAt datetime [not null, default: `getdate()`]
+  LinkedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
   RowVersion rowversion
 
   Note: 'All photos linked to a beer post are deleted if the post is deleted'
 
   Indexes {
-    (PhotoID, BeerPostID)
-    (BeerPostID, PhotoID)
+    PhotoID [name: 'IX_BeerPostPhoto_Photo']
+    (BeerPostID, PhotoID) [unique]
   }
 }
 
@@ -259,8 +261,8 @@ Table BeerPostComment {
   Comment nvarchar(250) [not null]
   BeerPostID uniqueidentifier [not null]
   CommentedByID uniqueidentifier [not null]
-  CreatedAt datetime [not null, default: `getdate()`]
-  UpdatedAt datetime
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  UpdatedAt "datetime2(3)"
   RowVersion rowversion
 
   Indexes {
@@ -274,8 +276,8 @@ Table BeerPostRating {
   BeerPostID uniqueidentifier [not null]
   RatedByID uniqueidentifier [not null]
   Rating int [not null, note: 'CHECK Rating BETWEEN 1 AND 5']
-  ValidFrom datetime2 [not null, default: `sysutcdatetime()`]
-  ValidTo datetime2 [note: 'NULL marks the current rating; CHECK ValidTo > ValidFrom']
+  ValidFrom "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  ValidTo "datetime2(3)" [note: 'NULL marks the current rating; CHECK ValidTo > ValidFrom']
   RowVersion rowversion
 
   Indexes {
@@ -290,8 +292,8 @@ Table BeerPostLike {
   BeerPostLikeID uniqueidentifier [pk, default: `newsequentialid()`]
   BeerPostID uniqueidentifier [not null]
   LikedByID uniqueidentifier [not null]
-  ValidFrom datetime2 [not null, default: `sysutcdatetime()`]
-  ValidTo datetime2 [note: 'NULL marks an active like; CHECK ValidTo > ValidFrom']
+  ValidFrom "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  ValidTo "datetime2(3)" [note: 'NULL marks an active like; CHECK ValidTo > ValidFrom']
   RowVersion rowversion
 
   Indexes {
@@ -304,10 +306,10 @@ Table BeerPostLike {
 Table UserRefreshToken {
   UserRefreshTokenID uniqueidentifier [pk, default: `newsequentialid()`]
   UserAccountID uniqueidentifier [not null]
-  CreatedAt datetime2 [not null, default: `sysutcdatetime()`]
-  Expiry datetime2 [not null, default: `dateadd(day, 21, sysutcdatetime())`]
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  Expiry "datetime2(3)" [not null, default: `dateadd(day, 21, sysutcdatetime())`]
   Hash nvarchar(256) [not null, note: 'SHA-256 hash of the refresh token; the token itself is never stored']
-  RevokedAt datetime2
+  RevokedAt "datetime2(3)"
   RowVersion rowversion
 
   Indexes {
@@ -321,8 +323,8 @@ Table BreweryPostComment {
   Comment nvarchar(250) [not null]
   BreweryPostID uniqueidentifier [not null]
   CommentedByID uniqueidentifier [not null]
-  CreatedAt datetime2 [not null, default: `sysutcdatetime()`]
-  UpdatedAt datetime2
+  CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  UpdatedAt "datetime2(3)"
   RowVersion rowversion
 
   Indexes {
@@ -336,8 +338,8 @@ Table BreweryPostRating {
   BreweryPostID uniqueidentifier [not null]
   RatedByID uniqueidentifier [not null]
   Rating int [not null, note: 'CHECK Rating BETWEEN 1 AND 5']
-  ValidFrom datetime2 [not null, default: `sysutcdatetime()`]
-  ValidTo datetime2 [note: 'NULL marks the current rating; CHECK ValidTo > ValidFrom']
+  ValidFrom "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  ValidTo "datetime2(3)" [note: 'NULL marks the current rating; CHECK ValidTo > ValidFrom']
   RowVersion rowversion
 
   Indexes {
@@ -352,8 +354,8 @@ Table BreweryPostLike {
   BreweryPostLikeID uniqueidentifier [pk, default: `newsequentialid()`]
   BreweryPostID uniqueidentifier [not null]
   LikedByID uniqueidentifier [not null]
-  ValidFrom datetime2 [not null, default: `sysutcdatetime()`]
-  ValidTo datetime2 [note: 'NULL marks an active like; CHECK ValidTo > ValidFrom']
+  ValidFrom "datetime2(3)" [not null, default: `sysutcdatetime()`]
+  ValidTo "datetime2(3)" [note: 'NULL marks an active like; CHECK ValidTo > ValidFrom']
   RowVersion rowversion
 
   Indexes {

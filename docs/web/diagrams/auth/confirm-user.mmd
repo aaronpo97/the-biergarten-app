@@ -24,9 +24,10 @@ sequenceDiagram
 
     ConfirmHandler->>TokenSvc: ValidateConfirmationTokenAsync(token)
     activate TokenSvc
-    TokenSvc->>JWT: Validate against confirmation token secret, extract userId
+    TokenSvc->>JWT: ValidateJwtAsync(token, confirmationTokenSecret)
     activate JWT
-    JWT-->>TokenSvc: ValidatedToken or throws
+    JWT-->>TokenSvc: ClaimsPrincipal or throws
+    Note right of TokenSvc: Reads the user ID and username claims, then builds ValidatedToken
     deactivate JWT
     TokenSvc-->>ConfirmHandler: ValidatedToken
     deactivate TokenSvc

@@ -6,7 +6,7 @@ flowchart LR
     Start([start]) --> ParseArgs["Program.cs: root.Parse(args)"]
     ParseArgs --> ArgsValid{Arguments valid?}
     ArgsValid -- no --> LogErr[Print error / usage] --> Stop1([stop, exit 1])
-    ArgsValid -- yes --> BuildHost["Program.cs: Host.CreateApplicationBuilder()<br/>binds IExportService, ICuratedDataService, IEnrichmentService, IDataGenerator, IAddressService based on --mocked / --openai / --ollama"]
+    ArgsValid -- yes --> BuildHost["Program.cs: Host.CreateApplicationBuilder()<br/>binds IExportService and ICuratedDataService for each backend<br/>--mocked / --openai / --ollama select IEnrichmentService, IDataGenerator and IAddressService"]
     BuildHost --> CreateOrch["Program.cs: host.Services.GetRequiredService&lt;PipelineOrchestrator&gt;()"]
     CreateOrch --> Run["PipelineOrchestrator.RunAsync()"]
 
@@ -33,19 +33,17 @@ flowchart LR
     SamplePersona --> UserGen["IDataGenerator.PrepareUser(city, persona, name)<br/>IExportService.BeginGenerationRequestAsync saves the user prompt, then GenerationCall.RunAsync starts<br/>ChatClientDataGenerator requests schema-constrained JSON via IChatClient (--openai/--ollama), retries up to 3 attempts with the validation error replayed as feedback; MockDataGenerator (--mocked) returns deterministic hash-based output instead"]
 
     UserGen --> UserGenDone{Generation successful?}
-    UserGenDone -- yes --> UserPostProc["UserIdentity.BuildEmail(name), UserIdentity.GenerateDateOfBirth(random, today)<br/>email and date_of_birth are generated programmatically, never LLM-authored; generation + export run inside one try/catch per record"]
+    UserGenDone -- yes --> UserPostProc["UserIdentity.BuildUsername(candidate), IUserAccountProvisioner.ProvisionAsync() (IDs, password hash, avatar upload)<br/>UserIdentity.BuildEmail(name), UserIdentity.GenerateDateOfBirth(random, today)<br/>email and date_of_birth are generated programmatically, never LLM-authored; generation + export run inside one try/catch per record"]
     UserGenDone -- no --> UserGenFail["FailGenerationRequestAsync records the error; log warning: generation failed, skipping"] --> UserLoop
+    UserGenDone -- "GenerationEndpointException or DbException" --> FailUserBatch
 
     UserPostProc --> UserExport["IExportService.ProcessUserAsync(UserRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.User (FK CityID, GenerationRequestID) in its own transaction"]
     UserExport --> UserExportFail{Exception during insert?}
-    UserExportFail -- yes --> UserExportKind{Skippable exception?}
-    UserExportKind -- yes --> UserExportWarn["Log warning: export failed"] --> UserLoop
-    UserExportKind -- no, DbException or GenerationEndpointException --> FailUserBatch
+    UserExportFail -- "yes, DbException" --> FailUserBatch
     UserExportFail -- no --> UserLoop
     UserLoop -- done --> CompleteUserBatch["IExportService.CompleteGenerationBatchAsync(userBatchId, ...)<br/>sets Metadata.GenerationBatch status to Completed"]
     SkipCity2 ~~~ CompleteUserBatch
     UserGenFail ~~~ CompleteUserBatch
-    UserExportWarn ~~~ CompleteUserBatch
     UserExportFail ~~~ CompleteUserBatch
 
     CompleteUserBatch --> UserBatchThrew{RunAsync threw before completing?}
@@ -64,11 +62,11 @@ flowchart LR
     BrewGeocodeFailed -- no --> BrewPlaceholder["Log warning: could not reverse geocode; use placeholder AddressLine1, empty PostalCode"] --> BrewExport
     BrewGeocodeFailed -- yes --> BrewExport["IExportService.ProcessBreweryAsync(BreweryRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.Brewery (FK CityID, PostedByUserAccountID, GenerationRequestID) in its own transaction"]
     BrewExport --> BrewExportFail{Exception during insert?}
-    BrewExportFail -- yes --> BrewExportWarn["Log warning: export failed (per-record, pipeline continues)"] --> BrewLoop
+    BrewExportFail -- "yes, DbException" --> FailBrewBatch["IExportService.FailGenerationBatchAsync(batchId, exception.Message), then rethrows"] --> Stop1
     BrewExportFail -- no --> BrewLoop
+    BrewGenDone -- "GenerationEndpointException or DbException" --> FailBrewBatch
     BrewLoop -- done --> CompleteBrewBatch["IExportService.CompleteGenerationBatchAsync(breweryBatchId, ...)"]
     BrewGenFail ~~~ CompleteBrewBatch
-    BrewExportWarn ~~~ CompleteBrewBatch
     BrewExportFail ~~~ CompleteBrewBatch
 
     CompleteBrewBatch --> BeginBeerBatch["IExportService.BeginGenerationBatchAsync('Beer', generator.ModelName, generator.BeerSystemPrompt, exported breweries x BeersPerBrewery)"]
@@ -78,6 +76,9 @@ flowchart LR
     BeerGenDone -- yes --> BeerExport["IExportService.ProcessBeerAsync(BeerRecord)<br/>insert Generated.Beer in its own transaction"]
     BeerGenDone -- no --> BeerSkip["FailGenerationRequestAsync records the error; log warning, count a skipped beer"] --> BeerLoop
     BeerExport --> BeerLoop
+    BeerGenDone -- "GenerationEndpointException or DbException" --> FailBeerBatch["IExportService.FailGenerationBatchAsync(beerBatchId, exception.Message), then rethrows"] --> Stop1
+    BeerExport -- DbException --> FailBeerBatch
+    BeerLoop -- "done, each beer failed" --> FailBeerBatch
     BeerLoop -- done --> CompleteBeerBatch["IExportService.CompleteGenerationBatchAsync(beerBatchId, ...)"]
     BeerSkip ~~~ CompleteBeerBatch
 

@@ -31,7 +31,9 @@ no data flowing over them.
 
 The sequence diagram above shows call order; this shows which services are
 reachable from where. Only `web` publishes a host port, bound to
-`127.0.0.1` so a reverse proxy (outside this repo) is the only way in.
+`127.0.0.1` so a reverse proxy is the only way in. The live nginx config is in the
+`aaronpo97/ansible-project` repository, and `deploy/ansible/roles/biergarten_nginx`
+holds a reference copy of the vhost.
 `api`, `sqlserver`, and `seaweedfs` sit on `prodnet` with no published
 port at all.
 

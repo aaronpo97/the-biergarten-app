@@ -14,7 +14,7 @@ UsersSlice["Biergarten.Api.Features.Users"]
 EmailsSlice["Biergarten.Api.Features.Emails"]
 end
 
-subgraph FOUNDATION["Foundation (every DB-backed slice uses all three)"]
+subgraph FOUNDATION["Foundation"]
 direction LR
 Common["Biergarten.Api.Features/Common<br>(behaviours, ResponseBody, claims)"]
 Domain["Biergarten.Api.Domain"]
@@ -22,13 +22,20 @@ DBConn["Biergarten.Data (libs)"]
 end
 
 EmailTemplates["Biergarten.Api.EmailTemplates"]
+Storage["Biergarten.Storage (libs)"]
+Security["Biergarten.Security (libs)"]
 
 UsersSlice == uses UploadPhotoCommand ==> PhotoSlice
 EmailsSlice == handles UserRegisteredNotification & ConfirmationEmailResendRequestedNotification ==> UsersSlice
 BeerSlice --> FOUNDATION
 BrewerySlice --> FOUNDATION
-LocationsSlice --> FOUNDATION
+LocationsSlice --> Common
+LocationsSlice --> DBConn
 PhotoSlice --> FOUNDATION
 UsersSlice --> FOUNDATION
 EmailsSlice --> EmailTemplates
+EmailsSlice --> Domain
+UsersSlice --> Storage
+PhotoSlice --> Storage
+UsersSlice --> Security
 DBConn -- Dapper SQL, no ORM --> Tables[("SQL Server<br>Tables")]

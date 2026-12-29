@@ -33,12 +33,13 @@ representation.
 
 ### 1. Development (`docker-compose.dev.yaml`)
 
-**Purpose**: Local development with persistent data
+**Purpose**: Local development. The SQL Server volume persists, and each run of the
+schema jobs resets the databases (`CLEAR_DATABASE=true`).
 
 **Features**:
 
 - Persistent SQL Server volume
-- NuGet package cache volume (speeds up rebuilds)
+- NuGet package volume, mounted in the running `api` container
 - Swagger UI enabled (not served in Production; the OpenAPI document is)
 - Seed data included
 - Local Mailpit SMTP server for dev email testing
@@ -97,7 +98,8 @@ docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compo
 - Fresh database each run
 - All test suites execute in parallel
 - Test results exported to `./test-results/`
-- Containers auto-exit after completion
+- Test containers and one-shot jobs exit when they finish; `sqlserver` and
+  `seaweedfs` run until `down`
 - Fully isolated testnet network
 
 **Services**:
@@ -237,11 +239,12 @@ echo "$DEPLOY_TOKEN" | docker login registry.gitlab.com -u <deploy-token-usernam
 
 #### Deploying with Ansible
 
-The `deploy/ansible/` directory at the repository root automates this on the VPS: it
+The `deploy/ansible/` directory automates this on the VPS: it
 logs in to the GitLab container registry from a Vault-stored deploy token, pulls the images for a required
 `-e image_tag=...`, templates `.env.prod`, runs both schema migrations
 (`schema-application`, then `schema-application-staging`) on every
-deploy, and brings the stack up. The first deploy additionally creates the
+deploy (`skip_migrate=true` skips them for a rollback), and brings the stack up.
+The first deploy additionally creates the
 volumes and runs `pipeline-transform-load`, only when
 `biergarten_init=true` and `confirm_seed=true` are both passed. See [Ansible
 deployment](../ansible/) for usage, rollback and risks. The commands in the
@@ -275,14 +278,18 @@ healthy, and before `pipeline-transform-load`.
 
 `sqlserver`, `api`, `seaweedfs` and `web` run under
 `restart: unless-stopped`, so the stack returns on its own after a container
-crash, a Docker daemon restart or a host reboot, provided Docker itself starts
-at boot (`systemctl enable docker`). The migrate and seed jobs stay out of the
-stack, so a reboot leaves them alone.
+crash, a Docker daemon restart or a host reboot, provided the Docker daemon starts
+at boot. The Ansible deploy uses a rootless daemon, which needs
+`loginctl enable-linger biergarten-deploy` and `systemctl --user enable docker`.
+A system daemon needs `systemctl enable docker`. The migrate and seed jobs stay
+out of the stack, so a reboot leaves them alone.
 
 The daemon replays restart policies without replaying the `depends_on` graph, so
 after a reboot the containers come back in arbitrary order and each one
-tolerates a dependency that arrives late. `api` opens its database and S3
-connections lazily, per request, and `web` answers with its own error
+tolerates a dependency that arrives late. `api` opens the database and S3
+connections for requests lazily. Its featured-brewery background service also
+queries the database at startup, and retries a failed run after a delay that
+doubles each time. `web` answers with its own error
 states while `api` is still coming up.
 
 Health checks report when the stack has converged:
@@ -337,9 +344,11 @@ fails.
 
 #### First deploy and reset order
 
-The Ansible playbook performs this sequence for you (see
-[Deploying with Ansible](#deploying-with-ansible)). To do it by hand on a fresh
-host, run the steps in this order:
+The Ansible playbook automates the first deploy (see
+[Deploying with Ansible](#deploying-with-ansible)). It starts only `sqlserver` and
+`seaweedfs`, migrates, seeds, and then starts the full stack. The manual steps
+below start the full stack first, so they end with `restart api`. On a fresh host,
+run them in this order:
 
 ```bash
 docker volume create biergartendata-prod
@@ -450,8 +459,10 @@ graph TD
     H --> C[pipeline-transform-load: completes successfully]
     G --> C
     C --> D[api-specs / unit-tests: start when ready]
-    C --> W[web-tests: no depends_on, starts at once]
+    W[web-tests: no depends_on, starts at once]
     E --> API[dev api: starts when ready]
+    C --> API
+    API --> WEB[dev web: starts after api starts]
 ```
 
 In development, `pipeline` also depends on `seaweedfs`
@@ -468,7 +479,11 @@ happens on a host reboot.
 
 ```yaml
 healthcheck:
-  test: ['CMD-SHELL', "sqlcmd -S localhost -U sa -P '${DB_PASSWORD}' -C -Q 'SELECT 1'"]
+  test:
+    [
+      'CMD-SHELL',
+      "/opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '${DB_PASSWORD}' -C -Q 'SELECT 1' || exit 1",
+    ]
   interval: 10s
   timeout: 5s
   retries: 12
@@ -490,14 +505,16 @@ api:
 
 **Development**:
 
-- `sqlserverdata-dev` - Database files persist between restarts
-- `nuget-cache-dev` - NuGet package cache (speeds up builds)
+- `sqlserverdata-dev` - Database files. The volume persists; the schema jobs drop
+  and recreate the databases
+- `nuget-cache-dev` - Mounted at `/root/.nuget/packages` in the running `api`
+  container. Image builds use the Docker layer cache
 - `seaweedfsdata-dev` - SeaweedFS object storage data persists between restarts
 
 **Testing**:
 
-- `sqlserverdata-test` - Temporary, typically removed after tests
-- `seaweedfsdata-test` - Temporary SeaweedFS object storage data, removed with the test stack
+- `sqlserverdata-test` - Test database files, removed by `down -v`
+- `seaweedfsdata-test` - SeaweedFS object storage data for tests, removed by `down -v`
 
 **Production**:
 
@@ -521,7 +538,18 @@ folder that holds the file:
 | `docker-compose.prod.yaml`                          | `biergarten`      | external volumes, see below          |
 
 Before the names were set, the project name came from the old `web/` folder, so
-an older local dev database is in `web_sqlserverdata-dev`. To keep that data, copy
+an older local dev database is in `web_sqlserverdata-dev`.
+
+> **Warning:** The next `up` of the dev or database-only stack drops and recreates
+> the app and pipeline databases (`CLEAR_DATABASE=true`), which includes copied
+> data. Keep the `web_*` volumes while you need the data. To keep the copied data,
+> do the copy steps below, and then start only `sqlserver`:
+>
+> ```bash
+> docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compose.db.yaml up -d sqlserver
+> ```
+
+To keep that data, copy
 it once into the new volume, then remove the old stopped containers that still
 hold the `dev-env-*` names:
 
@@ -559,7 +587,7 @@ declared `external: true`. Compose removes only the volumes it owns, so
 `docker compose down -v` tears the stack down and leaves the database and the
 uploaded photos in place. Deleting them takes an explicit `docker volume rm`.
 
-The trade-off is that Compose creates neither one, and `up` fails with a clear
+The trade-off is that Compose creates none of them, and `up` fails with a clear
 error until all three exist, hence the `docker volume create` step in
 [Deploy Production](#3-production-docker-composeprodyaml). External volumes also
 carry their literal name rather than a `<project>_` prefix, so
@@ -567,9 +595,12 @@ carry their literal name rather than a `<project>_` prefix, so
 `dataprotection-prod` unprefixed, unlike the `biergarten-dev_` and `biergarten-test_` prefixed volumes of the dev
 and test stacks.
 
-Both live under `/var/lib/docker/volumes`. To put them on a specific disk, point
-the daemon's `data-root` at it in `/etc/docker/daemon.json`, or mount the disk
-at `/var/lib/docker`.
+With a system daemon, all three live under `/var/lib/docker/volumes`. With the
+rootless daemon of the Ansible deploy, they live under
+`~/.local/share/docker/volumes` of the deploy user. To put them on a specific
+disk, set the daemon's `data-root` (`/etc/docker/daemon.json`, or
+`~/.config/docker/daemon.json` for a rootless daemon), or mount the disk at the
+data directory.
 
 Back up the database through SQL Server rather than by copying its files, since
 a file copy taken while the engine is running can be torn:
@@ -595,11 +626,13 @@ SQL Server 2025 upgrades 2022 database files in place on first start, and the
 upgrade cannot be reversed, so take a backup first.
 
 1. Back up the database with the `BACKUP DATABASE` command shown above.
-2. Stop the stack: `docker compose -f docker-compose.<env>.yaml down` (omit
-   `-v`).
+2. Stop the stack (omit `-v`):
+   `docker compose --env-file deploy/compose/.env.<env> -f deploy/compose/docker-compose.<env>.yaml down`.
 3. Pull the new image and start the stack. The existing volume
    (`sqlserverdata-dev`, `biergartendata-prod`) is mounted unchanged and the
    engine upgrades the files at startup.
+   On dev, a full `up` also drops and recreates the databases
+   (`CLEAR_DATABASE=true`). To keep the upgraded data, start only `sqlserver`.
 4. Check `docker logs <env>-env-sqlserver` for the upgrade messages and wait for
    the `sqlcmd` healthcheck to report healthy.
 
@@ -616,7 +649,8 @@ Each environment uses isolated bridge networks:
 
 ## Environment variables
 
-All containers are configured via environment variables from `.env` files:
+All containers except `mailpit` and `web-tests` get environment variables from
+`.env` files:
 
 ```yaml
 env_file: '.env.dev' # or .env.test, .env.prod
@@ -671,8 +705,8 @@ docker compose --env-file deploy/compose/.env.dev -f deploy/compose/docker-compo
 # Interactive shell
 docker exec -it dev-env-api bash
 
-# Run command (replace <db-password> with the value of DB_PASSWORD from .env.dev)
-docker exec dev-env-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '<db-password>' -C
+# Open sqlcmd (replace <db-password> with the value of DB_PASSWORD from .env.dev)
+docker exec -it dev-env-sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P '<db-password>' -C
 ```
 
 ### Restart services

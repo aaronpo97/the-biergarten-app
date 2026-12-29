@@ -46,7 +46,7 @@ sequenceDiagram
         alt Already confirmed
             ResendHandler->>ResendHandler: return silently (no-op)
         else Not yet confirmed
-            ResendHandler->>TokenSvc: GenerateConfirmationToken(user)
+            ResendHandler->>TokenSvc: GenerateConfirmationToken(user.Id, user.UserName)
             activate TokenSvc
             TokenSvc-->>ResendHandler: confirmation token
             deactivate TokenSvc

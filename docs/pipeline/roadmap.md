@@ -82,11 +82,12 @@ concurrency would actually buy here and what it would take.
       other fixtures.
 - [x] `LoadPersonas()` / `personas.json`.
 - [x] `LoadForenamesByCountry()` / `LoadSurnamesByCountry()` (two methods, not
-      one combined call), parsing vendored CC0 data — see
+      one combined call), parsing vendored CC0 data plus
+      `wikidata-names-by-country.json` — see
       [ethics-and-known-issues.md](../../pipeline/ethics-and-known-issues/) for
-      provenance. Deliberately not pre-paired or filtered to `locations.json`'s
-      countries, to keep per-forename gender and support more countries later
-      without re-sourcing.
+      provenance. The vendored files keep their full country lists and unpaired
+      names, which keeps per-forename gender and supports more countries. The
+      Wikidata file fills gaps for countries in `locations.json`.
 - [ ] No in-memory substitute for `CuratedJsonDataService`. `--mocked` runs
       still read the real JSON fixtures from disk; only `IDataGenerator`,
       `IEnrichmentService`, and `IAddressService` swap to mock implementations.
@@ -96,9 +97,10 @@ concurrency would actually buy here and what it would take.
 
 ## 3. Policy / strategy layer
 
-Entirely absent — no `Policy`/`Strategy`-shaped folder exists under
-`Biergarten.Pipeline` today. The judgment calls each stage makes are hardcoded
-inline:
+Partly built. Brewery ownership (`IBreweryOwnerStrategy`,
+`RoundRobinBreweryOwnerStrategy`) and beer style selection
+(`BeerSelectionStrategy`) are strategy types in `Orchestration/`. City sampling
+and context selection are inline:
 
 - [ ] `WikipediaEnrichmentService.GetLocationContextAsync` reads the
       revisions that each city cites in `locations.json`; no `ContextStrategy`
@@ -153,8 +155,8 @@ inline:
 
 - [x] `IExportService`/`SqlServerExportService` write directly into the
       `Generated`/`Reference`/`Metadata` schemas on SQL Server — there is no
-      intermediate file; every run writes straight into the same database the
-      rest of the app's schema lives in.
+      intermediate file; every run writes straight into the pipeline database
+      (`PIPELINE_DB_NAME`), which is separate from the app database.
 - [x] One `Metadata.GenerationBatch` row per entity type per run, tracking
       requested/generated/accepted/rejected counts and a
       Pending/Running/Completed/Failed status. `PipelineOrchestrator`'s
@@ -196,7 +198,7 @@ inline:
 `apps/pipeline/src/Biergarten.Pipeline/Orchestration/`.
 
 - [ ] Enrichment, user generation, and brewery generation each run as one
-      sequential `foreach` loop in `PipelineOrchestrator.RunAsync` — nothing
+      sequential `foreach` loop in `PipelineOrchestrator` — nothing
       fans out per-city work concurrently, and user generation fully completes
       (including every export) before brewery generation starts.
 - [ ] The Wikipedia (one call per uncached cited revision) and Nominatim (one call per brewery)
@@ -229,29 +231,32 @@ inline:
       scaling benefit never applies — only its complexity cost would. Treat it
       as a hybrid: filters inside a phase, a synchronous barrier between phases,
       not one pipeline for the whole run.
-- [ ] No shared `IFilter<TIn, TOut>` abstraction exists; the producer/LLM-
-      worker/SQL-worker loops in Phases 0/1a/1b are near-duplicates of each
-      other (bounded-channel read/write, batch-size check, commit). A generic
+- [ ] No shared `IFilter<TIn, TOut>` abstraction exists. In the planned
+      design, the producer/LLM-worker/SQL-worker loops in Phases 0/1a/1b would
+      be near-duplicates of each other (bounded-channel read/write, batch-size
+      check, commit). A generic
       filter runner — reading and writing the channels, enforcing bounded
       capacity, retrying rate-limited calls with backoff, and applying one error
-      policy (fail the batch vs. log-and-skip) — would replace all three without
-      changing their behavior.
+      policy (fail the batch vs. log-and-skip) — would serve all three with the
+      same behavior.
 - [ ] Routing decisions sit inline inside a worker's loop rather than as their
       own filter stage — `BeerSelectionStrategy.SelectStyles` (a static class today) runs as a step
       inside the beer loop in `GenerateBeersAsync`, not a filter ahead of it. The orchestrator's
       job should be wiring filters together, not performing selection logic
       itself.
-- [ ] `userPool`/`breweryPool`/`beerPool` are mutable lists one phase's SQL
-      worker appends to while a later phase reads — safe only because the
-      `Task.WhenAll` barrier between phases happens to enforce it. Treating each
-      pool as a read-only snapshot handed to the next phase, rather than a
+- [ ] In the planned design, `userPool`/`breweryPool`/`beerPool` are mutable
+      lists that one phase's SQL worker appends to and a later phase reads. The
+      `Task.WhenAll` barrier between phases makes this safe. Today, sequential
+      `await` calls order the `exportedUsers` and `exportedBreweries` lists.
+      Treating each pool as a read-only snapshot handed to the next phase,
+      rather than a
       mutable list a later phase could in principle still be appending to, would
       make that invariant explicit instead of relying on the barrier alone.
-- [ ] Retries aren't idempotent: a retried `ProcessBreweryAsync`/
-      `ProcessUserAsync` call has no stable key to upsert on, so retrying after
-      a partial failure can insert a duplicate row. Deriving a deterministic ID
-      from the seed plus a natural key (city + generation order) and upserting
-      on it would make retries safe, once §4's retry logic is ever allowed to
+- [ ] The SQL writes are plain inserts. A retried `ProcessBreweryAsync`/
+      `ProcessUserAsync` call after a successful commit fails on the unique
+      `GenerationRequestID` constraint. Deriving a deterministic ID from the
+      seed plus a natural key (city + generation order) and upserting on it
+      would make retries safe, once §4's retry logic is ever allowed to
       retry past the LLM call into the SQL write. Turning Checkin/Rating into
       full filter pipelines, per-message seeded randomness (the actual fix for
       the `--seed` best-effort limitation below), and a dead-letter channel for
@@ -259,15 +264,18 @@ inline:
       worth revisiting if throughput or reproducibility become real
       requirements, not before.
 - [ ] `PipelineOrchestrator` draws from one `Random _random` instance for the
-      whole run (`Orchestration/PipelineOrchestrator.cs:38-40`), which is not
-      thread-safe for concurrent callers. Once Checkin and Follow generation run
+      whole run (`Orchestration/PipelineOrchestrator.cs:38-40`). With `--seed`,
+      this is a seeded instance that only one caller at a time can use safely.
+      Without `--seed`, it is `Random.Shared`, which is thread-safe. Once
+      Checkin and Follow generation run
       as concurrent `Task`s (§6), both draw from `_random`; access needs at
       least a lock so it doesn't corrupt internal state, but no amount of
       locking keeps `--seed` byte-reproducible once two workers race for the
       next draw — the draw order depends on I/O scheduling, not just the seed.
-      Treat `--seed` as best-effort (roughly similar runs) once this lands; it
-      stays a strict reproducibility guarantee only for the fully sequential
-      `--mocked` path.
+      Treat `--seed` as best-effort (roughly similar runs) once this lands. In
+      the sequential code today, `--seed` fixes the sampled choices, also in
+      `--mocked` runs. Account IDs, avatar photo IDs, timestamps, and dates of
+      birth can differ between runs.
 - [ ] Users, breweries and beers each run in one sequential loop today: the
       LLM call and the SQL write for one record finish before the next record
       starts. Checkin and Rating generation, once built, would call
@@ -302,12 +310,13 @@ inline:
 
 `apps/pipeline/src/Biergarten.Pipeline/`, `Biergarten.Pipeline.csproj`.
 
-- [x] `locations.json`, `personas.json`, `forenames-by-country.json`,
-      `surnames-by-country.json`, and `beer-styles.json` all copy to the build
-      output via
-      `<Content Include="..." CopyToOutputDirectory=     "PreserveNewest" />`
-      entries, and transitively into `Biergarten.Pipeline.Tests`'s output through
-      the project reference.
+- [x] `locations.json`, `citations.json`, the two JSON Schema files,
+      `personas.json`, `forenames-by-country.json`, `surnames-by-country.json`,
+      `wikidata-names-by-country.json`, `beer-styles.json`, and the prompt files
+      all copy to the build output through
+      `<Content Include="..." CopyToOutputDirectory="PreserveNewest" />` entries,
+      and transitively into `Biergarten.Pipeline.Tests`'s output through the
+      project reference.
 - [x] Beer generation needs no new fixture: it reads the curated
       `beer-styles.json`, and `MockDataGenerator` derives each beer from the
       brewery and style.

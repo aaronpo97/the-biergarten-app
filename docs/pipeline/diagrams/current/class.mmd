@@ -56,7 +56,22 @@ classDiagram
     class UserIdentity {
         <<static>>
         +BuildEmail(name, usedLocalParts) string
+        +BuildUsername(candidate, usedUsernames) string
         +GenerateDateOfBirth(random, today) DateOnly
+    }
+
+    class IUserAccountProvisioner {
+        <<interface>>
+        +ProvisionAsync(cancellationToken) Task~ProvisionedUserAccount~
+    }
+
+    class UserAccountProvisioner {
+        +ProvisionAsync(cancellationToken) Task~ProvisionedUserAccount~
+    }
+
+    class BeerSelectionStrategy {
+        <<static>>
+        +SelectStyles(styles, count, random) IReadOnlyList~BeerStyle~
     }
 
     class ICuratedDataService {
@@ -365,6 +380,9 @@ classDiagram
     PipelineOrchestrator *-- IAddressService : owns
     PipelineOrchestrator *-- IExportService : owns
     PipelineOrchestrator *-- IBreweryOwnerStrategy : owns
+    PipelineOrchestrator *-- IUserAccountProvisioner : owns
+    PipelineOrchestrator ..> BeerSelectionStrategy : uses
+    IUserAccountProvisioner <|.. UserAccountProvisioner : implements
     PipelineOrchestrator ..> CoordinateJitter : uses
     PipelineOrchestrator ..> UserIdentity : uses
     PipelineOrchestrator ..> PipelineResult : returns

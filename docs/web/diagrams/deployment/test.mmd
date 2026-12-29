@@ -21,6 +21,7 @@ sequenceDiagram
     TestGenSchema->>TestDB: Publish pipeline schema (separate database)
     TestPipeline-->>TestGenSchema: depends_on (completed)
     TestPipeline-->>TestSeaweedFS: depends_on (started)
+    TestPipeline->>TestSeaweedFS: Upload user avatars
     TestPipeline->>TestDB: Generate mocked brewery/user data (pipeline database)
     TestLoad-->>TestStaging: depends_on (completed)
     TestLoad-->>TestPipeline: depends_on (completed)

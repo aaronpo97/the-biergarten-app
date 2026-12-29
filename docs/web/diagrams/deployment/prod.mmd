@@ -8,6 +8,7 @@ sequenceDiagram
 
     ProdAPI-->>ProdS3: depends_on: seaweedfs healthy
     ProdWeb-->>ProdAPI: depends_on: api healthy
+    ProdWeb->>ProdAPI: http://api:8080
     ProdAPI->>ProdDB: Connect and serve
     ProdAPI->>ProdS3: Store and read photos
     Note over ProdDB: Migrating and seeding are separate run-once jobs,<br/>run at deploy time rather than by the stack

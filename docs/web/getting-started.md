@@ -1,7 +1,7 @@
 ---
 title: Getting started — local setup for backend and frontend
 description: 'Local setup guide for the .NET backend and React Router frontend.'
-lastUpdated: 2026-12-28
+lastUpdated: 2026-12-29
 tags:
   - getting-started
   - setup
@@ -14,8 +14,8 @@ This guide covers local setup for the Biergarten stack: the .NET backend in
 
 ## Prerequisites
 
-- **.NET SDK 10+**
-- **Node.js 22+**
+- **.NET SDK 10.0.101+**
+- **Node.js 22.22+**
 - **Docker Desktop** or equivalent Docker Engine setup
 
 ## Recommended path: Docker for backend, Node for frontend
@@ -141,6 +141,15 @@ npm run test:storybook
 npm run test:storybook:playwright
 ```
 
+### Build without the SQL database projects
+
+`Biergarten.Code.slnf` contains the projects of `Biergarten.slnx` except the SQL database projects.
+Use it to build the .NET code only.
+
+```bash
+dotnet build Biergarten.Code.slnf
+```
+
 ## Manual backend setup
 
 If you do not want to use Docker, you can run the backend locally.
@@ -164,6 +173,11 @@ export SEAWEEDFS_SERVICE_URL="http://localhost:8333"
 export SEAWEEDFS_ACCESS_KEY_ID="<generated>"
 export SEAWEEDFS_SECRET_ACCESS_KEY="<generated>"
 export SEAWEEDFS_BUCKET="my-bucket"
+# Email: an SMTP server, for example Mailpit
+export SMTP_HOST="localhost"
+export SMTP_PORT="1025"
+export SMTP_USE_SSL="false"
+export SMTP_FROM_EMAIL="noreply@thebiergarten.app"
 ```
 
 ### 2. Publish the schemas and load seed data
@@ -176,7 +190,7 @@ schema (in a second database). Then run the generator and the loader.
 # Run from the repo root.
 dotnet tool install -g microsoft.sqlpackage  # once per machine
 export PIPELINE_DB_NAME="BiergartenPipeline"
-PIPELINE_DB_CONNECTION_STRING="Server=localhost,1433;Database=$PIPELINE_DB_NAME;User Id=sa;Password=YourStrong!Passw0rd;TrustServerCertificate=True;"
+PIPELINE_DB_CONNECTION_STRING="Server=$DB_SERVER;Database=$PIPELINE_DB_NAME;User Id=$DB_USER;Password=$DB_PASSWORD;TrustServerCertificate=True;"
 
 # App schema
 dotnet build apps/database/Biergarten.Database.Application/Biergarten.Database.Application.sqlproj

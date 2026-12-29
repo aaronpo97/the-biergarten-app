@@ -21,21 +21,22 @@ Numbers in square brackets refer to [References](#references).
 
 ## Summary
 
-| Decision                                                                                                                | Applies to                                                                      | Sources             |
-| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------- |
-| [D1. One SQL batch per write](#d1-one-sql-batch-per-write)                                                              | All writes                                                                      | [1]–[3]             |
-| [D2. Optimistic concurrency with `RowVersion`](#d2-optimistic-concurrency-with-rowversion)                              | Update, delete                                                                  | [4]–[6]             |
-| [D3. Authorization in the handler, `RowVersion` guard in SQL](#d3-authorization-in-the-handler-rowversion-guard-in-sql) | Update, delete                                                                  | [7]–[14]            |
-| [D4. Creates rely on the foreign key, with no lock](#d4-creates-rely-on-the-foreign-key-with-no-lock)                   | Create                                                                          | [1], [2], [15]–[20] |
-| [D5. Child rows cascade from their parent](#d5-child-rows-cascade-from-their-parent)                                    | Delete                                                                          | [21], [22]          |
-| [D6. A check before an insert holds `UPDLOCK, HOLDLOCK`](#d6-a-check-before-an-insert-holds-updlock-holdlock)           | Follow, brewery and beer rating, beer like, avatar, cover photo, brewery delete | [23]–[30]           |
-| [D7. Closing a validity window in the same millisecond](#d7-closing-a-validity-window-in-the-same-millisecond)          | Beer rating, remove beer rating, unlike beer, set avatar, set cover photo       | None                |
-| [D8. One SQL statement per read](#d8-one-sql-statement-per-read)                                                        | All reads                                                                       | [24], [31]          |
+| Decision                                                                                                                | Applies to                                                                                                                                  | Sources             |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- |
+| [D1. One SQL batch per write](#d1-one-sql-batch-per-write)                                                              | All writes                                                                                                                                  | [1]–[3]             |
+| [D2. Optimistic concurrency with `RowVersion`](#d2-optimistic-concurrency-with-rowversion)                              | Update and delete of posts and accounts                                                                                                     | [4]–[6]             |
+| [D3. Authorization in the handler, `RowVersion` guard in SQL](#d3-authorization-in-the-handler-rowversion-guard-in-sql) | Update, delete                                                                                                                              | [7]–[14]            |
+| [D4. Creates rely on the foreign key, with no lock](#d4-creates-rely-on-the-foreign-key-with-no-lock)                   | Create                                                                                                                                      | [1], [2], [15]–[20] |
+| [D5. Child rows cascade from their parent](#d5-child-rows-cascade-from-their-parent)                                    | Delete                                                                                                                                      | [21], [22]          |
+| [D6. A check before an insert holds `UPDLOCK, HOLDLOCK`](#d6-a-check-before-an-insert-holds-updlock-holdlock)           | Follow, brewery and beer rating, beer like, avatar, cover photo, brewery delete, account update and delete, password change, token rotation | [23]–[30]           |
+| [D7. Closing a validity window in the same millisecond](#d7-closing-a-validity-window-in-the-same-millisecond)          | Beer rating, remove beer rating, unlike beer, set avatar, set cover photo                                                                   | None                |
+| [D8. One SQL statement per read](#d8-one-sql-statement-per-read)                                                        | All reads                                                                                                                                   | [24], [31]          |
 
 ## D1. One SQL batch per write
 
 The repository sends each write as one SQL batch, in one round trip.
 The batch starts with `SET XACT_ABORT ON`.
+[Database — Writes](../database/#writes) lists the batches that omit it.
 When a write needs a transaction, `BEGIN TRAN` and `COMMIT` are in the batch text.
 The repository does not use a `DbTransaction`, because `BeginTransactionAsync` and `CommitAsync`
 are each one more round trip.
@@ -47,7 +48,9 @@ are each one more round trip.
 
 ## D2. Optimistic concurrency with `RowVersion`
 
-An update or delete has `RowVersion = @RowVersion` in its `WHERE` clause.
+An update or delete of a brewery post, a beer post or an account has `RowVersion = @RowVersion`
+in its `WHERE` clause.
+Profile updates, unfollow, rating removal and unlike use no row version.
 If another request changed the row, the statement changes 0 rows and the batch raises `50409`
 (409 Conflict).
 The repository holds no lock between the handler's read and the write.
@@ -132,6 +135,8 @@ END CATCH;
 
 A create that writes two tables puts `BEGIN TRAN` and `COMMIT` inside the `TRY`.
 Its `CATCH` starts with `IF XACT_STATE() <> 0 ROLLBACK;` [1], [2].
+`DapperUserStore.CreateAsync` is an exception: it has no `TRY` block.
+Its second row references the first row of the same batch.
 
 The earlier design checked the referenced rows first, under `REPEATABLEREAD`, and then inserted.
 That design held locks and used more round trips.
@@ -164,6 +169,8 @@ A create of a child row that cascades from an existing parent row
 ([D5](#d5-child-rows-cascade-from-their-parent)) reads the parent row `WITH (HOLDLOCK)` inside
 `BEGIN TRAN`, raises `50404` if it is absent, and then inserts.
 `BeerCommentRepository.CreateAsync` uses this for the `Beer.BeerPost` row.
+`RefreshTokenRepository.AddAsync` and `UserProfileRepository.CreateProfileAsync` are exceptions.
+Their parent is the `Auth.UserAccount` row, and they insert with no lock on that row.
 
 The cascade delete locks the parent row and then the child rows [28], [29].
 An `INSERT` alone locks the new child row first and the parent row second, for the foreign key
@@ -206,7 +213,7 @@ The batch reads the checked rows `WITH (UPDLOCK, HOLDLOCK)` and keeps the lock u
 | `BeerRatingRepository.UpsertAsync`                             | The account row in `Auth.UserAccount` (shared `HOLDLOCK`), the beer row in `Beer.BeerPost` (shared `HOLDLOCK`), then the active rating key (`UPDLOCK, HOLDLOCK`)                                                                                                                         | Two requests both close the active rating and insert a new one. The second fails on `UX_BeerPostRating_ActiveOne`.                                                                                |
 | `BeerLikeRepository.LikeAsync`                                 | The account row in `Auth.UserAccount` (shared `HOLDLOCK`), the beer row in `Beer.BeerPost` (shared `HOLDLOCK`), then the active like key (`UPDLOCK, HOLDLOCK`)                                                                                                                           | Two requests both insert an active like. The second fails on `UX_BeerPostLike_ActiveOne`.                                                                                                         |
 | `UserProfileRepository.SaveAvatarAsync`, `SaveCoverPhotoAsync` | The profile row in `Social.UserProfile`                                                                                                                                                                                                                                                  | Two requests both insert an active row. The second fails on `UX_UserAvatar_ActiveOne` or `UX_UserCoverPhoto_ActiveOne`.                                                                           |
-| `BreweryRepository.DeleteAsync`                                | The brewery's rows in `Beer.BeerPost`                                                                                                                                                                                                                                                    | A beer insert after the check makes the delete fail with error 547, not with its 409.                                                                                                             |
+| `BreweryRepository.DeleteAsync`                                | The brewery row (`XLOCK, HOLDLOCK` with its `RowVersion`), then the brewery's rows in `Beer.BeerPost`                                                                                                                                                                                    | A beer insert after the check makes the delete fail with error 547, not with its 409.                                                                                                             |
 | `DapperUserStore.UpdateAsync`                                  | The account row in `Auth.UserAccount` (the `UPDATE` takes it first), then the account key in `Auth.UserVerification`                                                                                                                                                                     | Two confirmations both insert. The second fails on `AK_UserVerification_UserAccountID`.                                                                                                           |
 | `DapperUserStore.SetPasswordHashAsync`                         | The account row in `Auth.UserAccount` (`UPDLOCK, HOLDLOCK`)                                                                                                                                                                                                                              | Two password changes both insert a credential, and the account has two active credentials. An account delete can deadlock with the change.                                                        |
 | `DapperUserStore.DeleteAsync`                                  | The account row in `Auth.UserAccount` (`XLOCK, HOLDLOCK` with its `RowVersion`), the liked and rated rows in `Brewery.BreweryPost` and then `Beer.BeerPost` (shared `HOLDLOCK`), then the key ranges of the account in both `Social.UserFollow` indexes (the follow deletes, `HOLDLOCK`) | A like, rating or post delete at the same time can deadlock with the account delete. A follow insert after the follow deletes makes it fail with error 547, and the caller gets the wrong reason. |
@@ -217,7 +224,7 @@ The rules:
 - Use `UPDLOCK` and `HOLDLOCK` together.
   `HOLDLOCK` locks the key range, so it also locks a key that does not exist.
   `UPDLOCK` lets only one request hold the lock, so the second request waits before its check.
-- Read the checked rows through a unique index whose key matches the `WHERE` clause.
+- Read the checked rows through an index whose key matches the `WHERE` clause.
   Without that index, `HOLDLOCK` locks every row and range that the scan reads.
 - If the checked row can be absent, lock a parent row that always exists.
   For example, the first avatar has no active row, so the batch locks the profile row.
@@ -225,9 +232,10 @@ The rules:
   ([D5](#d5-child-rows-cascade-from-their-parent)), lock the parent row first.
   The cascade delete also starts at the parent row.
   When both writes lock the parent row first, they cannot deadlock.
-- A write that adds a child row for an account locks the account row first (shared `HOLDLOCK`),
-  then the post row.
-  An account delete starts at the account row, so the two writes cannot deadlock.
+- A rating, a like and a token rotation lock the account row first (shared `HOLDLOCK`).
+  A rating and a like then lock the post row.
+  An account delete starts at the account row, so these writes and the delete cannot deadlock.
+  Comment, follow and beer creates do not lock the account row.
   An absent account raises `50404`.
 - An account delete removes child rows of many posts.
   It locks those post rows (shared `HOLDLOCK`), breweries before beers, before it deletes the
@@ -286,7 +294,8 @@ Evidence:
 
 Limits of the evidence:
 
-- No test in this repository runs these writes from concurrent sessions.
+- `Biergarten.Api.Specs` runs concurrent avatar uploads and concurrent cover photo uploads.
+  No test runs the other writes from concurrent sessions.
 - [28] shows the operator order of the delete plan, not the order in which it takes locks.
   The parent-first lock order is a deduction from that plan.
   This repository does not have a test that shows it.
@@ -333,9 +342,18 @@ SET @ChangedAt = ISNULL(@ChangedAt, @Now);
 
 A read is one SQL statement, sent in one round trip, for the same reason as
 [D1](#d1-one-sql-batch-per-write).
+These reads are exceptions:
+
+- `GetByBreweryAsync` and `GetByBeerAsync` send two statements in one batch.
+  The first statement finds whether the parent row exists.
+- The find methods of `DapperUserStore` send three queries in sequence: the account, the password
+  hash and the email confirmation.
+
 When the result depends on more than one table, or on a fallback, the statement contains that
 logic, for example as a subquery, `ISNULL` or a common table expression.
 The handler does not join the results of more than one repository call.
+`GetFollowingHandler` is an exception: it calls `userManager.FindByIdAsync` to find the user, then
+`GetFollowingAsync`.
 
 `FeaturedBreweryRepository.GetFeaturedAsync` is an example.
 One statement chooses the brewery of the current window, or the most recently posted brewery, and

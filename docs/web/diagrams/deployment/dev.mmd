@@ -11,6 +11,7 @@ sequenceDiagram
     participant DevLoad as Loader (run-once)<br/>pipeline-transform-load
     participant DevAPI as API Container<br/>ASP.NET Core 10<br/>:8080 HTTP (8081 published, unused)
     participant DevMailpit as Mailpit<br/>:8025 Web UI / :1025 SMTP
+    participant DevWeb as web container<br/>React Router SSR<br/>:3000
     end
 
     Developer->>Host: docker compose up
@@ -22,6 +23,7 @@ sequenceDiagram
     DevGenSchema->>DevDB: Publish pipeline schema (separate database)
     DevPipeline-->>DevGenSchema: depends_on (completed)
     DevPipeline-->>DevSeaweed: depends_on (started)
+    DevPipeline->>DevSeaweed: Upload user avatars
     DevPipeline->>DevDB: Generate mocked brewery/user data (pipeline database)
     DevLoad-->>DevStaging: depends_on (completed)
     DevLoad-->>DevPipeline: depends_on (completed)
@@ -29,5 +31,9 @@ sequenceDiagram
     DevAPI-->>DevLoad: depends_on (completed)
     DevAPI-->>DevSeaweed: depends_on (started)
     DevAPI->>DevDB: Connect and serve
-    DevAPI-->>DevMailpit: SMTP_HOST/PORT
+    DevAPI->>DevSeaweed: Store and read photos
+    DevAPI->>DevMailpit: Send email (SMTP_HOST/PORT)
+    DevWeb-->>DevAPI: depends_on (started)
+    DevWeb->>DevAPI: http://api:8080
     Host->>DevAPI: http://localhost:8080
+    Host->>DevWeb: http://localhost:3000

@@ -19,17 +19,16 @@ The Biergarten API validates JSON Web Tokens (JWTs) across three token types:
 | **Refresh Tokens**      | 21 days    | Obtaining new access tokens |
 | **Confirmation Tokens** | 30 minutes | Email confirmation          |
 
-These are the lifetimes baked into the token, from the
-`TokenServiceExpirationHours` constants. Validation does not override
-`TokenValidationParameters.ClockSkew`, so the framework default of five minutes
-applies on top: a token is accepted for roughly five minutes past its stated
-expiry.
+The `TokenServiceExpirationHours` constants set the lifetime in each token.
+Validation uses the framework default `TokenValidationParameters.ClockSkew` of five minutes.
+The API accepts an access token or a confirmation token for approximately five minutes after its expiry.
+A refresh token must also be before the `Expiry` of its database record, which has no grace period.
 
 ## Components
 
 ### Infrastructure layer
 
-#### [ITokenInfrastructure](../../apps/api/src/Biergarten.Api.Features/Users/Services/ITokenInfrastructure.cs)
+#### [ITokenInfrastructure](https://gitlab.com/aaronpo97/the-biergarten-app/-/blob/development/apps/api/src/Biergarten.Api.Features/Users/Services/ITokenInfrastructure.cs)
 
 Low-level JWT operations.
 
@@ -39,7 +38,7 @@ Low-level JWT operations.
 - `ValidateJwtAsync()` - Validates token signature, expiration, and format
 
 **Implementation:**
-[JwtInfrastructure.cs](../../apps/api/src/Biergarten.Api.Features/Users/Services/JwtInfrastructure.cs)
+[JwtInfrastructure.cs](https://gitlab.com/aaronpo97/the-biergarten-app/-/blob/development/apps/api/src/Biergarten.Api.Features/Users/Services/JwtInfrastructure.cs)
 
 - Uses Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler
 - Algorithm: HS256 (HMAC-SHA256)
@@ -47,7 +46,7 @@ Low-level JWT operations.
 
 ### Biergarten.Api.Features.Users slice
 
-#### [ITokenService](../../apps/api/src/Biergarten.Api.Features/Users/Services/ITokenService.cs)
+#### [ITokenService](https://gitlab.com/aaronpo97/the-biergarten-app/-/blob/development/apps/api/src/Biergarten.Api.Features/Users/Services/ITokenService.cs)
 
 Token generation and validation live on the same slice-internal service.
 
@@ -65,8 +64,8 @@ Token generation and validation live on the same slice-internal service.
 - `ValidateRefreshTokenAsync(string token)` - Validates refresh tokens
 - `ValidateConfirmationTokenAsync(string token)` - Validates confirmation tokens
 
-Access-token validation bypasses `ITokenService` and the `Biergarten.Api.Features.Users` slice
-entirely: `JwtAuthenticationHandler` (the host-level auth middleware) calls
+Access-token validation bypasses `ITokenService`:
+`JwtAuthenticationHandler` (the host-level auth middleware) calls
 `ITokenInfrastructure.ValidateJwtAsync()` directly.
 
 **Returns (validation):** `ValidatedToken` record containing:
@@ -76,7 +75,7 @@ entirely: `JwtAuthenticationHandler` (the host-level auth middleware) calls
 - `Principal` (ClaimsPrincipal) - Full JWT claims
 
 **Implementation:**
-[TokenService.cs](../../apps/api/src/Biergarten.Api.Features/Users/Services/TokenService.cs)
+[TokenService.cs](https://gitlab.com/aaronpo97/the-biergarten-app/-/blob/development/apps/api/src/Biergarten.Api.Features/Users/Services/TokenService.cs)
 
 - Reads token secrets from configuration (the `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET` and `CONFIRMATION_TOKEN_SECRET` keys)
 - Extracts and validates claims (Sub, UniqueName)
@@ -90,7 +89,7 @@ from the same DI container.
 
 ### Integration points
 
-#### [ConfirmUserHandler](../../apps/api/src/Biergarten.Api.Features/Users/Commands/Authentication/ConfirmUser/ConfirmUserHandler.cs)
+#### [ConfirmUserHandler](https://gitlab.com/aaronpo97/the-biergarten-app/-/blob/development/apps/api/src/Biergarten.Api.Features/Users/Commands/Authentication/ConfirmUser/ConfirmUserHandler.cs)
 
 **Flow:**
 
@@ -109,7 +108,7 @@ ASP.NET Core Identity's abstractions. The app backs them with its own
 persists against the existing `UserAccount`/`UserCredential`/`UserVerification`
 tables via Dapper, consistent with the rest of the app's repository pattern.
 
-#### [ResendConfirmationEmailHandler](../../apps/api/src/Biergarten.Api.Features/Users/Commands/Authentication/ResendConfirmationEmail/ResendConfirmationEmailHandler.cs)
+#### [ResendConfirmationEmailHandler](https://gitlab.com/aaronpo97/the-biergarten-app/-/blob/development/apps/api/src/Biergarten.Api.Features/Users/Commands/Authentication/ResendConfirmationEmail/ResendConfirmationEmailHandler.cs)
 
 **Flow:**
 
@@ -121,7 +120,7 @@ tables via Dapper, consistent with the rest of the app's repository pattern.
    type from the `Biergarten.Api.Features.Users` namespace (both slices are in the one
    `Biergarten.Api.Features` project)
 
-#### [RefreshTokenHandler](../../apps/api/src/Biergarten.Api.Features/Users/Commands/Authentication/RefreshToken/RefreshTokenHandler.cs)
+#### [RefreshTokenHandler](https://gitlab.com/aaronpo97/the-biergarten-app/-/blob/development/apps/api/src/Biergarten.Api.Features/Users/Commands/Authentication/RefreshToken/RefreshTokenHandler.cs)
 
 **Flow:**
 
@@ -130,7 +129,7 @@ tables via Dapper, consistent with the rest of the app's repository pattern.
    retrieves the user account, and issues a new access/refresh token pair
 3. Maps the result onto `LoginPayload`
 
-#### [AuthController](../../apps/api/src/Biergarten.Api.Features/Users/Controllers/AuthController.cs)
+#### [AuthController](https://gitlab.com/aaronpo97/the-biergarten-app/-/blob/development/apps/api/src/Biergarten.Api.Features/Users/Controllers/AuthController.cs)
 
 **Endpoints:**
 
@@ -181,40 +180,52 @@ CONFIRMATION_TOKEN_SECRET=...     # Signs 30-minute confirmation tokens
 
 ### Validation checks
 
-Each token is validated for:
+All tokens are validated for:
 
 1. **Signature Verification** - Token must be signed with correct secret
 2. **Expiration** - Token must not be expired (checked against current time)
+
+Refresh and confirmation tokens are also validated by `TokenService` for:
+
 3. **Claims Presence** - Required claims (Sub, UniqueName) must be present
 4. **Claims Format** - UserId claim must be a valid GUID
-5. **Server-Side Record** (refresh tokens only) - The token's hash must still
-   be on record in `Auth.UserRefreshToken`, unrevoked and unexpired
+
+Refresh tokens have one more check:
+
+5. **Server-Side Record** - The token's hash must be on record in
+   `Auth.UserRefreshToken`, unrevoked and unexpired
+
+An endpoint that reads the user ID from an access token rejects an ID that is not a valid GUID.
 
 ### Error handling
 
-Validation failures return HTTP 401 Unauthorized. Regardless of the specific
-cause (invalid signature, expired token, missing header, malformed claims),
-`JwtAuthenticationHandler.HandleChallengeAsync` always returns the same generic
-message: `"Unauthorized: Invalid or missing authentication token"` — it doesn't
-distinguish failure reasons in the response.
+A token that fails validation gets HTTP 401 Unauthorized.
+The message depends on the token type:
+
+| Token                   | Source of the response                          | Message                                                                        |
+| ----------------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
+| Access (Bearer header)  | `JwtAuthenticationHandler.HandleChallengeAsync` | One generic message: `"Unauthorized: Invalid or missing authentication token"` |
+| Refresh or confirmation | `GlobalExceptionFilter`                         | The `UnauthorizedException` message, for example `"User account not found"`    |
+
+A refresh request with no `X-Refresh-Token` header gets HTTP 400 Bad Request.
 
 ## Token lifecycle
 
 ### Access token lifecycle
 
-| Step       | Description                                      |
-| ---------- | ------------------------------------------------ |
-| Generation | During login (1-hour validity)                   |
-| Usage      | Included in Authorization header on API requests |
-| Validation | Validated on protected endpoints                 |
-| Expiration | Token becomes invalid after 1 hour               |
-| Refresh    | Use refresh token to obtain new access token     |
+| Step       | Description                                               |
+| ---------- | --------------------------------------------------------- |
+| Generation | During registration, login, and refresh (1-hour validity) |
+| Usage      | Included in Authorization header on API requests          |
+| Validation | Validated on protected endpoints                          |
+| Expiration | Token becomes invalid after 1 hour                        |
+| Refresh    | Use refresh token to obtain new access token              |
 
 ### Refresh token lifecycle
 
 | Step       | Description                                                      |
 | ---------- | ---------------------------------------------------------------- |
-| Generation | During login (21-day validity)                                   |
+| Generation | During registration, login, and rotation (21-day validity)       |
 | Storage    | Website server's `__session` cookie (httpOnly, signed)           |
 | Usage      | Sent in the `X-Refresh-Token` header of `POST /api/auth/refresh` |
 | Validation | Validated by `ITokenService.RefreshTokenAsync()`                 |
@@ -223,14 +234,15 @@ distinguish failure reasons in the response.
 
 ### Confirmation token lifecycle
 
-| Step       | Description                                           |
-| ---------- | ----------------------------------------------------- |
-| Generation | During user registration (30-minute validity)         |
-| Delivery   | Emailed to user in confirmation link                  |
-| Usage      | User clicks link, token posted to `/api/auth/confirm` |
-| Validation | Validated by `ConfirmUserHandler`                     |
-| Completion | User account marked as confirmed                      |
-| Expiration | Token becomes invalid after 30 minutes                |
+| Step       | Description                                                |
+| ---------- | ---------------------------------------------------------- |
+| Generation | During registration and resend (30-minute validity)        |
+| Delivery   | Emailed to user in confirmation link                       |
+| Usage      | The `/confirm` page posts the token to `/api/auth/confirm` |
+| Known bug  | The email link opens `/users/confirm` (#892)               |
+| Validation | Validated by `ConfirmUserHandler`                          |
+| Completion | User account marked as confirmed                           |
+| Expiration | Token becomes invalid after 30 minutes                     |
 
 ## Testing
 

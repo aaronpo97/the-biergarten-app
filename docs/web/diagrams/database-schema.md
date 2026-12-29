@@ -9,7 +9,7 @@ Six diagrams, one per SQL Server schema — mirrors the `Auth` / `Geolocation` /
 `FeaturedBrewerySelectionStrategy`, `Country`, `StateProvince`, `City` and `BeerStyle` also has a `RowVersion ROWVERSION` column (optimistic concurrency), omitted below for
 brevity. The `Social` diagram also draws the cover photo history and the profile location. For the tables that have no repository yet, see [Tables defined in
 the schema but not yet wired to a feature
-slice](../database.md#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice).
+slice](../../database/#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice).
 
 Boxes with no attribute list (e.g. `Photo` in the auth diagram) are owned by a
 different schema and shown only to keep the relationship visible; see the

@@ -145,9 +145,9 @@ classDiagram
             +IReadOnlyList~string~ StyleAffinities
         }
     }
-    note for ForenameEntry "Already implemented: ICuratedDataService.LoadForenamesByCountry()/LoadSurnamesByCountry() return flat per-country lists keyed by ISO 3166-1; NameSampler.Sample() is a free function, not a service method, sourced from popular-names-by-country-dataset (CC0)."
+    note for ForenameEntry "Already implemented: ICuratedDataService.LoadForenamesByCountry()/LoadSurnamesByCountry() return flat per-country lists keyed by ISO 3166-1; NameSampler.Sample() is a free function, not a service method, sourced from popular-names-by-country-dataset (CC0) and wikidata-names-by-country.json (CC0)."
     note for UserRecord "Email and DateOfBirth are already generated programmatically (UserIdentity), not LLM-authored. PasswordHash, UserAccountId, AvatarPhotoId and AvatarKey are also already implemented, so that a downstream auth-account seeding consumer can register real accounts from this export."
-    note for BreweryRecord "ContextCompleteness is the one planned addition over today's BreweryRecord(Address, Brewery, PostedByUserAccountId, GenerationRequestId) — recording whether GetLocationContextAsync returned Full/Partial/Absent context for this brewery's city."
+    note for BreweryRecord "Today's record is BreweryRecord(Address, Brewery, PostedByUserAccountId, GenerationRequestId). The plan adds ContextCompleteness, and replaces GenerationRequestId with GenerationMetadata. This diagram omits PostedByUserAccountId. ContextCompleteness records whether GetLocationContextAsync returned Full/Partial/Absent context for this brewery's city."
     ForenameEntry ..> SampledName : NameSampler.Sample() produces
     LocationContext *-- Completeness
 
@@ -260,7 +260,7 @@ classDiagram
             +GenerateFollows(users, random) IReadOnlyList~FollowRecord~
         }
     }
-    note for DomainPolicy "No Policy-shaped folder exists under the pipeline today. Orchestration/ holds BeerSelectionStrategy (a static class) and IBreweryOwnerStrategy with RoundRobinBreweryOwnerStrategy. The other judgment calls (which Wikipedia sources to read, how to sample cities) are hardcoded inline."
+    note for DomainPolicy "No Policy-shaped folder exists under the pipeline today. Orchestration/ holds BeerSelectionStrategy (a static class) and IBreweryOwnerStrategy with RoundRobinBreweryOwnerStrategy. The Wikipedia sources of each city are data in locations.json. City sampling is inline code."
 
     namespace InfrastructureDataPreloading {
         class ICuratedDataService {
@@ -366,7 +366,7 @@ classDiagram
             +GenerateRatingAsync(user, beer, checkinId) Task~GeneratedRating~
         }
     }
-    note for ChatClientDataGenerator "Already implemented (Generation/), not planned, for GenerateBreweryAsync/GenerateUserAsync: one IChatClient-backed implementation serves --openai and --ollama alike via schema-constrained JSON (ChatResponseFormat.ForJsonSchema) — no grammar or chat-template compatibility concern to manage, unlike a local-inference backend would need. Beer generation is implemented as PrepareBeer on both ChatClientDataGenerator and MockDataGenerator. GenerateCheckinAsync/GenerateRatingAsync are shown here for interface completeness but not yet implemented on any backend."
+    note for ChatClientDataGenerator "Already implemented (Generation/), not planned, for PrepareBrewery/PrepareUser, which return GenerationCall (shown here as GenerateBreweryAsync/GenerateUserAsync): one IChatClient-backed implementation serves --openai and --ollama alike via schema-constrained JSON (ChatResponseFormat.ForJsonSchema) — no grammar or chat-template compatibility concern to manage, unlike a local-inference backend would need. Beer generation is implemented as PrepareBeer on both ChatClientDataGenerator and MockDataGenerator. GenerateCheckinAsync/GenerateRatingAsync are shown here for interface completeness but not yet implemented on any backend."
 
     namespace InfrastructureDataExport {
         class IExportService {

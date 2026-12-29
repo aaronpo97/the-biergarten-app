@@ -2,8 +2,9 @@ erDiagram
     Country ||--o{ StateProvince : "has"
     StateProvince ||--o{ City : "has"
 
-    %% Cross-schema: defined in full in brewery.mmd
+    %% Cross-schema: defined in full in brewery.mmd / social.mmd
     City ||--o{ BreweryLocation : "located in"
+    City |o--o{ Profile : "located in"
 
     Country {
         int CountryID PK

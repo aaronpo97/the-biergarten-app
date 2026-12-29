@@ -2,7 +2,7 @@ flowchart TB
     Internet(["Internet"])
 
     subgraph Host["Docker host"]
-        Proxy["Reverse proxy<br/>(nginx/Caddy/Traefik — not part of this repo)"]
+        Proxy["Reverse proxy<br/>(nginx; live config in ansible-project)"]
 
         subgraph prodnet["prodnet (biergarten-prodnet)"]
             Frontend["web<br/>Express + React Router SSR<br/>127.0.0.1:5656"]

@@ -33,9 +33,10 @@ sequenceDiagram
         activate TokenSvc
         TokenSvc->>JWT: ValidateJwtAsync(refreshToken, refreshTokenSecret)
         activate JWT
-        Note right of JWT: Validates signature/expiry against the refresh token secret, extracts userId/username claims
-        JWT-->>TokenSvc: ValidatedToken or throws
+        Note right of JWT: Validates signature/expiry against the refresh token secret
+        JWT-->>TokenSvc: ClaimsPrincipal or throws
         deactivate JWT
+        Note right of TokenSvc: Reads the user ID and username claims, then builds ValidatedToken
 
         alt Signature invalid or expired
             TokenSvc->>RefreshHandler: throw UnauthorizedException

@@ -46,6 +46,11 @@ Active areas in the repository:
 - Shared Biergarten theme system + Storybook coverage
 - Auth flows and account/email integration (local Mailpit in dev compose)
 - Photo upload to S3-compatible object storage (local SeaweedFS in dev compose)
+- Beer catalog: list, read, create, edit and delete beer posts (API and website).
+  The beer style pages show filler data
+- Social features: follow users and rate breweries (API and website); rate,
+  comment on and like beers (API only)
+- Featured brewery that changes daily
 - .NET data generation pipeline (OpenAI or a local OpenAI-compatible endpoint)
 
 ## Tech stack
@@ -63,8 +68,8 @@ Active areas in the repository:
 
 ## Requirements
 
-- .NET SDK 10 or later
-- Node.js 22 or later
+- .NET SDK 10.0.101 or later
+- Node.js 22.22 or later
 - Docker Desktop, or an equivalent Docker Engine setup
 
 See [Getting Started](docs/web/getting-started.md) for the full

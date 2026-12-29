@@ -1,7 +1,7 @@
 ---
 title: Branch strategy
 description: 'How changes move from work branches to development and from development to production.'
-lastUpdated: 2026-12-05
+lastUpdated: 2026-12-28
 tags:
   - git
   - gitlab
@@ -85,6 +85,8 @@ Fixes for production also go through `development` first, then a release MR.
 | Push to `development` (an MR merge) | All test suites.                                                                                                                                                            |
 | Push to `production` (a release)    | `publish` (images tagged `sha-<commit>`). `docs-pages` when docs change. Manual `deploy-production` ([Ansible — Deploy from GitLab CI](../ansible/#deploy-from-gitlab-ci)). |
 | Push of a `v*` tag                  | `publish` (images tagged with the version and `latest`).                                                                                                                    |
+| Push to `docs`                      | `docs-pages` when docs change.                                                                                                                                              |
+| **Run pipeline** in the GitLab UI   | `docs-pages`, and the push jobs of the selected branch or tag.                                                                                                              |
 
 A push to `production` runs no tests.
 The fast-forward moves `production` to a commit that already passed on `development`.

@@ -3,19 +3,17 @@ title: 'The Biergarten Data Pipeline — Activity Diagram (Planned)'
 description: "Activity diagram of the pipeline's planned producer/consumer concurrency model."
 ---
 
-Each generation phase runs a producer/consumer chain concurrently: an
-**Orchestrator** producer `Task` feeds a `System.Threading.Channels.Channel<T>`,
-an **LLM worker** `Task` consumes it and generates records (completing its
-output channel when the input is drained and completed), and a **SQL worker**
-`Task` consumes that output channel and commits in batches. The brewery phase
-inserts a fourth stage, a **Geocode worker** `Task`, between the LLM worker and
-the SQL worker: reverse-geocoding is network-bound and rate-limited
-independently of LLM inference (Nominatim's 1-request-per-second policy), so
-keeping it off the LLM worker means neither stage stalls waiting on the
-other's bottleneck — and gives it an independent rate budget instead of
-sharing one `HttpClient`'s throttle with Wikipedia lookups, as it does today.
-The Checkin and Follow phases run in parallel with each other once the user
-and brewery pools are populated.
+In the planned design, each generation phase will run a producer/consumer chain
+concurrently. An **Orchestrator** producer `Task` will feed a
+`System.Threading.Channels.Channel<T>`. An **LLM worker** `Task` will consume it,
+generate records, and complete its output channel when the input is complete and
+empty. A **SQL worker** `Task` will consume that output channel and commit in
+batches. The brewery phase will add a **Geocode worker** `Task` between the LLM
+worker and the SQL worker. Reverse geocoding uses the network, and the Nominatim
+policy limits it to 1 request each second. The separate worker lets each stage
+continue while the other stage waits. It also gives geocoding its own rate limit.
+Today, geocoding shares one throttle with the Wikipedia lookups. The Checkin and
+Follow phases will run in parallel after the user and brewery pools are full.
 
 ```mermaid file=./activity.mmd
 

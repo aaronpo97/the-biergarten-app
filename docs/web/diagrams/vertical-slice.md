@@ -12,8 +12,8 @@ compile-time references in one graph is what made the old diagram unreadable.
 `Biergarten.Api` registers the one `Biergarten.Api.Features` assembly for controllers, validators
 and MediatR handlers — there's no shared bootstrap. `Biergarten.Pipeline.TransformLoad`
 isn't a second MediatR host: it uses `Biergarten.Storage` directly to re-upload
-avatars when restoring from a backup, and otherwise just runs a stored
-procedure over a plain SQL connection. The
+avatars when restoring from a backup, and otherwise runs the `Load.*`
+stored procedures over a plain SQL connection. The
 `Biergarten.Database.*` projects don't wire up any slice either; they publish
 their schemas directly.
 
@@ -25,16 +25,16 @@ their schemas directly.
 
 All slices are folders in one `Biergarten.Api.Features` project, so a slice-to-slice
 dependency is a type that one slice uses from another, not a project
-reference. Solid arrows show the two that exist: `Biergarten.Api.Features.Users` on `Biergarten.Api.Features.PhotoUpload` for avatar
+reference. Thick arrows show the two that exist: `Biergarten.Api.Features.Users` on `Biergarten.Api.Features.PhotoUpload` for avatar
 and cover photo uploads, and `Biergarten.Api.Features.Emails` on `Biergarten.Api.Features.Users` for the registration and
 resend-confirmation notifications. `SliceBoundaryTests` (NetArchTest, in
 `Biergarten.Api.Features.Tests/Architecture/`) fails the build when a slice uses
 any other slice, or when `Common` or the domain depend on a slice; the two
-exceptions are listed in the test. Every DB-backed slice uses the same
-foundation: the `Common/` folder of the `Biergarten.Api.Features` project, the
-`Biergarten.Api.Domain` project and the shared `Biergarten.Data` library —
-drawn as one box instead of fifteen separate arrows; see the notes for what
-else each of those pulls in.
+exceptions are listed in the test. Every DB-backed slice uses the
+`Common/` folder of the `Biergarten.Api.Features` project and the shared
+`Biergarten.Data` library. All of them except `Locations` also use the
+`Biergarten.Api.Domain` project. The diagram draws these three as one foundation
+group. See the notes for the contents of each.
 
 ```mermaid file=./vertical-slice/project-references.mmd
 
@@ -48,10 +48,10 @@ else each of those pulls in.
   - Controllers live in `Users/`, `Beers/`, `Breweries/` and `Locations/`;
     `PhotoUpload/` and `Emails/` have MediatR handlers only
 
-- **Feature slices** (folders in the `Biergarten.Api.Features` project): each owns its own controller (where present),
-  commands/queries + handlers, validators, and Dapper repository
+- **Feature slices** (folders in the `Biergarten.Api.Features` project): each owns the parts that it needs: controller,
+  commands/queries + handlers, validators and Dapper repository
   - `Biergarten.Api.Features.Users` covers auth (`Commands/Authentication`), account management
-    (`Commands/Account`), and profile/avatar (`Commands/Profile`)
+    (`Commands/Account`), profile/avatar (`Commands/Profile`) and follows (`Commands/Follows`)
   - `Biergarten.Api.Features.PhotoUpload` has no controller — invoked
     only via MediatR commands sent from other slices
   - `Biergarten.Api.Features.Emails` has no controller — it handles MediatR
@@ -66,7 +66,8 @@ else each of those pulls in.
     `Load.LoadGeography` (plain SQL, no MediatR, no `ILocationRepository` call)
   - `Biergarten.Api.Features.Beers` exposes `BeerController` (`/api/beer`): create, update and delete a
     beer post (only its poster can change or delete it), read one by ID, and list beer posts newest first, for
-    all breweries or for one brewery (`/api/brewery/{breweryId}/beers`).
+    all breweries or for one brewery (`/api/brewery/{breweryId}/beers`). It also rates, comments on and
+    likes beer posts.
     `BeerStyleController` (`/api/beer-style`) lists beer styles by name. It reads
     `Brewery.BreweryPost` with its own SQL and uses no type from `Biergarten.Api.Features.Breweries`
 
@@ -85,6 +86,8 @@ else each of those pulls in.
   - `ValidationBehavior`, `PerformanceLoggingBehavior` (MediatR pipeline; the
     latter logs a warning for requests slower than
     `PerformanceLogging:SlowRequestThresholdMs`)
+  - `UnhandledExceptionLoggingBehavior` (logs and rethrows, with `password` and `token` values redacted)
+  - `SqlWriteErrors`, which maps the `THROW` numbers of a write batch to domain exceptions
   - `ResponseBody`, the response envelope that most controllers return
     (`UserController` returns DTOs directly, and the rating, like and follow
     endpoints return `204 No Content`)
@@ -97,8 +100,8 @@ else each of those pulls in.
     - `BreweryPost`, `BreweryPostLocation`, `BreweryPostRating`
     - `FeaturedBrewery`, `FeaturedBrewerySelectionStrategy`
     - `City`, `StateProvince`, `Country`
-    - `BeerPost`, `BeerStyle`, `Photo` (`BeerPost` and `BeerStyle` are read
-      and written by the `Biergarten.Api.Features.Beers` repositories)
+    - `BeerPost`, `BeerStyle`, `Photo` (the `Biergarten.Api.Features.Beers`
+      repositories read and write `BeerPost`, and read `BeerStyle`)
   - `Exceptions/`: `ConflictException`, `NotFoundException` and the other types
     that `GlobalExceptionFilter` maps to HTTP status codes
 

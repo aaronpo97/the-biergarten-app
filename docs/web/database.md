@@ -65,8 +65,8 @@ The `/breweries` page reads the featured brewery from `GET /api/brewery/featured
 The page shows the date of the feature when the newest of the `featuredDates` is the current UTC day.
 
 Tables are referenced schema-qualified in code (e.g. `Auth.UserAccount`), not
-under the default `dbo` schema. Each table is queried directly by the owning
-feature slice's repository (see
+under the default `dbo` schema. Feature slices query the tables directly, and
+one query can join tables from more than one schema (see
 [Direct SQL via Dapper/ADO.NET](../../web/architecture/#direct-sql-via-dapperadonet)).
 
 A DBML copy of the schema, which covers all 26 tables (for import into a diagramming tool such as
@@ -91,7 +91,7 @@ optimistic concurrency on updates
 | `UserVerification`                 | `Biergarten.Api.Domain.Entities.UserVerification`, `Biergarten.Api.Features.Users`        | Written when a user confirms their email                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 | `UserProfile`                      | `Biergarten.Api.Domain.Entities.UserProfile`, `Biergarten.Api.Features.Users`             | 1:1 with `UserAccount`; holds the user's biography and a nullable `CityID` (profile location, read through `Geolocation.CityDetail`); written via `IUserProfileRepository`, read via `IUserListRepository`'s left joins in both `GetByIdAsync` and `GetAllAsync`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `UserAvatar`                       | `Biergarten.Api.Domain.Entities.UserAvatar`, `Biergarten.Api.Features.Users`              | Links a `UserProfile` to a `Photo` as its avatar; written via `IUserProfileRepository.SaveAvatarAsync`, read via `IUserListRepository`'s `ValidTo IS NULL` join for the active avatar; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) (`WHERE ValidTo IS NULL`) enforces at most one active avatar per profile                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| `UserFollow`                       | `Biergarten.Api.Features.Users`                                                           | One user following another; the `(UserAccountID, FollowingID)` index is unique and `CannotFollowOwnAccount` blocks self-follows; written via `IUserFollowRepository`, counted in `IUserListRepository`'s queries, and listed via `IUserListRepository.GetFollowingAsync`; an account's rows are removed in both directions by `DapperUserStore.DeleteAsync`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `UserFollow`                       | `Biergarten.Api.Features.Users`                                                           | One user following another; the `(UserAccountID, FollowingID)` index is unique and `CK_CannotFollowOwnAccount` blocks self-follows; written via `IUserFollowRepository`, counted in `IUserListRepository`'s queries, and listed via `IUserListRepository.GetFollowingAsync`; an account's rows are removed in both directions by `DapperUserStore.DeleteAsync`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | `BeerPost`                         | `Biergarten.Api.Domain.Entities.BeerPost`, `Biergarten.Api.Features.Beers`                | A beer listing, linked to a `BreweryPost` and `BeerStyle`; `ABV`/`IBU` are constrained (`0-67`, `0-120`); written via `IBeerRepository.CreateAsync`/`UpdateAsync` (optimistic concurrency on `RowVersion`), deleted by `IBeerRepository.DeleteAsync` (its `BeerPostComment`, `BeerPostPhoto`, `BeerPostRating` and `BeerPostLike` rows cascade), read with its poster, brewery place and style by `IBeerRepository`; seeded by `Load.LoadBeers`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `BreweryPost`                      | `Biergarten.Api.Domain.Entities.BreweryPost`, `Biergarten.Api.Features.Breweries`         | A user-submitted brewery listing; updated by `IBreweryRepository.UpdateAsync` (optimistic concurrency on `RowVersion`); deleted by `IBreweryRepository.DeleteAsync`, which returns 409 while beer posts reference it; its `BreweryPostLocation`, `BreweryPostPhoto`, `BreweryPostRating`, `BreweryPostComment` and `BreweryPostLike` rows cascade                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | `BreweryPostLocation`              | `Biergarten.Api.Domain.Entities.BreweryPostLocation`, `Biergarten.Api.Features.Breweries` | 1:1 with `BreweryPost`; `Coordinates` is a `GEOGRAPHY` column, read via a plain Dapper query that selects `CONVERT(varbinary(max), Coordinates)`, since Dapper can't deserialize SQL Server UDTs directly                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
@@ -139,6 +139,8 @@ Edit the table or schema's `.sql` file directly under `Tables/` or `Schemas/` to
 reflect the desired end state, the same way you would edit any other source
 file. There is no migration history to preserve: the next publish diffs the
 project against the target database and applies the difference.
+The publish sets `BlockOnPossibleDataLoss=true`.
+If a change can cause data loss on a database that you keep, the publish fails.
 
 ## Data seeding
 
@@ -159,9 +161,11 @@ re-validating against user-input rules; the one exception is avatar photos,
 which `Biergarten.Pipeline.TransformLoad` re-uploads directly through
 `Biergarten.Storage.S3FileStorageProvider` when restoring from a
 backup. The load doesn't cover every feature slice that has a write path:
-`BeerPostComment`, `BeerPostLike`, `BeerPostRating` and `BreweryPostRating`
-have repositories but no seed data. Other tables have neither (see [Tables
-defined in the schema but not yet wired to a feature
+`BeerPostComment`, `BeerPostLike`, `BeerPostRating`, `BreweryPostRating`,
+`FeaturedBrewery`, `UserFollow`, `UserCoverPhoto`, `UserRefreshToken` and
+`UserVerification` have write paths in the API but no seed data. Four tables have
+no write path and no seed data (see [Tables defined in the schema but not yet
+wired to a feature
 slice](#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice)).
 
 ## Writes
@@ -181,6 +185,9 @@ The rules:
   trip.
   With `XACT_ABORT ON`, an error or a client cancel rolls back the transaction and releases its
   locks.
+  A batch with one write statement and no lock to hold can omit `BEGIN TRAN` and `COMMIT`.
+  `BeerRepository.DeleteAsync`, `UnfollowAsync`, `UpdateBiographyAsync`, `CreateProfileAsync`,
+  `RefreshTokenRepository.AddAsync` and the location creates also omit `SET XACT_ABORT ON`.
 - Put every condition of the write in its `WHERE` clause: the key, `RowVersion = @RowVersion`
   where the table has one, and an `EXISTS` for each referenced row that the request changes.
 - Do not put authorization rules (who can write the row) in the SQL.
@@ -190,6 +197,8 @@ The rules:
   The last `THROW` is the conflict, because every other condition passed.
 - Use `THROW`, not `RAISERROR`: only `THROW` obeys `XACT_ABORT`.
 - If the operation returns the row, read it back with a `SELECT` after `COMMIT` in the same batch.
+  The beer create and the brewery create are exceptions.
+  Their handlers call `GetByIdAsync` after the write, in a second round trip.
 - The repository catches the error with `SqlWriteErrors.TryTranslate`
   (`Biergarten.Api.Features/Common/SqlWriteErrors.cs`) and throws the domain exception.
 
@@ -198,7 +207,7 @@ The rules:
 | The row does not exist                                                                         | `50404`        | `NotFoundException`     | 404  |
 | A referenced row (style, city) does not exist                                                  | `50404`        | `NotFoundException`     | 404  |
 | A credential row is revoked or expired, or its account does not exist (refresh-token rotation) | `50401`        | `UnauthorizedException` | 401  |
-| All other conditions passed (stale `RowVersion`)                                               | `50409`        | `ConflictException`     | 409  |
+| All other conditions passed (stale `RowVersion`, or the row state blocks the write)            | `50409`        | `ConflictException`     | 409  |
 
 ```sql
 SET XACT_ABORT ON;
@@ -251,6 +260,14 @@ A write that checks for an existing row first follows
 - The batch does not translate a duplicate key (2601, 2627).
   The repository handles it in C# where the caller expects it (`DapperUserStore.CreateAsync`).
 
+These creates are exceptions to the `TRY` rules:
+
+- `CreateStateProvinceAsync`, `CreateCityAsync`, `RefreshTokenRepository.AddAsync` and
+  `CreateProfileAsync` send a plain `INSERT`.
+  A missing referenced row raises a `SqlException`.
+- `DapperUserStore.CreateAsync` writes two tables with no `TRY` block.
+  The second row references the first row of the same batch.
+
 See [D4 in Write design decisions](../write-design/#d4-creates-rely-on-the-foreign-key-with-no-lock)
 for an example and the reasons.
 
@@ -261,6 +278,9 @@ locks the parent row first.
 A cascade delete starts at the parent row and then locks the child rows.
 When the create takes its locks in the same order, the two writes wait for each other in turn,
 which prevents a deadlock (error 1205).
+The beer comment create obeys this rule.
+The creates of a refresh token (`RefreshTokenRepository.AddAsync`) and of a user profile
+(`CreateProfileAsync`) are exceptions: they insert with no lock on the `UserAccount` row.
 
 - Inside `BEGIN TRAN`, read the parent row `WITH (HOLDLOCK)`, and `THROW 50404` if it is absent.
   The shared lock lets many users create child rows of one parent at the same time.
@@ -291,7 +311,7 @@ rated, and then deletes its child rows.
   Otherwise, lock it `WITH (HOLDLOCK)` and lock the child key `WITH (UPDLOCK, HOLDLOCK)`, so
   that different users do not wait for each other.
 - If the locked read finds no parent row, `THROW 50404`.
-  A credential write (refresh-token rotation) raises `50401` instead, so that the response does
+  A refresh-token rotation raises `50401` instead, so that the response does
   not show whether the account exists.
 - If the lock is not on the referenced row, find a missing referenced row from error 547, as
   described in [Creates](#creates).
@@ -358,7 +378,7 @@ gives the options and the sources.
   `System.ArgumentException` isn't one of the mapped types, so it falls through
   to the default case and returns 500, as `InvariantViolationException`,
   `ConfigurationException` and `EmailDeliveryException` do (see
-  [Domain rules](domain-leakage.md)); an unmapped `SqlException` (for example,
+  [Domain rules](../domain-leakage/)); an unmapped `SqlException` (for example,
   a genuine connectivity or constraint-violation failure) maps to 503.
   - Write batches raise `THROW` numbers `50401`, `50404` and `50409`, which `SqlWriteErrors.TryTranslate`
     converts to domain exceptions in the repository. `THROW 50000` (a missing selection-strategy row) is not mapped and reaches the filter as a `SqlException`, which maps to 503; see [Writes](#writes).

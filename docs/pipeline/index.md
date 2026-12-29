@@ -15,8 +15,9 @@ A .NET 10 command-line pipeline that samples city records from local JSON,
 enriches each with Wikipedia context, and generates bilingual brewery names and
 descriptions plus locale-grounded user profiles via OpenAI, a local
 OpenAI-compatible endpoint (Ollama, llama-server, LM Studio, vLLM), or a
-deterministic mock. It writes straight into the same SQL Server database the
-rest of the app uses, under its own `Generated`/`Reference`/`Metadata` schemas.
+deterministic mock. It writes to its own database, on the same SQL Server
+instance as the app database, under the `Generated`/`Reference`/`Metadata`
+schemas.
 
 > **This pipeline produces AI-generated data.** It is not a source of truth for
 > brewing techniques, cultural representation, or local-language accuracy. See
@@ -49,10 +50,10 @@ rest of the app uses, under its own `Generated`/`Reference`/`Metadata` schemas.
 ## How it fits the main app
 
 The pipeline is a data ingestion layer. It sits outside the web app's request
-path and writes seed records into the same SQL Server database, under schemas
-(`Generated`, `Reference`, `Metadata`) that are separate from the app's own
-schema (`Auth`, `Brewery`, `Beer`, and so on — see
-[Database](../../web/database/)).
+path and writes seed records into a second database on the same SQL Server
+instance (`PIPELINE_DB_NAME`), under the `Generated`, `Reference` and `Metadata`
+schemas. The app database has its own schemas (`Auth`, `Brewery`, `Beer`, and so
+on — see [Database](../web/database/)).
 
 | Planned app area                 | Pipeline contribution                                                                             |
 | -------------------------------- | ------------------------------------------------------------------------------------------------- |
@@ -85,10 +86,10 @@ in-process.
 dotnet build apps/pipeline/src/Biergarten.Pipeline/Biergarten.Pipeline.csproj
 ```
 
-Before running against a real backend (`--openai`/`--ollama`), the pipeline's
+Before each run, `--mocked` runs included, the pipeline's
 own schema needs to be published to the target database — it's a separate SQL
 Database Project (`Biergarten.Database.Pipeline`), published with `sqlpackage` the
-same way as the main app schema (see [Database](../../web/database/)):
+same way as the main app schema (see [Database](../web/database/)):
 
 ```bash
 dotnet build apps/database/Biergarten.Database.Pipeline/Biergarten.Database.Pipeline.sqlproj
@@ -103,19 +104,20 @@ To create the production seed from an empty database, see
 
 ### Run
 
-Run from `apps/pipeline/src/Biergarten.Pipeline/` (or pass `--prompt-dir`/fixture paths
-explicitly) so `locations.json`, `personas.json`, `forenames-by-country.json`,
+Run from `apps/pipeline/src/Biergarten.Pipeline/` so that `locations.json`, `personas.json`, `forenames-by-country.json`,
 `surnames-by-country.json`, `wikidata-names-by-country.json`,
 `beer-styles.json`, and `prompts/` resolve relative
 to the working directory.
 
 ```bash
-dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- --mocked
+cd apps/pipeline/src/Biergarten.Pipeline
 
-dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
+dotnet run -- --mocked
+
+dotnet run -- \
   --ollama --model llama3.1 --location-count 25 --temperature 1.0 --top-p 0.95
 
-dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
+dotnet run -- \
   --openai --model gpt-4o-mini --location-count 25
 ```
 
@@ -131,7 +133,7 @@ dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
 | `--prompt-dir`         | Directory holding the named prompt files. Required unless `--mocked` is set. Default: `Infrastructure/Generation/prompts`.                                                                                                      |
 | `--location-count`     | How many cities to sample. One brewery and one user are generated per city. Default: `10`.                                                                                                                                      |
 | `--beers-per-brewery`  | How many beers to generate for each brewery, each in a different style. Default: `3`.                                                                                                                                           |
-| `--seed`               | Seeds every random choice, making the run reproducible. Omit for a different sample each time.                                                                                                                                  |
+| `--seed`               | Seeds the pipeline's own random choices, such as city sampling and beer styles. Model output, account IDs, avatars and passwords are new on each run. Omit for a different sample.                                              |
 | `--temperature`        | Sampling temperature, 0 or more. Higher is more random. Omit to use the model's default.                                                                                                                                        |
 | `--top-p`              | Nucleus sampling cutoff in (0, 1]. Omit to use the model's default. Reasoning models (gpt-5, o-series) reject this flag.                                                                                                        |
 | `--truncate`           | Clear `Generated.*`, `Metadata.GenerationRequest`, `Metadata.GenerationBatch` and `Reference.City` before writing (`Metadata.SystemPrompt` is kept). Off by default so an accidental run can't discard an expensive generation. |
@@ -161,7 +163,8 @@ model, then point `--ollama` at it with `--base-url`:
 ```bash
 llama-server -m /path/to/model.gguf --port 8080 -c 8192 -ngl 99
 
-dotnet run --project apps/pipeline/src/Biergarten.Pipeline -- \
+cd apps/pipeline/src/Biergarten.Pipeline
+dotnet run -- \
   --ollama --base-url http://localhost:8080/v1 --model local --location-count 25
 ```
 
@@ -201,25 +204,32 @@ in-process, so there's nothing to containerize with CUDA or a bundled model.
 | Enrich             | `WikipediaEnrichmentService` reads the exact Wikipedia revision of each curated source of the city (city article, regional, country and continental beer articles, local-language articles). A source that cannot be read raises `EnrichmentException`. `--mocked` runs use `MockEnrichmentService` instead and skip Wikipedia entirely.                                                                                                                                                                                                                                                                          |
 | Generate users     | Samples a persona and a forename/surname pair per sampled city (skipping countries with no name data; a failed enrichment does not skip users), then `ChatClientDataGenerator` or `MockDataGenerator` produces a username, bio, and activity weight around the sampled name.                                                                                                                                                                                                                                                                                                                                      |
 | Generate breweries | `BreweryBriefSelector` gives each brewery an opening subject, a building detail, an ending place, and a brewing method. It uses every entry in each list once before any entry repeats. `ChatClientDataGenerator` puts them in the brewery prompt; `MockDataGenerator` does not use them. `ChatClientDataGenerator`/`MockDataGenerator` produces brewery names and descriptions in English and the local language, then `IAddressService.ReverseGeocodeAsync()` resolves a street address for the brewery's jittered coordinates. `IBreweryOwnerStrategy` selects the owner from the users that the run exported. |
-| Generate beers     | For each exported brewery, `BeerSelectionStrategy` picks `--beers-per-brewery` distinct curated styles. `ChatClientDataGenerator` or `MockDataGenerator` then writes a name, description, ABV, and IBU for each, and `GenerationValidation.ValidateBeer` checks them against the style's ranges. Each model request lists the brewery's earlier beer names. The validator rejects a reply that repeats one, ignoring letter case and spaces at the start or end.                                                                                                                                                  |
+| Generate beers     | For each exported brewery, `BeerSelectionStrategy` picks `--beers-per-brewery` distinct curated styles. `ChatClientDataGenerator` or `MockDataGenerator` then writes a name, description, ABV, and IBU for each. For model replies, `GenerationValidation.ValidateBeer` checks them against the style's ranges. Each model request lists the brewery's earlier beer names. The validator rejects a reply that repeats one, ignoring letter case and spaces at the start or end.                                                                                                                                   |
 | Store              | `SqlServerExportService` writes each successful user, brewery, and beer straight into `Generated.User`/`Generated.Brewery`/`Generated.Beer`, tracking a `Metadata.GenerationBatch` row per entity type per run and a `Metadata.GenerationRequest` row per record. See [Saved prompts](#saved-prompts).                                                                                                                                                                                                                                                                                                            |
 | Log                | `Microsoft.Extensions.Logging`'s simple console provider writes results and warnings to the console.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
 
-If name sampling, enrichment, or generation fails for a city, that city is
-skipped and the pipeline continues. Users are generated and exported before
+A failure for one city skips only the related record, and the pipeline
+continues. A city without name data or with a failed user generation gets no
+user. A city with a failed enrichment or brewery generation gets no brewery, and
+it can still get a user. Users are generated and exported before
 breweries, inside `PipelineOrchestrator.RunAsync()`.
 
 These failures stop the run instead, because they affect every later record:
 
-| Failure                                        | Raised as                       | Example                                                                               |
-| ---------------------------------------------- | ------------------------------- | ------------------------------------------------------------------------------------- |
-| The chat endpoint rejects or fails a request   | `GenerationEndpointException`   | HTTP 400 for an unsupported parameter, a wrong model name or API key, a network fault |
-| The pipeline database fails                    | `DbException`                   | A lost connection                                                                     |
-| The run exported no users to own its breweries | `InvalidOperationException`     | No sampled city has name data                                                         |
-| The owner strategy fails                       | The exception from the strategy | An error in a custom `IBreweryOwnerStrategy`                                          |
+| Failure                                        | Raised as                                         | Example                                                                               |
+| ---------------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| The chat endpoint rejects or fails a request   | `GenerationEndpointException`                     | HTTP 400 for an unsupported parameter, a wrong model name or API key, a network fault |
+| The pipeline database fails                    | `DbException`                                     | A lost connection                                                                     |
+| The run exported no users to own its breweries | `InvalidOperationException`                       | No sampled city has name data                                                         |
+| The owner strategy fails                       | The exception from the strategy                   | An error in a custom `IBreweryOwnerStrategy`                                          |
+| Each requested beer fails                      | `InvalidOperationException`                       | Each model reply fails validation                                                     |
+| The curated data has no personas               | `InvalidDataException`                            | An empty `personas.json`                                                              |
+| `--beers-per-brewery` is more than the styles  | `InvalidOperationException`                       | A count larger than the list in `beer-styles.json`                                    |
+| A curated data file is absent or invalid       | `FileNotFoundException` or `InvalidDataException` | A run from the wrong directory                                                        |
 
-The current batch is marked `Failed` with the message, and the CLI exits with code 1.
-A model reply that fails validation after three attempts still skips only that record.
+The CLI exits with code 1. If a batch is open, it is marked `Failed` with the message.
+A model reply that fails validation after three attempts skips that record. If
+each requested beer fails, the run stops.
 
 ### Key components
 
@@ -239,23 +249,23 @@ A model reply that fails validation after three attempts still skips only that r
 
 ### Runtime behaviour
 
-| Component / behavior                            | Details                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `WikipediaEnrichmentService`                    | Fetches one extract per curated source, in the order of `locations.json` `sources`. A revision text never changes, so a cache entry stays valid. A cache entry that is missing, corrupt or for another revision is a cache miss: the service logs a warning, fetches the revision again and overwrites the entry. A failed cache write logs a warning and returns the fetched text.                                                                                                                                                                    |
-| `GetLocationContextAsync()`                     | Throws `EnrichmentException` (with the city name and source URL) when the city has no sources, a revision request fails, or a revision has no paragraph text. The orchestrator logs the error and skips that city's brewery; the city still gets users, because the user prompt does not use the source text. The brewery prompt lists each extract under its IEEE citation. Each extract gets an equal share of `GenerationValidation.DefaultMaxTotalContextChars` (6,000 characters for all extracts), and at most `DefaultMaxContextChars` (2,000). |
-| `ChatClientDataGenerator`                       | Validates model output as structured JSON (`GenerationValidation.ValidateBrewery`/`ValidateUser`). On validation failure it makes up to three attempts, replaying the previous error message in the next prompt so the model can self-correct.                                                                                                                                                                                                                                                                                                         |
-| `MockDataGenerator`                             | Uses stable hashes for repeatable output in demos and Storybook-style runs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
-| `NominatimAddressService.ReverseGeocodeAsync()` | Shares a single `RateLimitingHandler` (one request per second) with `WikipediaEnrichmentService` via the `"rate-limited"` named `HttpClient` — the same global throttle serializes both kinds of lookup. Returns `null` (logged as a warning, not a skipped city) on failure or when no usable street address is present; the brewery is still generated and exported, just with a placeholder address.                                                                                                                                                |
-| `CuratedJsonDataService`                        | Memoizes each of `LoadCities()`, `LoadPersonas()`, `LoadForenamesByCountry()`, `LoadSurnamesByCountry()`, and `LoadBeerStyles()` independently the first time each is called, since `PipelineOrchestrator` owns a single `ICuratedDataService` instance for the whole run.                                                                                                                                                                                                                                                                             |
-| User generation                                 | Samples a forename/surname pair per city via `NameSampler.Sample()`, keyed by the city's ISO 3166-1 code. Countries present in `locations.json` but without both forenames and surnames in the merged name data are skipped, the same way a failed generation call skips a user; see [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s Names-by-Country Dataset section.                                                                                                                                                            |
+| Component / behavior                            | Details                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `WikipediaEnrichmentService`                    | Fetches one extract per curated source, in the order of `locations.json` `sources`. A revision text never changes, so a cache entry stays valid. A missing cache entry is a cache miss: the service fetches the revision and writes the entry. A corrupt entry, or one for another revision, is also a miss: the service logs a warning, fetches the revision again and overwrites the entry. A failed cache write logs a warning and returns the fetched text.                                                                                                                             |
+| `GetLocationContextAsync()`                     | Throws `EnrichmentException` when the city has no sources, a revision request fails, or a revision has no paragraph text. The message has the city name, and the source URL when one source fails. The orchestrator logs the error and skips that city's brewery; the city still gets users, because the user prompt does not use the source text. The brewery prompt lists each extract under its IEEE citation. Each extract gets an equal share of `GenerationValidation.DefaultMaxTotalContextChars` (6,000 characters for all extracts), and at most `DefaultMaxContextChars` (2,000). |
+| `ChatClientDataGenerator`                       | Validates model output as structured JSON (`GenerationValidation.ValidateBrewery`/`ValidateUser`/`ValidateBeer`). On validation failure it makes up to three attempts, replaying the previous error message in the next prompt so the model can self-correct.                                                                                                                                                                                                                                                                                                                               |
+| `MockDataGenerator`                             | Uses stable hashes for repeatable output in demos and Storybook-style runs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `NominatimAddressService.ReverseGeocodeAsync()` | Shares a single `RequestThrottle` (one request per second) with `WikipediaEnrichmentService` through the `"rate-limited"` named `HttpClient` — the same global throttle serializes both kinds of lookup. Returns `null` (logged as a warning, not a skipped city) on failure or when no usable street address is present; the brewery is still generated and exported, just with a placeholder address.                                                                                                                                                                                     |
+| `CuratedJsonDataService`                        | Memoizes each of `LoadCities()`, `LoadPersonas()`, `LoadForenamesByCountry()`, `LoadSurnamesByCountry()`, and `LoadBeerStyles()` independently the first time each is called, since `PipelineOrchestrator` owns a single `ICuratedDataService` instance for the whole run.                                                                                                                                                                                                                                                                                                                  |
+| User generation                                 | Samples a forename/surname pair per city via `NameSampler.Sample()`, keyed by the city's ISO 3166-1 code. Countries present in `locations.json` but without both forenames and surnames in the merged name data are skipped, the same way a failed generation call skips a user; see [ethics-and-known-issues.md](../pipeline/ethics-and-known-issues/)'s Names-by-Country Dataset section.                                                                                                                                                                                                 |
 
 ---
 
 ## Generated output
 
-Each successful run writes a brewery row into `Generated.Brewery` and a user row
-into `Generated.User`, straight into the target SQL Server database — no
-intermediate export file.
+Each successful run writes brewery rows into `Generated.Brewery`, user rows into
+`Generated.User`, and beer rows into `Generated.Beer`, directly into the pipeline
+database. The tables below show the brewery and user fields.
 
 | Field                          | Meaning                                                                               |
 | ------------------------------ | ------------------------------------------------------------------------------------- |
@@ -293,8 +303,10 @@ Each `Generated.User`, `Generated.Brewery`, and `Generated.Beer` row has a uniqu
 | `Metadata.SystemPrompt`      | One row per system prompt text. The SHA-256 `ContentHash` is unique, so batches with the same text share a row.              |
 
 - The pipeline saves the request before it calls the model, so a failed request
-  keeps its prompt. A request that stops because of a database fault or a
-  cancellation has no `ErrorMessage`. The batch has the error.
+  keeps its prompt. A database fault or a cancellation leaves the request
+  `ErrorMessage` empty. The batch records a database fault, unless the fault also
+  stops the write to the batch. After a cancellation, the batch stays `Running`
+  ([#895](https://gitlab.com/aaronpo97/the-biergarten-app/-/issues/895)).
 - `UserPrompt` contains the first user message only. It does not contain
   rejected replies or correction messages from retries.
 - Both prompts are `NULL` for `--mocked` runs.
@@ -328,7 +340,7 @@ Each `Generated.User`, `Generated.Brewery`, and `Generated.Beer` row has a uniqu
 - Spectre.Console for the summary table printed at the end of a run
 - SQL Server, via a `Biergarten.Database.Pipeline` SQL Database Project published
   with `sqlpackage` — the same tooling the main app schema uses (see
-  [Database](../../web/database/))
+  [Database](../web/database/))
 
 > **Code style:** C# follows csharpier, 4-space indent, 100 columns, same as the
 > rest of the .NET code.
@@ -384,18 +396,18 @@ Each `Generated.User`, `Generated.Brewery`, and `Generated.Beer` row has a uniqu
 
 Paths below are relative to `apps/pipeline/src/Biergarten.Pipeline/`.
 
-| Path                          | Purpose                                                                                                          |
-| ----------------------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `Program.cs`                  | Argument parsing and DI composition root.                                                                        |
-| `Domain/Models/`              | Domain records, grouped by entity (`Cities/`, `Breweries/`, `Users/`, `Beers/`).                                 |
-| `Infrastructure/Cli/`         | `PipelineCommand` — flag definitions and `ApplicationOptions` binding.                                           |
-| `Infrastructure/Options/`     | `ApplicationOptions`, `GeneratorOptions`, `PipelineOptions`, `GeneratorBackend`.                                 |
-| `Infrastructure/CuratedData/` | `ICuratedDataService`/`CuratedJsonDataService`, and the free-function `NameSampler`.                             |
-| `Infrastructure/Enrichment/`  | `IEnrichmentService`/`WikipediaEnrichmentService`/`MockEnrichmentService`, and the shared `RateLimitingHandler`. |
-| `Infrastructure/Addresses/`   | `IAddressService`/`NominatimAddressService`/`MockAddressService`.                                                |
-| `Infrastructure/Generation/`  | `IDataGenerator`/`ChatClientDataGenerator`/`MockDataGenerator`, `GenerationValidation`, and `prompts/`.          |
-| `Infrastructure/Export/`      | `IExportService`/`SqlServerExportService`.                                                                       |
-| `Orchestration/`              | `PipelineOrchestrator`, `CoordinateJitter`, `UserIdentity`.                                                      |
+| Path                          | Purpose                                                                                                                                                                                   |
+| ----------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Program.cs`                  | Argument parsing and DI composition root.                                                                                                                                                 |
+| `Domain/Models/`              | Domain records, grouped by entity (`Cities/`, `Breweries/`, `Users/`, `Beers/`).                                                                                                          |
+| `Infrastructure/Cli/`         | `PipelineCommand` — flag definitions and `ApplicationOptions` binding.                                                                                                                    |
+| `Infrastructure/Options/`     | `ApplicationOptions`, `GeneratorOptions`, `PipelineOptions`, `GeneratorBackend`.                                                                                                          |
+| `Infrastructure/CuratedData/` | `ICuratedDataService`/`CuratedJsonDataService`, and the free-function `NameSampler`.                                                                                                      |
+| `Infrastructure/Enrichment/`  | `IEnrichmentService`/`WikipediaEnrichmentService`/`MockEnrichmentService`, and the shared `RateLimitingHandler`.                                                                          |
+| `Infrastructure/Addresses/`   | `IAddressService`/`NominatimAddressService`/`MockAddressService`.                                                                                                                         |
+| `Infrastructure/Generation/`  | `IDataGenerator`/`ChatClientDataGenerator`/`MockDataGenerator`, `GenerationValidation`, and `prompts/`.                                                                                   |
+| `Infrastructure/Export/`      | `IExportService`/`SqlServerExportService`.                                                                                                                                                |
+| `Orchestration/`              | `PipelineOrchestrator`, `CoordinateJitter`, `UserIdentity`, `BeerSelectionStrategy`, `BreweryBriefSelector`, `IBreweryOwnerStrategy`, `RoundRobinBreweryOwnerStrategy`, `PipelineResult`. |
 
 ---
 
@@ -417,7 +429,8 @@ the `Load.*` stored procedures defined in
 the pipeline database through cross-database synonyms (`Load.StagingBrewery`,
 `Load.StagingUser`, `Load.StagingBeer`, `Load.StagingCity`,
 `Load.StagingBeerStyle`) and inserts them straight into the app's own domain
-tables (`Auth.UserAccount`, `Geolocation.*`, `Brewery.BreweryPost`,
+tables (`Auth.UserAccount`, `Auth.UserCredential`, `Social.UserProfile`,
+`Social.UserAvatar`, `Media.Photo`, `Geolocation.*`, `Brewery.BreweryPost`,
 `Brewery.BreweryPostLocation`, `Beer.BeerStyle`, `Beer.BeerPost`) with plain T-SQL — there's no MediatR or
 `Features.*` repository involved in this path. See
 [Roadmap §10](../pipeline/roadmap/#10-load--etl-generatedreference--app-schema)
@@ -425,7 +438,8 @@ for the details. Check-in, rating, and follow loading are unbuilt, since the
 pipeline doesn't generate those entities yet.
 
 The load is idempotent: each procedure inserts only the rows that are not in
-the app schema yet, matched by natural key, so a re-run adds only new data. See
+the app schema yet, matched by the key of each table, so a re-run adds only new
+data. See
 [Roadmap §10](../pipeline/roadmap/#10-load--etl-generatedreference--app-schema)
 for the key of each table.
 

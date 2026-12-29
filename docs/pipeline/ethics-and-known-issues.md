@@ -81,7 +81,7 @@ chat endpoint:
 | --------------------------- | ---------------------------------------------------------------------------------- |
 | `--openai`                  | The OpenAI API                                                                     |
 | `--ollama --base-url <url>` | Any OpenAI-compatible server, for example Ollama, llama-server, LM Studio, or vLLM |
-| `--mocked`                  | No model; output from fixed phrase catalogs, with no network                       |
+| `--mocked`                  | No model; output from fixed phrase catalogs                                        |
 
 The same prompts therefore run on models that differ widely in size, training data, and language
 coverage. Output quality varies with the model and its settings. A model can follow the prompt
@@ -100,8 +100,8 @@ Dates come from the repository's Git history.
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
 | 2026-04-18 | First pipeline: a C++ program that ran a local GGUF model through llama.cpp (`google_gemma-4-E4B-it-Q6_K.gguf`)                                                            | #199             |
 | 2026-04-21 | Gemma 4 E4B generates the Osaka example in [Hallucinated brewing techniques](#hallucinated-brewing-techniques)                                                             | Log timestamp    |
-| 2026-04-27 | First ethics sections: model bias, Western lens, Wikipedia enrichment, CHOKE                                                                                               | #212             |
-| 2026-08-04 | Known issues added: hallucinated brewing techniques, low-resource languages; names-by-country dataset                                                                      | #236             |
+| 2026-04-27 | First ethics sections: model bias, Western lens, Wikipedia enrichment, CHOKE, hallucinated brewing techniques, low-resource languages                                      | #212             |
+| 2026-07-01 | Names-by-country dataset added to this document                                                                                                                            | #230             |
 | 2026-08-23 | Reverse geocoding of brewery addresses; synthetic coordinates documented                                                                                                   | #245             |
 | 2026-11-15 | .NET pipeline replaces the C++ program; generation goes through OpenAI-compatible HTTP endpoints                                                                           | #646, #651, #652 |
 | 2026-11-26 | First committed seed generated with gpt-4o-mini (backup finished 2026-11-22); kept as `apps/pipeline/seed/archive/Biergarten.Database.Pipeline-2026-11-22-gpt-4o-mini.bak` | 7857afc8 (#784)  |
@@ -179,7 +179,7 @@ keeps the gender of each forename from the source data in the sampled `SampledNa
 The user prompt receives this gender, and it is stored in `Generated.User.Gender`.
 
 The full multinational dataset stays as it is (106 countries for forenames, 75 for surnames). It is
-not trimmed to the country list in `locations.json`, so a new country needs no new source.
+not trimmed to the country list in `locations.json`, so a new country that these lists cover needs no new source.
 
 #### Wikidata names
 
@@ -409,7 +409,7 @@ the reader, and suggests that the model invented it.
 **Description.** The pipeline passes local language codes to the model to get a translated
 `description_local`. For languages such as Welsh (Wales), Māori (Aotearoa/New Zealand), or Sicilian
 (Sicily, Italy), a model can write text that looks syntactically plausible but makes no sense. The
-observations below come from Gemma 4 E4B (documented 2026-08-04). Output was reliable for
+observations below come from Gemma 4 E4B (documented 2026-04-27). Output was reliable for
 high-resource languages such as French, but the model struggled with regional variants and idiom.
 Given this dataset, it often reasoned that a city needed a local variant of French, but then wrote
 standard French, with no local culture or idiom:
@@ -805,7 +805,7 @@ reason.
 | 4        | Remove cities in federal Iraq, or record the reason to keep them                                              | Alcohol laws at brewery locations |
 | 5        | Use the local minimum drinking age when the pipeline generates a date of birth                                | Drinking age                      |
 | 6        | Store the street without the house number                                                                     | Synthetic coordinates             |
-| 7        | Accept the 3+2 format in the Taiwan postal regex                                                              | Synthetic coordinates             |
+| 7        | Accept the 3+2 format in the Taiwan postal regex                                                              | Coordinates and addresses         |
 | 8        | Record the reason for each rejected record                                                                    | Rejected records                  |
 
 ### Archived seed audit
@@ -979,31 +979,38 @@ The current seed replaces this seed. Each finding has one of these states:
 | Address with a house number                     | Open: same fix as for the current seed                                            | Synthetic coordinates           |
 | User below the local drinking age               | Open: same fix as for the current seed                                            | Drinking age                    |
 | Rejected record without a reason                | Open: a city skipped for missing names data has no request row                    | Rejected records                |
+| Brewery description outside 225 to 300 words    | Open: 10 in the current seed                                                      | Prompt rule compliance          |
+| Postal code that fails the city regex           | Open: 11 in the current seed                                                      | Coordinates and addresses       |
+| English name copied as the local name           | Not reported in the current seed audit                                            | Local-language text             |
+| Negative parallelism                            | Open: 8 in the current seed                                                       | Prompt phrase rules             |
+| Mixed script in a local name                    | Not reported in the current seed audit                                            | Local-language text             |
+| Duplicate brewery name                          | Not reported in the current seed audit                                            | Prompt rule compliance          |
+| Placeholder address after a failed lookup       | Open: 48 in the current seed                                                      | Coordinates and addresses       |
 
 ### Comparison of the audited seeds
 
 The two seeds used the same user prompt but different brewery and beer prompts, so each difference
 comes from the model and the prompt together.
 
-| Check                                              | Archived: gpt-4o-mini, 2026-11-22          | Current: gpt-6-luna, 2026-12-01 |
-| -------------------------------------------------- | ------------------------------------------ | ------------------------------- |
-| Breweries / beers / users                          | 100 / 300 / 88                             | 149 / 447 / 140                 |
-| Brewery countries; share of the six largest        | 36; 44%                                    | 70; 27%                         |
-| Blocklist phrases                                  | 79 breweries, 33 beers, 2 bios             | 0                               |
-| Negative parallelism, "it's not X, it's Y" pattern | 5                                          | 8                               |
-| Brewery descriptions outside the word range        | 23                                         | 10                              |
-| Beer descriptions outside the word range           | 5                                          | 0                               |
-| Brewing sample of 60 sentences                     | 4 wrong claims; wild-yeast claims repeated | No error; 1 vague claim         |
-| Points across a border                             | 1 (state border)                           | 2 (national border)             |
-| `Address unavailable`                              | 10 (10%)                                   | 48 (32%)                        |
-| Addresses with a house number                      | 45                                         | 33                              |
-| Postal codes: country format / city regex failures | 1 / 15                                     | 2 / 11                          |
-| Users below the local drinking age                 | 2                                          | 1                               |
-| Breweries where alcohol is banned or limited       | 0                                          | 3                               |
-| ABV within 0.05 of the midpoint                    | 89 (30%)                                   | 133 (30%)                       |
-| Duplicate beer names                               | 3                                          | 1                               |
-| Gender M / F                                       | 47 / 41                                    | 80 / 60                         |
-| Rejected records without a reason                  | 12                                         | 10                              |
+| Check                                              | Archived: gpt-4o-mini, 2026-11-22          | Current: gpt-6-luna, 2026-12-01                    |
+| -------------------------------------------------- | ------------------------------------------ | -------------------------------------------------- |
+| Breweries / beers / users                          | 100 / 300 / 88                             | 149 / 447 / 140                                    |
+| Brewery countries; share of the six largest        | 36; 44%                                    | 70; 27%                                            |
+| Blocklist phrases                                  | 79 breweries, 33 beers, 2 bios             | 0                                                  |
+| Negative parallelism                               | 5 ("it's not X, it's Y")                   | 8 ("rather than", "not as", "not for", "not just") |
+| Brewery descriptions outside the word range        | 23                                         | 10                                                 |
+| Beer descriptions outside the word range           | 5                                          | 0                                                  |
+| Brewing sample of 60 sentences                     | 4 wrong claims; wild-yeast claims repeated | No error; 1 vague claim                            |
+| Points across a border                             | 1 (state border)                           | 2 (national border)                                |
+| `Address unavailable`                              | 10 (10%)                                   | 48 (32%)                                           |
+| Addresses with a house number                      | 45                                         | 33                                                 |
+| Postal codes: country format / city regex failures | 1 / 15                                     | 2 / 11                                             |
+| Users below the local drinking age                 | 2                                          | 1                                                  |
+| Breweries where alcohol is banned or limited       | 0                                          | 3                                                  |
+| ABV within 0.05 of the midpoint                    | 89 (30%)                                   | 133 (30%)                                          |
+| Duplicate beer names                               | 3                                          | 1                                                  |
+| Gender M / F                                       | 47 / 41                                    | 80 / 60                                            |
+| Rejected records without a reason                  | 12                                         | 10                                                 |
 
 Findings that come from the pipeline or the curated data occur in both seeds: points across a
 border, house numbers, drinking age, and rejected records without a reason.

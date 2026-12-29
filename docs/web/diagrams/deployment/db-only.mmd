@@ -18,6 +18,7 @@ sequenceDiagram
     DbOnlyGenSchema->>DbOnlyDB: Publish pipeline schema (separate database)
     DbOnlyPipeline-->>DbOnlyGenSchema: depends_on (completed)
     DbOnlyPipeline-->>DbOnlySeaweedFS: depends_on (started)
+    DbOnlyPipeline->>DbOnlySeaweedFS: Upload user avatars
     DbOnlyPipeline->>DbOnlyDB: Generate mocked brewery/user data (pipeline database)
     DbOnlyLoad-->>DbOnlyStaging: depends_on (completed)
     DbOnlyLoad-->>DbOnlyPipeline: depends_on (completed)
