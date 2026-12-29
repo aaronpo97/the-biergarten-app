@@ -40,7 +40,7 @@ Biergarten.Database.Application
   │     ├── Media         (Photo)
   │     ├── Brewery       (BreweryPost, BreweryPostLocation, BreweryPostPhoto,
   │     │                  BreweryPostComment, BreweryPostRating, BreweryPostLike,
-  │     │                  FeaturedBrewery, FeaturedBrewerySelectionStrategy)
+  │     │                  FeaturedBrewery, FeaturedBrewerySelectionStrategy, BreweryType)
   │     ├── Beer          (BeerStyle, BeerPost, BeerPostPhoto, BeerPostComment,
   │     │                  BeerPostRating, BeerPostLike)
   │     └── Social        (UserFollow, UserProfile, UserAvatar, UserCoverPhoto)
@@ -69,14 +69,14 @@ under the default `dbo` schema. Feature slices query the tables directly, and
 one query can join tables from more than one schema (see
 [Direct SQL via Dapper/ADO.NET](../../web/architecture/#direct-sql-via-dapperadonet)).
 
-A DBML copy of the schema, which covers all 26 tables (for import into a diagramming tool such as
+A DBML copy of the schema, which covers all 27 tables (for import into a diagramming tool such as
 dbdiagram.io) lives at
 `apps/database/Biergarten.Database.Application/schema.dbml`.
 
 `Country` and `StateProvince` use an `INT IDENTITY(100, 100)` primary key.
-`FeaturedBrewerySelectionStrategy` uses an `INT IDENTITY` primary key.
+`FeaturedBrewerySelectionStrategy` and `BreweryType` use an `INT IDENTITY` primary key.
 All other tables use a `UNIQUEIDENTIFIER` primary key defaulting to `NEWSEQUENTIALID()`.
-The geography tables and `BeerStyle` are reference data with no `RowVersion` column.
+The geography tables, `BeerStyle` and `BreweryType` are reference data with no `RowVersion` column.
 Most other tables carry a `RowVersion ROWVERSION` column used for
 optimistic concurrency on updates
 (`UPDATE ... WHERE ... AND RowVersion = @RowVersion`).
@@ -120,6 +120,7 @@ account's `BreweryPostLike` rows, but no feature writes them.:
 | `BreweryPostPhoto`   | Links a `BreweryPost` to a `Photo`                                                                                                                                                                                                                                                |
 | `BreweryPostComment` | A comment on a `BreweryPost`                                                                                                                                                                                                                                                      |
 | `BreweryPostLike`    | A user's like on a `BreweryPost`; soft-deleted via `ValidFrom`/`ValidTo` so unliking doesn't lose the history; a [filtered unique index](https://learn.microsoft.com/sql/relational-databases/indexes/create-filtered-indexes) enforces at most one active like per user per post |
+| `BreweryType`        | The kinds of brewery, referenced by the nullable `BreweryPost.BreweryTypeID`; `Scripts/PostDeployment.sql` adds the `Microbrewery`, `Brewpub`, `Large-scale` and `Contract` rows                                                                                                  |
 
 ## Managing the schema (SQL Database Project)
 

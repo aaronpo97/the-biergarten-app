@@ -6,7 +6,7 @@ description: 'Entity-relationship diagrams for each SQL Server schema in the dat
 Six diagrams, one per SQL Server schema — mirrors the `Auth` / `Geolocation` /
 `Media` / `Brewery` / `Beer` / `Social` schema split under
 `apps/database/Biergarten.Database.Application/`. Every table except
-`FeaturedBrewerySelectionStrategy`, `Country`, `StateProvince`, `City` and `BeerStyle` also has a `RowVersion ROWVERSION` column (optimistic concurrency), omitted below for
+`FeaturedBrewerySelectionStrategy`, `BreweryType`, `Country`, `StateProvince`, `City` and `BeerStyle` also has a `RowVersion ROWVERSION` column (optimistic concurrency), omitted below for
 brevity. The `Social` diagram also draws the cover photo history and the profile location. For the tables that have no repository yet, see [Tables defined in
 the schema but not yet wired to a feature
 slice](../../database/#tables-defined-in-the-schema-but-not-yet-wired-to-a-feature-slice).

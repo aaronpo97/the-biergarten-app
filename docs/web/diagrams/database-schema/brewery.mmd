@@ -13,6 +13,7 @@ erDiagram
     Brewery ||--o{ BreweryLike : "has likes"
     Brewery |o--o{ FeaturedBrewery : "is featured in"
     FeaturedBrewerySelectionStrategy ||--o{ FeaturedBrewery : "selects"
+    BreweryType |o--o{ Brewery : "classifies"
 
     %% Cross-schema: defined in full in auth.mmd / geolocation.mmd / media.mmd / beer.mmd
     User ||--o{ Brewery : "posts"
@@ -29,6 +30,9 @@ erDiagram
         nvarchar Description
         datetime2 CreatedAt
         datetime2 UpdatedAt "nullable"
+        smallint FoundedYear "nullable"
+        int BreweryTypeID FK "nullable"
+        nvarchar Website "nullable"
     }
 
     BreweryLocation {
@@ -85,5 +89,10 @@ erDiagram
 
     FeaturedBrewerySelectionStrategy {
         int FeaturedBrewerySelectionStrategyID PK
+        varchar Description UK
+    }
+
+    BreweryType {
+        int BreweryTypeID PK
         varchar Description UK
     }

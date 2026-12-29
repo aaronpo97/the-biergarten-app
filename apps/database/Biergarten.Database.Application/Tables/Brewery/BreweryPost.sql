@@ -16,13 +16,26 @@ CREATE TABLE [Brewery].[BreweryPost]
 
     [RowVersion]    ROWVERSION,
 
+    [FoundedYear]   SMALLINT         NULL,
+
+    [BreweryTypeID] INT              NULL,
+
+    [Website]       NVARCHAR(2048)   NULL,
+
     CONSTRAINT PK_BreweryPost
         PRIMARY KEY ([BreweryPostID]),
 
     CONSTRAINT FK_BreweryPost_UserAccount
         FOREIGN KEY ([PostedByID])
             REFERENCES [Auth].[UserAccount] ([UserAccountID])
-            ON DELETE NO ACTION
+            ON DELETE NO ACTION,
+
+    CONSTRAINT FK_BreweryPost_BreweryType
+        FOREIGN KEY ([BreweryTypeID])
+            REFERENCES [Brewery].[BreweryType] ([BreweryTypeID]),
+
+    CONSTRAINT CK_BreweryPost_FoundedYear
+        CHECK ([FoundedYear] > 0)
 );
 GO
 
@@ -36,6 +49,11 @@ GO
 CREATE
     NONCLUSTERED INDEX IX_BreweryPost_PostedByID
     ON [Brewery].[BreweryPost] ([PostedByID]);
+GO
+
+CREATE
+    NONCLUSTERED INDEX IX_BreweryPost_BreweryTypeID
+    ON [Brewery].[BreweryPost] ([BreweryTypeID]);
 GO
 
 CREATE

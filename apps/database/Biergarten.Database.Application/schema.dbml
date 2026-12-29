@@ -154,11 +154,15 @@ Table BreweryPost {
   CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
   UpdatedAt "datetime2(3)"
   RowVersion rowversion
+  FoundedYear smallint [note: 'CHECK FoundedYear > 0']
+  BreweryTypeID int
+  Website nvarchar(2048)
 
   Note: 'A user cannot be deleted if they have a post'
 
   Indexes {
     PostedByID
+    BreweryTypeID
     (CreatedAt, BreweryPostID) [name: 'IX_BreweryPost_CreatedAt_BreweryPostID', note: 'both DESC']
   }
 }
@@ -212,6 +216,11 @@ Table FeaturedBrewery {
 
 Table FeaturedBrewerySelectionStrategy {
   FeaturedBrewerySelectionStrategyID int [pk, increment]
+  Description varchar(32) [not null, unique]
+}
+
+Table BreweryType {
+  BreweryTypeID int [pk, increment]
   Description varchar(32) [not null, unique]
 }
 
@@ -385,6 +394,7 @@ Ref: BreweryPostPhoto.BreweryPostID > BreweryPost.BreweryPostID [delete: cascade
 Ref: BreweryPostPhoto.PhotoID > Photo.PhotoID [delete: cascade]
 Ref: FeaturedBrewery.BreweryPostID > BreweryPost.BreweryPostID [delete: set null]
 Ref: FeaturedBrewery.FeaturedBrewerySelectionStrategyID > FeaturedBrewerySelectionStrategy.FeaturedBrewerySelectionStrategyID
+Ref: BreweryPost.BreweryTypeID > BreweryType.BreweryTypeID
 Ref: BeerPost.PostedByID > UserAccount.UserAccountID [delete: no action]
 Ref: BeerPost.BeerStyleID > BeerStyle.BeerStyleID
 Ref: BeerPost.BrewedByID > BreweryPost.BreweryPostID
