@@ -1,0 +1,21 @@
+{
+  "solution": {
+    "path": "Biergarten.slnx",
+    "projects": [
+      "apps/api/src/Biergarten.Api.Domain/Biergarten.Api.Domain.csproj",
+      "apps/api/src/Biergarten.Api.EmailTemplates/Biergarten.Api.EmailTemplates.csproj",
+      "apps/api/src/Biergarten.Api.Features/Biergarten.Api.Features.csproj",
+      "apps/api/src/Biergarten.Api/Biergarten.Api.csproj",
+      "apps/api/tests/Biergarten.Api.Features.Tests/Biergarten.Api.Features.Tests.csproj",
+      "apps/api/tests/Biergarten.Api.Specs/Biergarten.Api.Specs.csproj",
+      "apps/pipeline/src/Biergarten.Pipeline/Biergarten.Pipeline.csproj",
+      "apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Biergarten.Pipeline.TransformLoad.csproj",
+      "apps/pipeline/tests/Biergarten.Pipeline.Tests/Biergarten.Pipeline.Tests.csproj",
+      "libs/src/Biergarten.Configuration/Biergarten.Configuration.csproj",
+      "libs/src/Biergarten.Data/Biergarten.Data.csproj",
+      "libs/src/Biergarten.Security/Biergarten.Security.csproj",
+      "libs/src/Biergarten.Storage/Biergarten.Storage.csproj",
+      "libs/tests/Biergarten.Storage.Tests/Biergarten.Storage.Tests.csproj"
+    ]
+  }
+}
