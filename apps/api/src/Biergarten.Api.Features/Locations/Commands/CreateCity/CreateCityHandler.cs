@@ -4,8 +4,8 @@ using MediatR;
 namespace Biergarten.Api.Features.Locations.Commands.CreateCity;
 
 public class CreateCityHandler(ILocationRepository repository)
-    : IRequestHandler<CreateCityCommand, int>
+    : IRequestHandler<CreateCityCommand, Guid>
 {
-    public Task<int> Handle(CreateCityCommand request, CancellationToken cancellationToken) =>
+    public Task<Guid> Handle(CreateCityCommand request, CancellationToken cancellationToken) =>
         repository.CreateCityAsync(request.CityName, request.StateProvinceId, cancellationToken);
 }

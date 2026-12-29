@@ -19,7 +19,7 @@ public class GetCityByIdHandlerTests
     [Fact]
     public async Task Handle_ReturnsCity_WhenFound()
     {
-        CityDto city = new(100, "Toronto", "Ontario", "ON", "Canada", "CA", 3);
+        CityDto city = new(Guid.NewGuid(), "Toronto", "Ontario", "ON", "Canada", "CA", 3);
         _repoMock.Setup(r => r.GetCityByIdAsync(city.CityId)).ReturnsAsync(city);
 
         CityDto? result = await _handler.Handle(
@@ -33,7 +33,7 @@ public class GetCityByIdHandlerTests
     [Fact]
     public async Task Handle_ReturnsNull_WhenNotFound()
     {
-        int id = 200;
+        Guid id = Guid.NewGuid();
         _repoMock.Setup(r => r.GetCityByIdAsync(id)).ReturnsAsync((CityDto?)null);
 
         CityDto? result = await _handler.Handle(new GetCityByIdQuery(id), CancellationToken.None);

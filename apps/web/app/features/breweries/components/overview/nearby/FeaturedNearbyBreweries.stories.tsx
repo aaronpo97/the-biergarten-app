@@ -8,7 +8,7 @@ import FeaturedNearbyBreweries from './FeaturedNearbyBreweries';
 const location: BreweryLocation = {
     breweryPostLocationId: 'loc-located',
     breweryPostId: 'brewery-located',
-    cityId: 100,
+    cityId: 'city-1',
     cityName: 'Portland',
     stateProvinceName: 'Oregon',
     stateProvinceCode: 'US-OR',

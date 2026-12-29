@@ -21,8 +21,8 @@ public class GetAllCitiesHandlerTests
     {
         List<CityDto> cities =
         [
-            new(100, "Toronto", "Ontario", "ON", "Canada", "CA", 3),
-            new(200, "Montreal", "Quebec", "QC", "Canada", "CA", 0),
+            new(Guid.NewGuid(), "Toronto", "Ontario", "ON", "Canada", "CA", 3),
+            new(Guid.NewGuid(), "Montreal", "Quebec", "QC", "Canada", "CA", 0),
         ];
         _repoMock.Setup(r => r.GetAllCitiesAsync(null, null)).ReturnsAsync(cities);
 

@@ -61,7 +61,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
                 countryId
             );
 
-        int cityId =
+        Guid cityId =
             await repository.GetCityIdAsync(FixtureCityName, FixtureStateProvinceIsoCode)
             ?? await repository.CreateCityAsync(FixtureCityName, stateProvinceId);
 
@@ -73,7 +73,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         string description,
         string addressLine1,
         string postalCode,
-        int cityId
+        Guid cityId
     )
     {
         var createData = new
@@ -107,7 +107,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     public async Task WhenICreateABreweryWithValues(Table table)
     {
         DataTableRow row = table.Rows[0];
-        int cityId = Scenario.TryGetValue(CityIdKey, out int id) ? id : int.MaxValue;
+        Guid cityId = Scenario.TryGetValue(CityIdKey, out Guid id) ? id : Guid.NewGuid();
 
         await CreateBreweryAsync(
             row["BreweryName"] ?? "",
@@ -126,14 +126,14 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             "A brewery in a city that does not exist",
             "1 Nowhere St",
             "00000",
-            int.MaxValue
+            Guid.NewGuid()
         );
     }
 
     [Given("I have created a brewery")]
     public async Task GivenIHaveCreatedABrewery()
     {
-        int cityId = Scenario.TryGetValue(CityIdKey, out int id)
+        Guid cityId = Scenario.TryGetValue(CityIdKey, out Guid id)
             ? id
             : throw new InvalidOperationException("city ID not found in scenario");
 
@@ -253,7 +253,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             new
             {
                 breweryPostLocationId = Guid.NewGuid(),
-                cityId = int.MaxValue,
+                cityId = Guid.NewGuid(),
                 addressLine1 = "1 Nowhere St",
                 addressLine2 = (string?)null,
                 postalCode = "00000",

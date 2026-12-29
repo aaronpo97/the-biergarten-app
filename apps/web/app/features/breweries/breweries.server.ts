@@ -15,7 +15,7 @@ export interface BreweryCoordinates {
 export interface BreweryLocation {
     breweryPostLocationId: string;
     breweryPostId: string;
-    cityId: number;
+    cityId: string;
     cityName: string;
     stateProvinceName: string;
     stateProvinceCode: string;

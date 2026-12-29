@@ -19,7 +19,7 @@ erDiagram
         uniqueidentifier UserProfileID PK
         uniqueidentifier UserAccountID "FK, UK"
         nvarchar Biography
-        int CityID FK "nullable"
+        uniqueidentifier CityID FK "nullable"
     }
 
     Follow {

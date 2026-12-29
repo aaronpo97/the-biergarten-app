@@ -10,7 +10,7 @@ namespace Biergarten.Api.Features.Breweries.Commands.CreateBrewery;
 ///     Serialized geographic coordinates for the brewery.
 /// </param>
 public record CreateBreweryLocation(
-    int CityId,
+    Guid CityId,
     string AddressLine1,
     string? AddressLine2,
     string PostalCode,

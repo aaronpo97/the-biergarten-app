@@ -8,7 +8,7 @@ const locationCardDescription = `Sidebar "Location" card: an interactive single-
 const portlandLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-1',
     breweryPostId: 'brewery-1',
-    cityId: 100,
+    cityId: 'city-1',
     cityName: 'Portland',
     stateProvinceName: 'Oregon',
     stateProvinceCode: 'US-OR',

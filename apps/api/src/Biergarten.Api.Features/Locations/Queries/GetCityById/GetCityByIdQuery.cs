@@ -3,4 +3,4 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Locations.Queries.GetCityById;
 
-public record GetCityByIdQuery(int CityId) : IRequest<CityDto?>;
+public record GetCityByIdQuery(Guid CityId) : IRequest<CityDto?>;

@@ -149,9 +149,9 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             );
     }
 
-    private int GetCityId()
+    private Guid GetCityId()
     {
-        return Scenario.TryGetValue(CityIdKey, out int id)
+        return Scenario.TryGetValue(CityIdKey, out Guid id)
             ? id
             : throw new InvalidOperationException("city ID not found in scenario");
     }
@@ -396,7 +396,7 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 
         try
         {
-            await mediator.Send(new UpdateLocationCommand(GetRegisteredUserId(), int.MaxValue));
+            await mediator.Send(new UpdateLocationCommand(GetRegisteredUserId(), Guid.NewGuid()));
         }
         catch (Exception ex)
         {
@@ -419,7 +419,7 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         JsonElement location = GetLocationFromResponse();
 
         location.ValueKind.Should().Be(JsonValueKind.Object);
-        location.GetProperty("cityId").GetInt32().Should().Be(GetCityId());
+        location.GetProperty("cityId").GetGuid().Should().Be(GetCityId());
         location.GetProperty("cityName").GetString().Should().NotBeNullOrWhiteSpace();
         location.GetProperty("stateProvinceCode").GetString().Should().NotBeNullOrWhiteSpace();
         location.GetProperty("countryCode").GetString().Should().NotBeNullOrWhiteSpace();
@@ -459,7 +459,7 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         GetMyListedAccount()
             .GetProperty("location")
             .GetProperty("cityId")
-            .GetInt32()
+            .GetGuid()
             .Should()
             .Be(GetCityId());
     }

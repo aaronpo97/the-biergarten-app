@@ -10,7 +10,7 @@ namespace Biergarten.Api.Features.Users.Repository;
 /// </summary>
 public sealed class ProfileCity
 {
-    public int CityId { get; set; }
+    public Guid CityId { get; set; }
     public string CityName { get; set; } = string.Empty;
     public string StateProvinceName { get; set; } = string.Empty;
 

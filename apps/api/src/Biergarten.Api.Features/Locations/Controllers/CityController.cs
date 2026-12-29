@@ -16,7 +16,7 @@ public class CityController(IMediator mediator) : ControllerBase
     [AllowAnonymous]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ResponseBody<CityDto>>> GetById(
-        int id,
+        Guid id,
         CancellationToken cancellationToken
     )
     {

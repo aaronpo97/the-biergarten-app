@@ -73,7 +73,7 @@ A DBML copy of the schema, which covers all 26 tables (for import into a diagram
 dbdiagram.io) lives at
 `apps/database/Biergarten.Database.Application/schema.dbml`.
 
-`Country`, `StateProvince` and `City` use an `INT IDENTITY(100, 100)` primary key.
+`Country` and `StateProvince` use an `INT IDENTITY(100, 100)` primary key.
 `FeaturedBrewerySelectionStrategy` uses an `INT IDENTITY` primary key.
 All other tables use a `UNIQUEIDENTIFIER` primary key defaulting to `NEWSEQUENTIALID()`.
 The geography tables and `BeerStyle` are reference data with no `RowVersion` column.

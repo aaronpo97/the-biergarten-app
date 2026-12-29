@@ -67,7 +67,7 @@ Table UserProfile {
   UserProfileID uniqueidentifier [pk, default: `newsequentialid()`]
   Biography "nvarchar(max)" [not null]
   UserAccountID uniqueidentifier [not null, unique]
-  CityID int [note: 'NULL = no location set']
+  CityID uniqueidentifier [note: 'NULL = no location set']
   RowVersion rowversion
 
   Note: 'Deleted when the user account is deleted'
@@ -137,7 +137,7 @@ Table StateProvince {
 }
 
 Table City {
-  CityID int [pk, increment]
+  CityID uniqueidentifier [pk, default: `newsequentialid()`]
   CityName nvarchar(100) [not null]
   StateProvinceID int [not null]
 
@@ -169,7 +169,7 @@ Table BreweryPostLocation {
   AddressLine1 nvarchar(256) [not null]
   AddressLine2 nvarchar(256)
   PostalCode nvarchar(20) [not null]
-  CityID int [not null]
+  CityID uniqueidentifier [not null]
   Coordinates geography [note: 'SIDX_BreweryPostLocation_Coordinates, a GEOGRAPHY_GRID spatial index, is defined in Tables/Brewery/BreweryPostLocation.sql']
   RowVersion rowversion
 

@@ -8,7 +8,7 @@ const partnerBreweriesDescription = `Landing page preview of the three most rece
 const halifaxLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-1',
     breweryPostId: 'brewery-1',
-    cityId: 100,
+    cityId: 'city-1',
     cityName: 'Halifax',
     stateProvinceName: 'Nova Scotia',
     stateProvinceCode: 'CA-NS',

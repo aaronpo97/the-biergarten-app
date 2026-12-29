@@ -3,7 +3,7 @@ namespace Biergarten.Api.Domain.Entities;
 public sealed class City
 {
     // PK
-    public int CityId { get; set; }
+    public Guid CityId { get; set; }
 
     // FK References
     public int StateProvinceId { get; set; }

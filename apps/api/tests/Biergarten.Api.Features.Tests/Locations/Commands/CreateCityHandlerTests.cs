@@ -19,10 +19,10 @@ public class CreateCityHandlerTests
     public async Task Handle_ReturnsIdFromRepository()
     {
         int stateProvinceId = 100;
-        int cityId = 200;
+        Guid cityId = Guid.NewGuid();
         _repoMock.Setup(r => r.CreateCityAsync("Toronto", stateProvinceId)).ReturnsAsync(cityId);
 
-        int result = await _handler.Handle(
+        Guid result = await _handler.Handle(
             new CreateCityCommand("Toronto", stateProvinceId),
             CancellationToken.None
         );
@@ -36,7 +36,7 @@ public class CreateCityHandlerTests
         int stateProvinceId = 300;
         _repoMock
             .Setup(r => r.CreateCityAsync(It.IsAny<string>(), It.IsAny<int>()))
-            .ReturnsAsync(400);
+            .ReturnsAsync(Guid.NewGuid());
 
         await _handler.Handle(
             new CreateCityCommand("Toronto", stateProvinceId),

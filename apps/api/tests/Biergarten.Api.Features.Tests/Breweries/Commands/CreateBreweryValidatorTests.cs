@@ -8,7 +8,7 @@ public class CreateBreweryValidatorTests
     private readonly CreateBreweryValidator _validator = new();
 
     private static CreateBreweryLocation ValidLocation() =>
-        new(100, "123 Main St", null, "12345", null);
+        new(Guid.NewGuid(), "123 Main St", null, "12345", null);
 
     private static CreateBreweryCommand ValidCommand() =>
         new(Guid.NewGuid(), "Valid Brewery", "A valid description.", ValidLocation());
@@ -101,7 +101,7 @@ public class CreateBreweryValidatorTests
     {
         CreateBreweryCommand command = ValidCommand() with
         {
-            Location = ValidLocation() with { CityId = 0 },
+            Location = ValidLocation() with { CityId = Guid.Empty },
         };
 
         TestValidationResult<CreateBreweryCommand> result = _validator.TestValidate(command);

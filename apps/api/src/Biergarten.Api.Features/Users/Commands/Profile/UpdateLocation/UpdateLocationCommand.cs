@@ -10,4 +10,4 @@ namespace Biergarten.Api.Features.Users.Commands.Profile.UpdateLocation;
 /// <param name="CityId">
 ///     A city in <c>Geolocation.City</c>, or <c>null</c> to clear the profile's location.
 /// </param>
-public record UpdateLocationCommand(Guid UserAccountId, int? CityId) : IRequest;
+public record UpdateLocationCommand(Guid UserAccountId, Guid? CityId) : IRequest;

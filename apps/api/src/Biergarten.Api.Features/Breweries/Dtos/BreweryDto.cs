@@ -13,7 +13,7 @@ public record CoordinatesDto(double Latitude, double Longitude);
 /// </param>
 public record BreweryLocationDto(
     Guid BreweryPostLocationId,
-    int CityId,
+    Guid CityId,
     string CityName,
     string StateProvinceName,
     string StateProvinceCode,

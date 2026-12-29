@@ -7,7 +7,7 @@ public sealed class UserProfile
 
     // FK References
     public Guid UserAccountId { get; set; }
-    public int? CityId { get; set; }
+    public Guid? CityId { get; set; }
 
     // Attributes
     public string Biography { get; set; } = string.Empty;

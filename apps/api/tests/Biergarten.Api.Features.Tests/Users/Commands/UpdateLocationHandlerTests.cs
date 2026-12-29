@@ -20,7 +20,7 @@ public class UpdateLocationHandlerTests
     public async Task Handle_StoresTheCity_AgainstTheCallersProfile()
     {
         Guid userAccountId = Guid.NewGuid();
-        int cityId = 100;
+        Guid cityId = Guid.NewGuid();
 
         await _handler.Handle(
             new UpdateLocationCommand(userAccountId, cityId),
@@ -56,7 +56,7 @@ public class UpdateLocationHandlerTests
     public async Task Handle_Throws_WhenTheProfileOrCityIsUnknown()
     {
         Guid userAccountId = Guid.NewGuid();
-        int cityId = 100;
+        Guid cityId = Guid.NewGuid();
         _profileRepoMock
             .Setup(r => r.UpdateLocationAsync(userAccountId, cityId, It.IsAny<CancellationToken>()))
             .ThrowsAsync(new NotFoundException($"No city found with ID {cityId}"));

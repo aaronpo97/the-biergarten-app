@@ -10,7 +10,7 @@ const nearbyBreweriesSectionDescription = `Requests geolocation (falling back to
 const portlandLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-close',
     breweryPostId: 'brewery-close',
-    cityId: 100,
+    cityId: 'city-1',
     cityName: 'Portland',
     stateProvinceName: 'Oregon',
     stateProvinceCode: 'US-OR',

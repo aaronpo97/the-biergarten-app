@@ -14,7 +14,7 @@ namespace Biergarten.Api.Features.Breweries.Commands.UpdateBrewery;
 /// </param>
 public record UpdateBreweryLocation(
     Guid BreweryPostLocationId,
-    int CityId,
+    Guid CityId,
     string AddressLine1,
     string? AddressLine2,
     string PostalCode,

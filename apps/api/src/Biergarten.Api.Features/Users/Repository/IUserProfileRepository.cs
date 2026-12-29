@@ -36,7 +36,7 @@ public interface IUserProfileRepository
     ///     Thrown when no user profile exists for <paramref name="userAccountId" />, or when
     ///     <paramref name="cityId" /> names a city that does not exist.
     /// </exception>
-    Task UpdateLocationAsync(Guid userAccountId, int? cityId, CancellationToken cancellationToken);
+    Task UpdateLocationAsync(Guid userAccountId, Guid? cityId, CancellationToken cancellationToken);
 
     /// <summary>
     ///     Makes <paramref name="photoId" /> the active avatar of the profile belonging to

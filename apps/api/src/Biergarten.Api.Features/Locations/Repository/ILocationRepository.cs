@@ -12,7 +12,7 @@ public interface ILocationRepository
     ///     Gets a city by identifier, including its brewery count, or <see langword="null" /> if no
     ///     city exists with that ID.
     /// </summary>
-    Task<CityDto?> GetCityByIdAsync(int cityId, CancellationToken cancellationToken = default);
+    Task<CityDto?> GetCityByIdAsync(Guid cityId, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Gets cities ordered by name, including each city's brewery count, with optional paging.
@@ -65,7 +65,7 @@ public interface ILocationRepository
     ///     province identified by <paramref name="stateProvinceIsoCode" /> (ISO 3166-2), or
     ///     <see langword="null" /> if none exists.
     /// </summary>
-    Task<int?> GetCityIdAsync(
+    Task<Guid?> GetCityIdAsync(
         string cityName,
         string stateProvinceIsoCode,
         CancellationToken cancellationToken = default
@@ -74,7 +74,7 @@ public interface ILocationRepository
     /// <summary>
     ///     Creates a city under the given state or province and returns its generated identifier.
     /// </summary>
-    Task<int> CreateCityAsync(
+    Task<Guid> CreateCityAsync(
         string cityName,
         int stateProvinceId,
         CancellationToken cancellationToken = default

@@ -31,7 +31,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     public async Task<CityDto?> GetCityByIdAsync(
-        int cityId,
+        Guid cityId,
         CancellationToken cancellationToken = default
     )
     {
@@ -160,14 +160,14 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<int?> GetCityIdAsync(
+    public async Task<Guid?> GetCityIdAsync(
         string cityName,
         string stateProvinceIsoCode,
         CancellationToken cancellationToken = default
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.ExecuteScalarAsync<int?>(
+        return await connection.ExecuteScalarAsync<Guid?>(
             new CommandDefinition(
                 """
                 SELECT c.CityID
@@ -182,14 +182,14 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<int> CreateCityAsync(
+    public async Task<Guid> CreateCityAsync(
         string cityName,
         int stateProvinceId,
         CancellationToken cancellationToken = default
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.ExecuteScalarAsync<int>(
+        return await connection.ExecuteScalarAsync<Guid>(
             new CommandDefinition(
                 """
                 INSERT INTO Geolocation.City (StateProvinceID, CityName)

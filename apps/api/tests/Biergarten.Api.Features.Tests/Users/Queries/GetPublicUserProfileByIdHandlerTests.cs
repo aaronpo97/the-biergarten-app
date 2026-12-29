@@ -27,7 +27,7 @@ public class GetPublicUserProfileByIdHandlerTests
     /// <summary>
     ///    Builds the city graph <c>UserListRepository</c> hangs off a located profile.
     /// </summary>
-    private static City Portland(int cityId) =>
+    private static City Portland(Guid cityId) =>
         new()
         {
             CityId = cityId,
@@ -45,7 +45,7 @@ public class GetPublicUserProfileByIdHandlerTests
     {
         string avatarKey = $"avatars/{Guid.NewGuid()}/{Guid.NewGuid()}";
         string coverKey = $"covers/{Guid.NewGuid()}/{Guid.NewGuid()}";
-        int cityId = 100;
+        Guid cityId = Guid.NewGuid();
         UserAccount user = new()
         {
             UserAccountId = Guid.NewGuid(),
@@ -170,7 +170,7 @@ public class GetPublicUserProfileByIdHandlerTests
     [Fact]
     public async Task Handle_ReturnsTheProfilesCity_AsItsLocation()
     {
-        int cityId = 100;
+        Guid cityId = Guid.NewGuid();
         UserAccount user = new()
         {
             UserAccountId = Guid.NewGuid(),
@@ -355,7 +355,7 @@ public class GetPublicUserProfileByIdHandlerTests
     [Fact]
     public async Task Handle_ReturnsTheCityName_WhenItsStateProvinceIsAbsent()
     {
-        int cityId = 100;
+        Guid cityId = Guid.NewGuid();
         UserAccount user = new()
         {
             UserAccountId = Guid.NewGuid(),

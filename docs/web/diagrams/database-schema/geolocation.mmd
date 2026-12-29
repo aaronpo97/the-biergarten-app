@@ -21,7 +21,7 @@ erDiagram
 
     %% CityName + StateProvinceID form a composite unique constraint (AK_CityStateProvince)
     City {
-        int CityID PK
+        uniqueidentifier CityID PK
         nvarchar CityName UK
         int StateProvinceID FK,UK
     }
