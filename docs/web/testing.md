@@ -192,13 +192,15 @@ The default (`headless: true`) is set in `apps/web/vite.config.ts`.
 
 **Biergarten.Api.Features.Tests/Breweries**:
 
-- Brewery create/update/delete commands and get-by-id/get-all/count queries
+- Brewery create/update/delete commands and get-by-id/get-all/count/featured queries
 - Brewery location queries: all locations, and locations within a given range of
   a coordinate
 - `FeaturedBreweryBackgroundService`: the logged brewery post or cause, the
   midnight schedule, the startup retries, and the error log and retry after a
   failed run
 - `FeatureBreweryCommand`, `RandomSelection` and `ManualSelection`
+- `FeaturedBrewery.feature` in Biergarten.Api.Specs, which covers the featured brewery read
+  through `GET /api/brewery/featured`
 
 **Biergarten.Api.Features.Tests/Emails**:
 
@@ -338,6 +340,7 @@ Biergarten.Api.Specs/
 │   ├── Beers.feature                   # Beer create/read/update/delete, per-brewery list and style list scenarios
 │   ├── BeerSocial.feature              # Beer ratings, comments, likes and the aggregates on beer reads
 │   ├── Breweries.feature               # Brewery create/read/update/delete, count and rating scenarios
+│   ├── FeaturedBrewery.feature         # Featured brewery read scenarios
 │   ├── NotFound.feature                # 404 handling
 │   ├── AccountManagement.feature       # Username, email, password, profile updates and account deletion
 │   ├── UserFollow.feature              # Follow, unfollow, follow status and the following list
@@ -351,6 +354,7 @@ Biergarten.Api.Specs/
 │   ├── BeerSteps.cs                    # Step definitions for the Beers feature
 │   ├── BeerSocialSteps.cs              # Step definitions for the Beer Social feature
 │   ├── BrewerySteps.cs                 # Step definitions for the Breweries feature
+│   ├── FeaturedBrewerySteps.cs         # Step definitions for the Featured Brewery feature
 │   ├── ApiStepsBase.cs                 # Base class for the step definitions
 │   └── ApiGeneralSteps.cs              # Shared/general step definitions
 ├── Persistence/

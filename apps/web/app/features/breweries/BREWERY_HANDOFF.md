@@ -14,13 +14,13 @@ lists what's real vs. filler, and what backend work closes each gap.
 
 ### Featured brewery
 
-| Field                                | Status | Source                            | Gap                                                                                                          |
-| ------------------------------------ | ------ | --------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| Name, description, address, location | ✅     | `GET /api/brewery` (`BreweryDto`) |                                                                                                              |
-| "Editorially featured" selection     | ⚠️     | `GET /api/brewery/featured`       | The API rotates the featured brewery daily; the page still shows the newest brewery from `GET /api/brewery`. |
-| Founded year                         | ❌     | none                              | No founding-date column (distinct from `CreatedAt`, which is post-creation time).                            |
-| Beers listed count                   | ❌     | none                              | `GET /api/brewery/{id}/beers` now serves a brewery's beers; the featured card does not read it yet.          |
-| House style                          | ❌     | none                              | No style/tag field, and no aggregate over a brewery's beers' styles.                                         |
+| Field                                | Status | Source                                     | Gap                                                                                                 |
+| ------------------------------------ | ------ | ------------------------------------------ | --------------------------------------------------------------------------------------------------- |
+| Name, description, address, location | ✅     | `GET /api/brewery/featured` (`BreweryDto`) |                                                                                                     |
+| "Editorially featured" selection     | ✅     | `GET /api/brewery/featured`                |                                                                                                     |
+| Founded year                         | ❌     | none                                       | No founding-date column (distinct from `CreatedAt`, which is post-creation time).                   |
+| Beers listed count                   | ❌     | none                                       | `GET /api/brewery/{id}/beers` now serves a brewery's beers; the featured card does not read it yet. |
+| House style                          | ❌     | none                                       | No style/tag field, and no aggregate over a brewery's beers' styles.                                |
 
 ### Breweries near you
 
@@ -82,7 +82,7 @@ reads a brewery's beers from `GET /api/brewery/{id}/beers`. Still open:
 
 ## Summary of backend work
 
-1. ~~Featured brewery rotation~~ Done in the API. The `/breweries` loader still needs `GET /api/brewery/featured`.
+1. ~~Featured brewery rotation~~ Done: the API rotates the featured brewery, and `/breweries` reads `GET /api/brewery/featured`.
 2. `FoundedAt`/`FoundedYear`, `Type`, `Website` columns on `BreweryPost` (+ `BreweryDto`).
 3. A tagline/note field on `BreweryPost`, surfaced through `SimplifiedBreweryDto`.
 4. ~~Stand up a `Beers` slice in `Biergarten.Api.Features`~~ Done: `GET /api/brewery/{id}/beers` serves a brewery's beers. Beer counts on the index card and style filters on the directory still need wiring.

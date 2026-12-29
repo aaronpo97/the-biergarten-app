@@ -30,6 +30,22 @@ public class SelectionStrategyTests
     }
 
     [Fact]
+    public async Task Random_PropagatesTheRepositoryError()
+    {
+        _repository
+            .Setup(r => r.FeatureRandomAsync(Now, 3, TestToken))
+            .ThrowsAsync(new InvalidOperationException("query failed"));
+
+        Func<Task> select = () =>
+            new RandomSelection(_repository.Object, new(RandomSelection.Name, 3)).SelectAsync(
+                Now,
+                TestToken
+            );
+
+        await select.Should().ThrowAsync<InvalidOperationException>();
+    }
+
+    [Fact]
     public async Task Manual_FeaturesTheSpecifiedPost()
     {
         Guid id = Guid.NewGuid();

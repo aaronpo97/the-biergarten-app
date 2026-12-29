@@ -61,6 +61,8 @@ The rating views (`BreweryPostAverageRating`, `BreweryPostActiveRating` and thei
 equivalents) read the active ratings of a post, and `BeerPostLikeCount` counts its active likes.
 `BreweryPostFeaturedDates` lists the UTC days up to today on which each brewery was featured.
 The list, get-by-id, featured and update queries read `featuredDates` from this view.
+The `/breweries` page reads the featured brewery from `GET /api/brewery/featured`.
+The page shows the date of the feature when the newest of the `featuredDates` is the current UTC day.
 
 Tables are referenced schema-qualified in code (e.g. `Auth.UserAccount`), not
 under the default `dbo` schema. Each table is queried directly by the owning
