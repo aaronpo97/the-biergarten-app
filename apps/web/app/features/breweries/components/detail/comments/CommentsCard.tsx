@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import PanelCard from '../../../../../components/ui/PanelCard';
+import SidebarCard from '../../shared/SidebarCard';
 import CommentItem from './CommentItem';
 import type { FillerComment } from '../../../utils/filler-brewery-detail';
 
@@ -28,10 +28,13 @@ const CommentsCard = ({
     };
 
     return (
-        <PanelCard title="Comments" aside={comments.length}>
+        <SidebarCard
+            title="Comments"
+            aside={<span className="text-sm text-base-content/70">{comments.length}</span>}
+        >
             {loggedIn ? (
                 <div className="flex gap-3 items-start">
-                    <div className="avatar avatar-placeholder shrink-0">
+                    <div className="avatar avatar-placeholder shrink-0 self-start">
                         <div className="bg-secondary text-secondary-content w-9 rounded-full">
                             <span className="text-sm font-bold">{currentUserInitials}</span>
                         </div>
@@ -61,7 +64,7 @@ const CommentsCard = ({
             )}
 
             {comments.length > 0 ? (
-                <div className="flex flex-col gap-4">
+                <div className="flex flex-col gap-3">
                     {comments.map((comment) => (
                         <CommentItem
                             key={comment.id}
@@ -75,7 +78,7 @@ const CommentsCard = ({
                     No comments yet. Start the conversation.
                 </div>
             )}
-        </PanelCard>
+        </SidebarCard>
     );
 };
 

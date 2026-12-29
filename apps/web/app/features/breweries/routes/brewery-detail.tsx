@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { NavArrowLeft } from 'iconoir-react';
 import { data, Link, useFetcher } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import { getOptionalAuth, requireAuth, setCookieHeaders } from '../../auth/auth.server';
@@ -136,62 +137,78 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
 
     return (
         <div className="min-h-dvh bg-base-200">
-            <div className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10 pb-16">
-                <Link
-                    to="/breweries"
-                    className="link link-hover -ml-1 mb-2 inline-flex min-h-11 items-center px-1 text-sm text-base-content/70 sm:mb-4"
-                >
-                    &larr; Back to breweries
-                </Link>
+            <div className="px-[clamp(1rem,2.6vw,1.25rem)] pt-[clamp(1.25rem,4vw,2rem)] pb-[clamp(2.5rem,8vw,4rem)] tablet:max-lg:px-8">
+                <div className="mx-auto flex max-w-[77rem] flex-col gap-6">
+                    <Link
+                        to="/breweries"
+                        className="btn btn-sm gap-1.5 self-start border-base-300 bg-base-300 pl-2"
+                    >
+                        <NavArrowLeft className="size-4" aria-hidden="true" />
+                        Back to breweries
+                    </Link>
 
-                <div className="grid grid-cols-1 lg:grid-cols-[1fr_23rem] gap-5 items-start">
-                    <div className="flex flex-col gap-5">
-                        <BreweryHeaderCard
-                            brewery={brewery}
-                            foundedYear={FILLER_BREWERY_META.foundedYear}
-                            liked={liked}
-                            likeCount={likeCount}
-                            avgRating={brewery.averageRating ?? 0}
-                            ratingsCount={brewery.ratingCount}
-                            onToggleLike={handleToggleLike}
-                        />
-                        <YourRatingCard value={yourRating} onChange={handleRatingChange} />
-                        <BeerListCard
-                            beers={beers}
-                            addBeerHref={
-                                loggedIn
-                                    ? `/beers/new?breweryId=${brewery.breweryPostId}`
-                                    : undefined
-                            }
-                        />
-                        <CommentsCard
-                            comments={comments}
-                            loggedIn={loggedIn}
-                            currentUserInitials={username ? initials(username) : 'YO'}
-                            onAddComment={handleAddComment}
-                            onToggleCommentLike={handleToggleCommentLike}
-                        />
-                    </div>
-
-                    <div className="flex flex-col gap-5">
-                        {brewery.location && (
-                            <LocationCard
-                                breweryName={brewery.breweryName}
-                                location={brewery.location}
-                                website={FILLER_BREWERY_META.website}
+                    <div className="flex flex-wrap items-start gap-4">
+                        <div className="flex min-w-0 flex-[999_1_min(100%,30rem)] flex-col gap-3">
+                            <BreweryHeaderCard
+                                brewery={brewery}
+                                foundedYear={FILLER_BREWERY_META.foundedYear}
+                                liked={liked}
+                                likeCount={likeCount}
+                                avgRating={brewery.averageRating ?? 0}
+                                ratingsCount={brewery.ratingCount}
+                                onToggleLike={handleToggleLike}
                             />
-                        )}
-                        <BreweryDetailsCard
-                            foundedYear={FILLER_BREWERY_META.foundedYear}
-                            type={FILLER_BREWERY_META.type}
-                            beerCount={beers.length}
-                        />
-                        <BeerStyleBreakdownCard beers={beers} />
-                        <CommunityStatsCard
-                            likeCount={likeCount}
-                            ratingsCount={brewery.ratingCount}
-                            commentCount={comments.length}
-                        />
+                            <YourRatingCard value={yourRating} onChange={handleRatingChange} />
+                            <BeerListCard
+                                beers={beers}
+                                addBeerHref={
+                                    loggedIn
+                                        ? `/beers/new?breweryId=${brewery.breweryPostId}`
+                                        : undefined
+                                }
+                            />
+                            <CommentsCard
+                                comments={comments}
+                                loggedIn={loggedIn}
+                                currentUserInitials={username ? initials(username) : 'YO'}
+                                onAddComment={handleAddComment}
+                                onToggleCommentLike={handleToggleCommentLike}
+                            />
+                        </div>
+
+                        {/* The container query pairs the cards only where this column has wrapped
+                            below the main one and has room for two. */}
+                        <div className="@container min-w-0 flex-[1_1_20rem]">
+                            <div className="flex flex-col gap-3 tablet:@paired:grid tablet:@paired:grid-cols-2 tablet:@paired:items-start">
+                                {brewery.location && (
+                                    <div className="min-w-0 tablet:@paired:row-span-2">
+                                        <LocationCard
+                                            breweryName={brewery.breweryName}
+                                            location={brewery.location}
+                                            website={FILLER_BREWERY_META.website}
+                                        />
+                                    </div>
+                                )}
+                                <BreweryDetailsCard
+                                    foundedYear={FILLER_BREWERY_META.foundedYear}
+                                    type={FILLER_BREWERY_META.type}
+                                    beerCount={beers.length}
+                                />
+                                {beers.length > 0 && (
+                                    <div className="min-w-0 tablet:@paired:order-last tablet:@paired:col-span-2">
+                                        <BeerStyleBreakdownCard
+                                            beers={beers}
+                                            className="tablet:@paired:grid tablet:@paired:grid-cols-3 tablet:@paired:gap-x-4 tablet:@paired:[&>h2]:col-span-3"
+                                        />
+                                    </div>
+                                )}
+                                <CommunityStatsCard
+                                    likeCount={likeCount}
+                                    ratingsCount={brewery.ratingCount}
+                                    commentCount={comments.length}
+                                />
+                            </div>
+                        </div>
                     </div>
                 </div>
             </div>

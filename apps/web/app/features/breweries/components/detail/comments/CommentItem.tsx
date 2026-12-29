@@ -12,8 +12,8 @@ const CommentItem = ({ comment, onToggleLike }: CommentItemProps) => {
     const likeCount = comment.likes + (comment.liked ? 1 : 0);
 
     return (
-        <div className="flex gap-3 items-start border-t border-base-content/10 pt-4">
-            <div className="avatar avatar-placeholder shrink-0">
+        <div className="flex gap-3 items-start border-t border-base-300 pt-3">
+            <div className="avatar avatar-placeholder shrink-0 self-start">
                 <div className="bg-secondary text-secondary-content w-9 rounded-full">
                     <span className="text-sm font-bold">{comment.initials}</span>
                 </div>
@@ -23,7 +23,7 @@ const CommentItem = ({ comment, onToggleLike }: CommentItemProps) => {
                     {comment.userAccountId ? (
                         <Link
                             to={`/users/${comment.userAccountId}`}
-                            className="font-bold text-sm link link-hover"
+                            className="font-bold text-sm link link-hover wrap-anywhere"
                         >
                             {comment.user}
                         </Link>
@@ -33,7 +33,7 @@ const CommentItem = ({ comment, onToggleLike }: CommentItemProps) => {
                     <StarRating value={comment.rating} size="xs" />
                     <span className="text-xs text-base-content/70">{comment.time}</span>
                 </div>
-                <p className="text-sm leading-relaxed m-0">{comment.text}</p>
+                <p className="m-0 wrap-anywhere">{comment.text}</p>
                 <button
                     type="button"
                     onClick={() => onToggleLike(comment.id)}

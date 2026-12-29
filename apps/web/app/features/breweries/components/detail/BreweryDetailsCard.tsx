@@ -8,7 +8,7 @@ interface BreweryDetailsCardProps {
 }
 
 const BreweryDetailsCard = ({ foundedYear, type, beerCount }: BreweryDetailsCardProps) => (
-    <SidebarCard title="Details">
+    <SidebarCard title="Details" divided>
         <KeyValueRow label="Founded" value={foundedYear} />
         <KeyValueRow label="Type" value={type} />
         <KeyValueRow label="Beers listed" value={beerCount} />

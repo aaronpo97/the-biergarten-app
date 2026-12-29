@@ -19,7 +19,7 @@ const BreweryLocationMap = ({ latitude, longitude, label }: BreweryLocationMapPr
             center={position}
             zoom={ZOOM}
             scrollWheelZoom={false}
-            className="h-45 w-full rounded-field relative z-0"
+            className="aspect-2/1 max-h-40 w-full rounded-field relative z-0"
         >
             <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILE_URL} noWrap />
             <Marker position={position}>

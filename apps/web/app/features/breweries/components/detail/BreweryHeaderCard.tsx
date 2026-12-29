@@ -1,4 +1,4 @@
-import { Heart, HeartSolid, MapPin } from 'iconoir-react';
+import { Heart, HeartSolid } from 'iconoir-react';
 import StarRating from '../../../../components/ui/StarRating';
 import { formatBreweryAddress } from '../../utils/format-address';
 import type { Brewery } from '../../breweries.server';
@@ -23,21 +23,18 @@ const BreweryHeaderCard = ({
     onToggleLike,
 }: BreweryHeaderCardProps) => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4 p-4 sm:p-7">
-            <div className="flex flex-col gap-1">
-                <div className="flex items-center gap-2 flex-wrap">
-                    <span className="badge bg-[var(--color-highlight)] text-[var(--color-highlight-content)]">
-                        Est. {foundedYear}
-                    </span>
-                </div>
-                <h1 className="font-serif text-page m-0">{brewery.breweryName}</h1>
-                {brewery.location && (
-                    <p className="text-sm text-base-content/70 flex items-center gap-1 m-0">
-                        <MapPin className="size-4" aria-hidden="true" />
-                        {formatBreweryAddress(brewery.location)}
-                    </p>
-                )}
+        <div className="card-body gap-3 p-4">
+            <div className="flex flex-wrap">
+                <span className="badge border-base-300 bg-base-300 text-xs">
+                    Est. {foundedYear}
+                </span>
             </div>
+            <h1 className="font-serif text-page m-0 mt-3">{brewery.breweryName}</h1>
+            {brewery.location && (
+                <p className="text-sm text-base-content/70 wrap-anywhere m-0">
+                    {formatBreweryAddress(brewery.location)}
+                </p>
+            )}
             <div className="flex items-center gap-3 flex-wrap">
                 <button
                     type="button"
@@ -51,13 +48,15 @@ const BreweryHeaderCard = ({
                     )}
                     {liked ? 'Liked' : 'Like'} · {likeCount}
                 </button>
-                <div className="flex flex-wrap items-center gap-x-1.5">
+                <div className="flex flex-wrap items-center gap-2 text-sm whitespace-nowrap">
                     <StarRating value={avgRating} size="sm" />
                     <span className="font-bold">{avgRating.toFixed(1)}</span>
-                    <span className="text-sm text-base-content/70">({ratingsCount} ratings)</span>
+                    <span className="text-base-content/70">
+                        ({ratingsCount} {ratingsCount === 1 ? 'rating' : 'ratings'})
+                    </span>
                 </div>
             </div>
-            <p className="text-base-content/70 leading-relaxed text-pretty whitespace-pre-line m-0">
+            <p className="text-pretty whitespace-pre-line wrap-anywhere m-0">
                 {brewery.description}
             </p>
         </div>

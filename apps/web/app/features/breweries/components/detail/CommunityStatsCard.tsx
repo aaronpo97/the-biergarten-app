@@ -8,7 +8,7 @@ interface CommunityStatsCardProps {
 }
 
 const CommunityStatsCard = ({ likeCount, ratingsCount, commentCount }: CommunityStatsCardProps) => (
-    <SidebarCard title="Community">
+    <SidebarCard title="Community" divided>
         <KeyValueRow label="Likes" value={likeCount} />
         <KeyValueRow label="Ratings" value={ratingsCount} />
         <KeyValueRow label="Comments" value={commentCount} />

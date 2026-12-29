@@ -12,7 +12,7 @@ interface LocationCardProps {
     website: string;
 }
 
-const MAP_PLACEHOLDER_CLASS = 'skeleton h-45 w-full rounded-field';
+const MAP_PLACEHOLDER_CLASS = 'skeleton aspect-2/1 max-h-40 w-full rounded-field';
 
 const LocationCard = ({ breweryName, location, website }: LocationCardProps) => (
     <SidebarCard title="Location">
@@ -31,16 +31,14 @@ const LocationCard = ({ breweryName, location, website }: LocationCardProps) => 
             />
         )}
         <p className="text-sm leading-relaxed m-0">{formatBreweryAddress(location)}</p>
-        <p className="text-sm m-0">
-            <a
-                href={`https://${website}`}
-                className="link link-primary"
-                target="_blank"
-                rel="noreferrer"
-            >
-                {website}
-            </a>
-        </p>
+        <a
+            href={`https://${website}`}
+            className="btn btn-sm max-w-full self-start border-base-300 bg-base-300"
+            target="_blank"
+            rel="noreferrer"
+        >
+            <span className="truncate">{website}</span>
+        </a>
     </SidebarCard>
 );
 
