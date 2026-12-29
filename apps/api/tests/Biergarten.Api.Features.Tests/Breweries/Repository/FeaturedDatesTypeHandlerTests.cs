@@ -1,5 +1,8 @@
+using System.Data;
 using AwesomeAssertions;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Breweries.Repository;
+using Moq;
 
 namespace Biergarten.Api.Features.Tests.Breweries.Repository;
 
@@ -20,5 +23,13 @@ public class FeaturedDatesTypeHandlerTests
         Action act = () => _handler.Parse("27/12/2026");
 
         act.Should().Throw<FormatException>();
+    }
+
+    [Fact]
+    public void SetValue_Throws()
+    {
+        Action act = () => _handler.SetValue(Mock.Of<IDbDataParameter>(), []);
+
+        act.Should().Throw<InvariantViolationException>();
     }
 }

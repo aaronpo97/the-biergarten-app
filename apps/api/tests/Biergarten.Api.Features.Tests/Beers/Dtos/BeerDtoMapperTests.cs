@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Beers.Dtos;
 
 namespace Biergarten.Api.Features.Tests.Beers.Dtos;
@@ -70,7 +71,7 @@ public class BeerDtoMapperTests
 
         Action act = () => beer.ToDto();
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*has no brewery loaded*");
+        act.Should().Throw<InvariantViolationException>().WithMessage("*has no brewery loaded*");
     }
 
     [Fact]
@@ -81,7 +82,7 @@ public class BeerDtoMapperTests
 
         Action act = () => beer.ToDto();
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*has no poster loaded*");
+        act.Should().Throw<InvariantViolationException>().WithMessage("*has no poster loaded*");
     }
 
     [Fact]
@@ -92,6 +93,6 @@ public class BeerDtoMapperTests
 
         Action act = () => beer.ToDto();
 
-        act.Should().Throw<InvalidOperationException>().WithMessage("*has no style loaded*");
+        act.Should().Throw<InvariantViolationException>().WithMessage("*has no style loaded*");
     }
 }

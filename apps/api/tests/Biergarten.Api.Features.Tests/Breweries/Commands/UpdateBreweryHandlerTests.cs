@@ -133,7 +133,7 @@ public class UpdateBreweryHandlerTests
             "456 Oak Ave",
             "Suite 2",
             "54321",
-            null
+            new(43.6532, -79.3832)
         );
         UpdateBreweryCommand command = new(
             breweryPostId,
@@ -163,6 +163,7 @@ public class UpdateBreweryHandlerTests
         persisted.Location.AddressLine1.Should().Be(locationCommand.AddressLine1);
         persisted.Location.AddressLine2.Should().Be(locationCommand.AddressLine2);
         persisted.Location.PostalCode.Should().Be(locationCommand.PostalCode);
+        persisted.Location.Coordinates.Should().Be(new CoordinateData(43.6532, -79.3832));
     }
 
     public static TheoryData<Exception> RepositoryFailures =>

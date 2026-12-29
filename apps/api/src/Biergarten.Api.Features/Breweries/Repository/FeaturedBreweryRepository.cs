@@ -29,9 +29,8 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
     )
     {
         if (instantUtc.Kind != DateTimeKind.Utc)
-            throw new ArgumentException(
-                $"The instant must be UTC; its kind is {instantUtc.Kind}.",
-                nameof(instantUtc)
+            throw new InvariantViolationException(
+                $"The instant must be UTC; its kind is {instantUtc.Kind}."
             );
 
         DynamicParameters parameters = new();
@@ -118,11 +117,13 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
     )
     {
         if (instantUtc.Kind != DateTimeKind.Utc)
-            throw new ArgumentException(
-                $"The instant must be UTC; its kind is {instantUtc.Kind}.",
-                nameof(instantUtc)
+            throw new InvariantViolationException(
+                $"The instant must be UTC; its kind is {instantUtc.Kind}."
             );
-        ArgumentOutOfRangeException.ThrowIfNegative(cooldownDays);
+        if (cooldownDays < 0)
+            throw new InvariantViolationException(
+                $"The cooldown must not be negative; it is {cooldownDays} days."
+            );
 
         DynamicParameters parameters = new();
         parameters.Add("DayStartUtc", instantUtc.Date, DbType.DateTime2);
@@ -222,9 +223,8 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
     )
     {
         if (dayUtc.Kind != DateTimeKind.Utc)
-            throw new ArgumentException(
-                $"The day must be UTC; its kind is {dayUtc.Kind}.",
-                nameof(dayUtc)
+            throw new InvariantViolationException(
+                $"The day must be UTC; its kind is {dayUtc.Kind}."
             );
 
         DynamicParameters parameters = new();

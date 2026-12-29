@@ -80,7 +80,7 @@ public class JwtInfrastructure : ITokenInfrastructure
         {
             TokenValidationResult? result = await handler.ValidateTokenAsync(token, parameters);
             if (!result.IsValid || result.ClaimsIdentity == null)
-                throw new UnauthorizedAccessException();
+                throw new UnauthorizedException("Invalid token");
 
             return new ClaimsPrincipal(result.ClaimsIdentity);
         }

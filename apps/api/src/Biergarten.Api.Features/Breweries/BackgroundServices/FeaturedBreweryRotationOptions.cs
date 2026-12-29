@@ -1,3 +1,4 @@
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Configuration;
 using Microsoft.Extensions.Configuration;
 
@@ -16,8 +17,11 @@ public record FeaturedBreweryRotationOptions(int StartupMaxRetries)
     /// <summary>
     ///     Reads and validates the settings. An absent setting gets its documented default.
     /// </summary>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ConfigurationException">
+    ///     Thrown if the retry count is not from 0 to 5.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown if the retry count is not a whole number from 0 to 5.
+    ///     Thrown if the retry count is not a whole number.
     /// </exception>
     public static FeaturedBreweryRotationOptions FromConfiguration(IConfiguration configuration)
     {
@@ -31,7 +35,7 @@ public record FeaturedBreweryRotationOptions(int StartupMaxRetries)
 
         return retries is >= 0 and <= RetryLimit
             ? new(retries)
-            : throw new InvalidOperationException(
+            : throw new ConfigurationException(
                 $"The {ConfigurationKeys.FeaturedBreweryStartupMaxRetries} environment variable is set to '{retries}'. It must be from 0 to {RetryLimit}."
             );
     }

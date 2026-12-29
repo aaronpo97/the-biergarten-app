@@ -1,5 +1,6 @@
 using System.Threading.Channels;
 using AwesomeAssertions;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Breweries.BackgroundServices;
 using Biergarten.Api.Features.Breweries.Commands.FeatureBrewery;
 using Biergarten.Api.Features.Breweries.Repository;
@@ -80,6 +81,20 @@ public class FeaturedBreweryBackgroundServiceTests
         await service.StopAsync(TestToken);
 
         entry.Message.Should().Contain(cause);
+    }
+
+    [Fact]
+    public async Task Run_WithAnUnknownOutcome_LogsTheFailure()
+    {
+        SetupResult(new((FeaturedBrewerySelectionOutcome)99));
+        using FeaturedBreweryBackgroundService service = CreateService();
+
+        await service.StartAsync(TestToken);
+        LogEntry entry = await NextLogAsync();
+        await service.StopAsync(TestToken);
+
+        entry.Level.Should().Be(LogLevel.Error);
+        entry.Exception.Should().BeOfType<InvariantViolationException>();
     }
 
     [Fact]

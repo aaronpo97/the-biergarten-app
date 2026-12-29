@@ -307,7 +307,9 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
     )
     {
         if (brewery.Location is null)
-            throw new ArgumentException("Location must be provided when creating a brewery.");
+            throw new InvariantViolationException(
+                "Location must be provided when creating a brewery."
+            );
 
         await using DbConnection connection = await CreateConnection(cancellationToken);
 

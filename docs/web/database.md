@@ -353,7 +353,9 @@ gives the options and the sources.
   `GlobalException.cs`) maps each of these by type, and separately maps
   FluentValidation's own `ValidationException` to 400 as well. A plain
   `System.ArgumentException` isn't one of the mapped types, so it falls through
-  to the default case and returns 500; an unmapped `SqlException` (for example,
+  to the default case and returns 500, as `InvariantViolationException`,
+  `ConfigurationException` and `EmailDeliveryException` do (see
+  [Domain rules](domain-leakage.md)); an unmapped `SqlException` (for example,
   a genuine connectivity or constraint-violation failure) maps to 503.
   - Write batches raise `THROW` numbers `50401`, `50404` and `50409`, which `SqlWriteErrors.TryTranslate`
     converts to domain exceptions in the repository. `THROW 50000` (a missing selection-strategy row) is not mapped and reaches the filter as a `SqlException`, which maps to 503; see [Writes](#writes).

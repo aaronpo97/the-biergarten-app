@@ -1,4 +1,5 @@
 using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Breweries.Dtos;
 using Biergarten.Api.Features.Breweries.Repository;
 using MediatR;
@@ -36,7 +37,7 @@ public class CreateBreweryHandler(IBreweryRepository repository)
                 AddressLine1 = request.Location.AddressLine1,
                 AddressLine2 = request.Location.AddressLine2,
                 PostalCode = request.Location.PostalCode,
-                Coordinates = request.Location.Coordinates,
+                Coordinates = request.Location.Coordinates?.ToEntity(),
             },
         };
 
@@ -47,7 +48,7 @@ public class CreateBreweryHandler(IBreweryRepository repository)
                 entity.BreweryPostId,
                 cancellationToken: cancellationToken
             )
-            ?? throw new InvalidOperationException(
+            ?? throw new InvariantViolationException(
                 $"Brewery '{entity.BreweryPostId}' was not found after a successful creation."
             );
 

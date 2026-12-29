@@ -65,7 +65,7 @@ public interface IBreweryRepository
     /// <summary>
     ///     Creates a brewery post and its required location.
     /// </summary>
-    /// <exception cref="ArgumentException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.InvariantViolationException">
     ///     Thrown if <paramref name="brewery" /> has no location.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">

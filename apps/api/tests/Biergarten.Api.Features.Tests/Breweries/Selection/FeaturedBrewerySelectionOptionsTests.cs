@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Breweries.BackgroundServices;
 using Biergarten.Api.Features.Breweries.DependencyInjection;
 using Biergarten.Api.Features.Breweries.Repository;
@@ -42,14 +43,24 @@ public class FeaturedBrewerySelectionOptionsTests
     [Theory]
     [InlineData(ConfigurationKeys.FeaturedBreweryCooldownDays, "0")]
     [InlineData(ConfigurationKeys.FeaturedBreweryCooldownDays, "31")]
-    [InlineData(ConfigurationKeys.FeaturedBreweryCooldownDays, "1.5")]
-    [InlineData(ConfigurationKeys.FeaturedBreweryCooldownDays, "")]
     [InlineData(ConfigurationKeys.FeaturedBrewerySelectionStrategy, "Manual")]
     [InlineData(ConfigurationKeys.FeaturedBrewerySelectionStrategy, "")]
     [InlineData(ConfigurationKeys.FeaturedBreweryStartupMaxRetries, "-1")]
     [InlineData(ConfigurationKeys.FeaturedBreweryStartupMaxRetries, "6")]
-    [InlineData(ConfigurationKeys.FeaturedBreweryStartupMaxRetries, "")]
     public void InvalidSetting_StopsTheRegistrationAndNamesTheSetting(string key, string value)
+    {
+        Action register = () =>
+            new ServiceCollection().AddFeaturesBreweries(Configuration(key, value));
+
+        register.Should().Throw<ConfigurationException>().WithMessage($"*{key}*");
+    }
+
+    // ConfigurationHelpers in libs/ rejects these before the range check.
+    [Theory]
+    [InlineData(ConfigurationKeys.FeaturedBreweryCooldownDays, "1.5")]
+    [InlineData(ConfigurationKeys.FeaturedBreweryCooldownDays, "")]
+    [InlineData(ConfigurationKeys.FeaturedBreweryStartupMaxRetries, "")]
+    public void NonNumericSetting_StopsTheRegistrationAndNamesTheSetting(string key, string value)
     {
         Action register = () =>
             new ServiceCollection().AddFeaturesBreweries(Configuration(key, value));

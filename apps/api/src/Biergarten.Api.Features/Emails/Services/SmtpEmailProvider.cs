@@ -1,3 +1,4 @@
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Configuration;
 using MailKit.Net.Smtp;
 using MailKit.Security;
@@ -26,7 +27,7 @@ public class SmtpEmailProvider : IEmailProvider
     ///     <c>SMTP_PASSWORD</c>, <c>SMTP_USE_SSL</c>, <c>SMTP_FROM_EMAIL</c>,
     ///     <c>SMTP_FROM_NAME</c>) from <paramref name="configuration" />.
     /// </summary>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EmailDeliveryException">
     ///     Thrown when <c>SMTP_HOST</c>, <c>SMTP_PORT</c>, or <c>SMTP_FROM_EMAIL</c> is not set,
     ///     or when <c>SMTP_PORT</c> is not a valid integer.
     /// </exception>
@@ -61,7 +62,7 @@ public class SmtpEmailProvider : IEmailProvider
     ///     Connects using StartTls when SSL is enabled (or no encryption otherwise), authenticates
     ///     if credentials were configured, sends the message, and disconnects.
     /// </remarks>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="EmailDeliveryException">
     ///     Thrown when connecting, authenticating, or sending via SMTP fails, wrapping the
     ///     original exception.
     /// </exception>
@@ -106,7 +107,7 @@ public class SmtpEmailProvider : IEmailProvider
         }
         catch (Exception ex)
         {
-            throw new InvalidOperationException($"Failed to send email: {ex.Message}", ex);
+            throw new EmailDeliveryException($"Failed to send email: {ex.Message}", ex);
         }
     }
 }

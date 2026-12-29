@@ -54,7 +54,7 @@ public class UpdateBreweryHandler(IBreweryRepository repository)
                     AddressLine1 = request.Location.AddressLine1,
                     AddressLine2 = request.Location.AddressLine2,
                     PostalCode = request.Location.PostalCode,
-                    Coordinates = request.Location.Coordinates,
+                    Coordinates = request.Location.Coordinates?.ToEntity(),
                 },
         };
 

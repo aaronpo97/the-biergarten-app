@@ -1,4 +1,5 @@
 using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 
 namespace Biergarten.Api.Features.Beers.Dtos;
 
@@ -10,7 +11,7 @@ public static class BeerDtoMapper
     /// <summary>
     ///     Converts a beer post into its API representation.
     /// </summary>
-    /// <exception cref="InvalidOperationException">
+    /// <exception cref="InvariantViolationException">
     ///     Thrown if the post has no poster, brewery or style loaded. The repository loads all three
     ///     for each post it returns, so this indicates a repository defect.
     /// </exception>
@@ -18,17 +19,17 @@ public static class BeerDtoMapper
     {
         UserAccount poster =
             beer.PostedBy
-            ?? throw new InvalidOperationException(
+            ?? throw new InvariantViolationException(
                 $"Beer '{beer.BeerPostId}' has no poster loaded."
             );
         BreweryPost brewery =
             beer.BrewedBy
-            ?? throw new InvalidOperationException(
+            ?? throw new InvariantViolationException(
                 $"Beer '{beer.BeerPostId}' has no brewery loaded."
             );
         BeerStyle style =
             beer.BeerStyle
-            ?? throw new InvalidOperationException(
+            ?? throw new InvariantViolationException(
                 $"Beer '{beer.BeerPostId}' has no style loaded."
             );
 

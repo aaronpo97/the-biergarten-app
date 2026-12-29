@@ -1,3 +1,4 @@
+using System.Text.Json;
 using AwesomeAssertions;
 using Biergarten.Api.Domain.Entities;
 using Biergarten.Api.Features.Breweries.Dtos;
@@ -32,6 +33,29 @@ public class GetBreweryByIdHandlerTests
 
         result.Should().NotBeNull();
         result.BreweryPostId.Should().Be(brewery.BreweryPostId);
+    }
+
+    [Fact]
+    public async Task Handle_MapsCoordinates_WithTheWireFormatTheClientsRead()
+    {
+        BreweryPost brewery = new()
+        {
+            BreweryPostId = Guid.NewGuid(),
+            Location = new() { Coordinates = new CoordinateData(43.5, -79.25) },
+        };
+        _repoMock
+            .Setup(r => r.GetByIdAsync(brewery.BreweryPostId, null, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(brewery);
+
+        BreweryDto? result = await _handler.Handle(
+            new GetBreweryByIdQuery(brewery.BreweryPostId),
+            CancellationToken.None
+        );
+
+        JsonSerializer
+            .Serialize(result!.Location!.Coordinates, JsonSerializerOptions.Web)
+            .Should()
+            .Be("""{"latitude":43.5,"longitude":-79.25}""");
     }
 
     [Fact]

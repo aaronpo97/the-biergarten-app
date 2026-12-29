@@ -1,5 +1,6 @@
 using AwesomeAssertions;
 using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Breweries.Commands.CreateBrewery;
 using Biergarten.Api.Features.Breweries.Dtos;
 using Biergarten.Api.Features.Breweries.Repository;
@@ -18,7 +19,7 @@ public class CreateBreweryHandlerTests
     }
 
     private static CreateBreweryLocation ValidLocation() =>
-        new(Guid.NewGuid(), "123 Main St", null, "12345", null);
+        new(Guid.NewGuid(), "123 Main St", null, "12345", new(43.6532, -79.3832));
 
     [Fact]
     public async Task Handle_PersistsEntity_WithNewIdsAndCreatedAt()
@@ -67,11 +68,12 @@ public class CreateBreweryHandlerTests
         );
 
         result.BreweryName.Should().Be("MyBrew");
-        result.Location.Should().NotBeNull();
+        persisted.Location.Coordinates.Should().Be(new CoordinateData(43.6532, -79.3832));
+        result.Location!.Coordinates.Should().Be(new CoordinatesDto(43.6532, -79.3832));
     }
 
     [Fact]
-    public async Task Handle_ThrowsInvalidOperationException_WhenBreweryNotFoundAfterCreation()
+    public async Task Handle_ThrowsInvariantViolation_WhenBreweryNotFoundAfterCreation()
     {
         CreateBreweryCommand command = new(Guid.NewGuid(), "MyBrew", "Desc", ValidLocation());
 
@@ -84,6 +86,6 @@ public class CreateBreweryHandlerTests
 
         Func<Task> act = () => _handler.Handle(command, CancellationToken.None);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvariantViolationException>();
     }
 }

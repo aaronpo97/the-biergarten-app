@@ -36,7 +36,7 @@ public static class BreweryDtoMapper
                     brewery.Location.AddressLine1,
                     brewery.Location.AddressLine2,
                     brewery.Location.PostalCode,
-                    brewery.Location.Coordinates
+                    brewery.Location.Coordinates?.ToDto()
                 ),
             brewery.AverageRating,
             brewery.RatingCount,
@@ -64,8 +64,20 @@ public static class BreweryDtoMapper
                     brewery.Location.AddressLine1,
                     brewery.Location.AddressLine2,
                     brewery.Location.PostalCode,
-                    brewery.Location.Coordinates
+                    brewery.Location.Coordinates?.ToDto()
                 ),
             brewery.DistanceFromUser?.DistanceMetres
         );
+
+    /// <summary>
+    ///     Converts coordinates into their API representation.
+    /// </summary>
+    public static CoordinatesDto ToDto(this CoordinateData coordinates) =>
+        new(coordinates.Latitude, coordinates.Longitude);
+
+    /// <summary>
+    ///     Converts client-supplied coordinates into the domain value.
+    /// </summary>
+    public static CoordinateData ToEntity(this CoordinatesDto coordinates) =>
+        new(coordinates.Latitude, coordinates.Longitude);
 }

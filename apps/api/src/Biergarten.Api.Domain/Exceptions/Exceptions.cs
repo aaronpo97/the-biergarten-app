@@ -27,3 +27,22 @@ public class ForbiddenException(string message) : Exception(message);
 ///     <see cref="FluentValidation.ValidationException" />). Maps to HTTP 400 Bad Request.
 /// </summary>
 public class ValidationException(string message) : Exception(message);
+
+/// <summary>
+///     Thrown when code or data breaks a rule that the application relies on. Surfaces as HTTP
+///     500 Internal Server Error with a generic message.
+/// </summary>
+public class InvariantViolationException(string message) : Exception(message);
+
+/// <summary>
+///     Thrown at startup when a setting is invalid. Surfaces as HTTP 500 Internal Server Error
+///     with a generic message.
+/// </summary>
+public class ConfigurationException(string message) : Exception(message);
+
+/// <summary>
+///     Thrown when an email cannot be delivered through SMTP. Surfaces as HTTP 500 Internal
+///     Server Error with a generic message.
+/// </summary>
+public class EmailDeliveryException(string message, Exception innerException)
+    : Exception(message, innerException);

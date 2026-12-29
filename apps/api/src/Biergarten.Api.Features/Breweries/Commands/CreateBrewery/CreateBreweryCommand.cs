@@ -1,4 +1,3 @@
-using Biergarten.Api.Domain.Entities;
 using Biergarten.Api.Features.Breweries.Dtos;
 using MediatR;
 
@@ -15,7 +14,7 @@ public record CreateBreweryLocation(
     string AddressLine1,
     string? AddressLine2,
     string PostalCode,
-    CoordinateData? Coordinates
+    CoordinatesDto? Coordinates
 );
 
 /// <summary>

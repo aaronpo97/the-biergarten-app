@@ -1,6 +1,9 @@
-using Biergarten.Api.Domain.Entities;
-
 namespace Biergarten.Api.Features.Breweries.Dtos;
+
+/// <summary>
+///     Represents geographic coordinates in decimal degrees.
+/// </summary>
+public record CoordinatesDto(double Latitude, double Longitude);
 
 /// <summary>
 ///     Represents location data returned for a brewery post.
@@ -19,7 +22,7 @@ public record BreweryLocationDto(
     string AddressLine1,
     string? AddressLine2,
     string PostalCode,
-    CoordinateData? Coordinates
+    CoordinatesDto? Coordinates
 );
 
 /// <summary>

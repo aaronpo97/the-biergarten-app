@@ -1,5 +1,6 @@
 using System.Data;
 using System.Globalization;
+using Biergarten.Api.Domain.Exceptions;
 using Dapper;
 
 namespace Biergarten.Api.Features.Breweries.Repository;
@@ -19,5 +20,7 @@ public sealed class FeaturedDatesTypeHandler : SqlMapper.TypeHandler<IReadOnlyLi
         ];
 
     public override void SetValue(IDbDataParameter parameter, IReadOnlyList<DateOnly>? value) =>
-        throw new NotSupportedException("Featured dates cannot be bound as a query parameter.");
+        throw new InvariantViolationException(
+            "Featured dates cannot be bound as a query parameter."
+        );
 }

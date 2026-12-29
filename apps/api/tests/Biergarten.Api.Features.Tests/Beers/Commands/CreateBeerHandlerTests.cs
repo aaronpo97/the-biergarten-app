@@ -86,7 +86,7 @@ public class CreateBeerHandlerTests
     }
 
     [Fact]
-    public async Task Handle_ThrowsInvalidOperationException_WhenBeerNotFoundAfterCreation()
+    public async Task Handle_ThrowsInvariantViolation_WhenBeerNotFoundAfterCreation()
     {
         _repoMock
             .Setup(r => r.CreateAsync(It.IsAny<BeerPost>(), It.IsAny<CancellationToken>()))
@@ -99,6 +99,6 @@ public class CreateBeerHandlerTests
 
         Func<Task> act = () => _handler.Handle(ValidCommand(), CancellationToken.None);
 
-        await act.Should().ThrowAsync<InvalidOperationException>();
+        await act.Should().ThrowAsync<InvariantViolationException>();
     }
 }

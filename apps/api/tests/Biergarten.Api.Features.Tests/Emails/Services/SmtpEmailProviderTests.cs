@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using AwesomeAssertions;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Emails.Services;
 using Biergarten.Configuration;
 using Microsoft.Extensions.Configuration;
@@ -76,7 +77,7 @@ public class SmtpEmailProviderTests
     }
 
     [Fact]
-    public async Task SendAsync_WrapsConnectionFailureInInvalidOperationException()
+    public async Task SendAsync_WrapsConnectionFailureInEmailDeliveryException()
     {
         // Bound but never listened on, so the OS refuses connections with a TCP RST
         // instead of the port being free for another process to claim mid-test.
@@ -94,8 +95,8 @@ public class SmtpEmailProviderTests
 
         Func<Task> act = () => provider.SendAsync("to@example.com", "Subject", "<p>Body</p>");
 
-        InvalidOperationException exception = (
-            await act.Should().ThrowAsync<InvalidOperationException>()
+        EmailDeliveryException exception = (
+            await act.Should().ThrowAsync<EmailDeliveryException>()
         ).Which;
         exception.Message.Should().StartWith("Failed to send email:");
         exception.InnerException.Should().NotBeNull();

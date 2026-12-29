@@ -1,3 +1,4 @@
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Configuration;
 using Microsoft.Extensions.Configuration;
 
@@ -19,9 +20,11 @@ public record FeaturedBrewerySelectionOptions(string Strategy, int CooldownDays)
     /// <summary>
     ///     Reads and validates the settings. An absent setting gets its documented default.
     /// </summary>
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.ConfigurationException">
+    ///     Thrown if the strategy name is unknown, or if the cooldown is not from 1 to 30.
+    /// </exception>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown if the strategy name is unknown, or if the cooldown is not a whole number from 1
-    ///     to 30.
+    ///     Thrown if the cooldown is not a whole number.
     /// </exception>
     public static FeaturedBrewerySelectionOptions FromConfiguration(IConfiguration configuration)
     {
@@ -29,7 +32,7 @@ public record FeaturedBrewerySelectionOptions(string Strategy, int CooldownDays)
             configuration[ConfigurationKeys.FeaturedBrewerySelectionStrategy]
             ?? RandomSelection.Name;
         if (strategy != RandomSelection.Name)
-            throw new InvalidOperationException(
+            throw new ConfigurationException(
                 $"The {ConfigurationKeys.FeaturedBrewerySelectionStrategy} environment variable is set to '{strategy}', which is not a known strategy. Use '{RandomSelection.Name}'."
             );
 
@@ -43,7 +46,7 @@ public record FeaturedBrewerySelectionOptions(string Strategy, int CooldownDays)
 
         return cooldownDays is >= 1 and <= MaxCooldownDays
             ? new(strategy, cooldownDays)
-            : throw new InvalidOperationException(
+            : throw new ConfigurationException(
                 $"The {ConfigurationKeys.FeaturedBreweryCooldownDays} environment variable is set to '{cooldownDays}'. It must be from 1 to {MaxCooldownDays}."
             );
     }

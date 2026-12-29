@@ -69,7 +69,7 @@ end to end. Namespaces follow the folders (`Biergarten.Api.Features.Breweries...
 
 ## Domain rules
 
-_Read more: [Domain rules and current leaks](docs/web/domain-leakage.md)_
+_Read more: [Domain rules](docs/web/domain-leakage.md)_
 
 | Rule | Statement                                                                               |
 | ---- | --------------------------------------------------------------------------------------- |
@@ -77,15 +77,13 @@ _Read more: [Domain rules and current leaks](docs/web/domain-leakage.md)_
 | DR2  | No public contract names a `Biergarten.Api.Domain.Entities` type, also in nested types. |
 | DR3  | A query returns a dedicated DTO, never a domain entity.                                 |
 | DR4  | Each slice maps between entities and DTOs in its mapper or its handler.                 |
-| DR5  | Backend code reports a failure with a `Biergarten.Api.Domain.Exceptions` type.          |
+| DR5  | Code in `apps/api` reports a failure with a `Biergarten.Api.Domain.Exceptions` type.    |
 
 - Public contracts are controller signatures, `[FromBody]` requests, commands, queries, DTOs and
   their nested types.
-- `SliceBoundaryTests` enforces DR1. Architecture tests for DR2 to DR5 are planned.
-- Known DR2 leak: the domain record `CoordinateData` is in `BreweryLocationDto`,
-  `CreateBreweryLocation` and `UpdateBreweryLocation`. Do not add a new leak.
-- If you change one of these contracts, ask the user whether to replace `CoordinateData` with a
-  contract record.
+- In `Biergarten.Api.Features.Tests/Architecture/`, `SliceBoundaryTests` enforces DR1,
+  `ContractBoundaryTests` enforces DR2 and DR3, and `ExceptionBoundaryTests` enforces DR5.
+  A DR4 test is planned.
 
 ## Testing
 

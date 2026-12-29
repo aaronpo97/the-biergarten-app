@@ -1,7 +1,7 @@
 ---
-title: Domain rules and current leaks
+title: Domain rules
 description: 'Rules that keep the domain model out of the public API contracts, and the
-  places where the API breaks those rules today.'
+  tests that enforce them.'
 lastUpdated: 2026-12-28
 tags:
   - architecture
@@ -9,8 +9,8 @@ tags:
   - api-contracts
 ---
 
-This document gives the rules for the domain model in the backend. It also lists
-the places where the code breaks those rules today.
+This document gives the rules for the domain model in the backend. It also
+gives the test that enforces each rule.
 
 ## Terms
 
@@ -41,72 +41,29 @@ model. If an entity changes, the change breaks the API clients.
 | Rule | Statement                                                                                   | Enforced by                                                    |
 | ---- | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------- |
 | DR1  | The domain does not depend on feature code, data-access code or ASP.NET Core.               | `SliceBoundaryTests.Domain_DependsOnNoFeatureOrDataAccessCode` |
-| DR2  | No public contract names a domain entity. This includes types nested in a contract.         | Planned test                                                   |
-| DR3  | A query returns a dedicated DTO, never a domain entity.                                     | Planned test                                                   |
+| DR2  | No public contract names a domain entity. This includes types nested in a contract.         | `ContractBoundaryTests`                                        |
+| DR3  | A query returns a dedicated DTO, never a domain entity.                                     | `ContractBoundaryTests`                                        |
 | DR4  | Each slice maps between entities and DTOs in its mapper (`Dtos/*Mapper.cs`) or its handler. | Planned test                                                   |
-| DR5  | Backend code reports a failure with a `Biergarten.Api.Domain.Exceptions` type.              | Planned test                                                   |
+| DR5  | Code in `apps/api` reports a failure with a `Biergarten.Api.Domain.Exceptions` type.        | `ExceptionBoundaryTests`                                       |
 
-Architecture tests for DR2 to DR5 are planned. Each test goes in
-`apps/api/tests/Biergarten.Api.Features.Tests/Architecture/`, next to
-`SliceBoundaryTests`. The DR2 test must examine property types recursively,
-because the current leaks are in nested types. Until these tests exist, use the
-procedure in [How to find leaks](#how-to-find-leaks).
+The tests are in
+`apps/api/tests/Biergarten.Api.Features.Tests/Architecture/`. A test for DR4 is
+planned.
 
 DR1 keeps other code out of the domain. DR2 and DR3 keep the domain out of the
 API. DR4 gives the one place where entities and DTOs meet. DR5 makes sure that
-`GlobalExceptionFilter` maps each failure to the correct status. An unmapped
-exception, for example `ArgumentException`, gives a 500 response.
+`GlobalExceptionFilter` gives each failure the correct status.
 
 Sources: `.claude/rules/backend.md` (Architecture), `.claude/CLAUDE.md` (Errors
-and fallbacks) and
-`apps/api/tests/Biergarten.Api.Features.Tests/Architecture/SliceBoundaryTests.cs`.
+and fallbacks) and the architecture tests.
 
-## Current leaks (DR2)
+## Contract boundary (DR2 and DR3)
 
-The domain record `CoordinateData` is declared in
-`apps/api/src/Biergarten.Api.Domain/Entities/BreweryPostLocation.cs` (line 3).
-Three public contracts in the Breweries slice use this record:
+`ContractBoundaryTests` starts at each controller action, MediatR request and
+result, notification and DTO. It examines properties, generic arguments and
+element types at all depths. The failure message gives the path to the entity.
 
-| Contract member                     | File and line                                                                                      | Path from the controller                                                                                                                                                                                 |
-| ----------------------------------- | -------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `BreweryLocationDto.Coordinates`    | `apps/api/src/Biergarten.Api.Features/Breweries/Dtos/BreweryDto.cs:22`                             | `BreweryController.GetById`, `GetAll`, `Create` and `Update` return → `ResponseBody<BreweryDto>` (or `ResponseBody<IEnumerable<BreweryDto>>`) → `BreweryDto.Location` → `BreweryLocationDto.Coordinates` |
-| `CreateBreweryLocation.Coordinates` | `apps/api/src/Biergarten.Api.Features/Breweries/Commands/CreateBrewery/CreateBreweryCommand.cs:18` | `BreweryController.Create` parameter → `CreateBreweryRequest.Location` → `CreateBreweryLocation.Coordinates`                                                                                             |
-| `UpdateBreweryLocation.Coordinates` | `apps/api/src/Biergarten.Api.Features/Breweries/Commands/UpdateBrewery/UpdateBreweryCommand.cs:22` | `BreweryController.Update` parameter → `UpdateBreweryRequest.Location` → `UpdateBreweryLocation.Coordinates`                                                                                             |
-
-`CoordinateData` has two fields, `Latitude` and `Longitude`. The JSON shape of
-the three members is `{ "latitude": ..., "longitude": ... }`. The leaks are one
-level below the top-level contract types. A check that reads only the top-level
-types does not find them.
-
-`SliceBoundaryTests` does not find these leaks. The three tests in that file
-check slice-to-slice, `Common`-to-slice and domain-outward dependencies.
-
-## Other open violations (DR5)
-
-Thirteen places throw an exception type that is not in
-`Biergarten.Api.Domain.Exceptions`:
-
-| File and line                                                                                              | Exception                   |
-| ---------------------------------------------------------------------------------------------------------- | --------------------------- |
-| `apps/api/src/Biergarten.Api.Features/Beers/Commands/CreateBeer/CreateBeerHandler.cs:41`                   | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:21`                                      | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:26`                                      | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Beers/Dtos/BeerDtoMapper.cs:31`                                      | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Commands/CreateBrewery/CreateBreweryHandler.cs:50`         | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/BreweryRepository.cs:310`                       | `ArgumentException`         |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/CoordinateDataTypeHandler.cs:23`                | `NotSupportedException`     |
-| `apps/api/src/Biergarten.Api.Features/Emails/Services/SmtpEmailProvider.cs:109`                            | `InvalidOperationException` |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/FeaturedBreweryRepository.cs:32`                | `ArgumentException`         |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/FeaturedBreweryRepository.cs:121`               | `ArgumentException`         |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/FeaturedBreweryRepository.cs:225`               | `ArgumentException`         |
-| `apps/api/src/Biergarten.Api.Features/Breweries/Repository/FeaturedDatesTypeHandler.cs:22`                 | `NotSupportedException`     |
-| `apps/api/src/Biergarten.Api.Features/Breweries/BackgroundServices/FeaturedBreweryBackgroundService.cs:95` | `InvalidOperationException` |
-
-The `CoordinateDataTypeHandler` exception is a guard against a programming
-error. Dapper calls `SetValue` only if code binds a `CoordinateData` value as a
-query parameter, and no code does this.
-
-## How to remove a leak
+To use a domain value in a contract:
 
 1. Add a contract record in the slice `Dtos/` folder. Give it the same JSON
    shape as the domain type, so that the clients see no change.
@@ -115,26 +72,35 @@ query parameter, and no code does this.
    public record CoordinatesDto(double Latitude, double Longitude);
    ```
 
-2. Use the contract record in the contract member, in place of the domain type.
+2. Use the contract record in the contract member.
 3. Map between the contract record and the domain type in the slice mapper or
    the handler (DR4).
-4. Compare the JSON response before and after the change. If a property name
-   changes, update the clients in `apps/web`.
 
-## How to find leaks
+## Exception boundary (DR5)
 
-No automated test checks DR2 today. A test is planned (see
-[Domain rules](#domain-rules)). To find candidate files, search the contract
-folders for the entities namespace:
+`ExceptionBoundaryTests` reads the source files in `apps/api/src`. It fails for:
 
-```bash
-grep -rln "Biergarten.Api.Domain.Entities" \
-  apps/api/src/Biergarten.Api.Features/*/Controllers \
-  apps/api/src/Biergarten.Api.Features/*/Commands \
-  apps/api/src/Biergarten.Api.Features/*/Queries \
-  apps/api/src/Biergarten.Api.Features/*/Dtos
-```
+- a new exception whose type is not in `Biergarten.Api.Domain.Exceptions`
+- a target-typed `throw new(...)`
+- a `ThrowIf...` helper of an exception class
 
-The search also returns handlers and mappers, which can use entities (DR4). For
-each file, examine only the public contract types. Then follow each contract
-type to the types it holds.
+`ValidationException` passes, which includes the FluentValidation type.
+
+| Exception                     | HTTP status |
+| ----------------------------- | ----------- |
+| `ValidationException`         | 400         |
+| `UnauthorizedException`       | 401         |
+| `ForbiddenException`          | 403         |
+| `NotFoundException`           | 404         |
+| `ConflictException`           | 409         |
+| `InvariantViolationException` | 500         |
+| `ConfigurationException`      | 500         |
+| `EmailDeliveryException`      | 500         |
+
+A 500 response has a generic message. Do not add a 500 type to
+`StatusCodesByExceptionType`, because that map sends the exception message to the
+client.
+
+The rule applies to `apps/api`. The `libs/` projects are shared with the data
+pipeline and throw .NET exception types, for example `InvalidOperationException`
+from `ConfigurationHelpers`.

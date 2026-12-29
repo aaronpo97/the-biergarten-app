@@ -6,6 +6,7 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\..\src\Biergarten.Api\Biergarten.Api.csproj" />
         <ProjectReference Include="..\..\src\Biergarten.Api.Features\Biergarten.Api.Features.csproj" />
         <ProjectReference Include="..\..\..\..\libs\src\Biergarten.Configuration\Biergarten.Configuration.csproj" />
     </ItemGroup>

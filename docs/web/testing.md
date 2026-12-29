@@ -394,6 +394,11 @@ package) to read the compiled assemblies and fail when:
 NetArchTest reads IL, so a reference that exists only in source (for example
 inside `nameof`) is not checked.
 
+`ContractBoundaryTests` uses reflection and fails when a public contract names a
+domain entity. `ExceptionBoundaryTests` reads the source files of `apps/api/src`
+and fails when the code creates an exception that is not a domain exception. See
+[Domain rules](domain-leakage.md).
+
 ### Biergarten.Api.Features.Tests/Users
 
 ```

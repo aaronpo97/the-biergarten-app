@@ -1,4 +1,5 @@
 using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Beers.Dtos;
 using Biergarten.Api.Features.Beers.Repository;
 using MediatR;
@@ -38,7 +39,7 @@ public class CreateBeerHandler(IBeerRepository repository)
 
         BeerPost created =
             await repository.GetByIdAsync(entity.BeerPostId, request.PostedById, cancellationToken)
-            ?? throw new InvalidOperationException(
+            ?? throw new InvariantViolationException(
                 $"Beer '{entity.BeerPostId}' was not found after a successful creation."
             );
 

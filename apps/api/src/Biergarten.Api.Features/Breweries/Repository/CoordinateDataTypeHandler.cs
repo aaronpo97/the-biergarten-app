@@ -1,5 +1,6 @@
 using System.Data;
 using Biergarten.Api.Domain.Entities;
+using Biergarten.Api.Domain.Exceptions;
 using Dapper;
 using NetTopologySuite.Geometries;
 using NetTopologySuite.IO;
@@ -20,7 +21,7 @@ public sealed class CoordinateDataTypeHandler : SqlMapper.TypeHandler<Coordinate
     }
 
     public override void SetValue(IDbDataParameter parameter, CoordinateData? value) =>
-        throw new NotSupportedException(
+        throw new InvariantViolationException(
             $"{nameof(CoordinateData)} cannot be bound as a query parameter directly; "
                 + "pass Latitude/Longitude and build the GEOGRAPHY value in SQL text."
         );

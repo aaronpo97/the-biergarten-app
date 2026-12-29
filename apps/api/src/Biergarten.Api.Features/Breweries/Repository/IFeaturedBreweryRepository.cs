@@ -18,7 +18,7 @@ public interface IFeaturedBreweryRepository
     ///     When supplied, sets <see cref="BreweryPost.YourRating" /> to this user's rating.
     /// </param>
     /// <returns>The post, or <see langword="null" /> when no brewery posts exist.</returns>
-    /// <exception cref="ArgumentException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.InvariantViolationException">
     ///     Thrown if <paramref name="instantUtc" /> is not a UTC value.
     /// </exception>
     Task<BreweryPost?> GetFeaturedAsync(
@@ -46,10 +46,10 @@ public interface IFeaturedBreweryRepository
     /// <exception cref="Microsoft.Data.SqlClient.SqlException">
     ///     Thrown with error 50000 if the database has no <c>Random</c> selection strategy row.
     /// </exception>
-    /// <exception cref="ArgumentException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.InvariantViolationException">
     ///     Thrown if <paramref name="instantUtc" /> is not a UTC value.
     /// </exception>
-    /// <exception cref="ArgumentOutOfRangeException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.InvariantViolationException">
     ///     Thrown if <paramref name="cooldownDays" /> is less than 0.
     /// </exception>
     Task<FeaturedBrewerySelectionResult> FeatureRandomAsync(
@@ -62,7 +62,7 @@ public interface IFeaturedBreweryRepository
     ///     Selects a specified brewery post as the feature for the UTC day of a date.
     /// </summary>
     /// <remarks>If the day has a featured brewery, that brewery stays.</remarks>
-    /// <exception cref="ArgumentException">
+    /// <exception cref="Biergarten.Api.Domain.Exceptions.InvariantViolationException">
     ///     Thrown if <paramref name="dayUtc" /> is not a UTC value.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">

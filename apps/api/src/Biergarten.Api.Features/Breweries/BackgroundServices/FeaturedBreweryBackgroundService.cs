@@ -1,3 +1,4 @@
+using Biergarten.Api.Domain.Exceptions;
 using Biergarten.Api.Features.Breweries.Commands.FeatureBrewery;
 using Biergarten.Api.Features.Breweries.Repository;
 using MediatR;
@@ -92,7 +93,7 @@ internal sealed partial class FeaturedBreweryBackgroundService(
                 LogNoBreweries();
                 break;
             default:
-                throw new InvalidOperationException(
+                throw new InvariantViolationException(
                     $"Unknown featured-brewery selection outcome '{result.Outcome}'."
                 );
         }
