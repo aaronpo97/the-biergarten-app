@@ -7,7 +7,7 @@ CREATE TABLE [Social].[UserProfile]
 
     [UserAccountID] UNIQUEIDENTIFIER NOT NULL,
 
-    [CityID]        UNIQUEIDENTIFIER NULL,
+    [CityID]        INT NULL,
 
     [RowVersion]    ROWVERSION,
 

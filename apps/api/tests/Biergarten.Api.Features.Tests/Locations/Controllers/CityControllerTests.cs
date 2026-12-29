@@ -23,7 +23,7 @@ public class CityControllerTests
     [Fact]
     public async Task GetById_ReturnsOkWithCity_WhenFound()
     {
-        CityDto city = new(Guid.NewGuid(), "Toronto", "Ontario", "ON", "Canada", "CA", 3);
+        CityDto city = new(100, "Toronto", "Ontario", "ON", "Canada", "CA", 3);
         _mediatorMock
             .Setup(m => m.Send(new GetCityByIdQuery(city.CityId), It.IsAny<CancellationToken>()))
             .ReturnsAsync(city);
@@ -42,7 +42,7 @@ public class CityControllerTests
     [Fact]
     public async Task GetById_ReturnsNotFoundWithMessage_WhenMissing()
     {
-        Guid id = Guid.NewGuid();
+        int id = 200;
         _mediatorMock
             .Setup(m => m.Send(new GetCityByIdQuery(id), It.IsAny<CancellationToken>()))
             .ReturnsAsync((CityDto?)null);
@@ -63,7 +63,7 @@ public class CityControllerTests
     [Fact]
     public async Task GetAll_ReturnsOkWithCities()
     {
-        List<CityDto> cities = [new(Guid.NewGuid(), "Toronto", "Ontario", "ON", "Canada", "CA", 3)];
+        List<CityDto> cities = [new(300, "Toronto", "Ontario", "ON", "Canada", "CA", 3)];
         _mediatorMock
             .Setup(m => m.Send(new GetAllCitiesQuery(null, null), It.IsAny<CancellationToken>()))
             .ReturnsAsync(cities);

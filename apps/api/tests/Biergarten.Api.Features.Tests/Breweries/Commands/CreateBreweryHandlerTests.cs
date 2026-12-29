@@ -19,7 +19,7 @@ public class CreateBreweryHandlerTests
     }
 
     private static CreateBreweryLocation ValidLocation() =>
-        new(Guid.NewGuid(), "123 Main St", null, "12345", new(43.6532, -79.3832));
+        new(100, "123 Main St", null, "12345", new(43.6532, -79.3832));
 
     [Fact]
     public async Task Handle_PersistsEntity_WithNewIdsAndCreatedAt()

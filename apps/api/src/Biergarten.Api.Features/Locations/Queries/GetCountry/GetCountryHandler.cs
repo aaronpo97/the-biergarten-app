@@ -4,8 +4,8 @@ using MediatR;
 namespace Biergarten.Api.Features.Locations.Queries.GetCountry;
 
 public class GetCountryHandler(ILocationRepository repository)
-    : IRequestHandler<GetCountryQuery, Guid?>
+    : IRequestHandler<GetCountryQuery, int?>
 {
-    public Task<Guid?> Handle(GetCountryQuery request, CancellationToken cancellationToken) =>
+    public Task<int?> Handle(GetCountryQuery request, CancellationToken cancellationToken) =>
         repository.GetCountryIdAsync(request.IsoCode, cancellationToken);
 }

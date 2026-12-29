@@ -7,8 +7,6 @@ CREATE TABLE [Beer].[BeerStyle]
 
     [Description] NVARCHAR(MAX),
 
-    [RowVersion]  ROWVERSION,
-
     CONSTRAINT PK_BeerStyle
         PRIMARY KEY ([BeerStyleID]),
 

@@ -1,13 +1,10 @@
 CREATE TABLE [Geolocation].[City]
 (
-    [CityID]          UNIQUEIDENTIFIER
-        CONSTRAINT DF_CityID DEFAULT NEWSEQUENTIALID(),
+    [CityID]          INT IDENTITY (100, 100),
 
     [CityName]        NVARCHAR(100)    NOT NULL,
 
-    [StateProvinceID] UNIQUEIDENTIFIER NOT NULL,
-
-    [RowVersion]      ROWVERSION,
+    [StateProvinceID] INT NOT NULL,
 
     CONSTRAINT PK_City
         PRIMARY KEY ([CityID]),

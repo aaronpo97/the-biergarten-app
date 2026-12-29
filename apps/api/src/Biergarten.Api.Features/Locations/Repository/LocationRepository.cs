@@ -31,7 +31,7 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     public async Task<CityDto?> GetCityByIdAsync(
-        Guid cityId,
+        int cityId,
         CancellationToken cancellationToken = default
     )
     {
@@ -72,13 +72,13 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<Guid?> GetCountryIdAsync(
+    public async Task<int?> GetCountryIdAsync(
         string isoCode,
         CancellationToken cancellationToken = default
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.ExecuteScalarAsync<Guid?>(
+        return await connection.ExecuteScalarAsync<int?>(
             new CommandDefinition(
                 """
                 SELECT CountryID
@@ -92,14 +92,14 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<Guid> CreateCountryAsync(
+    public async Task<int> CreateCountryAsync(
         string countryName,
         string isoCode,
         CancellationToken cancellationToken = default
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.ExecuteScalarAsync<Guid>(
+        return await connection.ExecuteScalarAsync<int>(
             new CommandDefinition(
                 """
                 INSERT INTO Geolocation.Country (CountryName, ISO3166_1)
@@ -113,13 +113,13 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<Guid?> GetStateProvinceIdAsync(
+    public async Task<int?> GetStateProvinceIdAsync(
         string isoCode,
         CancellationToken cancellationToken = default
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.ExecuteScalarAsync<Guid?>(
+        return await connection.ExecuteScalarAsync<int?>(
             new CommandDefinition(
                 """
                 SELECT StateProvinceID
@@ -133,15 +133,15 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<Guid> CreateStateProvinceAsync(
+    public async Task<int> CreateStateProvinceAsync(
         string stateProvinceName,
         string isoCode,
-        Guid countryId,
+        int countryId,
         CancellationToken cancellationToken = default
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.ExecuteScalarAsync<Guid>(
+        return await connection.ExecuteScalarAsync<int>(
             new CommandDefinition(
                 """
                 INSERT INTO Geolocation.StateProvince (StateProvinceName, ISO3166_2, CountryID)
@@ -160,14 +160,14 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<Guid?> GetCityIdAsync(
+    public async Task<int?> GetCityIdAsync(
         string cityName,
         string stateProvinceIsoCode,
         CancellationToken cancellationToken = default
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.ExecuteScalarAsync<Guid?>(
+        return await connection.ExecuteScalarAsync<int?>(
             new CommandDefinition(
                 """
                 SELECT c.CityID
@@ -182,14 +182,14 @@ public class LocationRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <inheritdoc />
-    public async Task<Guid> CreateCityAsync(
+    public async Task<int> CreateCityAsync(
         string cityName,
-        Guid stateProvinceId,
+        int stateProvinceId,
         CancellationToken cancellationToken = default
     )
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
-        return await connection.ExecuteScalarAsync<Guid>(
+        return await connection.ExecuteScalarAsync<int>(
             new CommandDefinition(
                 """
                 INSERT INTO Geolocation.City (StateProvinceID, CityName)

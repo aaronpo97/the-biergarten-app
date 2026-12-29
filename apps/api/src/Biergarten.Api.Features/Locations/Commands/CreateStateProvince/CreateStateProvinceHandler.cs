@@ -4,9 +4,9 @@ using MediatR;
 namespace Biergarten.Api.Features.Locations.Commands.CreateStateProvince;
 
 public class CreateStateProvinceHandler(ILocationRepository repository)
-    : IRequestHandler<CreateStateProvinceCommand, Guid>
+    : IRequestHandler<CreateStateProvinceCommand, int>
 {
-    public Task<Guid> Handle(
+    public Task<int> Handle(
         CreateStateProvinceCommand request,
         CancellationToken cancellationToken
     ) =>

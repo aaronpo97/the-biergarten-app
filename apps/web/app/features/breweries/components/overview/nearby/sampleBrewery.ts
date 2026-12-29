@@ -7,7 +7,7 @@ export const sampleBrewery: SimplifiedBrewery = {
     location: {
         breweryPostLocationId: 'location-close',
         breweryPostId: 'brewery-close',
-        cityId: 'city-portland',
+        cityId: 100,
         cityName: 'Portland',
         stateProvinceName: 'Oregon',
         stateProvinceCode: 'US-OR',

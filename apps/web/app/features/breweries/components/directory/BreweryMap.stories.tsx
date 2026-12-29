@@ -7,7 +7,7 @@ const breweryMapDescription = `Leaflet map plotting brewery locations, with an o
 const portlandLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-1',
     breweryPostId: 'brewery-1',
-    cityId: 'city-1',
+    cityId: 100,
     cityName: 'Portland',
     stateProvinceName: 'Oregon',
     stateProvinceCode: 'US-OR',

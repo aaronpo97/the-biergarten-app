@@ -49,11 +49,11 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             .Services.GetRequiredService<ISqlConnectionFactory>();
         LocationRepository repository = new(connectionFactory);
 
-        Guid countryId =
+        int countryId =
             await repository.GetCountryIdAsync(FixtureCountryIsoCode)
             ?? await repository.CreateCountryAsync(FixtureCountryName, FixtureCountryIsoCode);
 
-        Guid stateProvinceId =
+        int stateProvinceId =
             await repository.GetStateProvinceIdAsync(FixtureStateProvinceIsoCode)
             ?? await repository.CreateStateProvinceAsync(
                 FixtureStateProvinceName,
@@ -61,7 +61,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
                 countryId
             );
 
-        Guid cityId =
+        int cityId =
             await repository.GetCityIdAsync(FixtureCityName, FixtureStateProvinceIsoCode)
             ?? await repository.CreateCityAsync(FixtureCityName, stateProvinceId);
 
@@ -73,7 +73,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         string description,
         string addressLine1,
         string postalCode,
-        Guid cityId
+        int cityId
     )
     {
         var createData = new
@@ -107,7 +107,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     public async Task WhenICreateABreweryWithValues(Table table)
     {
         DataTableRow row = table.Rows[0];
-        Guid cityId = Scenario.TryGetValue(CityIdKey, out Guid id) ? id : Guid.NewGuid();
+        int cityId = Scenario.TryGetValue(CityIdKey, out int id) ? id : int.MaxValue;
 
         await CreateBreweryAsync(
             row["BreweryName"] ?? "",
@@ -126,14 +126,14 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             "A brewery in a city that does not exist",
             "1 Nowhere St",
             "00000",
-            Guid.NewGuid()
+            int.MaxValue
         );
     }
 
     [Given("I have created a brewery")]
     public async Task GivenIHaveCreatedABrewery()
     {
-        Guid cityId = Scenario.TryGetValue(CityIdKey, out Guid id)
+        int cityId = Scenario.TryGetValue(CityIdKey, out int id)
             ? id
             : throw new InvalidOperationException("city ID not found in scenario");
 
@@ -253,7 +253,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             new
             {
                 breweryPostLocationId = Guid.NewGuid(),
-                cityId = Guid.NewGuid(),
+                cityId = int.MaxValue,
                 addressLine1 = "1 Nowhere St",
                 addressLine2 = (string?)null,
                 postalCode = "00000",

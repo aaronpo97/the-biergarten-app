@@ -11,7 +11,7 @@ CREATE TABLE [Brewery].[BreweryPostLocation]
 
     [PostalCode]            NVARCHAR(20)     NOT NULL,
 
-    [CityID]                UNIQUEIDENTIFIER NOT NULL,
+    [CityID]                INT NOT NULL,
 
     [Coordinates]           GEOGRAPHY        NULL,
 

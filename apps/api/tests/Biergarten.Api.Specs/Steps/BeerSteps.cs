@@ -170,7 +170,7 @@ public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
                 description = "A second brewery",
                 location = new
                 {
-                    cityId = Required(CityIdKey),
+                    cityId = Scenario.Get<int>(CityIdKey),
                     addressLine1 = "1 Other St",
                     addressLine2 = (string?)null,
                     postalCode = "00000",

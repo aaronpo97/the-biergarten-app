@@ -18,11 +18,11 @@ public class CreateCityHandlerTests
     [Fact]
     public async Task Handle_ReturnsIdFromRepository()
     {
-        Guid stateProvinceId = Guid.NewGuid();
-        Guid cityId = Guid.NewGuid();
+        int stateProvinceId = 100;
+        int cityId = 200;
         _repoMock.Setup(r => r.CreateCityAsync("Toronto", stateProvinceId)).ReturnsAsync(cityId);
 
-        Guid result = await _handler.Handle(
+        int result = await _handler.Handle(
             new CreateCityCommand("Toronto", stateProvinceId),
             CancellationToken.None
         );
@@ -33,10 +33,10 @@ public class CreateCityHandlerTests
     [Fact]
     public async Task Handle_PassesNameAndStateProvinceIdToRepository()
     {
-        Guid stateProvinceId = Guid.NewGuid();
+        int stateProvinceId = 300;
         _repoMock
-            .Setup(r => r.CreateCityAsync(It.IsAny<string>(), It.IsAny<Guid>()))
-            .ReturnsAsync(Guid.NewGuid());
+            .Setup(r => r.CreateCityAsync(It.IsAny<string>(), It.IsAny<int>()))
+            .ReturnsAsync(400);
 
         await _handler.Handle(
             new CreateCityCommand("Toronto", stateProvinceId),
@@ -50,14 +50,11 @@ public class CreateCityHandlerTests
     public async Task Handle_PropagatesRepositoryException()
     {
         _repoMock
-            .Setup(r => r.CreateCityAsync(It.IsAny<string>(), It.IsAny<Guid>()))
+            .Setup(r => r.CreateCityAsync(It.IsAny<string>(), It.IsAny<int>()))
             .ThrowsAsync(new InvalidOperationException("boom"));
 
         Func<Task> act = () =>
-            _handler.Handle(
-                new CreateCityCommand("Toronto", Guid.NewGuid()),
-                CancellationToken.None
-            );
+            _handler.Handle(new CreateCityCommand("Toronto", 500), CancellationToken.None);
 
         await act.Should().ThrowAsync<InvalidOperationException>().WithMessage("boom");
     }

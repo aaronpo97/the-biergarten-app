@@ -18,13 +18,13 @@ public class CreateStateProvinceHandlerTests
     [Fact]
     public async Task Handle_ReturnsIdFromRepository()
     {
-        Guid countryId = Guid.NewGuid();
-        Guid stateProvinceId = Guid.NewGuid();
+        int countryId = 100;
+        int stateProvinceId = 200;
         _repoMock
             .Setup(r => r.CreateStateProvinceAsync("Ontario", "ON", countryId))
             .ReturnsAsync(stateProvinceId);
 
-        Guid result = await _handler.Handle(
+        int result = await _handler.Handle(
             new CreateStateProvinceCommand("Ontario", "ON", countryId),
             CancellationToken.None
         );
@@ -35,12 +35,12 @@ public class CreateStateProvinceHandlerTests
     [Fact]
     public async Task Handle_PassesNameIsoCodeAndCountryIdToRepository()
     {
-        Guid countryId = Guid.NewGuid();
+        int countryId = 300;
         _repoMock
             .Setup(r =>
-                r.CreateStateProvinceAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>())
+                r.CreateStateProvinceAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>())
             )
-            .ReturnsAsync(Guid.NewGuid());
+            .ReturnsAsync(400);
 
         await _handler.Handle(
             new CreateStateProvinceCommand("Ontario", "ON", countryId),
@@ -55,13 +55,13 @@ public class CreateStateProvinceHandlerTests
     {
         _repoMock
             .Setup(r =>
-                r.CreateStateProvinceAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<Guid>())
+                r.CreateStateProvinceAsync(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<int>())
             )
             .ThrowsAsync(new InvalidOperationException("boom"));
 
         Func<Task> act = () =>
             _handler.Handle(
-                new CreateStateProvinceCommand("Ontario", "ON", Guid.NewGuid()),
+                new CreateStateProvinceCommand("Ontario", "ON", 500),
                 CancellationToken.None
             );
 

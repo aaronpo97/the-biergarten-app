@@ -4,7 +4,7 @@ const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080';
 
 /** The city a user shows as their location, as the public profile payload carries it. */
 export interface ProfileLocation {
-    cityId: string;
+    cityId: number;
     cityName: string;
     stateProvinceName: string;
     stateProvinceCode: string;

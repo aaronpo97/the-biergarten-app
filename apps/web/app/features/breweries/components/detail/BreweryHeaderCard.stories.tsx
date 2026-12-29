@@ -8,7 +8,7 @@ const breweryHeaderCardDescription = `Top card on the brewery detail page: eyebr
 const portlandLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-1',
     breweryPostId: 'brewery-1',
-    cityId: 'city-1',
+    cityId: 100,
     cityName: 'Portland',
     stateProvinceName: 'Oregon',
     stateProvinceCode: 'US-OR',

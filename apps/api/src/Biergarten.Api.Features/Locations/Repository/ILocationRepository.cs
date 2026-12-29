@@ -12,7 +12,7 @@ public interface ILocationRepository
     ///     Gets a city by identifier, including its brewery count, or <see langword="null" /> if no
     ///     city exists with that ID.
     /// </summary>
-    Task<CityDto?> GetCityByIdAsync(Guid cityId, CancellationToken cancellationToken = default);
+    Task<CityDto?> GetCityByIdAsync(int cityId, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Gets cities ordered by name, including each city's brewery count, with optional paging.
@@ -29,12 +29,12 @@ public interface ILocationRepository
     ///     Gets the identifier of the country with the given ISO 3166-1 alpha-2 code, or
     ///     <see langword="null" /> if none exists.
     /// </summary>
-    Task<Guid?> GetCountryIdAsync(string isoCode, CancellationToken cancellationToken = default);
+    Task<int?> GetCountryIdAsync(string isoCode, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Creates a country and returns its generated identifier.
     /// </summary>
-    Task<Guid> CreateCountryAsync(
+    Task<int> CreateCountryAsync(
         string countryName,
         string isoCode,
         CancellationToken cancellationToken = default
@@ -44,7 +44,7 @@ public interface ILocationRepository
     ///     Gets the identifier of the state or province with the given ISO 3166-2 code, or
     ///     <see langword="null" /> if none exists.
     /// </summary>
-    Task<Guid?> GetStateProvinceIdAsync(
+    Task<int?> GetStateProvinceIdAsync(
         string isoCode,
         CancellationToken cancellationToken = default
     );
@@ -53,10 +53,10 @@ public interface ILocationRepository
     ///     Creates a state or province under the given country and returns its generated
     ///     identifier.
     /// </summary>
-    Task<Guid> CreateStateProvinceAsync(
+    Task<int> CreateStateProvinceAsync(
         string stateProvinceName,
         string isoCode,
-        Guid countryId,
+        int countryId,
         CancellationToken cancellationToken = default
     );
 
@@ -65,7 +65,7 @@ public interface ILocationRepository
     ///     province identified by <paramref name="stateProvinceIsoCode" /> (ISO 3166-2), or
     ///     <see langword="null" /> if none exists.
     /// </summary>
-    Task<Guid?> GetCityIdAsync(
+    Task<int?> GetCityIdAsync(
         string cityName,
         string stateProvinceIsoCode,
         CancellationToken cancellationToken = default
@@ -74,9 +74,9 @@ public interface ILocationRepository
     /// <summary>
     ///     Creates a city under the given state or province and returns its generated identifier.
     /// </summary>
-    Task<Guid> CreateCityAsync(
+    Task<int> CreateCityAsync(
         string cityName,
-        Guid stateProvinceId,
+        int stateProvinceId,
         CancellationToken cancellationToken = default
     );
 }

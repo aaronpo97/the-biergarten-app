@@ -1,15 +1,12 @@
 CREATE TABLE [Geolocation].[StateProvince]
 (
-    [StateProvinceID]   UNIQUEIDENTIFIER
-        CONSTRAINT DF_StateProvinceID DEFAULT NEWSEQUENTIALID(),
+    [StateProvinceID]   INT IDENTITY (100, 100),
 
     [StateProvinceName] NVARCHAR(100)    NOT NULL,
 
-    [CountryID]         UNIQUEIDENTIFIER NOT NULL,
+    [CountryID]         INT NOT NULL,
 
     [ISO3166_2]         CHAR(6)          NOT NULL,
-
-    [RowVersion]        ROWVERSION,
 
     CONSTRAINT PK_StateProvince
         PRIMARY KEY ([StateProvinceID]),

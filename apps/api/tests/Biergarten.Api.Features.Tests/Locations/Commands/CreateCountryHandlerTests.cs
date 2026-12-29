@@ -18,10 +18,10 @@ public class CreateCountryHandlerTests
     [Fact]
     public async Task Handle_ReturnsIdFromRepository()
     {
-        Guid countryId = Guid.NewGuid();
+        int countryId = 100;
         _repoMock.Setup(r => r.CreateCountryAsync("Canada", "CA")).ReturnsAsync(countryId);
 
-        Guid result = await _handler.Handle(
+        int result = await _handler.Handle(
             new CreateCountryCommand("Canada", "CA"),
             CancellationToken.None
         );
@@ -34,7 +34,7 @@ public class CreateCountryHandlerTests
     {
         _repoMock
             .Setup(r => r.CreateCountryAsync(It.IsAny<string>(), It.IsAny<string>()))
-            .ReturnsAsync(Guid.NewGuid());
+            .ReturnsAsync(200);
 
         await _handler.Handle(new CreateCountryCommand("Canada", "CA"), CancellationToken.None);
 

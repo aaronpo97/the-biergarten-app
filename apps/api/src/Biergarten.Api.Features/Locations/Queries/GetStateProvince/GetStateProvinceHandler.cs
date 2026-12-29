@@ -4,8 +4,8 @@ using MediatR;
 namespace Biergarten.Api.Features.Locations.Queries.GetStateProvince;
 
 public class GetStateProvinceHandler(ILocationRepository repository)
-    : IRequestHandler<GetStateProvinceQuery, Guid?>
+    : IRequestHandler<GetStateProvinceQuery, int?>
 {
-    public Task<Guid?> Handle(GetStateProvinceQuery request, CancellationToken cancellationToken) =>
+    public Task<int?> Handle(GetStateProvinceQuery request, CancellationToken cancellationToken) =>
         repository.GetStateProvinceIdAsync(request.IsoCode, cancellationToken);
 }

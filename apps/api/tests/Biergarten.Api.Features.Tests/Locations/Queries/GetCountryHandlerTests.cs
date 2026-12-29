@@ -18,10 +18,10 @@ public class GetCountryHandlerTests
     [Fact]
     public async Task Handle_ReturnsId_WhenCountryExists()
     {
-        Guid countryId = Guid.NewGuid();
+        int countryId = 100;
         _repoMock.Setup(r => r.GetCountryIdAsync("CA")).ReturnsAsync(countryId);
 
-        Guid? result = await _handler.Handle(new GetCountryQuery("CA"), CancellationToken.None);
+        int? result = await _handler.Handle(new GetCountryQuery("CA"), CancellationToken.None);
 
         result.Should().Be(countryId);
     }
@@ -29,9 +29,9 @@ public class GetCountryHandlerTests
     [Fact]
     public async Task Handle_ReturnsNull_WhenCountryDoesNotExist()
     {
-        _repoMock.Setup(r => r.GetCountryIdAsync("ZZ")).ReturnsAsync((Guid?)null);
+        _repoMock.Setup(r => r.GetCountryIdAsync("ZZ")).ReturnsAsync((int?)null);
 
-        Guid? result = await _handler.Handle(new GetCountryQuery("ZZ"), CancellationToken.None);
+        int? result = await _handler.Handle(new GetCountryQuery("ZZ"), CancellationToken.None);
 
         result.Should().BeNull();
     }

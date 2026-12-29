@@ -49,7 +49,7 @@ public record PublicUserProfileDto(
 ///     The ISO 3166-1 alpha-2 code of the city's country, for example <c>US</c>.
 /// </param>
 public record ProfileLocationDto(
-    Guid CityId,
+    int CityId,
     string CityName,
     string StateProvinceName,
     string StateProvinceCode,

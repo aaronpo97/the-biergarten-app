@@ -129,7 +129,7 @@ public class UpdateBreweryHandlerTests
 
         UpdateBreweryLocation locationCommand = new(
             Guid.NewGuid(),
-            Guid.NewGuid(),
+            100,
             "456 Oak Ave",
             "Suite 2",
             "54321",

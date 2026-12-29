@@ -1,13 +1,10 @@
 CREATE TABLE [Geolocation].[Country]
 (
-    [CountryID]   UNIQUEIDENTIFIER
-        CONSTRAINT DF_CountryID DEFAULT NEWSEQUENTIALID(),
+    [CountryID]   INT IDENTITY (100, 100),
 
     [CountryName] NVARCHAR(100) NOT NULL,
 
     [ISO3166_1]   CHAR(2)       NOT NULL,
-
-    [RowVersion]  ROWVERSION,
 
     CONSTRAINT PK_Country
         PRIMARY KEY ([CountryID]),

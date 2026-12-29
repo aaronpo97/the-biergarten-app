@@ -14,7 +14,7 @@ public sealed class BreweryPostLocation
 
     // FK References
     public Guid BreweryPostId { get; set; }
-    public Guid CityId { get; set; }
+    public int CityId { get; set; }
 
     // Attributes
     public string AddressLine1 { get; set; } = string.Empty;

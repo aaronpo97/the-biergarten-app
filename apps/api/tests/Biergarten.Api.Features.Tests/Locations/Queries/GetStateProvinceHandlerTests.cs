@@ -18,10 +18,10 @@ public class GetStateProvinceHandlerTests
     [Fact]
     public async Task Handle_ReturnsId_WhenStateProvinceExists()
     {
-        Guid stateProvinceId = Guid.NewGuid();
+        int stateProvinceId = 100;
         _repoMock.Setup(r => r.GetStateProvinceIdAsync("ON")).ReturnsAsync(stateProvinceId);
 
-        Guid? result = await _handler.Handle(
+        int? result = await _handler.Handle(
             new GetStateProvinceQuery("ON"),
             CancellationToken.None
         );
@@ -32,9 +32,9 @@ public class GetStateProvinceHandlerTests
     [Fact]
     public async Task Handle_ReturnsNull_WhenStateProvinceDoesNotExist()
     {
-        _repoMock.Setup(r => r.GetStateProvinceIdAsync("ZZ")).ReturnsAsync((Guid?)null);
+        _repoMock.Setup(r => r.GetStateProvinceIdAsync("ZZ")).ReturnsAsync((int?)null);
 
-        Guid? result = await _handler.Handle(
+        int? result = await _handler.Handle(
             new GetStateProvinceQuery("ZZ"),
             CancellationToken.None
         );

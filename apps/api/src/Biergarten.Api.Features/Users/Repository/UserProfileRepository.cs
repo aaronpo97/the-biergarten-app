@@ -67,7 +67,7 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     public async Task UpdateLocationAsync(
         Guid userAccountId,
-        Guid? cityId,
+        int? cityId,
         CancellationToken cancellationToken
     )
     {

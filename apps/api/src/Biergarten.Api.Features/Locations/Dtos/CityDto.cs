@@ -1,7 +1,7 @@
 namespace Biergarten.Api.Features.Locations.Dtos;
 
 public record CityDto(
-    Guid CityId,
+    int CityId,
     string CityName,
     string StateProvinceName,
     string StateProvinceCode,

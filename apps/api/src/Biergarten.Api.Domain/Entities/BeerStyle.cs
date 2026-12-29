@@ -12,5 +12,4 @@ public sealed class BeerStyle
     // Audit Fields
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
-    public byte[]? RowVersion { get; set; }
 }

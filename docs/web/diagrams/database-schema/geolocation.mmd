@@ -6,21 +6,21 @@ erDiagram
     City ||--o{ BreweryLocation : "located in"
 
     Country {
-        uniqueidentifier CountryID PK
+        int CountryID PK
         nvarchar CountryName UK
         char ISO3166_1 UK
     }
 
     StateProvince {
-        uniqueidentifier StateProvinceID PK
+        int StateProvinceID PK
         nvarchar StateProvinceName
         char ISO3166_2 UK
-        uniqueidentifier CountryID FK
+        int CountryID FK
     }
 
     %% CityName + StateProvinceID form a composite unique constraint (AK_CityStateProvince)
     City {
-        uniqueidentifier CityID PK
+        int CityID PK
         nvarchar CityName UK
-        uniqueidentifier StateProvinceID FK,UK
+        int StateProvinceID FK,UK
     }
