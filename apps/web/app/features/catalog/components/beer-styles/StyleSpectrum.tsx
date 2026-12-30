@@ -4,13 +4,14 @@ import useMediaQuery from '../../../../hooks/useMediaQuery';
 import type { FillerBeerStyle } from '../../utils/filler-beer-styles';
 import { MAX_SRM, srmGradient, srmName } from '../../utils/srm-colour';
 import { formatSrmRange, midSrm } from '../../utils/style-lookup';
+import { TABLET_UP_QUERY } from '../../../../utils/breakpoints';
 
 interface StyleSpectrumProps {
     styles: FillerBeerStyle[];
 }
 
 const StyleSpectrum = ({ styles }: StyleSpectrumProps) => {
-    const interactive = useMediaQuery('(min-width: 640px)');
+    const interactive = useMediaQuery(TABLET_UP_QUERY);
     const [activeSlug, setActiveSlug] = useState<string | null>(null);
 
     const ordered = [...styles].sort((a, b) => midSrm(a) - midSrm(b));
@@ -19,7 +20,7 @@ const StyleSpectrum = ({ styles }: StyleSpectrumProps) => {
     return (
         <figure className="m-0">
             <div
-                className="flex h-20 w-full overflow-hidden rounded-box ring-1 ring-base-content/15 ring-inset sm:h-28"
+                className="flex h-24 w-full gap-px overflow-hidden rounded-[0.625rem]"
                 aria-hidden={interactive ? undefined : 'true'}
             >
                 {ordered.map((style) =>
@@ -45,7 +46,7 @@ const StyleSpectrum = ({ styles }: StyleSpectrumProps) => {
                 )}
             </div>
 
-            <figcaption className="mt-2 flex min-h-6 flex-wrap items-baseline justify-between gap-x-4 gap-y-1 text-sm text-base-content/70">
+            <figcaption className="mt-4 flex min-h-6 flex-wrap items-center justify-between gap-2 text-base-content/70">
                 {active ? (
                     <span className="font-semibold text-base-content">
                         {active.name}
@@ -59,7 +60,7 @@ const StyleSpectrum = ({ styles }: StyleSpectrumProps) => {
                         {interactive && ', pick one to open it'}
                     </span>
                 )}
-                <span className="tabular-nums">Straw to black, 1 to {MAX_SRM} SRM</span>
+                <span className="text-xs tabular-nums">Straw to black, 1 to {MAX_SRM} SRM</span>
             </figcaption>
         </figure>
     );

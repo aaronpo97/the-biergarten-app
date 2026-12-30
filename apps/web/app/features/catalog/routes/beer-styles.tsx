@@ -1,4 +1,5 @@
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
+import SectionHeading from '../components/beer-styles/SectionHeading';
 import StyleFamilyBrowser from '../components/beer-styles/StyleFamilyBrowser';
 import StyleLeaderboardRail from '../components/beer-styles/StyleLeaderboardRail';
 import StyleSpectrum from '../components/beer-styles/StyleSpectrum';
@@ -42,26 +43,24 @@ const BeerStyles = () => {
     const regionTopStyle = regionTop ? styleBySlug(regionTop.slug) : null;
 
     return (
-        <div className="min-h-dvh bg-base-200 pb-16 text-base-content">
-            <header className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10">
-                <h1 className="mb-2 font-serif text-hero text-balance">Beer styles</h1>
-                <p className="m-0 max-w-2xl text-lg leading-7 text-base-content/70">
-                    All {FILLER_BEER_STYLES.length} styles in the catalogue, from a 0.5% Russian
-                    kvass to a 14% Belgian quadrupel. Start with the colour chart, then narrow down
-                    to what you feel like drinking.
-                </p>
-                <div className="pt-6 sm:pt-8">
-                    <StyleSpectrum styles={FILLER_BEER_STYLES} />
-                </div>
-            </header>
-
-            <section className="mx-auto max-w-7xl px-5 pt-11">
-                <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                    <h2 className="m-0 font-serif text-section">What people are listing</h2>
-                    <p className="m-0 text-sm text-base-content/70 tabular-nums">
-                        Across {FILLER_TOTAL_LISTINGS.toLocaleString()} beers on the site
+        <div className="min-h-dvh bg-base-200 px-[clamp(1rem,2.6vw,1.25rem)] pt-[clamp(1.25rem,4vw,2rem)] pb-[clamp(2.5rem,8vw,4rem)] text-base-content tablet:max-lg:px-8">
+            <div className="mx-auto flex max-w-[77rem] flex-col gap-4">
+                <header className="flex flex-col gap-2">
+                    <h1 className="m-0 mb-1 font-serif text-hero text-balance">Beer styles</h1>
+                    <p className="m-0 max-w-[35rem] text-base-content/70">
+                        All {FILLER_BEER_STYLES.length} styles in the catalogue, from a 0.5% Russian
+                        kvass to a 14% Belgian quadrupel. Start with the colour chart, then narrow
+                        down to what you feel like drinking.
                     </p>
-                </div>
+                </header>
+
+                <StyleSpectrum styles={FILLER_BEER_STYLES} />
+
+                <SectionHeading title="What people are listing">
+                    <span className="text-sm tabular-nums">
+                        Across {FILLER_TOTAL_LISTINGS.toLocaleString('en-US')} beers on the site
+                    </span>
+                </SectionHeading>
                 {topEntry && topStyle && climberEntry && climberStyle && (
                     <StyleLeaderboardRail
                         mostListed={{ style: topStyle, beerCount: topEntry.beerCount }}
@@ -82,15 +81,15 @@ const BeerStyles = () => {
                         }}
                     />
                 )}
-            </section>
 
-            <RegionStyleSection regions={FILLER_REGION_STATS} selection={selection} />
+                <RegionStyleSection regions={FILLER_REGION_STATS} selection={selection} />
 
-            <StyleExplorer styles={FILLER_BEER_STYLES} totals={FILLER_STYLE_TOTALS} />
+                <StyleExplorer styles={FILLER_BEER_STYLES} totals={FILLER_STYLE_TOTALS} />
 
-            <StyleFamilyBrowser families={stylesByFamily()} />
+                <StyleFamilyBrowser families={stylesByFamily()} />
 
-            <TasteGlossary />
+                <TasteGlossary />
+            </div>
         </div>
     );
 };

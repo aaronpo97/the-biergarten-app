@@ -1,4 +1,5 @@
 import type { FillerBeerStyle } from '../../../utils/filler-beer-styles';
+import EmptyState from '../../../../../components/ui/EmptyState';
 import BeerStyleCard from '../BeerStyleCard';
 
 export const PAGE_SIZE = 24;
@@ -20,21 +21,15 @@ const StyleGrid = ({
 }: StyleGridProps) => {
     if (styles.length === 0) {
         return (
-            <div className="card bg-base-100 shadow">
-                <div className="card-body items-start gap-3 p-4 sm:p-8">
-                    <h3 className="card-title text-lg leading-tight">
-                        No styles match all of those
-                    </h3>
-                    <p className="m-0 max-w-prose text-base-content/70">
-                        Dark and hoppy is a narrow corner of the catalogue. Widen one pick, or
-                        search a word from a style&apos;s description instead, like smoked, oak or
-                        coriander.
-                    </p>
+            <EmptyState
+                action={
                     <button type="button" className="btn btn-primary" onClick={onClearFilters}>
                         Start over
                     </button>
-                </div>
-            </div>
+                }
+            >
+                No styles match all of those filters.
+            </EmptyState>
         );
     }
 
@@ -42,8 +37,8 @@ const StyleGrid = ({
     const remaining = styles.length - visible.length;
 
     return (
-        <div className="flex flex-col gap-4">
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2">
                 {visible.map((style) => (
                     <BeerStyleCard key={style.slug} style={style} beerCount={totals[style.slug]} />
                 ))}

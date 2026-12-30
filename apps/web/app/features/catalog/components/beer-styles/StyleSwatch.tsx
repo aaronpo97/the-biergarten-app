@@ -3,13 +3,14 @@ import { srmGradient, srmName } from '../../utils/srm-colour';
 interface StyleSwatchProps {
     minSrm: number;
     maxSrm: number;
-    size?: 'sm' | 'md' | 'lg';
+    size?: 'dot' | 'sm' | 'md' | 'lg';
 }
 
 const SIZES = {
-    sm: 'h-5 w-5',
-    md: 'h-8 w-8',
-    lg: 'h-12 w-12',
+    dot: 'h-4.5 w-4.5 rounded-full',
+    sm: 'h-5 w-5 rounded-selector',
+    md: 'h-8 w-8 rounded-selector',
+    lg: 'h-12 w-12 rounded-selector',
 };
 
 const StyleSwatch = ({ minSrm, maxSrm, size = 'md' }: StyleSwatchProps) => (
@@ -17,7 +18,7 @@ const StyleSwatch = ({ minSrm, maxSrm, size = 'md' }: StyleSwatchProps) => (
         role="img"
         aria-label={`${srmName(maxSrm)}, ${minSrm} to ${maxSrm} SRM`}
         title={`${srmName(maxSrm)}, ${minSrm}–${maxSrm} SRM`}
-        className={`${SIZES[size]} shrink-0 rounded-selector ring-1 ring-base-content/25 ring-inset`}
+        className={`${SIZES[size]} shrink-0 ring-1 ring-base-content/25 ring-inset`}
         style={{ background: srmGradient(minSrm, maxSrm) }}
     />
 );

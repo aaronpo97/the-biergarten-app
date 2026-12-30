@@ -4,7 +4,7 @@ import StyleSpectrum from './StyleSpectrum';
 import { FILLER_BEER_STYLES } from '../../utils/filler-beer-styles';
 import { stylesByFamily } from '../../utils/style-lookup';
 
-const description = `The page hero: every style as one strip of colour, ordered palest to darkest. Strips are links on pointer-capable screens and hovering or focusing one names it in the caption. Below 640px the strips fall well under a 44px tap target, so the band renders as decoration and the grid carries navigation.`;
+const description = `The page hero: every style as one strip of colour, ordered palest to darkest. Strips are links on pointer-capable screens and hovering or focusing one names it in the caption. At 600px and below the strips fall well under a 44px tap target, so the band renders as decoration and the grid carries navigation.`;
 
 const meta = {
     title: 'Beer Styles/StyleSpectrum',

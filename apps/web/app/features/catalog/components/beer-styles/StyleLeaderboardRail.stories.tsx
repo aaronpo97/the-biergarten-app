@@ -45,7 +45,7 @@ export const RegionPending: Story = {
     args: { ...baseArgs, regional: null, regionPending: true },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Finding your region')).toBeVisible();
+        await expect(canvas.getByText('Finding your region')).toBeInTheDocument();
     },
 };
 

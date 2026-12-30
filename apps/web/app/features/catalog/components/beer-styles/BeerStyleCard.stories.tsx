@@ -3,7 +3,7 @@ import { expect, within } from 'storybook/test';
 import BeerStyleCard from './BeerStyleCard';
 import { styleBySlug } from '../../utils/style-lookup';
 
-const description = `Grid card for one beer style. The left rail is the style's SRM colour range, so a grid of these reads as a colour chart; the family and colour name repeat it in words. The listings badge is omitted for styles nothing is listed under.`;
+const description = `Grid card for one beer style. The dot shows the style's SRM colour range, and the family and colour name repeat it in words. The listings badge is omitted for styles nothing is listed under.`;
 
 const americanIpa = styleBySlug('american-ipa')!;
 const irishDryStout = styleBySlug('irish-dry-stout')!;

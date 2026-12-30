@@ -1,4 +1,4 @@
-import { Search, Xmark } from 'iconoir-react';
+import { Xmark } from 'iconoir-react';
 import { BEER_STYLE_FAMILIES, type BeerStyleFamily } from '../../../utils/filler-beer-styles';
 
 export const STYLE_SORTS = [
@@ -42,31 +42,23 @@ const StyleFilters = ({
     totalCount,
 }: StyleFiltersProps) => (
     <div className="flex flex-col gap-3">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_14rem_14rem]">
-            <div className="space-y-1">
-                <label
-                    htmlFor="style-search"
-                    className="label text-sm font-semibold text-base-content"
-                >
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,12rem),1fr))] gap-3">
+            <div className="flex flex-col gap-1">
+                <label htmlFor="style-search" className="text-sm font-semibold">
                     Search styles
                 </label>
-                <label className="input w-full">
-                    <Search className="h-4 w-4 opacity-70" aria-hidden="true" />
-                    <input
-                        id="style-search"
-                        type="search"
-                        value={query}
-                        onChange={(event) => onQueryChange(event.target.value)}
-                        placeholder="Stout, Belgian, smoked"
-                    />
-                </label>
+                <input
+                    id="style-search"
+                    type="search"
+                    className="input w-full"
+                    value={query}
+                    onChange={(event) => onQueryChange(event.target.value)}
+                    placeholder="Stout, Belgian, smoked"
+                />
             </div>
 
-            <div className="space-y-1">
-                <label
-                    htmlFor="style-family"
-                    className="label text-sm font-semibold text-base-content"
-                >
+            <div className="flex flex-col gap-1">
+                <label htmlFor="style-family" className="text-sm font-semibold">
                     Family
                 </label>
                 <select
@@ -86,11 +78,8 @@ const StyleFilters = ({
                 </select>
             </div>
 
-            <div className="space-y-1">
-                <label
-                    htmlFor="style-sort"
-                    className="label text-sm font-semibold text-base-content"
-                >
+            <div className="flex flex-col gap-1">
+                <label htmlFor="style-sort" className="text-sm font-semibold">
                     Sort
                 </label>
                 <select
@@ -109,10 +98,7 @@ const StyleFilters = ({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-            <p
-                aria-live="polite"
-                className="m-0 grow text-sm font-semibold text-base-content tabular-nums"
-            >
+            <p aria-live="polite" className="m-0 grow text-xs text-base-content/70 tabular-nums">
                 {resultCount} of {totalCount} styles
             </p>
             {chips.map((chip) => (

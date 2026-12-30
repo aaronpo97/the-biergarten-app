@@ -14,6 +14,7 @@ import {
     bitternessBucketFor,
     strengthBucketFor,
 } from '../../../utils/style-taste';
+import SectionHeading from '../SectionHeading';
 import StyleFilters, { type ActiveFilterChip, type StyleSortId } from './StyleFilters';
 import StyleGrid, { PAGE_SIZE } from './StyleGrid';
 import StyleMatchmaker, { type MatchmakerChoice } from './StyleMatchmaker';
@@ -131,16 +132,13 @@ const StyleExplorer = ({ styles, totals }: StyleExplorerProps) => {
     }
 
     return (
-        <section id="style-explorer" className="mx-auto max-w-7xl px-5 pt-11">
-            <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <h2 className="m-0 font-serif text-section">Every style</h2>
-                <p className="m-0 text-sm text-base-content/70">
-                    Narrow by taste, family, or anything in a description
-                </p>
-            </div>
+        <section id="style-explorer" className="flex flex-col gap-4">
+            <SectionHeading title="Every style">
+                Narrow by taste, family, or anything in a description
+            </SectionHeading>
 
-            <div className="grid items-start gap-5 lg:grid-cols-[22rem_1fr]">
-                <div className="lg:sticky lg:top-5">
+            <div className="flex flex-wrap items-start gap-3">
+                <div className="min-w-0 flex-[1_1_322px] lg:sticky lg:top-20">
                     <StyleMatchmaker
                         choice={choice}
                         onChange={setChoice}
@@ -148,7 +146,7 @@ const StyleExplorer = ({ styles, totals }: StyleExplorerProps) => {
                     />
                 </div>
 
-                <div className="flex flex-col gap-4">
+                <div className="flex min-w-0 flex-[999_1_min(100%,480px)] flex-col gap-3">
                     <StyleFilters
                         query={query}
                         onQueryChange={setQuery}

@@ -1,7 +1,6 @@
-import { ArrowDown, ArrowUp, MapPin } from 'iconoir-react';
+import { ArrowDown, ArrowUp } from 'iconoir-react';
 import { Link } from 'react-router';
 import type { FillerBeerStyle } from '../../utils/filler-beer-styles';
-import StyleSwatch from './StyleSwatch';
 
 export interface LeaderboardEntry {
     style: FillerBeerStyle;
@@ -15,25 +14,28 @@ interface StyleLeaderboardRailProps {
     climber: LeaderboardEntry & { rankChange: number };
 }
 
-const Tile = ({
-    title,
-    children,
-    style,
-}: {
-    title: React.ReactNode;
-    children: React.ReactNode;
-    style: FillerBeerStyle | null;
-}) => (
-    <div className="stat gap-1 px-5 py-4">
-        <div className="stat-title text-sm">{title}</div>
-        {style && (
-            <div className="stat-figure">
-                <StyleSwatch minSrm={style.minSrm} maxSrm={style.maxSrm} size="lg" />
-            </div>
-        )}
+const BADGE = 'badge self-start border-base-300 bg-base-300 text-xs tabular-nums';
+
+const Tile = ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <div className="flex min-w-0 flex-col gap-1">
+        <p className="m-0 text-sm text-base-content/70">{title}</p>
         {children}
     </div>
 );
+
+const StyleName = ({ style }: { style: FillerBeerStyle }) => (
+    <h3 className="m-0 mb-1 text-lg leading-tight">
+        <Link to={`/beer-styles/${style.slug}`} className="link link-hover">
+            {style.name}
+        </Link>
+    </h3>
+);
+
+const placesLabel = (rankChange: number) => {
+    if (rankChange === 0) return 'No change';
+    const places = Math.abs(rankChange);
+    return `${rankChange > 0 ? 'Up' : 'Down'} ${places === 1 ? '1 place' : `${places} places`}`;
+};
 
 const StyleLeaderboardRail = ({
     mostListed,
@@ -41,77 +43,51 @@ const StyleLeaderboardRail = ({
     regionPending,
     climber,
 }: StyleLeaderboardRailProps) => (
-    <div className="stats stats-vertical w-full bg-base-100 shadow lg:stats-horizontal">
-        <Tile title="Most listed on the site" style={mostListed.style}>
-            <Link
-                to={`/beer-styles/${mostListed.style.slug}`}
-                className="stat-value link link-hover font-serif text-2xl sm:text-3xl"
-            >
-                {mostListed.style.name}
-            </Link>
-            <div className="stat-desc text-sm tabular-nums">
-                {mostListed.beerCount} beers listed
-            </div>
-        </Tile>
+    <div className="card bg-base-100 shadow">
+        <div className="card-body grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-6 p-4">
+            <Tile title="Most listed on the site">
+                <StyleName style={mostListed.style} />
+                <span className={BADGE}>{mostListed.beerCount} beers listed</span>
+            </Tile>
 
-        <Tile
-            title={
-                <span className="inline-flex items-center gap-1.5">
-                    <MapPin className="h-4 w-4" aria-hidden="true" />
-                    {regional ? `Most listed in ${regional.regionLabel}` : 'Most listed near you'}
+            <Tile
+                title={regional ? `Most listed in ${regional.regionLabel}` : 'Most listed near you'}
+            >
+                {regional ? (
+                    <>
+                        <StyleName style={regional.style} />
+                        <span className={BADGE}>
+                            {regional.beerCount} beers listed in the region
+                        </span>
+                    </>
+                ) : regionPending ? (
+                    <div className="flex flex-col gap-1">
+                        <span className="sr-only">Finding your region</span>
+                        <div className="skeleton mb-1 h-5.5 w-36" />
+                        <div className="skeleton h-5 w-44" />
+                    </div>
+                ) : (
+                    <>
+                        <h3 className="m-0 mb-1 text-lg leading-tight">Region unknown</h3>
+                        <p className="m-0 text-sm text-base-content/70">
+                            Share your location, or pick a region on the map below.
+                        </p>
+                    </>
+                )}
+            </Tile>
+
+            <Tile title="Biggest climber this month">
+                <StyleName style={climber.style} />
+                <span className={`${BADGE} gap-1`}>
+                    {climber.rankChange > 0 ? (
+                        <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : climber.rankChange < 0 ? (
+                        <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : null}
+                    {placesLabel(climber.rankChange)}
                 </span>
-            }
-            style={regional?.style ?? null}
-        >
-            {regional ? (
-                <>
-                    <Link
-                        to={`/beer-styles/${regional.style.slug}`}
-                        className="stat-value link link-hover font-serif text-2xl sm:text-3xl"
-                    >
-                        {regional.style.name}
-                    </Link>
-                    <div className="stat-desc text-sm tabular-nums">
-                        {regional.beerCount} beers listed in the region
-                    </div>
-                </>
-            ) : regionPending ? (
-                <>
-                    <div className="skeleton h-9 w-44" />
-                    <div className="stat-desc text-sm">Finding your region</div>
-                </>
-            ) : (
-                <>
-                    <div className="stat-value font-serif text-2xl sm:text-3xl">Region unknown</div>
-                    <div className="stat-desc text-sm text-wrap">
-                        Share your location, or pick a region on the map below.
-                    </div>
-                </>
-            )}
-        </Tile>
-
-        <Tile title="Biggest climber this month" style={climber.style}>
-            <Link
-                to={`/beer-styles/${climber.style.slug}`}
-                className="stat-value link link-hover font-serif text-2xl sm:text-3xl"
-            >
-                {climber.style.name}
-            </Link>
-            <div className="stat-desc inline-flex items-center gap-1 text-sm tabular-nums">
-                {climber.rankChange > 0 ? (
-                    <ArrowUp className="h-4 w-4 text-success" aria-hidden="true" />
-                ) : climber.rankChange < 0 ? (
-                    <ArrowDown className="h-4 w-4 text-error" aria-hidden="true" />
-                ) : null}
-                {climber.rankChange === 0
-                    ? 'No change'
-                    : `${climber.rankChange > 0 ? 'Up' : 'Down'} ${
-                          Math.abs(climber.rankChange) === 1
-                              ? '1 place'
-                              : `${Math.abs(climber.rankChange)} places`
-                      }`}
-            </div>
-        </Tile>
+            </Tile>
+        </div>
     </div>
 );
 

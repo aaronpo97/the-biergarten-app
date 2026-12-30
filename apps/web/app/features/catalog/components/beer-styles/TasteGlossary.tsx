@@ -1,13 +1,11 @@
+import SectionHeading from './SectionHeading';
 import { TASTE_GLOSSARY } from '../../utils/style-taste';
 
 const TasteGlossary = () => (
-    <section id="taste-glossary" className="mx-auto max-w-7xl px-5 pt-11">
-        <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-            <h2 className="m-0 font-serif text-section">What the words mean</h2>
-            <p className="m-0 text-sm text-base-content/70">
-                And which of them the catalogue can measure
-            </p>
-        </div>
+    <section id="taste-glossary" className="scroll-mt-20 flex flex-col gap-4">
+        <SectionHeading title="What the words mean">
+            And which of them the catalogue can measure
+        </SectionHeading>
 
         <dl className="m-0 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
             {TASTE_GLOSSARY.map((entry) => (

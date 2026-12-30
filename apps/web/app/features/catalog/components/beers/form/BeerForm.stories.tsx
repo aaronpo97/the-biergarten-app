@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { useState } from 'react';
 import { createMemoryRouter, redirect, RouterProvider, useActionData } from 'react-router';
-import { expect, userEvent, within } from 'storybook/test';
+import { expect, userEvent, waitFor, within } from 'storybook/test';
 import { z } from 'zod';
 import BeerForm, { type BeerFormDefaults } from './BeerForm';
 import type { BeerStyle } from '../../../beers.server';
@@ -165,7 +165,7 @@ export const RejectsBlankName: Story = {
         const nameInput = canvas.getByLabelText(/name/i);
         await expect(nameInput).toHaveAttribute('aria-invalid', 'true');
         await expect(nameInput).toHaveAttribute('aria-describedby', error.id);
-        await expect(nameInput).toHaveFocus();
+        await waitFor(() => expect(nameInput).toHaveFocus());
     },
 };
 

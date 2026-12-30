@@ -3,7 +3,7 @@ import { expect, userEvent, within } from 'storybook/test';
 import { fn } from 'storybook/test';
 import StyleMatchmaker from './StyleMatchmaker';
 
-const description = `Three picks that narrow the style grid. Each axis states the figure behind it, so "malty" and "strong" mean something specific, and the live match count warns about a dead end before the reader scrolls to an empty grid.`;
+const description = `Three picks that narrow the style grid. The live match count warns about a dead end before the reader scrolls to an empty grid.`;
 
 const meta = {
     title: 'Beer Styles/StyleMatchmaker',
@@ -27,7 +27,7 @@ export const NothingPicked: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByText('100 styles match')).toBeVisible();
-        await expect(canvas.getByText('Under 25 IBU')).toBeVisible();
+        await expect(canvas.getByRole('button', { name: 'Malty' })).toBeVisible();
     },
 };
 

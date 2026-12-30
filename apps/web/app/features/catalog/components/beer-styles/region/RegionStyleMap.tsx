@@ -41,7 +41,7 @@ const RegionStyleMap = ({ points, selectedCode, onSelect }: RegionStyleMapProps)
         zoom={WORLD_ZOOM}
         minZoom={2}
         scrollWheelZoom={false}
-        className="relative z-0 h-[26rem] w-full rounded-box lg:h-full lg:min-h-[32rem]"
+        className="relative z-0 aspect-[2/1] min-h-64 max-h-[27.5rem] w-full rounded-[0.625rem]"
     >
         <TileLayer
             attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'

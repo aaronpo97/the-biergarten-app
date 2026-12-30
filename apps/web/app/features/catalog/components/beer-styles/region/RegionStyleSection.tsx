@@ -1,15 +1,16 @@
-import { MapPin } from 'iconoir-react';
 import { lazy, Suspense, useMemo } from 'react';
 import ClientOnly from '../../../../../components/ClientOnly';
+import EmptyState from '../../../../../components/ui/EmptyState';
 import type { RegionStyleStats } from '../../../utils/filler-style-stats';
-import { COLOUR_BANDS, srmHex } from '../../../utils/srm-colour';
 import type { RegionSelection } from '../../../hooks/useRegionSelection';
 import { toRegionPoints } from '../../../utils/region-points';
+import SectionHeading from '../SectionHeading';
 import RegionLeaderboard from './RegionLeaderboard';
 
 const RegionStyleMap = lazy(() => import('./RegionStyleMap'));
 
-const MAP_PLACEHOLDER_CLASS = 'skeleton h-[26rem] w-full rounded-box lg:h-full lg:min-h-[32rem]';
+const MAP_PLACEHOLDER_CLASS =
+    'skeleton aspect-[2/1] min-h-64 max-h-[27.5rem] w-full rounded-[0.625rem]';
 
 interface RegionStyleSectionProps {
     regions: RegionStyleStats[];
@@ -25,22 +26,21 @@ const RegionStyleSection = ({ regions, selection }: RegionStyleSectionProps) => 
     );
 
     return (
-        <section id="styles-by-region" className="mx-auto max-w-7xl px-5 pt-11">
-            <div className="mb-3.5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2">
-                <h2 className="m-0 font-serif text-section">What each region drinks</h2>
-                <p className="m-0 text-sm text-base-content/70">
-                    Every marker is tinted by the style that region lists most
-                </p>
-            </div>
+        <section id="styles-by-region" className="flex flex-col gap-4">
+            <SectionHeading title="What each region drinks">
+                Every marker is tinted by the style that region lists most
+            </SectionHeading>
 
-            <div className="grid items-stretch gap-5 lg:grid-cols-[24rem_1fr]">
-                <div className="order-2 flex flex-col gap-3 lg:order-1">
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-end lg:flex-col lg:items-stretch">
-                        <div className="grow space-y-1">
-                            <label
-                                htmlFor="region-picker"
-                                className="label text-sm font-semibold text-base-content"
-                            >
+            {/* Stays mounted so screen readers announce the change of text. */}
+            <p role="status" className="sr-only">
+                {selection.pending ? 'Finding your region' : ''}
+            </p>
+
+            <div className="flex flex-wrap items-start gap-4">
+                <div className="@container min-w-0 flex-[1_1_300px]">
+                    <div className="grid grid-cols-1 gap-3 @xl:grid-cols-[minmax(0,1fr)_auto]">
+                        <div className="flex flex-col gap-1">
+                            <label htmlFor="region-picker" className="text-sm font-semibold">
                                 Region
                             </label>
                             <select
@@ -61,61 +61,38 @@ const RegionStyleSection = ({ regions, selection }: RegionStyleSectionProps) => 
                         </div>
                         <button
                             type="button"
-                            className="btn btn-outline btn-primary"
+                            className="btn btn-outline btn-primary @xl:self-end"
                             onClick={selection.requestLocation}
                         >
-                            <MapPin className="h-4 w-4" aria-hidden="true" />
                             Use my location
                         </button>
-                    </div>
 
-                    {selection.pending ? (
-                        <div className="card bg-base-100 shadow">
-                            <div className="card-body gap-2 p-4 sm:p-6">
-                                <h3 className="card-title text-lg leading-tight">
-                                    Finding your region
-                                </h3>
-                                <p className="m-0 text-sm text-base-content/70">
-                                    Waiting on your browser for a location fix.
-                                </p>
-                            </div>
-                        </div>
-                    ) : selection.region ? (
-                        <RegionLeaderboard
-                            region={selection.region}
-                            fromLocation={selection.fromLocation}
-                        />
-                    ) : (
-                        <div className="card bg-base-100 shadow">
-                            <div className="card-body gap-2 p-4 sm:p-6">
-                                <h3 className="card-title text-lg leading-tight">
-                                    No region selected
-                                </h3>
-                                <p className="m-0 text-sm text-base-content/70">
-                                    {`Pick one of the ${regions.length} regions above, or choose a marker on the map, to see what it drinks.`}
-                                </p>
-                            </div>
-                        </div>
-                    )}
-
-                    <ul className="m-0 flex list-none flex-wrap gap-x-4 gap-y-1.5 p-0">
-                        {COLOUR_BANDS.map((band) => (
-                            <li
-                                key={band.id}
-                                className="flex items-center gap-1.5 text-xs text-base-content/70"
-                            >
-                                <span
-                                    aria-hidden="true"
-                                    className="h-3 w-3 shrink-0 rounded-selector ring-1 ring-base-content/25 ring-inset"
-                                    style={{ background: srmHex(band.max - 2) }}
+                        <div className="col-span-full">
+                            {selection.pending ? (
+                                <div aria-hidden="true" className="card bg-base-100 shadow">
+                                    <div className="card-body gap-3 p-4">
+                                        <div className="skeleton h-6 w-3/4" />
+                                        <div className="skeleton h-4 w-1/2" />
+                                        {[0, 1, 2, 3].map((row) => (
+                                            <div key={row} className="skeleton h-14 w-full" />
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : selection.region ? (
+                                <RegionLeaderboard
+                                    region={selection.region}
+                                    fromLocation={selection.fromLocation}
                                 />
-                                {band.label}
-                            </li>
-                        ))}
-                    </ul>
+                            ) : (
+                                <EmptyState>
+                                    {`Pick one of the ${regions.length} regions, or choose a marker on the map, to see what it drinks.`}
+                                </EmptyState>
+                            )}
+                        </div>
+                    </div>
                 </div>
 
-                <div className="order-1 lg:order-2">
+                <div className="min-w-0 flex-[999_1_min(100%,480px)]">
                     <ClientOnly fallback={<div className={MAP_PLACEHOLDER_CLASS} />}>
                         {() => (
                             <Suspense fallback={<div className={MAP_PLACEHOLDER_CLASS} />}>

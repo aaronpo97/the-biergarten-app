@@ -21,40 +21,44 @@ interface StyleMatchmakerProps {
 interface Option {
     id: string;
     label: string;
-    hint: string;
+    hint?: string;
 }
 
 const ChoiceRow = ({
     legend,
     help,
+    helpClassName = 'text-sm',
+    className = '',
     options,
     value,
     onSelect,
 }: {
     legend: string;
     help: string;
-    options: Option[];
+    helpClassName?: string;
+    className?: string;
+    options: readonly Option[];
     value: string;
     onSelect: (id: string) => void;
 }) => (
-    <fieldset className="m-0 border-0 p-0">
-        <legend className="label p-0 text-sm font-semibold text-base-content">{legend}</legend>
-        <p className="mt-0.5 mb-2 text-xs text-base-content/70">{help}</p>
-        <div className="flex flex-wrap gap-1.5">
-            {[{ id: 'any', label: 'Any', hint: '' }, ...options].map((option) => (
+    <fieldset className={`m-0 min-w-0 border-0 p-0 ${className}`}>
+        <legend className="p-0 text-sm font-bold">{legend}</legend>
+        <p className={`my-2 text-base-content/70 ${helpClassName}`}>{help}</p>
+        <div className="flex flex-wrap overflow-hidden rounded-lg border border-primary">
+            {[{ id: 'any', label: 'Any' }, ...options].map((option) => (
                 <button
                     key={option.id}
                     type="button"
                     aria-pressed={value === option.id}
+                    title={option.hint}
                     onClick={() => onSelect(option.id)}
-                    className={`btn btn-sm ${value === option.id ? 'btn-primary' : 'btn-outline btn-primary'}`}
+                    className={`btn btn-sm min-h-9 flex-auto rounded-none border-0 px-2.5 text-[0.8125rem]! shadow-[0_0_0_0.5px_var(--color-primary)] focus-visible:-outline-offset-4 ${
+                        value === option.id
+                            ? 'btn-primary focus-visible:outline-primary-content'
+                            : 'btn-ghost text-primary'
+                    }`}
                 >
                     {option.label}
-                    {option.hint && (
-                        <span className="hidden font-normal opacity-70 sm:inline">
-                            {option.hint}
-                        </span>
-                    )}
                 </button>
             ))}
         </div>
@@ -62,38 +66,33 @@ const ChoiceRow = ({
 );
 
 const StyleMatchmaker = ({ choice, onChange, matchCount }: StyleMatchmakerProps) => (
-    <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4 p-4 sm:p-6">
-            <div>
-                <h3 className="card-title text-lg leading-tight">Find your style</h3>
-                <p className="m-0 text-sm text-base-content/70">
-                    Three picks, then read the matches below.{' '}
-                    <a href="#taste-glossary" className="link link-primary">
-                        What these words mean
-                    </a>
-                </p>
-            </div>
+    <div className="card @container bg-base-100 shadow">
+        <div className="card-body gap-3 p-4 @xl:grid @xl:grid-cols-2 @xl:gap-x-6">
+            <h3 className="col-span-full m-0 text-lg leading-tight">Find your style</h3>
+            <p className="col-span-full m-0 -mt-2 grow-0 text-base-content/70">
+                Three picks, then read the matches below.
+            </p>
+            <a
+                href="#taste-glossary"
+                className="btn btn-sm col-span-full min-h-9 self-start justify-self-start border-base-300 bg-base-300"
+            >
+                What these words mean
+            </a>
 
             <ChoiceRow
                 legend="Colour"
-                help={`How dark the beer looks, measured on the 1 to ${MAX_SRM} SRM scale.`}
-                options={COLOUR_BANDS.map((band) => ({
-                    id: band.id,
-                    label: band.label,
-                    hint: '',
-                }))}
+                help={`How dark the beer looks, 1 to ${MAX_SRM} SRM.`}
+                helpClassName="text-base"
+                className="col-span-full"
+                options={COLOUR_BANDS}
                 value={choice.colour}
                 onSelect={(id) => onChange({ ...choice, colour: id as MatchmakerChoice['colour'] })}
             />
 
             <ChoiceRow
                 legend="Malty or hoppy"
-                help="Which side leads: malt brings bread and caramel, hops bring bitterness and citrus."
-                options={BITTERNESS_BUCKETS.map((bucket) => ({
-                    id: bucket.id,
-                    label: bucket.label,
-                    hint: bucket.hint,
-                }))}
+                help="Which side leads."
+                options={BITTERNESS_BUCKETS}
                 value={choice.bitterness}
                 onSelect={(id) =>
                     onChange({ ...choice, bitterness: id as MatchmakerChoice['bitterness'] })
@@ -102,19 +101,15 @@ const StyleMatchmaker = ({ choice, onChange, matchCount }: StyleMatchmakerProps)
 
             <ChoiceRow
                 legend="Sessionable or strong"
-                help="Whether you can have a few over an evening or want one glass and some time."
-                options={STRENGTH_BUCKETS.map((bucket) => ({
-                    id: bucket.id,
-                    label: bucket.label,
-                    hint: bucket.hint,
-                }))}
+                help="Whether you can have a few over an evening."
+                options={STRENGTH_BUCKETS}
                 value={choice.strength}
                 onSelect={(id) =>
                     onChange({ ...choice, strength: id as MatchmakerChoice['strength'] })
                 }
             />
 
-            <p className="m-0 text-sm font-semibold tabular-nums">
+            <p className="col-span-full m-0 grow-0 text-xs text-base-content/70 tabular-nums">
                 {matchCount === 0
                     ? 'Nothing matches all three picks'
                     : `${matchCount} ${matchCount === 1 ? 'style matches' : 'styles match'}`}

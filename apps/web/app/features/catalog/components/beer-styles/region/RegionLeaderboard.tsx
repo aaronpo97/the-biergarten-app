@@ -14,57 +14,50 @@ const RegionLeaderboard = ({ region, fromLocation }: RegionLeaderboardProps) => 
 
     return (
         <div className="card bg-base-100 shadow">
-            <div className="card-body gap-4 p-4 sm:p-6">
-                <div>
-                    <h3 className="card-title text-lg leading-tight">
-                        {region.regionName}, {region.countryName}
-                    </h3>
-                    <p className="m-0 text-sm text-base-content/70 tabular-nums">
-                        {region.beerCount} beers listed across {region.styles.length} styles
-                        {fromLocation && ', nearest region to you'}
-                    </p>
-                </div>
+            <div className="card-body gap-3 p-4">
+                <h3 className="card-title m-0 line-clamp-2 text-lg leading-tight">
+                    {region.regionName}, {region.countryName}
+                </h3>
+                <p className="-mt-2 mb-0 grow-0 text-xs text-base-content/70 tabular-nums">
+                    {region.beerCount} beers listed across {region.styles.length} styles
+                    {fromLocation && ', nearest region to you'}
+                </p>
 
                 <ol className="m-0 flex list-none flex-col gap-3 p-0">
-                    {region.styles.map((entry, index) => {
+                    {region.styles.map((entry) => {
                         const style = styleBySlug(entry.slug);
 
                         return (
-                            <li key={entry.slug} className="flex flex-col gap-1.5">
-                                <div className="flex items-center gap-3">
-                                    <span className="w-4 shrink-0 text-sm text-base-content/70 tabular-nums">
-                                        {index + 1}
-                                    </span>
+                            <li key={entry.slug} className="flex flex-col gap-1">
+                                <div className="flex items-center gap-2">
                                     {style && (
                                         <StyleSwatch
                                             minSrm={style.minSrm}
                                             maxSrm={style.maxSrm}
-                                            size="sm"
+                                            size="dot"
                                         />
                                     )}
                                     <Link
                                         to={`/beer-styles/${entry.slug}`}
-                                        className="link link-hover grow font-semibold"
+                                        className="link link-hover min-w-0 truncate text-sm font-semibold"
                                     >
                                         {entry.name}
                                     </Link>
-                                    <span className="shrink-0 text-sm text-base-content/70 tabular-nums">
+                                    <span className="shrink-0 text-xs text-base-content/70 tabular-nums">
                                         {entry.beerCount}
                                     </span>
                                 </div>
-                                <div className="flex items-center gap-2 pl-7">
-                                    <progress
-                                        className="progress progress-primary h-1.5"
-                                        value={entry.beerCount}
-                                        max={maxCount}
-                                        aria-label={`${entry.name}, ${entry.beerCount} beers listed`}
-                                    />
-                                    {style && (
-                                        <span className="shrink-0 text-xs text-base-content/70">
-                                            {srmName(style.maxSrm)}
-                                        </span>
-                                    )}
-                                </div>
+                                <progress
+                                    className="progress progress-primary h-1.5 w-full"
+                                    value={entry.beerCount}
+                                    max={maxCount}
+                                    aria-label={`${entry.name}, ${entry.beerCount} beers listed`}
+                                />
+                                {style && (
+                                    <span className="text-sm text-base-content/70">
+                                        {srmName(style.maxSrm)}
+                                    </span>
+                                )}
                             </li>
                         );
                     })}
