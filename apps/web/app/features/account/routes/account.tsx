@@ -1,4 +1,5 @@
 import { data, redirect } from 'react-router';
+import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import {
     commitSession,
     deleteAccount,
@@ -18,6 +19,7 @@ import {
     updateProfileSchema,
     updateUsernameSchema,
 } from '../schemas';
+import { loadAccountDetails } from '../loadAccountDetails';
 import type { ActionResult } from '../types';
 
 import type { Route } from './+types/account';
@@ -33,25 +35,20 @@ export const meta = ({}: Route.MetaArgs) => [
 export const loader = async ({ request }: Route.LoaderArgs) => {
     const { auth, setCookie } = await requireAuth(request);
 
-    let details = { firstName: '', lastName: '', email: '', dateOfBirth: '' };
-    try {
-        const account = await getUserAccount(auth.accessToken);
-        details = {
-            firstName: account.firstName,
-            lastName: account.lastName,
-            email: account.email,
-            // Trim the backend's ISO datetime down to the yyyy-MM-dd a date input expects.
-            dateOfBirth: account.dateOfBirth.slice(0, 10),
-        };
-    } catch {
-        // Fall through with blank fields; the update forms still work standalone.
-    }
+    const details = await loadAccountDetails(
+        () => getUserAccount(auth.accessToken),
+        setCookieHeaders(setCookie)?.headers,
+    );
 
     return data(
         { username: auth.username, userAccountId: auth.userAccountId, ...details },
         setCookieHeaders(setCookie),
     );
 };
+
+export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => (
+    <RouteErrorState error={error} />
+);
 
 const redirectWithToast = (message: string, headers?: HeadersInit) =>
     redirect(`/account?toast=${encodeURIComponent(message)}`, headers ? { headers } : undefined);
