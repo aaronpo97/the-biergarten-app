@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Mail } from 'iconoir-react';
 import { useForm } from 'react-hook-form';
 import { useNavigation, useSubmit } from 'react-router';
 import FormField from '../../../../../components/ui/forms/FormField';
@@ -9,7 +8,7 @@ import { updateEmailSchema, type UpdateEmailSchema } from '../../../schemas';
 import type { SectionProps } from '../../../types';
 import SectionCard from '../SectionCard/SectionCard';
 
-const EmailSection = ({ email, open, onToggle, result }: SectionProps & { email: string }) => {
+const EmailSection = ({ email, open, onEdit, result }: SectionProps & { email: string }) => {
     const navigation = useNavigation();
     const submit = useSubmit();
     const isSubmitting = navigation.formData?.get('intent') === 'email';
@@ -23,14 +22,13 @@ const EmailSection = ({ email, open, onToggle, result }: SectionProps & { email:
 
     return (
         <SectionCard
-            icon={<Mail className="size-5" aria-hidden="true" />}
             title="Email Address"
             description="Change your email. You'll need to re-confirm the new address."
             open={open}
-            onToggle={onToggle}
+            onEdit={onEdit}
         >
             <form
-                className="space-y-3"
+                className="flex flex-col gap-2"
                 onSubmit={emailForm.handleSubmit((values) =>
                     submit({ ...values, intent: 'email' }, { method: 'post' }),
                 )}
@@ -47,7 +45,7 @@ const EmailSection = ({ email, open, onToggle, result }: SectionProps & { email:
                 <SubmitButton
                     isSubmitting={isSubmitting}
                     idleText="Update Email"
-                    submittingText="Updating..."
+                    submittingText="Saving…"
                 />
             </form>
         </SectionCard>

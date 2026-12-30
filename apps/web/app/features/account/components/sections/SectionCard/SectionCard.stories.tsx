@@ -1,17 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
-import { Lock } from 'iconoir-react';
 import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 import { useExclusiveOpen } from '../../../../../hooks/useExclusiveOpen';
 import SectionCard from './SectionCard';
 
-const sectionCardDescription = `Collapsible card used on the account settings page to group a labeled form behind a toggle. These stories cover the closed and open states, plus the toggle interaction, so you can review spacing, icon alignment, and disclosure behavior in isolation.`;
+const sectionCardDescription = `Card used on the account settings page to hold one form. A closed section shows an Edit button, and an open section shows its form. These stories cover both states, the focus move into the form, and the one-open-at-a-time behavior.`;
 
 const SectionCardDemo = (props: React.ComponentProps<typeof SectionCard>) => {
     const [open, setOpen] = useState(props.open);
     return (
         <div className="w-full max-w-md">
-            <SectionCard {...props} open={open} onToggle={() => setOpen((value) => !value)} />
+            <SectionCard {...props} open={open} onEdit={() => setOpen(true)} />
         </div>
     );
 };
@@ -21,12 +20,16 @@ const meta = {
     component: SectionCard,
     tags: ['autodocs'],
     args: {
-        icon: <Lock className="size-5" aria-hidden="true" />,
         title: 'Password',
         description: 'Change the password used to sign in.',
         open: false,
-        onToggle: () => undefined,
-        children: <p className="text-sm">Form fields go here.</p>,
+        onEdit: () => undefined,
+        children: (
+            <label className="flex flex-col gap-1 text-sm">
+                Form fields go here.
+                <input className="input w-full" aria-label="New value" />
+            </label>
+        ),
     },
     parameters: {
         layout: 'centered',
@@ -45,8 +48,8 @@ type Story = StoryObj<typeof meta>;
 export const Closed: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Password')).toBeInTheDocument();
-        await expect(canvas.queryByText('Form fields go here.')).not.toBeInTheDocument();
+        await expect(canvas.getByRole('button', { name: 'Edit password' })).toBeInTheDocument();
+        await expect(canvas.queryByLabelText('New value')).not.toBeInTheDocument();
     },
 };
 
@@ -56,22 +59,18 @@ export const Open: Story = {
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Form fields go here.')).toBeInTheDocument();
+        await expect(canvas.getByLabelText('New value')).not.toHaveFocus();
+        await expect(
+            canvas.queryByRole('button', { name: 'Edit password' }),
+        ).not.toBeInTheDocument();
     },
 };
 
-export const ToggleInteraction: Story = {
+export const EditOpensAndFocusesTheForm: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        const toggle = canvas.getByLabelText(/toggle password form/i);
-
-        await expect(canvas.queryByText('Form fields go here.')).not.toBeInTheDocument();
-
-        await userEvent.click(toggle);
-        await expect(canvas.getByText('Form fields go here.')).toBeInTheDocument();
-
-        await userEvent.click(toggle);
-        await expect(canvas.queryByText('Form fields go here.')).not.toBeInTheDocument();
+        await userEvent.click(canvas.getByRole('button', { name: 'Edit password' }));
+        await expect(canvas.getByLabelText('New value')).toHaveFocus();
     },
 };
 
@@ -80,20 +79,18 @@ const ExclusiveSectionsDemo = () => {
     return (
         <div className="flex w-full max-w-md flex-col gap-2">
             <SectionCard
-                icon={<Lock className="size-5" aria-hidden="true" />}
                 title="Password"
                 description="Change the password used to sign in."
                 open={sections.isOpen('password')}
-                onToggle={() => sections.toggle('password')}
+                onEdit={() => sections.toggle('password')}
             >
-                <p className="text-sm">Password fields.</p>
+                <p>Password fields.</p>
             </SectionCard>
             <SectionCard
-                icon={<Lock className="size-5" aria-hidden="true" />}
                 title="Email"
                 description="Change the email on the account."
                 open={sections.isOpen('email')}
-                onToggle={() => sections.toggle('email')}
+                onEdit={() => sections.toggle('email')}
             >
                 <p className="text-sm">Email fields.</p>
             </SectionCard>
@@ -105,17 +102,13 @@ export const OneSectionOpenAtATime: Story = {
     render: () => <ExclusiveSectionsDemo />,
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        const password = canvas.getByLabelText(/toggle password form/i);
-        const email = canvas.getByLabelText(/toggle email form/i);
 
-        await userEvent.click(password);
+        await userEvent.click(canvas.getByRole('button', { name: 'Edit password' }));
         await expect(canvas.getByText('Password fields.')).toBeInTheDocument();
 
-        await userEvent.click(email);
+        await userEvent.click(canvas.getByRole('button', { name: 'Edit email' }));
         await expect(canvas.getByText('Email fields.')).toBeInTheDocument();
         await expect(canvas.queryByText('Password fields.')).not.toBeInTheDocument();
-
-        await userEvent.click(email);
-        await expect(canvas.queryByText('Email fields.')).not.toBeInTheDocument();
+        await expect(canvas.getByRole('button', { name: 'Edit password' })).toBeInTheDocument();
     },
 };

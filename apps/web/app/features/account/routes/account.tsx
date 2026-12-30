@@ -1,8 +1,4 @@
-import { Settings } from 'iconoir-react';
-import { useEffect, useState } from 'react';
-import { data, Link, redirect, useSearchParams } from 'react-router';
-import { showSuccessToast } from '../../../components/ui/toast/toast';
-import { useExclusiveOpen } from '../../../hooks/useExclusiveOpen';
+import { data, redirect } from 'react-router';
 import {
     commitSession,
     deleteAccount,
@@ -15,18 +11,14 @@ import {
     updateProfile,
     updateUsername,
 } from '../../auth/auth.server';
-import DeleteAccountSection from '../components/sections/DeleteAccountSection/DeleteAccountSection';
-import EmailSection from '../components/sections/EmailSection/EmailSection';
-import PasswordSection from '../components/sections/PasswordSection/PasswordSection';
-import ProfileSection from '../components/sections/ProfileSection/ProfileSection';
-import UsernameSection from '../components/sections/UsernameSection/UsernameSection';
+import AccountView from '../components/views/AccountView/AccountView';
 import {
     updateEmailSchema,
     updatePasswordSchema,
     updateProfileSchema,
     updateUsernameSchema,
 } from '../schemas';
-import type { AccountSection, ActionResult } from '../types';
+import type { ActionResult } from '../types';
 
 import type { Route } from './+types/account';
 
@@ -175,104 +167,8 @@ export const action = async ({ request }: Route.ActionArgs) => {
     }
 };
 
-const AccountPage = ({ loaderData, actionData }: Route.ComponentProps) => {
-    const { username, userAccountId, firstName, lastName, email, dateOfBirth } = loaderData;
-    const result = actionData as ActionResult | undefined;
-
-    const sections = useExclusiveOpen<AccountSection>();
-    // Bumped once per successful update so the section subtree below remounts
-    // with fresh `key`s, picking up the new loader values (and, for
-    // PasswordSection, clearing fields that have no persisted value to key
-    // off) without needing an effect to imperatively reset each form.
-    const [resetKey, setResetKey] = useState(0);
-    const [searchParams, setSearchParams] = useSearchParams();
-    const toast = searchParams.get('toast');
-
-    // Collapsing the sections and bumping resetKey are state adjustments in
-    // response to a changed prop (the `toast` search param), so they happen
-    // directly during render - React's documented alternative to an effect
-    // for this case - guarded by `handledToast` so it only runs once per
-    // redirect. Showing the toast and clearing the param are genuine side
-    // effects on an external system (react-hot-toast, the URL) and stay in
-    // the effect below.
-    const [handledToast, setHandledToast] = useState<string | null>(null);
-    if (toast && toast !== handledToast) {
-        setHandledToast(toast);
-        sections.closeAll();
-        setResetKey((key) => key + 1);
-    }
-
-    useEffect(() => {
-        if (!toast) return;
-        showSuccessToast(toast);
-        setSearchParams(
-            (prev) => {
-                const next = new URLSearchParams(prev);
-                next.delete('toast');
-                return next;
-            },
-            { replace: true },
-        );
-    }, [toast, setSearchParams]);
-
-    return (
-        <div className="min-h-dvh bg-base-200">
-            <div className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10 pb-10 space-y-6">
-                <div className="flex items-center gap-3">
-                    <Settings className="size-7" aria-hidden="true" />
-                    <div>
-                        <h1 className="font-serif text-form">Account Settings</h1>
-                        <p className="text-base-content/70">
-                            Manage the account details for{' '}
-                            <span className="font-mono">{username}</span>
-                        </p>
-                    </div>
-                </div>
-
-                <UsernameSection
-                    key={`username-${resetKey}`}
-                    username={username}
-                    open={sections.isOpen('username')}
-                    onToggle={() => sections.toggle('username')}
-                    result={result}
-                />
-
-                <EmailSection
-                    key={`email-${resetKey}`}
-                    email={email}
-                    open={sections.isOpen('email')}
-                    onToggle={() => sections.toggle('email')}
-                    result={result}
-                />
-
-                <ProfileSection
-                    key={`profile-${resetKey}`}
-                    firstName={firstName}
-                    lastName={lastName}
-                    dateOfBirth={dateOfBirth}
-                    open={sections.isOpen('profile')}
-                    onToggle={() => sections.toggle('profile')}
-                    result={result}
-                />
-
-                <PasswordSection
-                    key={`password-${resetKey}`}
-                    open={sections.isOpen('password')}
-                    onToggle={() => sections.toggle('password')}
-                    result={result}
-                />
-
-                <DeleteAccountSection userAccountId={userAccountId} result={result} />
-
-                <Link
-                    to="/dashboard"
-                    className="link link-hover text-sm text-base-content/70 inline-block"
-                >
-                    ← Back to dashboard
-                </Link>
-            </div>
-        </div>
-    );
-};
+const AccountPage = ({ loaderData, actionData }: Route.ComponentProps) => (
+    <AccountView {...loaderData} result={actionData as ActionResult | undefined} />
+);
 
 export default AccountPage;

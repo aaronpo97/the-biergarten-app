@@ -6,7 +6,7 @@ import UsernameSection from './UsernameSection';
 import { updateUsernameSchema } from '../../../schemas';
 import type { ActionResult } from '../../../types';
 
-const usernameSectionDescription = `Renders the real \`UsernameSection\` component (the account page's collapsible username-change card) behind a memory router so its \`useSubmit\`/\`useNavigation\` wiring runs against a fake action, exercising the real \`updateUsernameSchema\` (zod) validation. On success the real action redirects back to the account page with a toast message instead of returning data - here it redirects to a marker route so the redirect itself is the observable outcome, matching how the real route behaves.`;
+const usernameSectionDescription = `Renders the real \`UsernameSection\` component (the account page's editable username-change card) behind a memory router so its \`useSubmit\`/\`useNavigation\` wiring runs against a fake action, exercising the real \`updateUsernameSchema\` (zod) validation. On success the real action redirects back to the account page with a toast message instead of returning data - here it redirects to a marker route so the redirect itself is the observable outcome, matching how the real route behaves.`;
 
 const UsernameSectionRoute = () => {
     const [open, setOpen] = useState(true);
@@ -17,7 +17,7 @@ const UsernameSectionRoute = () => {
             <UsernameSection
                 username="jane_doe"
                 open={open}
-                onToggle={() => setOpen((value) => !value)}
+                onEdit={() => setOpen(true)}
                 result={result}
             />
         </div>

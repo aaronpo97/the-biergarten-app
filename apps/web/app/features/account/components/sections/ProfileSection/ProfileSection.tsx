@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { User } from 'iconoir-react';
 import { useForm } from 'react-hook-form';
 import { useNavigation, useSubmit } from 'react-router';
 import FormField from '../../../../../components/ui/forms/FormField';
@@ -14,7 +13,7 @@ const ProfileSection = ({
     lastName,
     dateOfBirth,
     open,
-    onToggle,
+    onEdit,
     result,
 }: SectionProps & { firstName: string; lastName: string; dateOfBirth: string }) => {
     const navigation = useNavigation();
@@ -30,19 +29,18 @@ const ProfileSection = ({
 
     return (
         <SectionCard
-            icon={<User className="size-5" aria-hidden="true" />}
             title="Profile"
             description="Update your name and date of birth."
             open={open}
-            onToggle={onToggle}
+            onEdit={onEdit}
         >
             <form
-                className="space-y-3"
+                className="flex flex-col gap-2"
                 onSubmit={profileForm.handleSubmit((values) =>
                     submit({ ...values, intent: 'profile' }, { method: 'post' }),
                 )}
             >
-                <div className="grid grid-cols-2 gap-3">
+                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2">
                     <FormField
                         id="firstName"
                         type="text"
@@ -71,8 +69,8 @@ const ProfileSection = ({
                 />
                 <SubmitButton
                     isSubmitting={isSubmitting}
-                    idleText="Update Profile"
-                    submittingText="Updating..."
+                    idleText="Save profile"
+                    submittingText="Saving…"
                 />
             </form>
         </SectionCard>

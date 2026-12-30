@@ -61,7 +61,7 @@ export const Idle: Story = {};
 export const ConfirmationDialogOpen: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await userEvent.click(canvas.getByRole('button', { name: /^delete$/i }));
+        await userEvent.click(canvas.getByRole('button', { name: /^delete account$/i }));
         const dialog = within(await within(document.body).findByRole('dialog'));
         await expect(dialog.getByText(/delete your account\?/i)).toBeInTheDocument();
     },
@@ -70,7 +70,7 @@ export const ConfirmationDialogOpen: Story = {
 export const CancelClosesDialog: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await userEvent.click(canvas.getByRole('button', { name: /^delete$/i }));
+        await userEvent.click(canvas.getByRole('button', { name: /^delete account$/i }));
         const body = within(document.body);
         await userEvent.click(await body.findByRole('button', { name: /cancel/i }));
         await expect(body.queryByRole('dialog')).not.toBeInTheDocument();
@@ -80,7 +80,7 @@ export const CancelClosesDialog: Story = {
 export const ConfirmDeletesAccount: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await userEvent.click(canvas.getByRole('button', { name: /^delete$/i }));
+        await userEvent.click(canvas.getByRole('button', { name: /^delete account$/i }));
         const body = within(document.body);
         await userEvent.click(await body.findByRole('button', { name: /yes, delete my account/i }));
         await expect(await canvas.findByTestId('redirect-deleted')).toBeInTheDocument();

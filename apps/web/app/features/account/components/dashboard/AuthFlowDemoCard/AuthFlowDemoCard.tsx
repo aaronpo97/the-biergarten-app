@@ -1,73 +1,44 @@
-import { Link } from 'react-router';
+const features = [
+    {
+        title: 'Login',
+        text: 'POST to /api/auth/login with username & password',
+    },
+    {
+        title: 'Register',
+        text: 'POST to /api/auth/register with full user details',
+    },
+    {
+        title: 'Session',
+        text: 'JWT access & refresh tokens stored in an HTTP-only cookie',
+    },
+    {
+        title: 'Protected Routes',
+        text: 'This dashboard requires authentication via requireAuth()',
+    },
+    {
+        title: 'Token Refresh',
+        text: 'POST to /api/auth/refresh with the refresh token in an X-Refresh-Token header',
+    },
+    {
+        title: 'Account Management',
+        text: 'PATCH /api/auth/username, /email, /password, /profile, and DELETE /account — see Account Settings',
+    },
+];
 
 const AuthFlowDemoCard = () => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body">
-            <h2 className="card-title">Auth Flow Demo</h2>
-            <p className="text-sm text-base-content/70">
+        <div className="card-body gap-3 p-4">
+            <h2 className="card-title text-lg leading-tight">Auth Flow Demo</h2>
+            <p className="text-base text-base-content/70">
                 This demo showcases the following authentication features:
             </p>
-            <ul className="list">
-                <li className="list-row">
-                    <div>
-                        <p className="font-semibold">Login</p>
-                        <p className="text-sm text-base-content/70">
-                            POST to <code className="kbd kbd-sm">/api/auth/login</code> with
-                            username &amp; password
-                        </p>
-                    </div>
-                </li>
-                <li className="list-row">
-                    <div>
-                        <p className="font-semibold">Register</p>
-                        <p className="text-sm text-base-content/70">
-                            POST to <code className="kbd kbd-sm">/api/auth/register</code> with full
-                            user details
-                        </p>
-                    </div>
-                </li>
-                <li className="list-row">
-                    <div>
-                        <p className="font-semibold">Session</p>
-                        <p className="text-sm text-base-content/70">
-                            JWT access &amp; refresh tokens stored in an HTTP-only cookie
-                        </p>
-                    </div>
-                </li>
-                <li className="list-row">
-                    <div>
-                        <p className="font-semibold">Protected Routes</p>
-                        <p className="text-sm text-base-content/70">
-                            This dashboard requires authentication via{' '}
-                            <code className="kbd kbd-sm">requireAuth()</code>
-                        </p>
-                    </div>
-                </li>
-                <li className="list-row">
-                    <div>
-                        <p className="font-semibold">Token Refresh</p>
-                        <p className="text-sm text-base-content/70">
-                            POST to <code className="kbd kbd-sm">/api/auth/refresh</code> with the
-                            refresh token in an <code className="kbd kbd-sm">X-Refresh-Token</code>{' '}
-                            header
-                        </p>
-                    </div>
-                </li>
-                <li className="list-row">
-                    <div>
-                        <p className="font-semibold">Account Management</p>
-                        <p className="text-sm text-base-content/70">
-                            PATCH <code className="kbd kbd-sm">/api/auth/username</code>,{' '}
-                            <code className="kbd kbd-sm">/email</code>,{' '}
-                            <code className="kbd kbd-sm">/password</code>,{' '}
-                            <code className="kbd kbd-sm">/profile</code>, and DELETE{' '}
-                            <code className="kbd kbd-sm">/account</code> — see{' '}
-                            <Link to="/account" className="link">
-                                Account Settings
-                            </Link>
-                        </p>
-                    </div>
-                </li>
+            <ul className="flex flex-col gap-3">
+                {features.map(({ title, text }) => (
+                    <li key={title} className="border-t border-base-300 pt-3">
+                        <p className="text-sm font-bold">{title}</p>
+                        <p className="mt-1 text-base text-base-content/70 wrap-anywhere">{text}</p>
+                    </li>
+                ))}
             </ul>
         </div>
     </div>

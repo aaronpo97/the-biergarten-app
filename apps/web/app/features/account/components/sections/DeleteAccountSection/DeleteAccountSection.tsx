@@ -1,5 +1,5 @@
 import { Dialog, DialogPanel, DialogTitle } from '@headlessui/react';
-import { Trash, WarningTriangle } from 'iconoir-react';
+import { WarningTriangle } from 'iconoir-react';
 import { useState } from 'react';
 import { useNavigation, useSubmit } from 'react-router';
 import { useSectionError } from '../../../hooks/useSectionError';
@@ -20,30 +20,25 @@ const DeleteAccountSection = ({ userAccountId, result }: DeleteAccountSectionPro
 
     return (
         <>
-            <div className="card bg-error/5 border border-error/30 shadow">
-                <div className="card-body">
-                    <div className="flex items-center justify-between gap-5">
-                        <div className="flex items-start gap-3">
-                            <span className="text-error mt-1">
-                                <Trash className="size-5" aria-hidden="true" />
-                            </span>
-                            <div>
-                                <h2 className="card-title text-lg">Delete Account</h2>
-                                <p className="text-sm text-base-content/70">
-                                    Permanently delete your account. This cannot be undone.
-                                </p>
-                            </div>
-                        </div>
-                        <button
-                            type="button"
-                            className="btn btn-error btn-outline btn-sm"
-                            onClick={() => setDialogOpen(true)}
-                        >
-                            Delete
-                        </button>
+            <section className="card border border-error bg-base-100 shadow">
+                <div className="card-body gap-2 p-4">
+                    <div>
+                        <h2 className="card-title text-lg leading-tight text-error">
+                            Delete Account
+                        </h2>
+                        <p className="mt-1 text-base text-base-content/70">
+                            Permanently removes your account and data.
+                        </p>
                     </div>
+                    <button
+                        type="button"
+                        className="btn btn-error w-full"
+                        onClick={() => setDialogOpen(true)}
+                    >
+                        Delete account
+                    </button>
                 </div>
-            </div>
+            </section>
 
             <Dialog
                 open={dialogOpen}
@@ -73,7 +68,7 @@ const DeleteAccountSection = ({ userAccountId, result }: DeleteAccountSectionPro
                                     {isSubmitting ? (
                                         <>
                                             <span className="loading loading-spinner loading-sm" />{' '}
-                                            Deleting...
+                                            Deleting…
                                         </>
                                     ) : (
                                         'Yes, delete my account'

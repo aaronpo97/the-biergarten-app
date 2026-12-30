@@ -10,6 +10,6 @@ export type AccountSection = 'username' | 'email' | 'profile' | 'password';
 
 export interface SectionProps {
     open: boolean;
-    onToggle: () => void;
+    onEdit: () => void;
     result: ActionResult | undefined;
 }

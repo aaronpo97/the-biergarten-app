@@ -6,7 +6,7 @@ import ProfileSection from './ProfileSection';
 import { updateProfileSchema } from '../../../schemas';
 import type { ActionResult } from '../../../types';
 
-const profileSectionDescription = `Renders the real \`ProfileSection\` component (the account page's collapsible name and date-of-birth card) behind a memory router so its \`useSubmit\`/\`useNavigation\` wiring runs against a fake action, exercising the real \`updateProfileSchema\` (zod) validation. On success the real action redirects back to the account page with a toast message instead of returning data - here it redirects to a marker route so the redirect itself is the observable outcome, matching how the real route behaves.`;
+const profileSectionDescription = `Renders the real \`ProfileSection\` component (the account page's editable name and date-of-birth card) behind a memory router so its \`useSubmit\`/\`useNavigation\` wiring runs against a fake action, exercising the real \`updateProfileSchema\` (zod) validation. On success the real action redirects back to the account page with a toast message instead of returning data - here it redirects to a marker route so the redirect itself is the observable outcome, matching how the real route behaves.`;
 
 const ProfileSectionRoute = () => {
     const [open, setOpen] = useState(true);
@@ -19,7 +19,7 @@ const ProfileSectionRoute = () => {
                 lastName="Doe"
                 dateOfBirth="1990-04-12"
                 open={open}
-                onToggle={() => setOpen((value) => !value)}
+                onEdit={() => setOpen(true)}
                 result={result}
             />
         </div>
@@ -84,7 +84,7 @@ export const RejectsEmptyFirstName: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await userEvent.clear(canvas.getByLabelText(/first name/i));
-        await userEvent.click(canvas.getByRole('button', { name: /update profile/i }));
+        await userEvent.click(canvas.getByRole('button', { name: /save profile/i }));
         await expect(canvas.getByText(/first name is required/i)).toBeInTheDocument();
     },
 };
@@ -93,7 +93,7 @@ export const RejectsEmptyLastName: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await userEvent.clear(canvas.getByLabelText(/last name/i));
-        await userEvent.click(canvas.getByRole('button', { name: /update profile/i }));
+        await userEvent.click(canvas.getByRole('button', { name: /save profile/i }));
         await expect(canvas.getByText(/last name is required/i)).toBeInTheDocument();
     },
 };
@@ -103,7 +103,7 @@ export const AcceptsValidProfile: Story = {
         const canvas = within(canvasElement);
         await userEvent.clear(canvas.getByLabelText(/first name/i));
         await userEvent.type(canvas.getByLabelText(/first name/i), 'Janet');
-        await userEvent.click(canvas.getByRole('button', { name: /update profile/i }));
+        await userEvent.click(canvas.getByRole('button', { name: /save profile/i }));
         await expect(await canvas.findByTestId('redirect-success')).toBeInTheDocument();
     },
 };

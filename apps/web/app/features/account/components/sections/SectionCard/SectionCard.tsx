@@ -1,36 +1,50 @@
-import type { ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 interface SectionCardProps {
-    icon: ReactNode;
     title: string;
     description: string;
     open: boolean;
-    onToggle: () => void;
+    onEdit: () => void;
     children: ReactNode;
 }
 
-const SectionCard = ({ icon, title, description, open, onToggle, children }: SectionCardProps) => (
-    <div className="card bg-base-100 shadow">
-        <div className="card-body">
-            <div className="flex w-full items-center justify-between gap-5">
-                <div className="flex items-start gap-3">
-                    <span className="text-base-content/70 mt-1">{icon}</span>
-                    <div>
-                        <h2 className="card-title text-lg">{title}</h2>
-                        <p className="text-sm text-base-content/70">{description}</p>
-                    </div>
+const SectionCard = ({ title, description, open, onEdit, children }: SectionCardProps) => {
+    const bodyRef = useRef<HTMLDivElement>(null);
+    const editRequested = useRef(false);
+
+    // The Edit button leaves the page when the section opens, so focus moves into the form.
+    // A section that is open on first load does not take focus.
+    useEffect(() => {
+        if (!open || !editRequested.current) return;
+        editRequested.current = false;
+        bodyRef.current?.querySelector('input')?.focus();
+    }, [open]);
+
+    return (
+        <section className="card bg-base-100 shadow">
+            <div className="card-body gap-2 p-4">
+                <div>
+                    <h2 className="card-title text-lg leading-tight">{title}</h2>
+                    <p className="mt-1 text-base text-base-content/70">{description}</p>
                 </div>
-                <input
-                    type="checkbox"
-                    className="toggle toggle-primary"
-                    checked={open}
-                    onChange={onToggle}
-                    aria-label={`Toggle ${title.toLowerCase()} form`}
-                />
+                {open ? (
+                    <div ref={bodyRef}>{children}</div>
+                ) : (
+                    <button
+                        type="button"
+                        className="btn btn-outline btn-primary w-full"
+                        aria-label={`Edit ${title.toLowerCase()}`}
+                        onClick={() => {
+                            editRequested.current = true;
+                            onEdit();
+                        }}
+                    >
+                        Edit
+                    </button>
+                )}
             </div>
-            {open && <div className="mt-4">{children}</div>}
-        </div>
-    </div>
-);
+        </section>
+    );
+};
 
 export default SectionCard;

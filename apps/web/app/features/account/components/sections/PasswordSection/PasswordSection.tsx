@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Lock } from 'iconoir-react';
 import { useForm } from 'react-hook-form';
 import { useNavigation, useSubmit } from 'react-router';
 import FormField from '../../../../../components/ui/forms/FormField';
@@ -9,7 +8,7 @@ import { updatePasswordSchema, type UpdatePasswordSchema } from '../../../schema
 import type { SectionProps } from '../../../types';
 import SectionCard from '../SectionCard/SectionCard';
 
-const PasswordSection = ({ open, onToggle, result }: SectionProps) => {
+const PasswordSection = ({ open, onEdit, result }: SectionProps) => {
     const navigation = useNavigation();
     const submit = useSubmit();
     const isSubmitting = navigation.formData?.get('intent') === 'password';
@@ -22,14 +21,13 @@ const PasswordSection = ({ open, onToggle, result }: SectionProps) => {
 
     return (
         <SectionCard
-            icon={<Lock className="size-5" aria-hidden="true" />}
             title="Password"
             description="Change the password used to sign in."
             open={open}
-            onToggle={onToggle}
+            onEdit={onEdit}
         >
             <form
-                className="space-y-3"
+                className="flex flex-col gap-2"
                 onSubmit={passwordForm.handleSubmit((values) =>
                     submit({ ...values, intent: 'password' }, { method: 'post' }),
                 )}
@@ -65,7 +63,7 @@ const PasswordSection = ({ open, onToggle, result }: SectionProps) => {
                 <SubmitButton
                     isSubmitting={isSubmitting}
                     idleText="Change Password"
-                    submittingText="Changing..."
+                    submittingText="Changing…"
                 />
             </form>
         </SectionCard>

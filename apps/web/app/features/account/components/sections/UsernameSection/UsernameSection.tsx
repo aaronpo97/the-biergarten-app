@@ -1,5 +1,4 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { User } from 'iconoir-react';
 import { useForm } from 'react-hook-form';
 import { useNavigation, useSubmit } from 'react-router';
 import FormField from '../../../../../components/ui/forms/FormField';
@@ -12,7 +11,7 @@ import SectionCard from '../SectionCard/SectionCard';
 const UsernameSection = ({
     username,
     open,
-    onToggle,
+    onEdit,
     result,
 }: SectionProps & { username: string }) => {
     const navigation = useNavigation();
@@ -28,14 +27,13 @@ const UsernameSection = ({
 
     return (
         <SectionCard
-            icon={<User className="size-5" aria-hidden="true" />}
             title="Username"
             description="Change the username you sign in with."
             open={open}
-            onToggle={onToggle}
+            onEdit={onEdit}
         >
             <form
-                className="space-y-3"
+                className="flex flex-col gap-2"
                 onSubmit={usernameForm.handleSubmit((values) =>
                     submit({ ...values, intent: 'username' }, { method: 'post' }),
                 )}
@@ -51,7 +49,7 @@ const UsernameSection = ({
                 <SubmitButton
                     isSubmitting={isSubmitting}
                     idleText="Update Username"
-                    submittingText="Updating..."
+                    submittingText="Saving…"
                 />
             </form>
         </SectionCard>
