@@ -9,13 +9,15 @@ interface RelatedBeerMiniCardProps {
 const RelatedBeerMiniCard = ({ beer }: RelatedBeerMiniCardProps) => (
     <Link
         to={`/beers/${beer.id}`}
-        className="border border-base-content/10 rounded-field p-3 flex items-center gap-3 hover:border-base-content/30 transition-colors"
+        className="flex items-center gap-2 rounded-[0.625rem] border border-base-300 p-2 transition-colors hover:border-primary focus-visible:outline-2 focus-visible:outline-primary"
     >
-        <SrmSwatch srm={beer.srm} size="sm" className="h-12 w-12" />
+        <span className="size-11 shrink-0">
+            <SrmSwatch srm={beer.srm} size="lg" className="rounded-lg! [&>svg]:hidden" />
+        </span>
         <span className="flex flex-col min-w-0">
-            <span className="font-serif font-bold leading-tight truncate">{beer.name}</span>
+            <span className="line-clamp-2 text-sm font-bold wrap-anywhere">{beer.name}</span>
             <span className="text-sm text-base-content/70 truncate">{beer.style}</span>
-            <span className="text-sm text-base-content/70 tabular-nums">{beer.abv}% ABV</span>
+            <span className="text-xs text-base-content/70 tabular-nums">{beer.abv}% ABV</span>
         </span>
     </Link>
 );

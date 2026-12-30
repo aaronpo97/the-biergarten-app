@@ -84,10 +84,13 @@ export const OwnerActions: Story = {
         breweryHref: '/breweries/cascade-hollow',
         actions: (
             <>
-                <Link to="/beers/switchyard/edit" className="btn btn-outline btn-primary">
+                <Link
+                    to="/beers/switchyard/edit"
+                    className="btn btn-sm min-h-9 btn-outline btn-primary"
+                >
                     Edit
                 </Link>
-                <button type="button" className="btn btn-outline btn-error">
+                <button type="button" className="btn btn-sm min-h-9 btn-outline btn-error">
                     Delete
                 </button>
             </>

@@ -7,7 +7,6 @@ const meta = {
     component: CommentItem,
     tags: ['autodocs'],
     args: {
-        index: 0,
         comment: {
             id: 'c1',
             user: 'Dev Sharma',

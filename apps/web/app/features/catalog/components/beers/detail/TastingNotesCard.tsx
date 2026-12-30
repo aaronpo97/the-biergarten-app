@@ -10,8 +10,8 @@ interface TastingNotesCardProps {
 }
 
 const ChipRow = ({ label, items }: { label: string; items: string[] }) => (
-    <div>
-        <div className="text-sm text-base-content/70 mb-1.5">{label}</div>
+    <div className="grid grid-cols-[4rem_minmax(0,1fr)] items-center gap-3 border-base-300 py-2 not-first:border-t">
+        <span className="text-sm text-base-content/70">{label}</span>
         <div className="flex flex-wrap gap-2">
             {items.map((item) => (
                 <span key={item} className="badge border-base-300 bg-base-300">
@@ -28,22 +28,25 @@ const TastingNotesCard = ({ aroma, flavour, finish, ingredients }: TastingNotesC
     return (
         <PanelCard title="Tasting notes" aside="Mock data">
             {hasNotes ? (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-start gap-4">
+                    <div className="min-w-0 flex-[1_1_18rem]">
                         <ChipRow label="Aroma" items={aroma} />
                         <ChipRow label="Flavour" items={flavour} />
                         <ChipRow label="Finish" items={finish} />
                     </div>
                     {ingredients.length > 0 && (
-                        <div>
-                            <div className="text-sm text-base-content/70 mb-1.5">
-                                Ingredients and brewing
-                            </div>
-                            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm m-0">
+                        <div className="min-w-0 flex-[1_1_15rem] rounded-lg bg-base-200 px-4 py-3 text-sm">
+                            <p className="m-0 font-bold">Ingredients and brewing</p>
+                            <dl className="m-0">
                                 {ingredients.map((ingredient) => (
-                                    <div className="contents" key={ingredient.label}>
+                                    <div
+                                        className="flex justify-between gap-3 py-1"
+                                        key={ingredient.label}
+                                    >
                                         <dt className="text-base-content/70">{ingredient.label}</dt>
-                                        <dd className="m-0">{ingredient.value}</dd>
+                                        <dd className="m-0 text-right font-semibold">
+                                            {ingredient.value}
+                                        </dd>
                                     </div>
                                 ))}
                             </dl>

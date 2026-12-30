@@ -16,26 +16,26 @@ const RatingsCard = ({ avgRating, ratingCount, histogram }: RatingsCardProps) =>
             {ratingCount === 0 ? (
                 <EmptyState>No ratings yet. Check in to give the first score.</EmptyState>
             ) : (
-                <div className="flex items-center gap-5">
+                <div className="flex flex-wrap items-start gap-4">
                     <div className="flex flex-col items-center gap-1">
-                        <span className="font-serif font-bold text-5xl tabular-nums">
+                        <span className="font-serif font-bold text-[2.5rem] leading-normal tabular-nums">
                             {avgRating.toFixed(1)}
                         </span>
                         <StarRating value={avgRating} size="md" />
-                        <span className="text-sm text-base-content/70 tabular-nums">
+                        <span className="text-xs text-base-content/70 tabular-nums">
                             {ratingCount} ratings
                         </span>
                     </div>
                     {histogram && (
-                        <div className="flex-1 flex flex-col gap-1.5">
+                        <div className="flex min-w-36 flex-1 flex-col gap-1">
                             {histogram.map((count, i) => (
                                 <div
                                     key={i}
-                                    className="grid grid-cols-[22px_1fr_34px] gap-2 items-center text-sm"
+                                    className="grid grid-cols-[1.5rem_minmax(0,1fr)_2rem] items-center gap-2 text-xs text-base-content/70"
                                 >
                                     <span className="tabular-nums">{5 - i}★</span>
                                     <progress
-                                        className="progress progress-primary"
+                                        className="progress progress-primary h-1.5 w-full bg-base-300"
                                         value={count}
                                         max={histogramMax}
                                         aria-label={`${count} ratings of ${5 - i} stars`}

@@ -1,5 +1,5 @@
 import { srmHex, MAX_SRM } from '../../../utils/srm-colour';
-import type { BeerStyleProfile, TasteProfile } from '../types';
+import type { BeerStyleProfile } from '../types';
 import PanelCard from '../../../../../components/ui/PanelCard';
 
 // Static - the SRM scale never changes, so build its 40 swatches once.
@@ -16,75 +16,52 @@ interface RangeBarProps {
     max: number;
 }
 
-const RangeBar = ({ label, value, unit, range, max }: RangeBarProps) => {
-    if (range === null) {
-        const pin = (Math.min(value, max) / max) * 100;
-        return (
-            <div>
-                <div className="flex items-baseline justify-between gap-3">
-                    <span className="text-xs font-bold uppercase tracking-wide text-base-content/70">
-                        {label}
-                    </span>
-                    <span className="font-serif font-bold text-2xl tabular-nums">
-                        {value}
-                        <small className="font-sans font-normal text-sm text-base-content/70 ml-1">
-                            {unit}
-                        </small>
-                    </span>
-                </div>
-                <div
-                    className="relative h-3 mt-3 rounded-full bg-base-200 border border-base-content/10"
-                    role="img"
-                    aria-label={`${value}${unit} on a 0 to ${max}${unit} scale`}
-                >
-                    <div
-                        className="absolute -top-1.5 w-1.5 h-6 rounded bg-base-content -translate-x-1/2"
-                        style={{ left: `${pin}%` }}
-                    />
-                </div>
-                <p className="text-xs text-base-content/70 mt-2 m-0">
-                    No typical range is recorded for this style yet.
-                </p>
-            </div>
-        );
-    }
+const StatHeading = ({ label, value }: { label: string; value: string }) => (
+    <div className="flex flex-wrap items-center justify-between gap-1">
+        <span className="text-sm text-base-content/70">{label}</span>
+        <span className="font-serif text-subsection tabular-nums">{value}</span>
+    </div>
+);
 
-    const [lo, hi] = range;
-    const left = (lo / max) * 100;
-    const width = ((hi - lo) / max) * 100;
-    const pin = (value / max) * 100;
-    const inRange = value >= lo && value <= hi;
+const RangeBar = ({ label, value, unit, range, max }: RangeBarProps) => {
+    const position = (n: number) => (Math.min(n, max) / max) * 100;
 
     return (
-        <div>
-            <div className="flex items-baseline justify-between gap-3">
-                <span className="text-xs font-bold uppercase tracking-wide text-base-content/70">
-                    {label}
-                </span>
-                <span className="font-serif font-bold text-2xl tabular-nums">
-                    {value}
-                    <small className="font-sans font-normal text-sm text-base-content/70 ml-1">
-                        {unit}
-                    </small>
-                </span>
-            </div>
+        <div className="flex min-w-0 flex-col gap-1">
+            <StatHeading label={label} value={`${value} ${unit.trim()}`} />
             <div
-                className="relative h-3 mt-3 rounded-full bg-base-200 border border-base-content/10"
+                className="relative h-2.5 rounded-full bg-base-300"
                 role="img"
-                aria-label={`${value}${unit} against a style range of ${lo} to ${hi}${unit}`}
+                aria-label={
+                    range
+                        ? `${value}${unit} against a style range of ${range[0]} to ${range[1]}${unit}`
+                        : `${value}${unit} on a 0 to ${max}${unit} scale`
+                }
             >
+                {range && (
+                    <div
+                        className="absolute inset-y-0 rounded-full bg-[var(--color-highlight)]"
+                        style={{
+                            left: `${position(range[0])}%`,
+                            width: `${position(range[1]) - position(range[0])}%`,
+                        }}
+                    />
+                )}
                 <div
-                    className="absolute -inset-y-px rounded-full bg-primary/30 border border-primary"
-                    style={{ left: `${left}%`, width: `${width}%` }}
-                />
-                <div
-                    className="absolute -top-1.5 w-1.5 h-6 rounded bg-base-content -translate-x-1/2"
-                    style={{ left: `${pin}%` }}
+                    className="absolute -top-1 h-4.5 w-1 -translate-x-1/2 bg-base-content"
+                    style={{ left: `${position(value)}%` }}
                 />
             </div>
-            <p className="text-xs text-base-content/70 mt-2 tabular-nums m-0">
-                Typical for the style: {lo}–{hi}
-                {unit}. {inRange ? 'Within range.' : value > hi ? 'Above range.' : 'Below range.'}
+            <p className="m-0 text-base-content/70 tabular-nums">
+                {range
+                    ? `Typical for the style: ${range[0]}–${range[1]}${unit}. ${
+                          value < range[0]
+                              ? 'Below range.'
+                              : value > range[1]
+                                ? 'Above range.'
+                                : 'Within range.'
+                      }`
+                    : 'No typical range is recorded for this style yet.'}
             </p>
         </div>
     );
@@ -97,42 +74,29 @@ const ColourScale = ({ srm, range }: { srm: number; range: [number, number] }) =
     const pin = ((srm - 1) / (MAX_SRM - 1)) * 100;
 
     return (
-        <div>
-            <div className="flex items-baseline justify-between gap-3">
-                <span className="text-xs font-bold uppercase tracking-wide text-base-content/70">
-                    Colour
-                </span>
-                <span className="font-serif font-bold text-2xl tabular-nums">{srm} SRM</span>
-            </div>
+        <div className="flex flex-col gap-3">
+            <StatHeading label="Colour" value={`${srm} SRM`} />
             <div
-                className="relative h-11 mt-3 rounded-field overflow-hidden border border-base-content/10 flex"
+                className="relative flex h-8 overflow-hidden rounded-[0.625rem]"
                 role="img"
                 aria-label={`${srm} SRM on a 1 to 40 scale; the style covers ${lo} to ${hi}`}
             >
                 {SRM_SWATCHES}
                 <div
-                    className="absolute inset-y-0 rounded ring-2 ring-base-content ring-inset shadow-[0_0_0_2px_white]"
+                    className="absolute inset-y-0 rounded-md border-2 border-white outline-1 -outline-offset-1 outline-base-content"
                     style={{ left: `${left}%`, width: `${width}%` }}
                 />
                 <div
-                    className="absolute inset-y-0 w-1 bg-base-content shadow-[0_0_0_2px_white] -translate-x-1/2"
+                    className="absolute inset-y-0 w-1 -translate-x-1/2 bg-base-content shadow-[0_0_0_2px_white]"
                     style={{ left: `${pin}%` }}
                 />
             </div>
-            <p className="text-xs text-base-content/70 mt-2 m-0">
+            <p className="m-0 text-base-content/70">
                 Bracket shows the style range ({lo}–{hi} SRM). Marker shows this beer.
             </p>
         </div>
     );
 };
-
-const TASTE_LABELS: [key: keyof TasteProfile, label: string][] = [
-    ['bitterness', 'Bitterness'],
-    ['sweetness', 'Sweetness'],
-    ['body', 'Body'],
-    ['roast', 'Roast'],
-    ['acidity', 'Acidity'],
-];
 
 interface VitalStatisticsCardProps {
     abv: number;
@@ -141,12 +105,11 @@ interface VitalStatisticsCardProps {
     srm: number | null;
     /** The style's typical ranges; absent when the style has none recorded. */
     profile?: BeerStyleProfile;
-    taste?: TasteProfile;
 }
 
-const VitalStatisticsCard = ({ abv, ibu, srm, profile, taste }: VitalStatisticsCardProps) => (
+const VitalStatisticsCard = ({ abv, ibu, srm, profile }: VitalStatisticsCardProps) => (
     <PanelCard title="Vital statistics">
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-7">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-3">
             <RangeBar
                 label="Alcohol by volume"
                 value={abv}
@@ -163,30 +126,6 @@ const VitalStatisticsCard = ({ abv, ibu, srm, profile, taste }: VitalStatisticsC
             />
         </div>
         {srm !== null && profile && <ColourScale srm={srm} range={profile.srmRange} />}
-        {taste && (
-            <div>
-                <span className="text-xs font-bold uppercase tracking-wide text-base-content/70">
-                    Flavour profile
-                </span>
-                <div className="flex flex-col gap-2 mt-3">
-                    {TASTE_LABELS.map(([key, label]) => (
-                        <div
-                            key={key}
-                            className="grid grid-cols-[80px_1fr_28px] gap-3 items-center"
-                        >
-                            <span className="text-sm">{label}</span>
-                            <progress
-                                className="progress progress-primary"
-                                value={taste[key]}
-                                max={10}
-                                aria-label={`${label} ${taste[key]} out of 10`}
-                            />
-                            <span className="text-sm tabular-nums text-right">{taste[key]}</span>
-                        </div>
-                    ))}
-                </div>
-            </div>
-        )}
     </PanelCard>
 );
 

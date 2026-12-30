@@ -51,15 +51,15 @@ const CommentsCard = ({
                     </div>
                 </div>
             ) : (
-                <div role="alert" className="alert alert-info alert-soft">
+                <div role="alert" className="alert alert-info alert-soft p-3">
                     Sign in to comment on beers.
                 </div>
             )}
 
             {comments.length > 0 ? (
-                <div className="flex flex-col gap-4">
-                    {comments.map((comment, i) => (
-                        <CommentItem key={comment.id} comment={comment} index={i} />
+                <div className="flex flex-col gap-3">
+                    {comments.map((comment) => (
+                        <CommentItem key={comment.id} comment={comment} />
                     ))}
                 </div>
             ) : (

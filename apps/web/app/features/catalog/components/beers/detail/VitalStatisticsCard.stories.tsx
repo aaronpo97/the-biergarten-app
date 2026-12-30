@@ -26,14 +26,13 @@ const meta = {
         ibu: 62,
         srm: 7,
         profile: AMERICAN_IPA,
-        taste: { bitterness: 8, sweetness: 3, body: 4, roast: 0, acidity: 2 },
     },
     parameters: {
         layout: 'padded',
         docs: {
             description: {
                 component:
-                    'ABV/IBU range bars, an SRM colour-scale strip with the style range bracketed, and (when `taste` is given) a flavour-profile taste meter. Takes plain primitives and an optional BeerStyleProfile; without a profile, or without an SRM, it shows the value bars alone.',
+                    'ABV/IBU range bars that say if each value is below, within or above the style range, and an SRM colour-scale strip with the style range bracketed. Takes plain primitives and an optional BeerStyleProfile; without a profile, or without an SRM, it shows the value bars alone.',
             },
         },
     },
@@ -45,7 +44,17 @@ type Story = StoryObj<typeof meta>;
 export const FullBeer: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Flavour profile')).toBeInTheDocument();
+        await expect(canvas.getAllByText(/Within range\./)).toHaveLength(2);
+        await expect(canvas.getByText('Colour')).toBeInTheDocument();
+    },
+};
+
+export const OutsideRange: Story = {
+    args: { abv: 3.5, ibu: 90 },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.getByText(/Below range\./)).toBeInTheDocument();
+        await expect(canvas.getByText(/Above range\./)).toBeInTheDocument();
     },
 };
 
@@ -55,16 +64,11 @@ export const LeanBeer: Story = {
         ibu: 18,
         srm: 4,
         profile: BLONDE_ALE,
-        taste: undefined,
-    },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await expect(canvas.queryByText('Flavour profile')).not.toBeInTheDocument();
     },
 };
 
 export const NoStyleRanges: Story = {
-    args: { abv: 5.2, ibu: 30, srm: null, profile: undefined, taste: undefined },
+    args: { abv: 5.2, ibu: 30, srm: null, profile: undefined },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(

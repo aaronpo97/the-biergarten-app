@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react';
 import { data, Form, Link, redirect, useNavigation } from 'react-router';
-import { EditPencil, Trash } from 'iconoir-react';
 import { parseApiDate } from '../../../components/ui/LocalDate';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import { showErrorToast, showSuccessToast } from '../../../components/ui/toast/toast';
@@ -17,6 +16,7 @@ import { requireLoggedIn } from '../utils/require-logged-in';
 import { getFillerDetail, getFillerStats, getStyleProfile } from '../utils/filler-beers';
 import BeerHeroCard from '../components/beers/detail/BeerHeroCard';
 import VitalStatisticsCard from '../components/beers/detail/VitalStatisticsCard';
+import FlavourProfileCard from '../components/beers/detail/FlavourProfileCard';
 import TastingNotesCard from '../components/beers/detail/TastingNotesCard';
 import CommentsCard from '../components/beers/detail/CommentsCard';
 import RelatedBeersCard from '../components/beers/detail/RelatedBeersCard';
@@ -215,16 +215,17 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
 
     const ownerActions = isOwner ? (
         <>
-            <Link to={`/beers/${beer.beerPostId}/edit`} className="btn btn-outline btn-primary">
-                <EditPencil className="size-4" aria-hidden="true" />
+            <Link
+                to={`/beers/${beer.beerPostId}/edit`}
+                className="btn btn-sm min-h-9 btn-outline btn-primary"
+            >
                 Edit
             </Link>
             <button
                 type="button"
                 onClick={() => deleteDialogRef.current?.showModal()}
-                className="btn btn-outline btn-error"
+                className="btn btn-sm min-h-9 btn-outline btn-error"
             >
-                <Trash className="size-4" aria-hidden="true" />
                 Delete
             </button>
         </>
@@ -232,26 +233,28 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
 
     return (
         <div className="min-h-dvh bg-base-200">
-            <div className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10 pb-16">
-                <nav
-                    aria-label="Breadcrumb"
-                    className="text-sm text-base-content/70 mb-4 flex gap-2 flex-wrap"
-                >
-                    <Link to="/beers" className="link link-hover">
-                        Beers
-                    </Link>
-                    <span aria-hidden="true">/</span>
-                    <Link
-                        to={`/beers?family=${encodeURIComponent(stats.family)}`}
-                        className="link link-hover"
+            <div className="px-[clamp(1rem,2.6vw,1.25rem)] pt-[clamp(1.25rem,4vw,2rem)] pb-[clamp(2.5rem,8vw,4rem)] tablet:max-lg:px-8">
+                <div className="mx-auto flex max-w-308 flex-col gap-4">
+                    <nav
+                        aria-label="Breadcrumb"
+                        className="flex flex-wrap gap-2 text-sm text-base-content/70"
                     >
-                        {stats.family}
-                    </Link>
-                    <span aria-hidden="true">/</span>
-                    <span aria-current="page">{beer.name}</span>
-                </nav>
+                        <Link to="/beers" className="link link-primary font-medium">
+                            Beers
+                        </Link>
+                        <span aria-hidden="true">/</span>
+                        <Link
+                            to={`/beers?family=${encodeURIComponent(stats.family)}`}
+                            className="link link-hover"
+                        >
+                            {stats.family}
+                        </Link>
+                        <span aria-hidden="true">/</span>
+                        <span aria-current="page" className="min-w-0 wrap-anywhere">
+                            {beer.name}
+                        </span>
+                    </nav>
 
-                <div className="flex flex-col gap-5">
                     <BeerHeroCard
                         name={beer.name}
                         brewery={beer.brewery.breweryName}
@@ -274,39 +277,33 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
                         onShare={handleShare}
                     />
 
-                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_23rem] gap-5 items-start">
-                        <div className="flex flex-col gap-5">
+                    {/* Two columns when both fit, such as at 834px; from 900px they take a 2:1 split. */}
+                    <div className="flex flex-wrap items-start gap-3">
+                        <div className="flex min-w-0 grow-[999] basis-[min(100%,30rem)] flex-col gap-3 tablet:basis-100 aside:grow-[10] aside:basis-0 aside:self-stretch">
                             <VitalStatisticsCard
                                 abv={beer.abv}
                                 ibu={beer.ibu}
                                 srm={stats.srm}
                                 profile={getStyleProfile(beer.style.styleName)}
-                                taste={filler.taste}
                             />
+                            <div className="rounded-box aside:shadow aside:sticky aside:top-20 aside:max-h-[calc(100vh-6rem)] aside:overflow-auto">
+                                <CommentsCard
+                                    comments={comments}
+                                    loggedIn={loggedIn}
+                                    currentUserInitials={username ? initials(username) : 'YO'}
+                                    onAddComment={handleAddComment}
+                                />
+                            </div>
+                        </div>
+
+                        <div className="flex min-w-0 grow basis-75 flex-col gap-3 aside:grow-[5] aside:basis-0">
+                            <FlavourProfileCard taste={filler.taste} />
                             <TastingNotesCard
                                 aroma={filler.aroma}
                                 flavour={filler.flavour}
                                 finish={filler.finish}
                                 ingredients={filler.ingredients}
                             />
-                            <CommentsCard
-                                comments={comments}
-                                loggedIn={loggedIn}
-                                currentUserInitials={username ? initials(username) : 'YO'}
-                                onAddComment={handleAddComment}
-                            />
-                            {moreFromBrewery.length > 0 && (
-                                <RelatedBeersCard
-                                    title={`More from ${beer.brewery.breweryName}`}
-                                    beers={moreFromBrewery}
-                                />
-                            )}
-                            {similarBeers.length > 0 && (
-                                <RelatedBeersCard title="Similar beers" beers={similarBeers} />
-                            )}
-                        </div>
-
-                        <div className="flex flex-col gap-5">
                             <RatingsCard
                                 avgRating={ratingStats.avgRating}
                                 ratingCount={ratingStats.ratingCount}
@@ -318,6 +315,22 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
                                 formats={filler.availabilityFormats}
                             />
                             <WhereToFindItCard venues={filler.venues} />
+                            {(moreFromBrewery.length > 0 || similarBeers.length > 0) && (
+                                <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] gap-5">
+                                    {moreFromBrewery.length > 0 && (
+                                        <RelatedBeersCard
+                                            title={`More from ${beer.brewery.breweryName}`}
+                                            beers={moreFromBrewery}
+                                        />
+                                    )}
+                                    {similarBeers.length > 0 && (
+                                        <RelatedBeersCard
+                                            title="Similar beers"
+                                            beers={similarBeers}
+                                        />
+                                    )}
+                                </div>
+                            )}
                         </div>
                     </div>
                 </div>

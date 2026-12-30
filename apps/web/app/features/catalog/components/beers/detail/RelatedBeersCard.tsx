@@ -9,7 +9,7 @@ interface RelatedBeersCardProps {
 
 const RelatedBeersCard = ({ title, beers }: RelatedBeersCardProps) => (
     <PanelCard title={title}>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,17rem),1fr))] gap-3">
             {beers.map((beer) => (
                 <RelatedBeerMiniCard key={beer.id} beer={beer} />
             ))}
