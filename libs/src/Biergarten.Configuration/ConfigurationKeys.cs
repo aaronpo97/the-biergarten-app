@@ -62,5 +62,11 @@ public static class ConfigurationKeys
     /// </summary>
     public const string FeaturedBreweryStartupMaxRetries = "FEATURED_BREWERY_STARTUP_MAX_RETRIES";
 
+    /// <summary>
+    ///     The number of years after the current year that a founding year can be. From 0 to 100;
+    ///     defaults to 4.
+    /// </summary>
+    public const string BreweryMaxFoundingYearsAhead = "BREWERY_MAX_FOUNDING_YEARS_AHEAD";
+
     public const string ClearDatabase = "CLEAR_DATABASE";
 }

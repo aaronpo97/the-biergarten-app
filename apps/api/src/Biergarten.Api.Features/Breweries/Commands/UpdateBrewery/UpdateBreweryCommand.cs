@@ -31,7 +31,10 @@ public record UpdateBreweryCommand(
     byte[] RowVersion,
     string BreweryName,
     string Description,
-    UpdateBreweryLocation? Location
+    UpdateBreweryLocation? Location,
+    short? FoundedYear = null,
+    int? BreweryTypeId = null,
+    string? Website = null
 ) : IRequest<BreweryDto>;
 
 /// <summary>
@@ -42,5 +45,8 @@ public record UpdateBreweryRequest(
     byte[] RowVersion,
     string BreweryName,
     string Description,
-    UpdateBreweryLocation? Location
+    UpdateBreweryLocation? Location,
+    short? FoundedYear = null,
+    int? BreweryTypeId = null,
+    string? Website = null
 );

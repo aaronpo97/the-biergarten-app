@@ -198,10 +198,10 @@ needs it, or because one shared copy is better than a copy in each slice
 
 **Components**:
 
-| Area                | Purpose                                                                                                                                                                                                                                                                                                                                                                                       |
-| ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Common/` (root)    | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BeerController`, `BeerStyleController`, `BreweryController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped. `ClaimsPrincipalExtensions` reads the caller's user ID from the JWT. `SqlWriteErrors` maps the `THROW` numbers of a write batch to domain exceptions. |
-| `Common/Behaviors/` | The three MediatR pipeline behaviors: `ValidationBehavior<TRequest,TResponse>` (runs FluentValidation before a handler executes), `PerformanceLoggingBehavior` (logs requests slower than the configured threshold) and `UnhandledExceptionLoggingBehavior` (logs and rethrows, redacting properties named `password` or `token`)                                                             |
+| Area                | Purpose                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Common/` (root)    | `ResponseBody<T>`/`ResponseBody`, the API response envelope `AuthController`, `BeerController`, `BeerStyleController`, `BreweryController`, `BreweryTypeController`, and `CityController` return; `UserController`'s read endpoints return their DTOs unwrapped. `ClaimsPrincipalExtensions` reads the caller's user ID from the JWT. `SqlWriteErrors` maps the `THROW` numbers of a write batch to domain exceptions. |
+| `Common/Behaviors/` | The three MediatR pipeline behaviors: `ValidationBehavior<TRequest,TResponse>` (runs FluentValidation before a handler executes), `PerformanceLoggingBehavior` (logs requests slower than the configured threshold) and `UnhandledExceptionLoggingBehavior` (logs and rethrows, redacting properties named `password` or `token`)                                                                                      |
 
 **Rules**:
 
@@ -319,7 +319,8 @@ repositories, scoped to that feature only. Examples:
 - `Biergarten.Api.Features/Breweries/Repository/IBreweryRepository.cs`,
   `Biergarten.Api.Features/Breweries/Repository/IBreweryListRepository.cs`,
   `Biergarten.Api.Features/Breweries/Repository/IBreweryLocationRepository.cs`,
-  `Biergarten.Api.Features/Breweries/Repository/IFeaturedBreweryRepository.cs`
+  `Biergarten.Api.Features/Breweries/Repository/IFeaturedBreweryRepository.cs`,
+  `Biergarten.Api.Features/Breweries/Repository/IBreweryTypeRepository.cs`
 - `Biergarten.Api.Features/PhotoUpload/Repository/PhotoUploadRepository.cs`: declares and
   implements `IPhotoUploadRepository`
 - `Biergarten.Data/DefaultSqlConnectionFactory.cs`: the generic connection

@@ -45,6 +45,7 @@ public class BreweryListRepository(ISqlConnectionFactory connectionFactory)
                     , [bp].[UpdatedAt]
                     , [bp].[RowVersion]
                     , [bp].[FoundedYear]
+                    , [bp].[BreweryTypeID]
                     , [bt].[Description] AS [BreweryType]
                     , [bp].[Website]
                     , [fd].[FeaturedDates]

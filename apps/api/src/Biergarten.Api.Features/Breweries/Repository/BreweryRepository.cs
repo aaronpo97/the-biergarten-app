@@ -36,6 +36,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     , [bp].[UpdatedAt]
                     , [bp].[RowVersion]
                     , [bp].[FoundedYear]
+                    , [bp].[BreweryTypeID]
                     , [bt].[Description] AS [BreweryType]
                     , [bp].[Website]
                     , [fd].[FeaturedDates]
@@ -94,9 +95,19 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     UPDATE [Brewery].[BreweryPost]
                     SET   [BreweryName] = @BreweryName
                         , [Description] = @Description
+                        , [FoundedYear] = @FoundedYear
+                        , [BreweryTypeID] = @BreweryTypeId
+                        , [Website] = @Website
                         , [UpdatedAt] = SYSUTCDATETIME()
                     WHERE [BreweryPostID] = @BreweryPostId
                       AND [RowVersion] = @RowVersion
+                      AND (
+                          @BreweryTypeId IS NULL
+                          OR EXISTS (
+                              SELECT 1 FROM [Brewery].[BreweryType]
+                              WHERE [BreweryTypeID] = @BreweryTypeId
+                          )
+                      )
                       AND (
                           @HasLocation = 0
                           OR EXISTS (
@@ -115,6 +126,10 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                             SELECT 1 FROM [Geolocation].[City] WHERE [CityID] = @CityId
                         )
                             THROW 50404, 'City not found.', 1;
+                        IF @BreweryTypeId IS NOT NULL AND NOT EXISTS (
+                            SELECT 1 FROM [Brewery].[BreweryType] WHERE [BreweryTypeID] = @BreweryTypeId
+                        )
+                            THROW 50404, 'Brewery type not found.', 1;
                         THROW 50409, 'Brewery was modified by another request. Reload and try again.', 1;
                     END;
 
@@ -171,6 +186,7 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         , [bp].[UpdatedAt]
                         , [bp].[RowVersion]
                         , [bp].[FoundedYear]
+                        , [bp].[BreweryTypeID]
                         , [bt].[Description] AS [BreweryType]
                         , [bp].[Website]
                         , [fd].[FeaturedDates]
@@ -208,6 +224,9 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         brewery.BreweryPostId,
                         brewery.BreweryName,
                         brewery.Description,
+                        brewery.FoundedYear,
+                        brewery.BreweryTypeId,
+                        brewery.Website,
                         brewery.RowVersion,
                         HasLocation = brewery.Location is not null,
                         brewery.Location?.BreweryPostLocationId,
@@ -334,6 +353,12 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                     SET XACT_ABORT ON;
 
                     BEGIN TRY
+                        -- The type rows are reference data, so no lock is needed.
+                        IF @BreweryTypeId IS NOT NULL AND NOT EXISTS (
+                            SELECT 1 FROM [Brewery].[BreweryType] WHERE [BreweryTypeID] = @BreweryTypeId
+                        )
+                            THROW 50404, 'Brewery type not found.', 1;
+
                         BEGIN TRAN;
 
                         INSERT INTO [Brewery].[BreweryPost]
@@ -342,6 +367,9 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                                 , [BreweryName]
                                 , [Description]
                                 , [PostedByID]
+                                , [FoundedYear]
+                                , [BreweryTypeID]
+                                , [Website]
                             )
                         VALUES
                             (
@@ -349,6 +377,9 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                                 , @BreweryName
                                 , @Description
                                 , @PostedById
+                                , @FoundedYear
+                                , @BreweryTypeId
+                                , @Website
                             );
 
                         INSERT INTO [Brewery].[BreweryPostLocation]
@@ -401,6 +432,9 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
                         brewery.BreweryName,
                         brewery.Description,
                         brewery.PostedById,
+                        brewery.FoundedYear,
+                        brewery.BreweryTypeId,
+                        brewery.Website,
                         brewery.Location.BreweryPostLocationId,
                         brewery.Location.CityId,
                         brewery.Location.AddressLine1,

@@ -171,6 +171,17 @@ $rng.Dispose()
 - **Handler**: Microsoft.IdentityModel.JsonWebTokens.JsonWebTokenHandler
 - **Validation**: Token signature, expiration, and malformed token checks
 
+### Brewery writes (backend)
+
+```bash
+BREWERY_MAX_FOUNDING_YEARS_AHEAD=4
+```
+
+- **Required**: No
+- **Purpose**: The number of years after the current UTC year that `foundedYear` can be in brewery
+  create and update. The earliest year is 1000.
+- **Values**: A whole number from 0 to 100. The API does not start with any other value.
+
 ### Featured brewery (backend)
 
 ```bash
@@ -435,6 +446,7 @@ The `ACCESS_TOKEN_SECRET` placeholder is 26 bytes, and token signing needs 32 by
 | `FEATURED_BREWERY_SELECTION_STRATEGY`  |    ✓    |          |   ✓    |    No     | Defaults to `Random`                                                            |
 | `FEATURED_BREWERY_COOLDOWN_DAYS`       |    ✓    |          |   ✓    |    No     | Defaults to `7`                                                                 |
 | `FEATURED_BREWERY_STARTUP_MAX_RETRIES` |    ✓    |          |   ✓    |    No     | Defaults to `5`                                                                 |
+| `BREWERY_MAX_FOUNDING_YEARS_AHEAD`     |    ✓    |          |   ✓    |    No     | Defaults to `4`                                                                 |
 | `SMTP_HOST`                            |    ✓    |          |   ✓    |    Yes    | SMTP server host                                                                |
 | `SMTP_PORT`                            |    ✓    |          |   ✓    |    Yes    | SMTP server port                                                                |
 | `SMTP_USERNAME`                        |    ✓    |          |   ✓    |    No     | SMTP auth username                                                              |

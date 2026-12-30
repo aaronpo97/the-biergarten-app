@@ -24,7 +24,10 @@ public record CreateBreweryCommand(
     Guid PostedById,
     string BreweryName,
     string Description,
-    CreateBreweryLocation Location
+    CreateBreweryLocation Location,
+    short? FoundedYear = null,
+    int? BreweryTypeId = null,
+    string? Website = null
 ) : IRequest<BreweryDto>;
 
 /// <summary>
@@ -33,5 +36,8 @@ public record CreateBreweryCommand(
 public record CreateBreweryRequest(
     string BreweryName,
     string Description,
-    CreateBreweryLocation Location
+    CreateBreweryLocation Location,
+    short? FoundedYear = null,
+    int? BreweryTypeId = null,
+    string? Website = null
 );

@@ -43,6 +43,7 @@ public static class BreweryDtoMapper
             yourRating,
             brewery.FeaturedDates,
             brewery.FoundedYear,
+            brewery.BreweryTypeId,
             brewery.BreweryType,
             brewery.Website
         );

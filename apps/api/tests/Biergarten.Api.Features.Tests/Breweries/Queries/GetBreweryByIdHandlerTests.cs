@@ -59,10 +59,11 @@ public class GetBreweryByIdHandlerTests
     }
 
     [Theory]
-    [InlineData((short)1998, "Brewpub", "https://brewery.example.com")]
-    [InlineData(null, null, null)]
+    [InlineData((short)1998, 2000, "Brewpub", "https://brewery.example.com")]
+    [InlineData(null, null, null, null)]
     public async Task Handle_MapsFoundingYearTypeAndWebsite(
         short? foundedYear,
+        int? breweryTypeId,
         string? breweryType,
         string? website
     )
@@ -71,6 +72,7 @@ public class GetBreweryByIdHandlerTests
         {
             BreweryPostId = Guid.NewGuid(),
             FoundedYear = foundedYear,
+            BreweryTypeId = breweryTypeId,
             BreweryType = breweryType,
             Website = website,
         };
@@ -84,6 +86,7 @@ public class GetBreweryByIdHandlerTests
         );
 
         result!.FoundedYear.Should().Be(foundedYear);
+        result.BreweryTypeId.Should().Be(breweryTypeId);
         result.BreweryType.Should().Be(breweryType);
         result.Website.Should().Be(website);
     }

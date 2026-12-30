@@ -154,7 +154,7 @@ Table BreweryPost {
   CreatedAt "datetime2(3)" [not null, default: `sysutcdatetime()`]
   UpdatedAt "datetime2(3)"
   RowVersion rowversion
-  FoundedYear smallint [note: 'CHECK FoundedYear > 0']
+  FoundedYear smallint [note: 'CHECK FoundedYear >= 1000']
   BreweryTypeID int
   Website nvarchar(2048)
 

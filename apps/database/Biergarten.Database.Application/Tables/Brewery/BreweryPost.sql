@@ -35,7 +35,7 @@ CREATE TABLE [Brewery].[BreweryPost]
             REFERENCES [Brewery].[BreweryType] ([BreweryTypeID]),
 
     CONSTRAINT CK_BreweryPost_FoundedYear
-        CHECK ([FoundedYear] > 0)
+        CHECK ([FoundedYear] >= 1000)
 );
 GO
 

@@ -54,6 +54,9 @@ public record BreweryLocationDto(
 /// <param name="FoundedYear">
 ///     Contains the year the brewery was founded, when known.
 /// </param>
+/// <param name="BreweryTypeId">
+///     Identifies the brewery type, when known.
+/// </param>
 /// <param name="BreweryType">
 ///     Contains the name of the brewery type, when known.
 /// </param>
@@ -74,6 +77,7 @@ public record BreweryDto(
     int? YourRating,
     IReadOnlyList<DateOnly> FeaturedDates,
     short? FoundedYear,
+    int? BreweryTypeId,
     string? BreweryType,
     string? Website
 );

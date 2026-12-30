@@ -56,7 +56,8 @@ group. See the notes for the contents of each.
     only via MediatR commands sent from other slices
   - `Biergarten.Api.Features.Emails` has no controller — it handles MediatR
     notifications that the Users slice publishes
-  - `Biergarten.Api.Features.Breweries` also has `FeaturedBreweryBackgroundService`, a hosted
+  - `Biergarten.Api.Features.Breweries` also has `BreweryTypeController` (`/api/brewery-type`), which
+    lists the brewery types, and `FeaturedBreweryBackgroundService`, a hosted
     service that sends `FeatureBreweryCommand` at startup and at each UTC midnight; the handler calls
     `IFeaturedBrewerySelectionStrategy` (the keyed strategy that `FEATURED_BREWERY_SELECTION_STRATEGY` names)
     and returns the featured post, or the cause if it features no post; a failed startup run is retried up to

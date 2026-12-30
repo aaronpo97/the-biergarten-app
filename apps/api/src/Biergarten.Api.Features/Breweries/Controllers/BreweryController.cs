@@ -219,7 +219,10 @@ public class BreweryController(IMediator mediator) : ControllerBase
                 User.GetAuthenticatedUserId(),
                 request.BreweryName,
                 request.Description,
-                request.Location
+                request.Location,
+                request.FoundedYear,
+                request.BreweryTypeId,
+                request.Website
             ),
             cancellationToken
         );
@@ -260,7 +263,10 @@ public class BreweryController(IMediator mediator) : ControllerBase
                 request.RowVersion,
                 request.BreweryName,
                 request.Description,
-                request.Location
+                request.Location,
+                request.FoundedYear,
+                request.BreweryTypeId,
+                request.Website
             ),
             cancellationToken
         );

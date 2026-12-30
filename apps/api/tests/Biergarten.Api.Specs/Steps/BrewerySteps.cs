@@ -73,13 +73,19 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         string description,
         string addressLine1,
         string postalCode,
-        Guid cityId
+        Guid cityId,
+        short? foundedYear = null,
+        int? breweryTypeId = null,
+        string? website = null
     )
     {
         var createData = new
         {
             breweryName,
             description,
+            foundedYear,
+            breweryTypeId,
+            website,
             location = new
             {
                 cityId,
@@ -130,6 +136,25 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         );
     }
 
+    [When("I create a brewery with year {int}, type {string} and website {string}")]
+    public async Task WhenICreateABreweryWithDetails(
+        int foundedYear,
+        string breweryType,
+        string website
+    )
+    {
+        await CreateBreweryAsync(
+            "Detailed Brewery",
+            "A brewery with details",
+            "1 Detail St",
+            "00000",
+            (Guid)Scenario[CityIdKey],
+            (short)foundedYear,
+            await GetBreweryTypeIdAsync(breweryType),
+            website
+        );
+    }
+
     [Given("I have created a brewery")]
     public async Task GivenIHaveCreatedABrewery()
     {
@@ -160,6 +185,82 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         return Scenario.TryGetValue(BreweryPostIdKey, out Guid id)
             ? id
             : throw new InvalidOperationException("brewery post ID not found in scenario");
+    }
+
+    [When("I set the brewery details to year {int}, type {string} and website {string}")]
+    public async Task WhenISetTheBreweryDetails(int foundedYear, string breweryType, string website)
+    {
+        await UpdateBreweryAsync(
+            "Test Brewery",
+            "A test brewery",
+            null,
+            (short)foundedYear,
+            await GetBreweryTypeIdAsync(breweryType),
+            website
+        );
+    }
+
+    [When("I clear the brewery details")]
+    public async Task WhenIClearTheBreweryDetails()
+    {
+        JsonElement payload = await GetBreweryPayloadAsync();
+        Scenario[BreweryRowVersionKey] = payload.GetProperty("rowVersion").GetString()!;
+        await UpdateBreweryAsync("Test Brewery", "A test brewery", null);
+    }
+
+    [Then(
+        "retrieving the brewery by ID should show year {int}, type {string} and website {string}"
+    )]
+    public async Task ThenRetrievingTheBreweryShouldShowDetails(
+        int foundedYear,
+        string breweryType,
+        string website
+    )
+    {
+        JsonElement payload = await GetBreweryPayloadAsync();
+        payload.GetProperty("foundedYear").GetInt32().Should().Be(foundedYear);
+        payload.GetProperty("breweryType").GetString().Should().Be(breweryType);
+        payload.GetProperty("website").GetString().Should().Be(website);
+    }
+
+    [Then("retrieving the brewery by ID should show no brewery details")]
+    public async Task ThenRetrievingTheBreweryShouldShowNoDetails()
+    {
+        JsonElement payload = await GetBreweryPayloadAsync();
+        payload.GetProperty("foundedYear").ValueKind.Should().Be(JsonValueKind.Null);
+        payload.GetProperty("breweryType").ValueKind.Should().Be(JsonValueKind.Null);
+        payload.GetProperty("website").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    // A name with no match gets an id that no type row has.
+    private async Task<int> GetBreweryTypeIdAsync(string description)
+    {
+        await SendAsync(new HttpRequestMessage(HttpMethod.Get, "/api/brewery-type"));
+        using JsonDocument body = JsonDocument.Parse((string)Scenario[ResponseBodyKey]);
+        foreach (JsonElement type in body.RootElement.GetProperty("payload").EnumerateArray())
+        {
+            if (type.GetProperty("description").GetString() == description)
+                return type.GetProperty("breweryTypeId").GetInt32();
+        }
+
+        return int.MaxValue;
+    }
+
+    [When("I list the brewery types")]
+    public async Task WhenIListTheBreweryTypes()
+    {
+        await SendAsync(new HttpRequestMessage(HttpMethod.Get, "/api/brewery-type"));
+    }
+
+    [Then("the listed brewery types include {string}")]
+    public void ThenTheListedBreweryTypesInclude(string description)
+    {
+        using JsonDocument body = JsonDocument.Parse((string)Scenario[ResponseBodyKey]);
+        body.RootElement.GetProperty("payload")
+            .EnumerateArray()
+            .Select(type => type.GetProperty("description").GetString())
+            .Should()
+            .Contain(description);
     }
 
     [When("I retrieve the brewery by ID")]
@@ -199,7 +300,14 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await SendAsync(requestMessage);
     }
 
-    private async Task UpdateBreweryAsync(string breweryName, string description, object? location)
+    private async Task UpdateBreweryAsync(
+        string breweryName,
+        string description,
+        object? location,
+        short? foundedYear = null,
+        int? breweryTypeId = null,
+        string? website = null
+    )
     {
         Guid breweryPostId = GetCreatedBreweryPostId();
         string rowVersion = Scenario.TryGetValue<string>(BreweryRowVersionKey, out string? rv)
@@ -213,6 +321,9 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             breweryName,
             description,
             location,
+            foundedYear,
+            breweryTypeId,
+            website,
         };
 
         HttpRequestMessage requestMessage = NewAuthenticatedRequest(

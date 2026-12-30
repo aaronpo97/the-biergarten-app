@@ -1,3 +1,4 @@
+using Biergarten.Api.Features.Breweries.Commands;
 using Biergarten.Api.Features.Breweries.Commands.CreateBrewery;
 using FluentValidation.TestHelper;
 
@@ -5,7 +6,7 @@ namespace Biergarten.Api.Features.Tests.Breweries.Commands;
 
 public class CreateBreweryValidatorTests
 {
-    private readonly CreateBreweryValidator _validator = new();
+    private readonly CreateBreweryValidator _validator = new(new FoundingYearOptions(4));
 
     private static CreateBreweryLocation ValidLocation() =>
         new(Guid.NewGuid(), "123 Main St", null, "12345", null);
@@ -169,5 +170,88 @@ public class CreateBreweryValidatorTests
         result
             .ShouldHaveValidationErrorFor(x => x.Location.PostalCode)
             .WithErrorMessage("Postal code cannot exceed 20 characters.");
+    }
+
+    [Theory]
+    [InlineData((short)1000, 1000, "http://brewery.example.com")]
+    [InlineData((short)1998, 4000, "https://brewery.example.com/visit")]
+    [InlineData(null, null, null)]
+    public void Validate_ValidDetails_HasNoValidationErrors(
+        short? foundedYear,
+        int? breweryTypeId,
+        string? website
+    )
+    {
+        CreateBreweryCommand command = ValidCommand() with
+        {
+            FoundedYear = foundedYear,
+            BreweryTypeId = breweryTypeId,
+            Website = website,
+        };
+
+        _validator.TestValidate(command).ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Validate_FoundedYearFourYearsAhead_HasNoError()
+    {
+        short year = (short)(DateTime.UtcNow.Year + 4);
+
+        _validator
+            .TestValidate(ValidCommand() with { FoundedYear = year })
+            .ShouldNotHaveValidationErrorFor(x => x.FoundedYear);
+    }
+
+    [Fact]
+    public void Validate_FoundedYearFiveYearsAhead_HasError()
+    {
+        short year = (short)(DateTime.UtcNow.Year + 5);
+
+        _validator
+            .TestValidate(ValidCommand() with { FoundedYear = year })
+            .ShouldHaveValidationErrorFor(x => x.FoundedYear)
+            .WithErrorMessage($"Founding year must be from 1000 to {DateTime.UtcNow.Year + 4}.");
+    }
+
+    [Theory]
+    [InlineData((short)0)]
+    [InlineData((short)999)]
+    public void Validate_FoundedYearTooEarly_HasError(short year)
+    {
+        CreateBreweryCommand command = ValidCommand() with { FoundedYear = year };
+
+        _validator
+            .TestValidate(command)
+            .ShouldHaveValidationErrorFor(x => x.FoundedYear)
+            .WithErrorMessage($"Founding year must be from 1000 to {DateTime.UtcNow.Year + 4}.");
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("brewery.example.com")]
+    [InlineData("javascript:alert(1)")]
+    [InlineData("ftp://brewery.example.com")]
+    public void Validate_WebsiteNotAWebUrl_HasError(string website)
+    {
+        CreateBreweryCommand command = ValidCommand() with { Website = website };
+
+        _validator
+            .TestValidate(command)
+            .ShouldHaveValidationErrorFor(x => x.Website)
+            .WithErrorMessage("Website must be an absolute http or https URL.");
+    }
+
+    [Fact]
+    public void Validate_WebsiteTooLong_HasError()
+    {
+        CreateBreweryCommand command = ValidCommand() with
+        {
+            Website = "https://example.com/" + new string('a', 2048),
+        };
+
+        _validator
+            .TestValidate(command)
+            .ShouldHaveValidationErrorFor(x => x.Website)
+            .WithErrorMessage("Website cannot exceed 2048 characters.");
     }
 }

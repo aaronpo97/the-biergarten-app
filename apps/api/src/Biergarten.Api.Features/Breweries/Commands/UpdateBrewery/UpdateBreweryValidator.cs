@@ -7,10 +7,13 @@ namespace Biergarten.Api.Features.Breweries.Commands.UpdateBrewery;
 /// </summary>
 public class UpdateBreweryValidator : AbstractValidator<UpdateBreweryCommand>
 {
-    public UpdateBreweryValidator()
+    public UpdateBreweryValidator(FoundingYearOptions foundingYear)
     {
         RuleFor(x => x.RowVersion)
             .NotEmpty()
             .WithMessage("RowVersion is required to detect conflicting concurrent updates.");
+
+        RuleFor(x => x.FoundedYear).FoundingYear(foundingYear);
+        RuleFor(x => x.Website).WebsiteUrl();
     }
 }

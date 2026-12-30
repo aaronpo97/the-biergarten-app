@@ -98,6 +98,59 @@ Scenario: Updating a brewery with a non-existent city returns not found
     When I update the brewery with a non-existent city
     Then the response has HTTP status 404
 
+Scenario: Listing the brewery types
+    When I list the brewery types
+    Then the response has HTTP status 200
+    And the listed brewery types include "Contract"
+
+Scenario: Creating a brewery records its details
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    When I create a brewery with year 1998, type "Large-scale" and website "https://brewery.example.com"
+    Then the response has HTTP status 201
+    And the response JSON should have "breweryType" equal "Large-scale"
+    And the response JSON should have "website" equal "https://brewery.example.com"
+
+Scenario: Creating a brewery with an unknown type is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    When I create a brewery with year 1998, type "Winery" and website "https://brewery.example.com"
+    Then the response has HTTP status 404
+    And the response JSON should have "message" equal "Brewery type not found."
+
+Scenario: Owner can set and clear the brewery details
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    When I set the brewery details to year 1998, type "Brewpub" and website "https://brewery.example.com"
+    Then the response has HTTP status 200
+    And retrieving the brewery by ID should show year 1998, type "Brewpub" and website "https://brewery.example.com"
+    When I clear the brewery details
+    Then the response has HTTP status 200
+    And retrieving the brewery by ID should show no brewery details
+
+Scenario: An unknown brewery type is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    When I set the brewery details to year 1998, type "Winery" and website "https://brewery.example.com"
+    Then the response has HTTP status 404
+    And the response JSON should have "message" equal "Brewery type not found."
+    And retrieving the brewery by ID should show no brewery details
+
+Scenario: A website that is not a web URL is rejected
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    When I set the brewery details to year 1998, type "Brewpub" and website "javascript:alert(1)"
+    Then the response has HTTP status 400
+    And retrieving the brewery by ID should show no brewery details
+
 Scenario: Owner can delete their brewery
     Given I have an existing account
     And I am logged in

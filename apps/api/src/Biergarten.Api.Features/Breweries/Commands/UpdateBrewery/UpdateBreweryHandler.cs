@@ -43,6 +43,9 @@ public class UpdateBreweryHandler(IBreweryRepository repository)
             RowVersion = request.RowVersion,
             BreweryName = request.BreweryName,
             Description = request.Description,
+            FoundedYear = request.FoundedYear,
+            BreweryTypeId = request.BreweryTypeId,
+            Website = request.Website,
             UpdatedAt = DateTime.UtcNow,
             Location = request.Location is null
                 ? null

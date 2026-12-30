@@ -29,6 +29,9 @@ public class CreateBreweryHandler(IBreweryRepository repository)
             PostedById = request.PostedById,
             BreweryName = request.BreweryName,
             Description = request.Description,
+            FoundedYear = request.FoundedYear,
+            BreweryTypeId = request.BreweryTypeId,
+            Website = request.Website,
             CreatedAt = DateTime.UtcNow,
             Location = new BreweryPostLocation
             {

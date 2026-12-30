@@ -7,7 +7,7 @@ namespace Biergarten.Api.Features.Breweries.Commands.CreateBrewery;
 /// </summary>
 public class CreateBreweryValidator : AbstractValidator<CreateBreweryCommand>
 {
-    public CreateBreweryValidator()
+    public CreateBreweryValidator(FoundingYearOptions foundingYear)
     {
         RuleFor(x => x.PostedById).NotEmpty().WithMessage("PostedById is required.");
 
@@ -43,5 +43,8 @@ public class CreateBreweryValidator : AbstractValidator<CreateBreweryCommand>
             .MaximumLength(20)
             .WithMessage("Postal code cannot exceed 20 characters.")
             .When(x => x.Location != null);
+
+        RuleFor(x => x.FoundedYear).FoundingYear(foundingYear);
+        RuleFor(x => x.Website).WebsiteUrl();
     }
 }

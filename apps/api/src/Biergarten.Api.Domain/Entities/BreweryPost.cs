@@ -13,6 +13,7 @@ public sealed class BreweryPost
     public string BreweryName { get; set; } = string.Empty;
     public string Description { get; set; } = string.Empty;
     public short? FoundedYear { get; set; }
+    public int? BreweryTypeId { get; set; }
     public string? BreweryType { get; set; }
     public string? Website { get; set; }
 
