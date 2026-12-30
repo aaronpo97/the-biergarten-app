@@ -1,5 +1,6 @@
 import { data, Link } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
+import { QUIET_BUTTON } from '../components/beer-styles/detail/detail-classes';
 import PairingsCard from '../components/beer-styles/detail/PairingsCard';
 import RelatedStylesCard from '../components/beer-styles/detail/RelatedStylesCard';
 import StyleBeersCard from '../components/beer-styles/detail/StyleBeersCard';
@@ -41,34 +42,48 @@ const BeerStyleDetail = ({ loaderData }: Route.ComponentProps) => {
 
     return (
         <div className="min-h-dvh bg-base-200">
-            <div className="mx-auto max-w-7xl px-5 pt-6 pb-16 sm:pt-10">
-                <Link
-                    to="/beer-styles"
-                    className="link link-hover -ml-1 mb-2 inline-flex min-h-11 items-center px-1 text-sm text-base-content/70 sm:mb-4"
-                >
-                    &larr; Back to beer styles
-                </Link>
+            {/* The card padding of the design is 16px at every width; PanelCard adds more. */}
+            <div className="px-[clamp(1rem,2.6vw,1.25rem)] pt-[clamp(1.25rem,4vw,2rem)] pb-[clamp(2.5rem,8vw,4rem)] **:[.card-body]:p-4 tablet:max-lg:px-8">
+                <div className="mx-auto flex max-w-308 flex-col gap-6">
+                    <Link to="/beer-styles" className={`${QUIET_BUTTON} gap-1.5 self-start pl-2`}>
+                        <svg
+                            viewBox="0 0 24 24"
+                            className="size-4"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            aria-hidden="true"
+                        >
+                            <path d="M15 6l-6 6 6 6" />
+                        </svg>
+                        Back to beer styles
+                    </Link>
 
-                <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-[1fr_23rem]">
-                    <div className="flex flex-col gap-5">
-                        <StyleHeaderCard
-                            style={style}
-                            beerCount={FILLER_STYLE_TOTALS[style.slug]}
-                        />
-                        <StyleBeersCard beers={FILLER_STYLE_BEERS} styleName={style.name} />
-                        <StyleBreweriesCard
-                            breweries={FILLER_STYLE_BREWERIES}
-                            styleName={style.name}
-                        />
-                    </div>
+                    <div className="flex flex-wrap items-start gap-3">
+                        <div className="flex min-w-0 grow-999 basis-[min(100%,30rem)] flex-col gap-3 tablet:max-lg:basis-100">
+                            <StyleHeaderCard
+                                style={style}
+                                beerCount={FILLER_STYLE_TOTALS[style.slug]}
+                            />
+                            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,20rem),1fr))] items-start gap-5">
+                                <StyleBeersCard beers={FILLER_STYLE_BEERS} styleName={style.name} />
+                                <StyleBreweriesCard
+                                    breweries={FILLER_STYLE_BREWERIES}
+                                    styleName={style.name}
+                                />
+                            </div>
+                        </div>
 
-                    <div className="flex flex-col gap-5">
-                        <VitalStatsCard style={style} />
-                        <PairingsCard
-                            pairings={FILLER_PAIRINGS}
-                            servingNote={FILLER_SERVING_NOTE}
-                        />
-                        <RelatedStylesCard styles={related} family={style.family} />
+                        <div className="flex min-w-0 grow basis-85 flex-col gap-3">
+                            <VitalStatsCard style={style} />
+                            <PairingsCard
+                                pairings={FILLER_PAIRINGS}
+                                servingNote={FILLER_SERVING_NOTE}
+                            />
+                            <RelatedStylesCard styles={related} family={style.family} />
+                        </div>
                     </div>
                 </div>
             </div>

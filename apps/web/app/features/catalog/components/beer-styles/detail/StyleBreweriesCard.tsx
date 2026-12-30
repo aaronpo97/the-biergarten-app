@@ -14,25 +14,28 @@ const StyleBreweriesCard = ({ breweries, styleName }: StyleBreweriesCardProps) =
         <PanelCard title="Breweries known for it" aside={`Most ${styleName} first`}>
             <ol className="m-0 flex list-none flex-col gap-3 p-0">
                 {breweries.map((brewery) => (
-                    <li key={brewery.id} className="flex flex-col gap-1">
-                        <div className="flex items-baseline justify-between gap-3">
+                    <li
+                        key={brewery.id}
+                        className="flex flex-col gap-1 border-base-300 not-last:border-b not-last:pb-3"
+                    >
+                        <div className="flex items-baseline justify-between gap-2 text-sm">
                             <Link
                                 to={`/breweries/${brewery.id}`}
-                                className="link link-hover font-semibold"
+                                className="link link-hover min-w-0 wrap-anywhere text-base-content/70"
                             >
                                 {brewery.name}
                             </Link>
-                            <span className="shrink-0 text-sm text-base-content/70 tabular-nums">
+                            <span className="shrink-0 font-semibold tabular-nums">
                                 {brewery.beerCount}
                             </span>
                         </div>
                         <progress
-                            className="progress progress-primary h-1.5"
+                            className="progress h-1.5 bg-base-300 progress-primary"
                             value={brewery.beerCount}
                             max={maxCount}
                             aria-label={`${brewery.name}, ${brewery.beerCount} beers in this style`}
                         />
-                        <span className="text-xs text-base-content/70">{brewery.regionLabel}</span>
+                        <span className="text-sm text-base-content/70">{brewery.regionLabel}</span>
                     </li>
                 ))}
             </ol>

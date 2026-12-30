@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { FillerBeerStyle } from '../../../utils/filler-beer-styles';
 import ColourScale from './ColourScale';
+import { DETAIL_BADGE, QUIET_BUTTON } from './detail-classes';
 
 interface StyleHeaderCardProps {
     style: FillerBeerStyle;
@@ -9,32 +10,32 @@ interface StyleHeaderCardProps {
 
 const StyleHeaderCard = ({ style, beerCount }: StyleHeaderCardProps) => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4 p-4 sm:p-6">
+        <div className="card-body gap-3 p-4">
             <ColourScale minSrm={style.minSrm} maxSrm={style.maxSrm} />
 
-            <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
-                <h1 className="m-0 font-serif text-page text-balance">{style.name}</h1>
+            <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                <h1 className="m-0 min-w-0 font-serif text-page text-balance">{style.name}</h1>
                 <Link
                     to={`/beer-styles?family=${encodeURIComponent(style.family)}`}
-                    className="badge border-base-300 bg-base-300 badge-lg"
+                    className={`${DETAIL_BADGE} hover:border-primary hover:underline pointer-coarse:min-h-10`}
                 >
                     {style.family}
                 </Link>
             </div>
 
-            <p className="m-0 max-w-prose leading-7 text-base-content/70">{style.description}</p>
+            <p className="m-0 text-base leading-normal">{style.description}</p>
 
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <div className="flex flex-wrap items-center gap-4">
                 <a
                     href={style.wikipediaLink}
                     target="_blank"
                     rel="noreferrer"
-                    className="link link-primary text-sm"
+                    className={QUIET_BUTTON}
                 >
                     Read the history on Wikipedia
                 </a>
                 {beerCount !== undefined && (
-                    <span className="text-sm text-base-content/70 tabular-nums">
+                    <span className="text-base leading-normal text-base-content/70 tabular-nums">
                         {beerCount} beers on the site are brewed to this style
                     </span>
                 )}

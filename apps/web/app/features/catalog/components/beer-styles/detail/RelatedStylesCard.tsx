@@ -16,16 +16,16 @@ const RelatedStylesCard = ({ styles, family }: RelatedStylesCardProps) => (
                 Nothing else in the catalogue is brewed quite like it.
             </p>
         ) : (
-            <ul className="m-0 flex list-none flex-col gap-1 p-0">
+            <ul className="m-0 flex list-none flex-col p-0">
                 {styles.map((style) => (
                     <li key={style.slug}>
                         <Link
                             to={`/beer-styles/${style.slug}`}
-                            className="flex min-h-11 items-center gap-2.5 rounded-field px-1 hover:bg-base-200"
+                            className="flex min-h-8 flex-wrap items-center gap-2 rounded-field text-sm hover:bg-base-200 pointer-coarse:min-h-11"
                         >
                             <StyleSwatch minSrm={style.minSrm} maxSrm={style.maxSrm} size="sm" />
-                            <span className="grow truncate">{style.name}</span>
-                            <span className="shrink-0 text-sm text-base-content/70 tabular-nums">
+                            <span className="min-w-0 truncate">{style.name}</span>
+                            <span className="shrink-0 text-xs text-base-content/70 tabular-nums">
                                 {formatAbvRange(style)}
                             </span>
                         </Link>

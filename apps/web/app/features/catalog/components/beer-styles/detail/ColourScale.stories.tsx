@@ -21,8 +21,7 @@ export const MidScale: Story = {
     args: { minSrm: 6, maxSrm: 14 },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Deep amber')).toBeVisible();
-        await expect(canvas.getByText('6–14 SRM')).toBeVisible();
+        await expect(canvas.getByText('Deep amber · 6–14 SRM')).toBeVisible();
         await expect(canvas.getByRole('img', { name: /covers 6 to 14 SRM/i })).toBeVisible();
     },
 };
@@ -35,7 +34,7 @@ export const DarkEnd: Story = {
     args: { minSrm: 30, maxSrm: 40 },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('Black')).toBeVisible();
+        await expect(canvas.getByText('Black · 30–40 SRM')).toBeVisible();
     },
 };
 

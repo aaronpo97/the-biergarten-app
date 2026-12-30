@@ -30,5 +30,9 @@ export const Default: Story = {
             'href',
             '/breweries/brewery-1',
         );
+        await expect(canvas.getByRole('link', { name: 'Browse every beer' })).toHaveAttribute(
+            'href',
+            '/beers',
+        );
     },
 };

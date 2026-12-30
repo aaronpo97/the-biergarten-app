@@ -30,6 +30,7 @@ export const WithListings: Story = {
         await expect(
             canvas.getByRole('link', { name: /read the history on wikipedia/i }),
         ).toHaveAttribute('href', americanIpa.wikipediaLink);
+        await expect(canvas.getByText(americanIpa.description)).toBeVisible();
     },
 };
 

@@ -3,7 +3,7 @@ import { expect, within } from 'storybook/test';
 import VitalStatsCard from './VitalStatsCard';
 import { styleBySlug } from '../../../utils/style-lookup';
 
-const description = `Strength, bitterness and colour as bars, plus sweetness, which nothing in the catalogue measures and which therefore renders as an empty dashed track rather than a bar at zero. Styles whose colour range was estimated from their family say so.`;
+const description = `Strength, bitterness and colour as bars, plus sweetness, which nothing in the catalogue measures and which therefore renders as an empty track with "Not measured yet" and no progress value. Styles whose colour range was estimated from their family say so.`;
 
 const americanIpa = styleBySlug('american-ipa')!;
 const altbier = styleBySlug('altbier')!;
