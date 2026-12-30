@@ -130,15 +130,16 @@ const ProfileContent = ({
     ];
 
     return (
-        <div className="min-h-dvh bg-base-200 pb-16">
-            <div className="mx-auto max-w-7xl px-5 pt-6 sm:pt-10">
+        <div className="flex-1 bg-base-200 px-[clamp(1rem,2.6vw,1.25rem)] pt-[clamp(1.25rem,4vw,2rem)] pb-[clamp(2.5rem,8vw,4rem)] tablet:max-lg:px-8">
+            <div className="mx-auto max-w-[77rem]">
                 <ProfileCoverPhoto
                     coverPhotoUrl={profile.coverPhotoUrl}
                     displayName={displayName}
                 />
 
-                <div className="grid grid-cols-1 lg:grid-cols-[300px_1fr] gap-6 lg:gap-8 items-start -mt-12">
-                    <div className="lg:sticky lg:top-8 flex flex-col gap-5 px-2">
+                {/* The columns wrap when the main column is narrower than its basis. */}
+                <div className="flex flex-wrap items-start gap-4">
+                    <div className="relative -mt-18 flex min-w-0 flex-[1_1_18.75rem] flex-col gap-3">
                         <ProfileAvatar avatarUrl={profile.avatarUrl} displayName={displayName} />
 
                         <ProfileSidebarCard
@@ -154,7 +155,7 @@ const ProfileContent = ({
                         />
                     </div>
 
-                    <div className="lg:mt-12">
+                    <div className="min-w-0 flex-[999_1_min(100%,30rem)] tablet:max-lg:basis-[25rem]">
                         <ProfileTabs
                             activeTab={activeTab}
                             onChange={setActiveTab}

@@ -3,7 +3,7 @@ import { expect, within } from 'storybook/test';
 import LikedTab from './LikedTab';
 import { FILLER_LIKED } from '../../../utils/filler-user-profile';
 
-const likedTabDescription = `A profile's Liked tab: a 2-column grid of beers this user has liked, each with a rating.`;
+const likedTabDescription = `A profile's Liked tab: a grid of beers this user has liked, with as many columns as fit, each with a rating.`;
 
 const meta = {
     title: 'Users/LikedTab',

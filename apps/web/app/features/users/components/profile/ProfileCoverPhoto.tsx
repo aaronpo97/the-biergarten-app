@@ -15,7 +15,7 @@ const ProfileCoverPhoto = ({ coverPhotoUrl, displayName }: ProfileCoverPhotoProp
     const showPhoto = coverPhotoUrl.length > 0 && !didImageFail;
 
     return (
-        <div className="rounded-box h-28 sm:h-[190px] bg-base-300 overflow-hidden">
+        <div className="rounded-box h-60 bg-base-300 overflow-hidden">
             {showPhoto && (
                 <img
                     src={coverPhotoUrl}

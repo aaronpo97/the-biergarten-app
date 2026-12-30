@@ -1,5 +1,6 @@
 import { Link } from 'react-router';
 import EmptyState from '../../../../../components/ui/EmptyState';
+import { initials } from '../../../utils/initials';
 
 export interface FollowingEntry {
     userAccountId: string;
@@ -7,15 +8,6 @@ export interface FollowingEntry {
     username: string;
     avatarUrl: string;
 }
-
-const initials = (name: string) =>
-    name
-        .split(' ')
-        .map((part) => part[0])
-        .filter(Boolean)
-        .slice(0, 2)
-        .join('')
-        .toUpperCase();
 
 interface FollowingTabProps {
     following: FollowingEntry[];
@@ -31,16 +23,16 @@ const FollowingTab = ({ following, onUnfollow }: FollowingTabProps) => {
         <div className="flex flex-col gap-3">
             {following.map((f) => (
                 <div key={f.userAccountId} className="card bg-base-100 shadow">
-                    <div className="card-body flex-row items-center gap-4 p-4">
+                    <div className="card-body flex-row items-center gap-3 p-4">
                         <div
                             className={`avatar shrink-0 ${f.avatarUrl ? '' : 'avatar-placeholder'}`}
                         >
                             {f.avatarUrl ? (
-                                <div className="w-11 rounded-full">
+                                <div className="w-9 rounded-full">
                                     <img src={f.avatarUrl} alt={`${f.name}'s avatar`} />
                                 </div>
                             ) : (
-                                <div className="bg-secondary text-secondary-content w-11 rounded-full">
+                                <div className="bg-secondary text-secondary-content w-9 rounded-full">
                                     <span className="text-sm font-bold">{initials(f.name)}</span>
                                 </div>
                             )}

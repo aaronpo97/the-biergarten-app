@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, fn, userEvent, within } from 'storybook/test';
 import ProfileSidebarCard from './ProfileSidebarCard';
 
-const profileSidebarCardDescription = `Identity card in the public profile page's sidebar: name/handle, the Follow/Edit profile action, bio, location and join date, and the follower/following stat list.`;
+const profileSidebarCardDescription = `Identity card in the public profile page's sidebar: name and handle, bio, location and join date, the Follow or Edit profile action, and the stat list.`;
 
 const meta = {
     title: 'Users/ProfileSidebarCard',
@@ -40,6 +40,7 @@ export const Visitor: Story = {
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
         const followButton = canvas.getByRole('button', { name: /^follow$/i });
+        await expect(canvas.getByText('214')).toBeInTheDocument();
         await userEvent.click(followButton);
         await expect(args.onToggleFollow).toHaveBeenCalledTimes(1);
     },

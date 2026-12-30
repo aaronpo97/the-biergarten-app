@@ -20,17 +20,17 @@ const ProfileTabs = ({ activeTab, onChange, panels }: ProfileTabsProps) => {
 
     return (
         <TabGroup selectedIndex={selectedIndex} onChange={(index) => onChange(TABS[index].id)}>
-            <TabList className="flex gap-6 overflow-x-auto border-b border-base-300">
+            <TabList className="flex flex-wrap justify-center gap-1 rounded-[10px] bg-base-100 p-2">
                 {TABS.map((tab) => (
                     <Tab
                         key={tab.id}
-                        className="-mb-px border-b-2 border-transparent min-h-11 py-3 text-base sm:text-sm font-semibold text-base-content/70 transition-colors hover:text-base-content focus:outline-none data-[focus]:outline-2 data-[focus]:outline-offset-2 data-[focus]:outline-primary data-[selected]:border-primary data-[selected]:text-primary"
+                        className="btn flex-1 [--size:2.25rem] not-data-selected:btn-ghost data-selected:btn-primary pointer-coarse:[--size:2.5rem]"
                     >
                         {tab.label}
                     </Tab>
                 ))}
             </TabList>
-            <TabPanels className="mt-5">
+            <TabPanels className="mt-3">
                 {TABS.map((tab) => (
                     <TabPanel key={tab.id}>{panels[tab.id]}</TabPanel>
                 ))}

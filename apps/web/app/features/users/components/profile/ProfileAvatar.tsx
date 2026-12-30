@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { initials } from '../../utils/initials';
 
 interface ProfileAvatarProps {
     avatarUrl: string;
@@ -15,9 +16,7 @@ const ProfileAvatar = ({ avatarUrl, displayName }: ProfileAvatarProps) => {
 
     return (
         <div
-            className={`avatar w-[120px] h-[120px] rounded-full border-4 border-base-200 shadow-md ${
-                showPhoto ? '' : 'avatar-placeholder'
-            }`}
+            className={`avatar ml-4 size-32 self-start rounded-full ${showPhoto ? '' : 'avatar-placeholder'}`}
         >
             {showPhoto ? (
                 <div className="w-full h-full rounded-full overflow-hidden">
@@ -30,9 +29,7 @@ const ProfileAvatar = ({ avatarUrl, displayName }: ProfileAvatarProps) => {
                 </div>
             ) : (
                 <div className="bg-secondary text-secondary-content w-full h-full rounded-full flex items-center justify-center">
-                    <span className="text-2xl font-bold">
-                        {displayName.slice(0, 2).toUpperCase()}
-                    </span>
+                    <span className="text-3xl font-bold">{initials(displayName)}</span>
                 </div>
             )}
         </div>

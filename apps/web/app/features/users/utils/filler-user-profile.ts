@@ -15,7 +15,6 @@ export const FILLER_PROFILE_META: FillerProfileMeta = {
 
 export interface FillerActivity {
     id: string;
-    icon: 'star' | 'heart' | 'comment';
     verb: string;
     target: string;
     rating?: number;
@@ -26,7 +25,6 @@ export interface FillerActivity {
 export const FILLER_ACTIVITY: FillerActivity[] = [
     {
         id: '1',
-        icon: 'star',
         verb: 'Rated',
         target: 'Fremont Brewing — Interurban IPA',
         rating: 5,
@@ -34,14 +32,12 @@ export const FILLER_ACTIVITY: FillerActivity[] = [
     },
     {
         id: '2',
-        icon: 'heart',
         verb: 'Liked',
         target: 'Stormbreaker Brewing',
         time: '1 day ago',
     },
     {
         id: '3',
-        icon: 'comment',
         verb: 'Commented on',
         target: 'Great Notion — Blueberry Muffin',
         comment: "Best fruited stout I've had this year, worth the line.",
@@ -49,7 +45,6 @@ export const FILLER_ACTIVITY: FillerActivity[] = [
     },
     {
         id: '4',
-        icon: 'star',
         verb: 'Rated',
         target: 'Baerlic Brewing Co.',
         rating: 4,
@@ -57,7 +52,6 @@ export const FILLER_ACTIVITY: FillerActivity[] = [
     },
     {
         id: '5',
-        icon: 'heart',
         verb: 'Liked',
         target: 'Ecliptic Brewing — Phase Shift IPA',
         time: '1 week ago',

@@ -1,4 +1,3 @@
-import { Calendar, MapPin } from 'iconoir-react';
 import { Link } from 'react-router';
 
 interface ProfileStat {
@@ -19,6 +18,8 @@ interface ProfileSidebarCardProps {
     onToggleFollow: () => void;
 }
 
+const ACTION_CLASS = 'btn btn-primary btn-block [--size:2.25rem] pointer-coarse:[--size:2.5rem]';
+
 const ProfileSidebarCard = ({
     displayName,
     username,
@@ -31,53 +32,40 @@ const ProfileSidebarCard = ({
     onToggleFollow,
 }: ProfileSidebarCardProps) => (
     <div className="card bg-base-100 shadow">
-        <div className="card-body gap-4 p-4 sm:p-6">
-            <div>
-                <h1 className="text-4xl font-extrabold m-0 leading-tight">{displayName}</h1>
-                <p className="text-sm text-base-content/70 m-0 mt-0.5">@{username}</p>
-            </div>
+        <div className="card-body gap-3 p-4">
+            <h1 className="m-0 text-4xl leading-[1.04] font-extrabold tracking-[-0.015em]">
+                {displayName}
+            </h1>
+            <p className="m-0 text-sm break-words text-base-content/70">@{username}</p>
+            {bio && <p className="m-0 text-base break-words">{bio}</p>}
+            {location && <p className="m-0 text-sm text-base-content/70">{location}</p>}
+            <p className="m-0 text-sm text-base-content/70">{joinedLabel}</p>
 
             {isOwnProfile ? (
-                <Link to="/account" className="btn btn-outline btn-primary btn-block">
+                <Link to="/account" className={`${ACTION_CLASS} btn-outline`}>
                     Edit profile
                 </Link>
             ) : (
                 <button
                     type="button"
                     onClick={onToggleFollow}
-                    className={`btn btn-block ${isFollowing ? 'btn-outline btn-primary' : 'btn-primary'}`}
+                    className={`${ACTION_CLASS} ${isFollowing ? 'btn-outline' : ''}`}
                 >
                     {isFollowing ? 'Following' : 'Follow'}
                 </button>
             )}
 
-            <p className="text-sm leading-normal m-0">{bio}</p>
-
-            <div className="flex flex-col gap-1.5 text-sm text-base-content/70">
-                {location && (
-                    <div className="flex items-center gap-1.5">
-                        <MapPin className="size-4 shrink-0" aria-hidden="true" />
-                        {location}
-                    </div>
-                )}
-                <div className="flex items-center gap-1.5">
-                    <Calendar className="size-4 shrink-0" aria-hidden="true" />
-                    {joinedLabel}
-                </div>
-            </div>
-
-            <div className="divider m-0" />
-
-            <div className="flex flex-col gap-2">
+            <dl className="m-0 mt-1 divide-y divide-base-300 border-t border-base-300 text-sm">
                 {stats.map((stat) => (
-                    <div key={stat.label} className="flex items-center justify-between gap-2">
-                        <span className="text-sm text-base-content/70">{stat.label}</span>
-                        <span className="font-serif text-lg font-bold tabular-nums">
-                            {stat.value}
-                        </span>
+                    <div
+                        key={stat.label}
+                        className="flex flex-wrap items-center justify-between gap-2 py-2 last:pb-0"
+                    >
+                        <dt className="text-base-content/70">{stat.label}</dt>
+                        <dd className="m-0 font-semibold tabular-nums">{stat.value}</dd>
                     </div>
                 ))}
-            </div>
+            </dl>
         </div>
     </div>
 );
