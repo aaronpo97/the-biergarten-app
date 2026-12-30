@@ -6,34 +6,26 @@ interface AuthSplitLayoutProps {
     children: React.ReactNode;
 }
 
+/* A flat scrim keeps the white hero text legible over the photo in every theme. */
+const scrim = 'linear-gradient(rgb(20 10 4 / 0.72), rgb(20 10 4 / 0.72))';
+
 const AuthSplitLayout = ({ headline, blurb, children }: AuthSplitLayoutProps) => (
-    <div className="relative flex flex-1 bg-base-200">
-        <div
-            className="absolute inset-0 bg-base-300 bg-cover bg-center"
-            style={{ backgroundImage: `url(${barBackground})` }}
-        />
-
-        {/* Darkens the photo from the bottom up so the white hero text stays legible */}
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(90deg,#000000cc_0%,#00000066_55%,#00000033_100%),linear-gradient(0deg,#000000b3_30%,#ffffff22_100%)]" />
-
-        <div className="relative mx-auto grid w-full max-w-7xl grid-cols-1 gap-6 split:content-center split:items-center split:gap-10 split:grid-cols-[minmax(0,6fr)_minmax(0,5fr)]">
-            <section className="hidden flex-col justify-center gap-4 px-5 pt-8 pb-2 text-white split:flex split:py-14 split:pr-0 split:pl-10">
-                <h2 className="text-hero text-balance [text-shadow:0_2px_24px_#0006]">
-                    {headline}
-                </h2>
-
-                <p className="max-w-[27.5rem] text-base leading-[1.5] split:text-[1.1875rem]">
-                    {blurb}
-                </p>
+    <main
+        className="flex flex-1 items-center justify-center bg-neutral bg-cover bg-center px-5 py-[clamp(1.5rem,4vw,3rem)] tablet:max-lg:px-8"
+        style={{ backgroundImage: `${scrim}, url(${barBackground})` }}
+    >
+        <div className="flex w-full max-w-[72rem] flex-wrap items-center gap-[clamp(1.5rem,5vw,4rem)]">
+            {/* The large grow factor leaves the card at its basis while both share a row. */}
+            <section className="flex min-w-0 flex-[999_1_min(100%,23.75rem)] flex-col gap-2">
+                <h1 className="text-hero text-white">{headline}</h1>
+                <p className="max-w-[26.25rem] text-lg text-white/90">{blurb}</p>
             </section>
 
-            <main className="flex items-center justify-center px-4 pt-4 pb-7 split:px-10 split:py-10">
-                <div className="flex w-full max-w-[27.5rem] flex-col gap-4 rounded-box bg-base-100 px-5 py-6 shadow-[0_20px_50px_#0005] split:p-8">
-                    {children}
-                </div>
-            </main>
+            <div className="flex min-w-0 flex-[1_1_26.25rem] flex-col gap-2 rounded-box bg-base-100 p-4 shadow-sm">
+                {children}
+            </div>
         </div>
-    </div>
+    </main>
 );
 
 export default AuthSplitLayout;

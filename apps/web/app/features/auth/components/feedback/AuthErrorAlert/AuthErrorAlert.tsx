@@ -8,7 +8,7 @@ interface AuthErrorAlertProps {
 const AuthErrorAlert = ({ message, details, className }: AuthErrorAlertProps) => (
     <div
         role="alert"
-        className={`alert alert-error alert-soft flex-col items-start ${className ?? ''}`.trim()}
+        className={`alert alert-error flex-col items-start ${className ?? ''}`.trim()}
     >
         <span>{message}</span>
 

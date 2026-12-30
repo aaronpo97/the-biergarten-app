@@ -68,13 +68,12 @@ const Login = ({ actionData }: Route.ComponentProps) => {
         >
             <AuthCardHeading title="Sign in" subtitle="Sign in to your Biergarten account" />
 
-            {actionData?.error && <AuthErrorAlert message={actionData.error} />}
-
             <LoginForm
                 onSubmit={onSubmit}
                 formState={formState}
                 register={register}
                 submitting={isSubmitting}
+                errorAlert={actionData?.error && <AuthErrorAlert message={actionData.error} />}
             />
 
             <AuthSwitchPrompt lead="New to Biergarten?" to="/register" label="Create an account" />

@@ -14,7 +14,7 @@ import { loginSchema, type LoginSchema } from '../../../schemas';
 
 const noop = () => undefined;
 
-const authSplitLayoutDescription = `The shared split-screen shell behind /login and /register: a full-bleed bar photo carrying the hero headline, and a solid card holding the page's own heading, form, and switch prompt. The grid splits 6fr/5fr from 820px up and stacks hero over card below it. Both stories compose the real forms, so they show the production layout at any viewport.`;
+const authSplitLayoutDescription = `The shared shell behind /login and /register: a photo under a flat scrim, the page headline, and a solid card that holds the form heading, form and switch prompt. The card keeps 420px beside the headline and takes the full width when the two columns wrap. Both stories compose the real forms, so they show the production layout at any viewport.`;
 
 const LoginPanel = ({ error }: { error?: string }) => {
     const form = useForm<LoginSchema>({ resolver: zodResolver(loginSchema) });
@@ -23,13 +23,12 @@ const LoginPanel = ({ error }: { error?: string }) => {
         <>
             <AuthCardHeading title="Sign in" subtitle="Sign in to your Biergarten account" />
 
-            {error ? <AuthErrorAlert message={error} /> : null}
-
             <LoginForm
                 onSubmit={form.handleSubmit(noop)}
                 formState={form.formState}
                 register={form.register}
                 submitting={false}
+                errorAlert={error ? <AuthErrorAlert message={error} /> : null}
             />
 
             <AuthSwitchPrompt lead="New to Biergarten?" to="/register" label="Create an account" />
@@ -91,7 +90,12 @@ export const Login: Story = {
     },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByRole('heading', { name: 'Sign in' })).toBeInTheDocument();
+        await expect(
+            canvas.getByRole('heading', { level: 1, name: 'Good to see you again.' }),
+        ).toBeInTheDocument();
+        await expect(
+            canvas.getByRole('heading', { level: 2, name: 'Sign in' }),
+        ).toBeInTheDocument();
         await expect(canvas.getByRole('button', { name: /show password/i })).toBeInTheDocument();
     },
 };

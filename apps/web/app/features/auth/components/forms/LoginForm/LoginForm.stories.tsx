@@ -66,6 +66,15 @@ export const AcceptsValidLogin: Story = {
     },
 };
 
+export const TabsFromUsernameToPassword: Story = {
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByLabelText('Username'));
+        await userEvent.tab();
+        await expect(canvas.getByLabelText('Password')).toHaveFocus();
+    },
+};
+
 export const RevealsPassword: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);

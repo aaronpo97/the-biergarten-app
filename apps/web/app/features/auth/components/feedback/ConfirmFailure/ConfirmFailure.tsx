@@ -1,5 +1,5 @@
 import { Link } from 'react-router';
-import AuthErrorAlert from '../AuthErrorAlert/AuthErrorAlert';
+import { authButtonClassName } from '../../forms/authButtonClassName';
 
 interface ConfirmFailureProps {
     error: string;
@@ -7,17 +7,13 @@ interface ConfirmFailureProps {
 
 const ConfirmFailure = ({ error }: ConfirmFailureProps) => (
     <>
-        <div className="text-error text-6xl">✕</div>
-        <h1 className="card-title text-form">Confirmation Failed</h1>
-        <AuthErrorAlert message={error} className="w-full" />
-        <p className="text-base-content/70 text-sm">
-            The confirmation link may have expired (valid for 30 minutes) or already been used.
+        <h1 className="-mb-1 text-form">Confirmation failed</h1>
+        <p role="alert" className="text-base-content/70">
+            {error}
         </p>
-        <div className="card-actions w-full pt-2 flex-col gap-2">
-            <Link to="/dashboard" className="btn btn-primary w-full">
-                Back to Dashboard
-            </Link>
-        </div>
+        <Link to="/dashboard" className={authButtonClassName}>
+            Go to dashboard
+        </Link>
     </>
 );
 

@@ -78,16 +78,22 @@ const Register = ({ actionData }: Route.ComponentProps) => {
 
             <AuthCardHeading title={wizard.title} subtitle={wizard.subtitle} />
 
-            {actionData?.error && <AuthErrorAlert message={actionData.error} />}
+            <RegisterForm
+                wizard={wizard}
+                submitting={isSubmitting}
+                errorAlert={
+                    <>
+                        {actionData?.error && <AuthErrorAlert message={actionData.error} />}
 
-            {rejectedFields.length > 0 && (
-                <AuthErrorAlert
-                    message="Check these details before creating your account."
-                    details={rejectedFields}
-                />
-            )}
-
-            <RegisterForm wizard={wizard} submitting={isSubmitting} />
+                        {rejectedFields.length > 0 && (
+                            <AuthErrorAlert
+                                message="Check these details before creating your account."
+                                details={rejectedFields}
+                            />
+                        )}
+                    </>
+                }
+            />
 
             <AuthSwitchPrompt lead="Already have an account?" to="/login" label="Sign in" />
         </AuthSplitLayout>

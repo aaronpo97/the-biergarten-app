@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { expect, userEvent, within } from 'storybook/test';
 import ShowPasswordToggle from './ShowPasswordToggle';
 
-const showPasswordToggleDescription = `Text button under password fields that reveals or hides the typed password. Its label always names the action it will perform.`;
+const showPasswordToggleDescription = `Text button in the label row of a password field that reveals or hides the typed password. Its label always names the action it will perform.`;
 
 const ShowPasswordToggleHarness = ({ initialShown }: { initialShown: boolean }) => {
     const [shown, setShown] = useState(initialShown);

@@ -2,6 +2,7 @@ import { data } from 'react-router';
 import { confirmEmail, requireAuth, setCookieHeaders } from '../auth.server';
 import ConfirmFailure from '../components/feedback/ConfirmFailure/ConfirmFailure';
 import ConfirmSuccess from '../components/feedback/ConfirmSuccess/ConfirmSuccess';
+import ConfirmCard from '../components/layout/ConfirmCard/ConfirmCard';
 import type { Route } from './+types/confirm';
 
 export const meta = ({}: Route.MetaArgs) => {
@@ -40,17 +41,15 @@ export const loader = async ({ request }: Route.LoaderArgs) => {
 
 const Confirm = ({ loaderData }: Route.ComponentProps) => {
     return (
-        <div className="hero min-h-dvh bg-base-200">
-            <div className="card w-full max-w-md bg-base-100 shadow-xl">
-                <div className="card-body items-center text-center gap-4">
-                    {loaderData.success ? (
-                        <ConfirmSuccess confirmedDate={loaderData.confirmedDate} />
-                    ) : (
-                        <ConfirmFailure error={loaderData.error} />
-                    )}
-                </div>
-            </div>
-        </div>
+        <main className="flex flex-1 items-center justify-center bg-base-200 p-[clamp(1.25rem,6vw,3rem)]">
+            <ConfirmCard>
+                {loaderData.success ? (
+                    <ConfirmSuccess confirmedDate={loaderData.confirmedDate} />
+                ) : (
+                    <ConfirmFailure error={loaderData.error} />
+                )}
+            </ConfirmCard>
+        </main>
     );
 };
 

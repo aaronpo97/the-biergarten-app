@@ -4,9 +4,9 @@ interface AuthCardHeadingProps {
 }
 
 const AuthCardHeading = ({ title, subtitle }: AuthCardHeadingProps) => (
-    <div className="flex flex-col gap-1.5">
-        <h1 className="text-[1.875rem] split:text-lg">{title}</h1>
-        <p className="text-[var(--color-muted)]">{subtitle}</p>
+    <div className="flex flex-col gap-2">
+        <h2 className="text-lg">{title}</h2>
+        <p className="text-base-content/70">{subtitle}</p>
     </div>
 );
 

@@ -7,11 +7,11 @@ interface AuthSwitchPromptProps {
 }
 
 const AuthSwitchPrompt = ({ lead, to, label }: AuthSwitchPromptProps) => (
-    <p className="flex flex-wrap items-center justify-center gap-x-1.5 text-center text-[0.9375rem] text-[var(--color-muted)]">
+    <p className="flex flex-wrap items-center justify-center gap-2 text-center text-sm text-base-content/70">
         {lead}
         <Link
             to={to}
-            className="inline-flex min-h-11 items-center font-semibold text-secondary hover:text-primary"
+            className="link link-primary inline-flex min-h-7 pointer-coarse:min-h-10 items-center font-medium"
         >
             {label}
         </Link>

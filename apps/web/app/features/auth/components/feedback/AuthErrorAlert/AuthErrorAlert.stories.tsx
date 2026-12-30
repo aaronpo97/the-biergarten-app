@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import AuthErrorAlert from './AuthErrorAlert';
 
-const authErrorAlertDescription = `Error summary shown above the login and register forms. It always renders a \`role="alert"\` message and optionally lists per-field details beneath it.`;
+const authErrorAlertDescription = `Error summary shown above the submit button of the login and register forms. It always renders a \`role="alert"\` message and optionally lists per-field details beneath it.`;
 
 const meta = {
     title: 'Auth/AuthErrorAlert',
