@@ -56,8 +56,8 @@ const StyleSpectrum = ({ styles }: StyleSpectrumProps) => {
                     </span>
                 ) : (
                     <span>
-                        All {styles.length} styles, palest to darkest
-                        {interactive && ', pick one to open it'}
+                        {styles.length} styles, palest to darkest.
+                        {interactive && ' Pick a colour to meet the beer.'}
                     </span>
                 )}
                 <span className="text-xs tabular-nums">Straw to black, 1 to {MAX_SRM} SRM</span>

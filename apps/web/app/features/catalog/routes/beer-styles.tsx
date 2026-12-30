@@ -48,15 +48,15 @@ const BeerStyles = () => {
                 <header className="flex flex-col gap-2">
                     <h1 className="m-0 mb-1 font-serif text-hero text-balance">Beer styles</h1>
                     <p className="m-0 max-w-[35rem] text-base-content/70">
-                        All {FILLER_BEER_STYLES.length} styles in the catalogue, from a 0.5% Russian
-                        kvass to a 14% Belgian quadrupel. Start with the colour chart, then narrow
-                        down to what you feel like drinking.
+                        Explore {FILLER_BEER_STYLES.length} beer styles, from a 0.5% Russian kvass
+                        to a 14% Belgian quadrupel. Browse them by colour, or tell us what you feel
+                        like drinking.
                     </p>
                 </header>
 
                 <StyleSpectrum styles={FILLER_BEER_STYLES} />
 
-                <SectionHeading title="What people are listing">
+                <SectionHeading title="What’s popular">
                     <span className="text-sm tabular-nums">
                         Across {FILLER_TOTAL_LISTINGS.toLocaleString('en-US')} beers on the site
                     </span>

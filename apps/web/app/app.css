@@ -399,6 +399,30 @@ h6,
     --input-color: color-mix(in oklab, var(--color-base-content) 56%, #0000);
 }
 
+/* Staggered entrance of the styles in an open family (StyleFamilyBrowser). */
+.family-disclosure[open] .family-item {
+    animation: family-item-in 0.35s ease both;
+    animation-delay: calc(var(--i) * 16ms);
+}
+
+@keyframes family-item-in {
+    from {
+        opacity: 0;
+        transform: translateY(8px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .family-disclosure[open] .family-item {
+        animation: none;
+    }
+
+    /* daisyUI turns the arrow only when motion is allowed, so set the open state here. */
+    .family-disclosure[open] > .collapse-title::after {
+        transform: translateY(-50%) rotate(225deg);
+    }
+}
+
 /* Respect the OS reduced-motion setting */
 @media (prefers-reduced-motion: reduce) {
     *,

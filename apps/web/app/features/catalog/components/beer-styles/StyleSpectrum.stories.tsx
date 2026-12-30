@@ -23,7 +23,7 @@ export const EveryStyle: Story = {
     args: { styles: FILLER_BEER_STYLES },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText(/all 100 styles, palest to darkest/i)).toBeVisible();
+        await expect(canvas.getByText(/100 styles, palest to darkest/i)).toBeVisible();
         await expect(canvas.getByText(/straw to black, 1 to 40 SRM/i)).toBeVisible();
     },
 };
@@ -32,6 +32,6 @@ export const SingleFamily: Story = {
     args: { styles: stylesByFamily()[2].styles },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText(/all 10 styles, palest to darkest/i)).toBeVisible();
+        await expect(canvas.getByText(/10 styles, palest to darkest/i)).toBeVisible();
     },
 };

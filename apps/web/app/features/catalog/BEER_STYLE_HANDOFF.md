@@ -92,8 +92,8 @@ once beers are exposed over the API.
 ### Taste glossary
 
 Fully client-side editorial copy in `utils/style-taste.ts`, and deliberately so
-— it explains the site's own vocabulary. Two of its five entries are marked
-"Not measured yet" in the UI, and those marks should come down as the data
+— it explains the site's own vocabulary. Two of its five entries sit under
+"Judge by taste" in the UI, and each moves to "Compare by number" when its data
 lands:
 
 | Term                 | Status | Gap                                                                                                                  |

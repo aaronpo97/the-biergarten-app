@@ -133,8 +133,8 @@ const StyleExplorer = ({ styles, totals }: StyleExplorerProps) => {
 
     return (
         <section id="style-explorer" className="flex flex-col gap-4">
-            <SectionHeading title="Every style">
-                Narrow by taste, family, or anything in a description
+            <SectionHeading title="Find a style">
+                Search by name or description, or filter by taste and family.
             </SectionHeading>
 
             <div className="flex flex-wrap items-start gap-3">

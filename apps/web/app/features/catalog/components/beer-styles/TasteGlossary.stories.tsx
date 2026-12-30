@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import TasteGlossary from './TasteGlossary';
 
-const description = `Defines the words the matchmaker and the taste profiles use. Two of the five entries are marked "Not measured yet", which is the point of the section: a reader should be able to tell when a bar is missing because the data is missing rather than because the beer scores zero.`;
+const description = `How to read a style: the words the matchmaker and the taste profiles use, grouped into the three that come with numbers and the two a drinker judges by taste, so that a reader can tell when a figure is missing rather than zero.`;
 
 const meta = {
     title: 'Beer Styles/TasteGlossary',
@@ -21,6 +21,7 @@ export const Default: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByText('Malty or hoppy')).toBeVisible();
-        await expect(canvas.getAllByText('Not measured yet')).toHaveLength(2);
+        await expect(canvas.getByRole('heading', { name: 'Compare by number' })).toBeVisible();
+        await expect(canvas.getByRole('heading', { name: 'Judge by taste' })).toBeVisible();
     },
 };

@@ -68,9 +68,11 @@ const ChoiceRow = ({
 const StyleMatchmaker = ({ choice, onChange, matchCount }: StyleMatchmakerProps) => (
     <div className="card @container bg-base-100 shadow">
         <div className="card-body gap-3 p-4 @xl:grid @xl:grid-cols-2 @xl:gap-x-6">
-            <h3 className="col-span-full m-0 text-lg leading-tight">Find your style</h3>
+            <h3 className="col-span-full m-0 text-lg leading-tight">
+                What are you in the mood for?
+            </h3>
             <p className="col-span-full m-0 -mt-2 grow-0 text-base-content/70">
-                Three picks, then read the matches below.
+                Make up to three choices. The list updates as you go.
             </p>
             <a
                 href="#taste-glossary"
@@ -91,7 +93,7 @@ const StyleMatchmaker = ({ choice, onChange, matchCount }: StyleMatchmakerProps)
 
             <ChoiceRow
                 legend="Malty or hoppy"
-                help="Which side leads."
+                help="Bready and sweet, or bitter and aromatic."
                 options={BITTERNESS_BUCKETS}
                 value={choice.bitterness}
                 onSelect={(id) =>
@@ -101,7 +103,7 @@ const StyleMatchmaker = ({ choice, onChange, matchCount }: StyleMatchmakerProps)
 
             <ChoiceRow
                 legend="Sessionable or strong"
-                help="Whether you can have a few over an evening."
+                help="A few over an evening, or one to sip."
                 options={STRENGTH_BUCKETS}
                 value={choice.strength}
                 onSelect={(id) =>

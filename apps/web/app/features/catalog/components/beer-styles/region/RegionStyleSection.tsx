@@ -28,7 +28,7 @@ const RegionStyleSection = ({ regions, selection }: RegionStyleSectionProps) => 
     return (
         <section id="styles-by-region" className="flex flex-col gap-4">
             <SectionHeading title="What each region drinks">
-                Every marker is tinted by the style that region lists most
+                See each region’s favourite. Markers take the colour of its most listed style.
             </SectionHeading>
 
             {/* Stays mounted so screen readers announce the change of text. */}
@@ -85,7 +85,7 @@ const RegionStyleSection = ({ regions, selection }: RegionStyleSectionProps) => 
                                 />
                             ) : (
                                 <EmptyState>
-                                    {`Pick one of the ${regions.length} regions, or choose a marker on the map, to see what it drinks.`}
+                                    {`Choose one of ${regions.length} regions from the list or the map to see its favourites.`}
                                 </EmptyState>
                             )}
                         </div>

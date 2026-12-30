@@ -87,49 +87,61 @@ export const strengthBucketFor = (style: FillerBeerStyle): StrengthBucketId =>
 
 export interface GlossaryEntry {
     term: string;
+    unit?: { code: string; name: string };
     definition: string;
-    measuredBy: string;
+    lowLabel: string;
+    highLabel: string;
+    note: string;
     available: boolean;
 }
 
 export const TASTE_GLOSSARY: GlossaryEntry[] = [
     {
         term: 'Pale or black',
+        unit: { code: 'SRM', name: 'Colour' },
         definition:
-            'How dark the beer looks in the glass. Colour comes from how far the malt was kilned or roasted, so it tracks with roasted flavours like bread crust, chocolate and coffee. It says nothing about how strong a beer is, and nothing about how heavy it feels to drink.',
-        measuredBy:
-            'The SRM scale, from 1 for pale straw to 40 for opaque black. Each style sits in a range rather than at one value.',
+            'Colour comes from the malt. The longer and hotter it is kilned or roasted, the darker the beer, and the flavour moves from bread crust toward chocolate and coffee. Dark does not always mean strong or heavy.',
+        lowLabel: '1 · pale straw',
+        highLabel: '40 · black',
+        note: 'SRM is a lab reading of colour. Low numbers are pale, and 40 looks black.',
         available: true,
     },
     {
         term: 'Malty or hoppy',
+        unit: { code: 'IBU', name: 'Hop bitterness' },
         definition:
-            'Which side of the beer leads. Malt brings bread, caramel and toast; hops bring bitterness plus citrus, pine or floral aromas. Most styles are defined by where they balance between the two.',
-        measuredBy:
-            'IBU, the count of bittering compounds dissolved in the beer. It measures the bitterness hops contribute, not their aroma, which is why two beers can share an IBU figure and smell nothing alike.',
+            'Malt tastes of bread, toast or caramel. Hops bring bitterness, plus aromas such as citrus and pine. A beer leans toward whichever you notice more.',
+        lowLabel: 'Malt leads',
+        highLabel: 'Hops lead',
+        note: 'IBU measures bitterness from hops. Sweet malt can make a high number taste gentle, and it says nothing about aroma.',
         available: true,
     },
     {
         term: 'Sessionable or sipping',
+        unit: { code: 'ABV', name: 'Alcohol by volume' },
         definition:
-            'Whether you can have a few over an evening or want one glass and time to drink it. Strength also changes texture: alcohol carries sweetness and warmth, so stronger beers tend to taste fuller.',
-        measuredBy: 'ABV, the percentage of the beer that is alcohol by volume.',
+            'A session beer is light enough in alcohol to have another. A sipping beer is stronger and warmer, so it is best taken slowly.',
+        lowLabel: 'Room for another',
+        highLabel: 'Take it slowly',
+        note: 'ABV is the share of the drink that is alcohol. Session beers usually sit at about 5% or lower.',
         available: true,
     },
     {
         term: 'Dry or sweet',
         definition:
-            'How much sugar the yeast left behind. A dry beer has fermented nearly all of its sugar away and finishes crisp or even tart; a sweet beer holds some back and finishes round. Dry and sweet are about the finish, not the aroma, so a beer can smell of fruit and still taste bone dry.',
-        measuredBy:
-            'The gap between a beer’s starting and final gravity. Nothing in the catalogue records either figure yet, so this axis is shown as unmeasured instead of guessed.',
+            'This is how a beer finishes. Yeast turns malt sugar into alcohol, and the more sugar it leaves behind, the sweeter the last sip.',
+        lowLabel: 'Crisp',
+        highLabel: 'Sweet',
+        note: 'Brewers compare the sugar before and after fermentation. We do not record those readings yet.',
         available: false,
     },
     {
         term: 'Light or full bodied',
         definition:
-            'How much weight the beer has in the mouth, from thin and watery to thick and coating. Body comes mostly from unfermentable sugars and proteins, which is why an oatmeal stout feels heavier than a much stronger tripel.',
-        measuredBy:
-            'Judged by taste rather than calculated. It would need either a tasting-notes field or ratings from drinkers.',
+            'Body is the weight of a beer on your tongue. Proteins, unfermented sugars and alcohol all add to it, so a modest oatmeal stout can feel rich.',
+        lowLabel: 'Thin and brisk',
+        highLabel: 'Thick and silky',
+        note: 'You judge it as you drink. We do not collect tasting ratings yet.',
         available: false,
     },
 ];

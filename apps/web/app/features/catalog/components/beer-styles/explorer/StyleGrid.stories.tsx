@@ -50,7 +50,9 @@ export const Empty: Story = {
     args: { styles: [], totals: {}, visibleCount: PAGE_SIZE },
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
-        await expect(canvas.getByText('No styles match all of those filters.')).toBeVisible();
+        await expect(
+            canvas.getByText('Nothing fits all of those. Try removing a filter.'),
+        ).toBeVisible();
         await userEvent.click(canvas.getByRole('button', { name: /start over/i }));
         await expect(args.onClearFilters).toHaveBeenCalled();
     },

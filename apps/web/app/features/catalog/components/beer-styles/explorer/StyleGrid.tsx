@@ -28,7 +28,7 @@ const StyleGrid = ({
                     </button>
                 }
             >
-                No styles match all of those filters.
+                Nothing fits all of those. Try removing a filter.
             </EmptyState>
         );
     }

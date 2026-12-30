@@ -53,7 +53,7 @@ const StyleFilters = ({
                     className="input w-full"
                     value={query}
                     onChange={(event) => onQueryChange(event.target.value)}
-                    placeholder="Stout, Belgian, smoked"
+                    placeholder="Try “stout”, “Belgian” or “smoked”"
                 />
             </div>
 
