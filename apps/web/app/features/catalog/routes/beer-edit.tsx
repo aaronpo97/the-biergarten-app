@@ -1,9 +1,17 @@
-import { data, Link, redirect, useNavigation } from 'react-router';
+import { data, redirect, useNavigation } from 'react-router';
 import RouteErrorState from '../../../components/ui/error/RouteErrorState';
 import { requireAuth, setCookieHeaders } from '../../auth/auth.server';
 import { useActionErrorToast } from '../../auth/hooks/useActionErrorToast';
-import { getBeerById, getBeerStyles, updateBeer } from '../beers.server';
+import {
+    BeerMutationError,
+    deleteBeer,
+    getBeerById,
+    getBeerStyles,
+    updateBeer,
+} from '../beers.server';
 import BeerForm from '../components/beers/form/BeerForm';
+import BeerFormPage from '../components/beers/form/BeerFormPage';
+import DeleteBeerSection from '../components/beers/form/DeleteBeerSection';
 import { parseBeerForm, toBeerFormFailure } from '../utils/beer-form-action';
 import type { Route } from './+types/beer-edit';
 
@@ -32,6 +40,20 @@ export const loader = async ({ request, params }: Route.LoaderArgs) => {
 export const action = async ({ request, params }: Route.ActionArgs) => {
     const { auth, setCookie } = await requireAuth(request);
     const form = await request.formData();
+
+    if (form.get('intent') === 'delete') {
+        try {
+            await deleteBeer(params.id, auth.accessToken);
+        } catch (err) {
+            if (!(err instanceof BeerMutationError)) throw err;
+            return data(
+                { intent: 'delete' as const, error: err.message, fieldErrors: null },
+                setCookieHeaders(setCookie),
+            );
+        }
+        return redirect('/beers?deleted=1', setCookieHeaders(setCookie));
+    }
+
     const rowVersion = form.get('rowVersion');
     if (typeof rowVersion !== 'string' || rowVersion === '') {
         throw data('The edit form is missing its version. Reload the page and try again.', {
@@ -55,45 +77,46 @@ const EditBeer = ({ loaderData, actionData }: Route.ComponentProps) => {
     const { beer, styles } = loaderData;
     const navigation = useNavigation();
 
-    useActionErrorToast(actionData?.error);
+    const isDeleting =
+        navigation.state !== 'idle' && navigation.formData?.get('intent') === 'delete';
+    const rejectedDelete = actionData && 'intent' in actionData ? actionData : null;
+    const submitError = rejectedDelete ? null : actionData?.error;
+
+    // The delete section reports its own rejection.
+    useActionErrorToast(submitError);
 
     return (
-        <div className="min-h-dvh bg-base-200">
-            <div className="mx-auto max-w-2xl px-5 pt-6 sm:pt-10 pb-16">
-                <Link
-                    to={`/beers/${beer.beerPostId}`}
-                    className="link link-hover text-sm text-base-content/70"
-                >
-                    &larr; Back to {beer.name}
-                </Link>
-                <h1 className="font-serif text-form mt-2 mb-1">Edit {beer.name}</h1>
-                <p className="text-base-content/70 mb-6">Brewed by {beer.brewery.breweryName}</p>
-                {actionData?.error && (
-                    <div role="alert" className="alert alert-error mb-4">
-                        {actionData.error}
-                    </div>
-                )}
-                <div className="card bg-base-100 shadow">
-                    <div className="card-body">
-                        <BeerForm
-                            styles={styles}
-                            defaults={{
-                                name: beer.name,
-                                description: beer.description,
-                                abv: String(beer.abv),
-                                ibu: String(beer.ibu),
-                                beerStyleId: beer.style.beerStyleId,
-                            }}
-                            rowVersion={beer.rowVersion ?? undefined}
-                            fieldErrors={actionData?.fieldErrors}
-                            isSubmitting={navigation.state === 'submitting'}
-                            submitLabel="Save changes"
-                            submittingLabel="Saving…"
-                        />
-                    </div>
+        <BeerFormPage
+            title="Edit beer"
+            subtitle={beer.name}
+            back={{ to: `/beers/${beer.beerPostId}`, label: `Back to ${beer.name}` }}
+        >
+            <div className="card bg-base-100 shadow-sm">
+                <div className="card-body p-4">
+                    <BeerForm
+                        styles={styles}
+                        defaults={{
+                            name: beer.name,
+                            description: beer.description,
+                            abv: String(beer.abv),
+                            ibu: String(beer.ibu),
+                            beerStyleId: beer.style.beerStyleId,
+                        }}
+                        rowVersion={beer.rowVersion ?? undefined}
+                        fieldErrors={actionData?.fieldErrors}
+                        error={submitError}
+                        isSubmitting={navigation.state === 'submitting' && !isDeleting}
+                        submitLabel="Save changes"
+                        submittingLabel="Saving…"
+                    />
                 </div>
             </div>
-        </div>
+            <DeleteBeerSection
+                beerName={beer.name}
+                isDeleting={isDeleting}
+                rejection={rejectedDelete}
+            />
+        </BeerFormPage>
     );
 };
 

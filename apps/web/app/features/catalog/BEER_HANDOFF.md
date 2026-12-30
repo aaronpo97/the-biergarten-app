@@ -54,12 +54,13 @@ local-only, and what backend work closes each gap.
 
 ## Add and edit (`/beers/new`, `/beers/:id/edit`)
 
-| Field                       | Status | Source                                       | Gap                                                                                      |
-| --------------------------- | ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| Brewery                     | ✅     | `?breweryId` from the brewery page's link    | `/beers/new` without it asks the visitor to open the brewery page first.                 |
-| Style picker                | ✅     | `GET /api/beer-style`                        |                                                                                          |
-| Name, description, ABV, IBU | ✅     | `POST /api/beer`, `PUT /api/beer/{id}`       | `schemas.ts` repeats the API's limits so the form shows field errors before the request. |
-| Stale-edit protection       | ✅     | `RowVersion` round trip; the API returns 409 | The edit page shows the API message and keeps the entered values.                        |
+| Field                           | Status | Source                                       | Gap                                                                                      |
+| ------------------------------- | ------ | -------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| Brewery                         | ✅     | `?breweryId` from the brewery page's link    | `/beers/new` without it asks the visitor to open the brewery page first.                 |
+| Style picker                    | ✅     | `GET /api/beer-style`                        |                                                                                          |
+| Name, description, ABV, IBU     | ✅     | `POST /api/beer`, `PUT /api/beer/{id}`       | `schemas.ts` repeats the API's limits so the form shows field errors before the request. |
+| Stale-edit protection           | ✅     | `RowVersion` round trip; the API returns 409 | The edit page shows the API message and keeps the entered values.                        |
+| Delete (edit page, poster only) | ✅     | Route action → `DELETE /api/beer/{id}`       | A rejected delete shows an error toast.                                                  |
 
 ## Known duplication: shared UI not yet hoisted to `app/components/ui/`
 

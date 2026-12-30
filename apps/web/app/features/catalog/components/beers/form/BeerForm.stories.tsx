@@ -42,20 +42,22 @@ interface HarnessProps {
     defaults: BeerFormDefaults;
     rowVersion?: string;
     fieldErrors?: BeerFormFieldErrors;
+    error?: string;
     submitLabel: string;
 }
 
-const BeerFormRoute = ({ defaults, rowVersion, fieldErrors, submitLabel }: HarnessProps) => {
+const BeerFormRoute = ({ defaults, rowVersion, fieldErrors, error, submitLabel }: HarnessProps) => {
     const actionData = useActionData() as { fieldErrors: BeerFormFieldErrors } | undefined;
 
     return (
-        <div className="w-full max-w-xl card bg-base-100 shadow">
-            <div className="card-body">
+        <div className="card w-[39.5rem] max-w-full bg-base-100 shadow-sm">
+            <div className="card-body p-4">
                 <BeerForm
                     styles={STYLES}
                     defaults={defaults}
                     rowVersion={rowVersion}
                     fieldErrors={actionData?.fieldErrors ?? fieldErrors}
+                    error={error}
                     isSubmitting={false}
                     submitLabel={submitLabel}
                     submittingLabel="Saving…"
@@ -63,6 +65,27 @@ const BeerFormRoute = ({ defaults, rowVersion, fieldErrors, submitLabel }: Harne
             </div>
         </div>
     );
+};
+
+const ReloadedBeerRoute = () => {
+    const [rowVersion, setRowVersion] = useState('AAAAAAAAB9E=');
+
+    return (
+        <>
+            <button type="button" onClick={() => setRowVersion('AAAAAAAAB+A=')}>
+                Reload the beer
+            </button>
+            <BeerFormRoute defaults={SWITCHYARD} rowVersion={rowVersion} submitLabel="Save" />
+        </>
+    );
+};
+
+const ReloadedBeerHarness = () => {
+    const [router] = useState(() =>
+        createMemoryRouter([{ path: '/', element: <ReloadedBeerRoute /> }]),
+    );
+
+    return <RouterProvider router={router} />;
 };
 
 const BeerFormHarness = (props: HarnessProps) => {
@@ -134,6 +157,17 @@ export const Edit: Story = {
     },
 };
 
+export const KeepsOpenedRowVersion: Story = {
+    render: () => <ReloadedBeerHarness />,
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await userEvent.click(canvas.getByRole('button', { name: 'Reload the beer' }));
+        await expect(
+            canvasElement.querySelector('input[type="hidden"][name="rowVersion"]'),
+        ).toHaveValue('AAAAAAAAB9E=');
+    },
+};
+
 export const ShowsServerFieldErrors: Story = {
     args: {
         defaults: { ...SWITCHYARD, abv: '68' },
@@ -151,6 +185,22 @@ export const ShowsServerFieldErrors: Story = {
         );
         // The style select comes before ABV in the form, so it receives focus first.
         await expect(canvas.getByLabelText(/style/i)).toHaveFocus();
+    },
+};
+
+export const ShowsSubmitError: Story = {
+    args: {
+        defaults: SWITCHYARD,
+        error: 'This beer changed after you opened it. Reload the page.',
+    },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        const alert = canvas.getByRole('alert');
+        await expect(alert).toHaveTextContent('This beer changed after you opened it.');
+        await expect(alert.nextElementSibling).toBe(
+            canvas.getByRole('button', { name: 'Add beer' }),
+        );
+        await expect(canvas.getByLabelText(/name/i)).toHaveValue('Switchyard');
     },
 };
 

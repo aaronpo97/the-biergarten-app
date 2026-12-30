@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Form } from 'react-router';
 import FormField from '../../../../../components/ui/forms/FormField';
 import SubmitButton from '../../../../../components/ui/forms/SubmitButton';
@@ -24,6 +24,8 @@ interface BeerFormProps {
     styles: BeerStyle[];
     defaults: BeerFormDefaults;
     fieldErrors?: BeerFormFieldErrors | null;
+    /** The API's reason for a rejected submit, shown above the submit button. */
+    error?: string | null;
     /** The concurrency token of the beer being edited; absent when creating. */
     rowVersion?: string;
     isSubmitting: boolean;
@@ -33,10 +35,17 @@ interface BeerFormProps {
 
 const firstError = (errors: string[] | undefined) => errors?.[0];
 
+const FIELD = 'flex flex-col gap-1';
+const LABEL = 'text-sm font-semibold';
+const CONTROL = 'w-full text-base';
+const inputClass = (error: string | undefined) =>
+    `input h-9.5 ${CONTROL} ${error ? 'input-error' : ''}`;
+
 const BeerForm = ({
     styles,
     defaults,
     fieldErrors,
+    error,
     rowVersion,
     isSubmitting,
     submitLabel,
@@ -44,12 +53,18 @@ const BeerForm = ({
 }: BeerFormProps) => {
     const descriptionError = firstError(fieldErrors?.description);
     const styleError = firstError(fieldErrors?.beerStyleId);
+    const nameError = firstError(fieldErrors?.name);
+    const abvError = firstError(fieldErrors?.abv);
+    const ibuError = firstError(fieldErrors?.ibu);
     const formRef = useRef<HTMLFormElement>(null);
     useFocusFirstInvalid(formRef, fieldErrors);
+    // The token from when the form opened. A rejected action reloads the beer while the fields
+    // keep their values, so a newer token would let the next save overwrite the other edit.
+    const [openedRowVersion] = useState(rowVersion);
 
     return (
-        <Form ref={formRef} method="post" className="flex flex-col gap-4">
-            {rowVersion && <input type="hidden" name="rowVersion" value={rowVersion} />}
+        <Form ref={formRef} method="post" className="flex flex-col gap-2">
+            {openedRowVersion && <input type="hidden" name="rowVersion" value={openedRowVersion} />}
 
             <FormField
                 id="beer-name"
@@ -58,14 +73,14 @@ const BeerForm = ({
                 required
                 maxLength={BEER_NAME_MAX}
                 defaultValue={defaults.name}
-                error={firstError(fieldErrors?.name)}
+                error={nameError}
+                className={FIELD}
+                labelClassName={LABEL}
+                inputClassName={inputClass(nameError)}
             />
 
-            <div className="space-y-1">
-                <label
-                    htmlFor="beer-style"
-                    className="label text-sm font-semibold text-base-content"
-                >
+            <div className={FIELD}>
+                <label htmlFor="beer-style" className={LABEL}>
                     Style
                 </label>
                 <select
@@ -75,7 +90,7 @@ const BeerForm = ({
                     defaultValue={defaults.beerStyleId}
                     aria-invalid={styleError ? true : undefined}
                     aria-describedby={styleError ? 'beer-style-error' : undefined}
-                    className={`select h-11 w-full text-base ${styleError ? 'select-error' : ''}`}
+                    className={`select h-9.5 ${CONTROL} ${styleError ? 'select-error' : ''}`}
                 >
                     <option value="" disabled>
                         Choose a style
@@ -93,7 +108,7 @@ const BeerForm = ({
                 )}
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2">
                 <FormField
                     id="beer-abv"
                     name="abv"
@@ -105,8 +120,10 @@ const BeerForm = ({
                     max={BEER_ABV_MAX}
                     step={0.01}
                     defaultValue={defaults.abv}
-                    error={firstError(fieldErrors?.abv)}
-                    hint={`0 to ${BEER_ABV_MAX}, up to two decimal places`}
+                    error={abvError}
+                    className={FIELD}
+                    labelClassName={LABEL}
+                    inputClassName={inputClass(abvError)}
                 />
                 <FormField
                     id="beer-ibu"
@@ -119,28 +136,27 @@ const BeerForm = ({
                     max={BEER_IBU_MAX}
                     step={1}
                     defaultValue={defaults.ibu}
-                    error={firstError(fieldErrors?.ibu)}
-                    hint={`0 to ${BEER_IBU_MAX}`}
+                    error={ibuError}
+                    className={FIELD}
+                    labelClassName={LABEL}
+                    inputClassName={inputClass(ibuError)}
                 />
             </div>
 
-            <div className="space-y-1">
-                <label
-                    htmlFor="beer-description"
-                    className="label text-sm font-semibold text-base-content"
-                >
+            <div className={FIELD}>
+                <label htmlFor="beer-description" className={LABEL}>
                     Description
                 </label>
                 <textarea
                     id="beer-description"
                     name="description"
                     required
-                    rows={6}
+                    rows={5}
                     maxLength={BEER_DESCRIPTION_MAX}
                     defaultValue={defaults.description}
                     aria-invalid={descriptionError ? true : undefined}
                     aria-describedby={descriptionError ? 'beer-description-error' : undefined}
-                    className={`textarea w-full text-base ${descriptionError ? 'textarea-error' : ''}`}
+                    className={`textarea ${CONTROL} ${descriptionError ? 'textarea-error' : ''}`}
                 />
                 {descriptionError && (
                     <p id="beer-description-error" className="text-xs text-error m-0">
@@ -149,11 +165,17 @@ const BeerForm = ({
                 )}
             </div>
 
+            {error && (
+                <div role="alert" className="alert alert-error">
+                    {error}
+                </div>
+            )}
+
             <SubmitButton
                 isSubmitting={isSubmitting}
                 idleText={submitLabel}
                 submittingText={submittingLabel}
-                className="btn btn-primary self-start"
+                className="btn mt-2 h-9 w-full btn-primary pointer-coarse:h-10"
             />
         </Form>
     );

@@ -5,6 +5,7 @@ import { useActionErrorToast } from '../../auth/hooks/useActionErrorToast';
 import { getBreweryById } from '../../breweries/breweries.server';
 import { createBeer, getBeerStyles } from '../beers.server';
 import BeerForm from '../components/beers/form/BeerForm';
+import BeerFormPage from '../components/beers/form/BeerFormPage';
 import { parseBeerForm, toBeerFormFailure } from '../utils/beer-form-action';
 import type { Route } from './+types/beer-new';
 
@@ -69,55 +70,56 @@ const NewBeer = ({ loaderData, actionData }: Route.ComponentProps) => {
 
     useActionErrorToast(actionData?.error);
 
-    return (
-        <div className="min-h-dvh bg-base-200">
-            <div className="mx-auto max-w-2xl px-5 pt-6 sm:pt-10 pb-16">
-                {brewery ? (
-                    <>
+    if (!brewery) {
+        return (
+            <BeerFormPage title="Add a beer">
+                <div className="card bg-base-100 shadow-sm">
+                    <div className="card-body gap-2 p-4">
+                        <p className="m-0 text-base text-base-content/70">
+                            Each beer belongs to a brewery. Open the brewery&apos;s page and select
+                            &ldquo;Add a beer&rdquo;.
+                        </p>
                         <Link
-                            to={`/breweries/${brewery.breweryPostId}`}
-                            className="link link-hover text-sm text-base-content/70"
+                            to="/breweries/directory"
+                            className="btn mt-2 h-9 w-full btn-primary pointer-coarse:h-10"
                         >
-                            &larr; Back to {brewery.breweryName}
+                            Find the brewery
                         </Link>
-                        <h1 className="font-serif text-form mt-2 mb-6">
-                            Add a beer to {brewery.breweryName}
-                        </h1>
-                        <div className="card bg-base-100 shadow">
-                            <div className="card-body">
-                                <BeerForm
-                                    styles={styles}
-                                    defaults={{
-                                        name: '',
-                                        description: '',
-                                        abv: '',
-                                        ibu: '',
-                                        beerStyleId: '',
-                                    }}
-                                    fieldErrors={actionData?.fieldErrors}
-                                    isSubmitting={navigation.state === 'submitting'}
-                                    submitLabel="Add beer"
-                                    submittingLabel="Adding beer…"
-                                />
-                            </div>
-                        </div>
-                    </>
-                ) : (
-                    <div className="card bg-base-100 shadow">
-                        <div className="card-body gap-3">
-                            <h1 className="font-serif text-3xl font-bold m-0">Add a beer</h1>
-                            <p className="m-0 text-base-content/70">
-                                Each beer belongs to a brewery. Open the brewery&apos;s page and
-                                select &ldquo;Add a beer&rdquo;.
-                            </p>
-                            <Link to="/breweries/directory" className="btn btn-primary self-start">
-                                Find the brewery
-                            </Link>
-                        </div>
                     </div>
-                )}
+                </div>
+            </BeerFormPage>
+        );
+    }
+
+    return (
+        <BeerFormPage
+            title="Add a beer"
+            subtitle={brewery.breweryName}
+            back={{
+                to: `/breweries/${brewery.breweryPostId}`,
+                label: `Back to ${brewery.breweryName}`,
+            }}
+        >
+            <div className="card bg-base-100 shadow-sm">
+                <div className="card-body p-4">
+                    <BeerForm
+                        styles={styles}
+                        defaults={{
+                            name: '',
+                            description: '',
+                            abv: '',
+                            ibu: '',
+                            beerStyleId: '',
+                        }}
+                        fieldErrors={actionData?.fieldErrors}
+                        error={actionData?.error}
+                        isSubmitting={navigation.state === 'submitting'}
+                        submitLabel="Add beer"
+                        submittingLabel="Adding beer…"
+                    />
+                </div>
             </div>
-        </div>
+        </BeerFormPage>
     );
 };
 
