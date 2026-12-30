@@ -3,7 +3,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import BreweryHeaderCard from './BreweryHeaderCard';
 import type { Brewery, BreweryLocation } from '../../breweries.server';
 
-const breweryHeaderCardDescription = `Top card on the brewery detail page: "Est." badge, name, address, like button, average rating, and description. Founded year is currently filler pending backend support — see BREWERY_HANDOFF.md.`;
+const breweryHeaderCardDescription = `Top card on the brewery detail page: "Est." badge, name, address, like button, and description. Founded year is currently filler pending backend support — see BREWERY_HANDOFF.md.`;
 
 const portlandLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-1',
@@ -42,8 +42,6 @@ const meta = {
     args: {
         brewery,
         foundedYear: 2014,
-        avgRating: 4,
-        ratingsCount: 76,
         onToggleLike: fn(),
     },
     parameters: {
@@ -77,23 +75,5 @@ export const Liked: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('button', { name: /liked · 128/i })).toBeInTheDocument();
-    },
-};
-
-export const NoRatings: Story = {
-    args: { liked: false, likeCount: 127, avgRating: 0, ratingsCount: 0 },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await expect(canvas.getByRole('img', { name: '0 out of 5 stars' })).toBeInTheDocument();
-        await expect(canvas.getByText('0.0')).toBeInTheDocument();
-        await expect(canvas.getByText('(0 ratings)')).toBeInTheDocument();
-    },
-};
-
-export const OneRating: Story = {
-    args: { liked: false, likeCount: 127, avgRating: 4, ratingsCount: 1 },
-    play: async ({ canvasElement }) => {
-        const canvas = within(canvasElement);
-        await expect(canvas.getByText('(1 rating)')).toBeInTheDocument();
     },
 };

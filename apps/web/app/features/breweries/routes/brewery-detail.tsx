@@ -154,8 +154,6 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                                 foundedYear={FILLER_BREWERY_META.foundedYear}
                                 liked={liked}
                                 likeCount={likeCount}
-                                avgRating={brewery.averageRating ?? 0}
-                                ratingsCount={brewery.ratingCount}
                                 onToggleLike={handleToggleLike}
                             />
                             <YourRatingCard value={yourRating} onChange={handleRatingChange} />
