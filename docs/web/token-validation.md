@@ -237,9 +237,8 @@ A refresh request with no `X-Refresh-Token` header gets HTTP 400 Bad Request.
 | Step       | Description                                                |
 | ---------- | ---------------------------------------------------------- |
 | Generation | During registration and resend (30-minute validity)        |
-| Delivery   | Emailed to user in confirmation link                       |
+| Delivery   | Emailed to user as a link to the `/confirm` page           |
 | Usage      | The `/confirm` page posts the token to `/api/auth/confirm` |
-| Known bug  | The email link opens `/users/confirm` (#892)               |
 | Validation | Validated by `ConfirmUserHandler`                          |
 | Completion | User account marked as confirmed                           |
 | Expiration | Token becomes invalid after 30 minutes                     |

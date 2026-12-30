@@ -7,7 +7,7 @@ namespace Biergarten.Api.Features.Tests.Emails.Templates;
 
 public class EmailTemplateProviderTests
 {
-    private const string Link = "https://example.com/users/confirm?token=abc123";
+    private const string Link = "https://example.com/confirm?token=abc123";
 
     private readonly EmailTemplateProvider _provider = new(
         new ServiceCollection().BuildServiceProvider(),

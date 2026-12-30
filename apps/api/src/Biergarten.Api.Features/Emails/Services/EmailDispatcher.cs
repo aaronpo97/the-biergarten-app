@@ -32,7 +32,7 @@ public class EmailDispatcher(
     )
     {
         string confirmationLink = QueryHelpers.AddQueryString(
-            $"{WebsiteBaseUrl}/users/confirm",
+            $"{WebsiteBaseUrl}/confirm",
             "token",
             confirmationToken
         );
@@ -53,7 +53,7 @@ public class EmailDispatcher(
     )
     {
         string confirmationLink = QueryHelpers.AddQueryString(
-            $"{WebsiteBaseUrl}/users/confirm",
+            $"{WebsiteBaseUrl}/confirm",
             "token",
             confirmationToken
         );

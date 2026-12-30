@@ -36,11 +36,7 @@ public class EmailDispatcherTests
         await _dispatcher.SendRegistrationEmailAsync("Aaron", "aaron@example.com", "token-123");
 
         _templateMock.Verify(
-            t =>
-                t.RenderUserRegisteredEmailAsync(
-                    "Aaron",
-                    $"{BaseUrl}/users/confirm?token=token-123"
-                ),
+            t => t.RenderUserRegisteredEmailAsync("Aaron", $"{BaseUrl}/confirm?token=token-123"),
             Times.Once
         );
     }
@@ -84,10 +80,7 @@ public class EmailDispatcherTests
 
         _templateMock.Verify(
             t =>
-                t.RenderResendConfirmationEmailAsync(
-                    "Aaron",
-                    $"{BaseUrl}/users/confirm?token=token-456"
-                ),
+                t.RenderResendConfirmationEmailAsync("Aaron", $"{BaseUrl}/confirm?token=token-456"),
             Times.Once
         );
     }
