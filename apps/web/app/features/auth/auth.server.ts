@@ -158,7 +158,32 @@ export const redirectIfAuthenticated = async (request: Request, to: string) => {
     if (auth) throw redirect(to, setCookieHeaders(setCookie));
 };
 
-/** Sends `init`, throwing `fallbackErrorMessage` (suffixed with the status) if the backend omits its own error text. */
+interface ApiErrorBody {
+    message?: unknown;
+    errors?: Record<string, string[]>;
+}
+
+/**
+ * Builds the error for a rejected API response from its first validation message, else its
+ * `message`. Designed fallback: a body with neither (empty, a proxy's HTML page, a bare problem
+ * document) gives `fallbackMessage` with the status, so the raw body stays off the screen.
+ */
+const apiError = async (res: Response, fallbackMessage: string): Promise<Error> => {
+    let body: ApiErrorBody | null = null;
+    try {
+        body = await res.json();
+    } catch {
+        // Not JSON: handled by the fallback below.
+    }
+
+    const message = Object.values(body?.errors ?? {}).flat()[0] ?? body?.message;
+    if (typeof message === 'string' && message) return new Error(message);
+
+    console.warn(`${fallbackMessage}: the API response (${res.status}) had no readable message.`);
+    return new Error(`${fallbackMessage} (${res.status})`);
+};
+
+/** Sends `init` and returns the payload, or throws the API's error message. */
 const apiRequest = async <T>(
     path: string,
     init: RequestInit,
@@ -166,10 +191,7 @@ const apiRequest = async <T>(
 ): Promise<T> => {
     const res = await fetch(`${API_BASE_URL}${path}`, init);
 
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || `${fallbackErrorMessage} (${res.status})`);
-    }
+    if (!res.ok) throw await apiError(res, fallbackErrorMessage);
 
     const data: ApiResponse<T> = await res.json();
     return data.payload;
@@ -230,10 +252,7 @@ const fetchAuthenticatedUser = (accessToken: string) =>
 export const getUserAccount = async (accessToken: string): Promise<UserAccountDetails> => {
     const res = await fetchAuthenticatedUser(accessToken);
 
-    if (!res.ok) {
-        const text = await res.text();
-        throw new Error(text || `Failed to load account details (${res.status})`);
-    }
+    if (!res.ok) throw await apiError(res, 'Failed to load account details');
 
     return res.json();
 };

@@ -114,7 +114,7 @@ pipeline-transform-load      # Loads the pipeline's output into the app schema
 seaweedfs          # S3-compatible object storage
 api-specs          # Reqnroll BDD tests
 unit-tests         # Biergarten.Api.Features.Tests and Biergarten.Storage.Tests unit test projects
-web-tests     # Storybook Vitest + Playwright suites (own Playwright image)
+web-tests     # Unit, Storybook Vitest + Playwright suites (own Playwright image)
 ```
 
 **Run Tests**:

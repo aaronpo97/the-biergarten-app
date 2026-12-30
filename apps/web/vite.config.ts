@@ -12,12 +12,21 @@ const isStorybook =
 
 // More info at: https://storybook.js.org/docs/next/writing-tests/integrations/vitest-addon
 export default defineConfig({
-    plugins: isStorybook ? [] : [reactRouter()],
+    // The React Router plugin keeps a Vitest run open past its last test.
+    plugins: isStorybook || process.env.VITEST ? [] : [reactRouter()],
     resolve: {
         dedupe: ['react', 'react-dom'],
     },
     test: {
         projects: [
+            {
+                extends: true,
+                test: {
+                    name: 'unit',
+                    include: ['app/**/*.test.ts'],
+                    environment: 'node',
+                },
+            },
             {
                 extends: true,
                 plugins: [

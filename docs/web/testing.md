@@ -22,6 +22,7 @@ The project uses a multi-layered testing approach across backend and frontend:
 | **Biergarten.Api.Specs**          | BDD integration tests using Reqnroll (Gherkin), run against a live, seeded database                                                                                                                                                                                     |
 | **Biergarten.Api.Features.Tests** | One unit test project for all backend feature slices, with one folder per slice (`Users/`, `Beers/`, `Breweries/`, `Emails/`, `Locations/`, `PhotoUpload/`), covering each slice's command/query handlers, with dependencies mocked via Moq (no real database required) |
 | **Biergarten.Pipeline.Tests**     | Tests for the seed-data pipeline, run by the `pipeline-tests` CI job against its own SQL Server                                                                                                                                                                         |
+| **Frontend Vitest unit project**  | Node tests for server-side helpers in the website (`app/**/*.test.ts`)                                                                                                                                                                                                  |
 | **Storybook Vitest project**      | Browser-based interaction tests for shared website stories                                                                                                                                                                                                              |
 | **Storybook Playwright suite**    | Browser checks against Storybook-rendered components                                                                                                                                                                                                                    |
 
@@ -102,6 +103,19 @@ for proj in apps/api/tests/*.Tests/*.csproj libs/tests/*.Tests/*.csproj; do dotn
 
 - No database required (handlers are tested with their repository/service
   dependencies mocked via Moq)
+
+### Frontend unit tests
+
+```bash
+cd apps/web
+npm install
+npm run test:unit
+```
+
+**Purpose**:
+
+- Verifies server-side helpers, such as the error messages of the auth API requests
+- Runs `app/**/*.test.ts` files in Vitest's Node environment
 
 ### Frontend Storybook tests
 
@@ -577,7 +591,7 @@ Exit codes:
 - `0` - All tests passed
 - Non-zero - Test failures occurred
 
-The frontend's Storybook Vitest and Playwright suites run inside the
+The frontend's unit, Storybook Vitest and Playwright suites run inside the
 `web-tests` container (see [Docker Guide](../../web/docker/)), built and
 run by the `frontend-tests` CI job rather than a separate test runner step. To
 run them locally without Docker:
@@ -585,6 +599,7 @@ run them locally without Docker:
 ```bash
 cd apps/web
 npm ci
+npm run test:unit
 npm run test:storybook
 npm run test:storybook:playwright
 ```

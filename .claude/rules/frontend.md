@@ -13,6 +13,7 @@ _Read more: [Architecture — Frontend](docs/web/architecture.md#frontend-archit
 npm run dev              # needs API_BASE_URL and SESSION_SECRET
 npm run typecheck        # react-router typegen first, then tsc
 npm run lint             # lint:fix to apply; format:check / format for prettier
+npm run test:unit                  # Vitest Node tests (*.test.ts)
 npm run test:storybook             # Vitest browser-mode story tests
 npm run test:storybook:playwright  # Playwright against Storybook
 ```

@@ -116,6 +116,7 @@ Optional frontend tools:
 ```bash
 cd apps/web
 npm run storybook
+npm run test:unit
 npm run test:storybook
 npm run test:storybook:playwright
 ```

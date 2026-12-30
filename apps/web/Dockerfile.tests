@@ -10,4 +10,4 @@ COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
 RUN mkdir -p /app/test-results/frontend
-ENTRYPOINT ["sh", "-c", "set -e; npx vitest run --project storybook --reporter=junit --outputFile=/app/test-results/frontend/vitest-storybook.xml; PLAYWRIGHT_JUNIT_OUTPUT_NAME=/app/test-results/frontend/playwright-storybook.xml npx playwright test -c playwright.storybook.config.ts --reporter=junit"]
+ENTRYPOINT ["sh", "-c", "set -e; npx vitest run --project unit --reporter=junit --outputFile=/app/test-results/frontend/vitest-unit.xml; npx vitest run --project storybook --reporter=junit --outputFile=/app/test-results/frontend/vitest-storybook.xml; PLAYWRIGHT_JUNIT_OUTPUT_NAME=/app/test-results/frontend/playwright-storybook.xml npx playwright test -c playwright.storybook.config.ts --reporter=junit"]
