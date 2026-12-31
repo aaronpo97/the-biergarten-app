@@ -22,21 +22,23 @@ export const meta = ({}: Route.MetaArgs) => {
 };
 
 export const loader = async () => {
-    const [featured, newest, totalCount] = await Promise.all([
-        getFeaturedBrewery(),
+    const featuredRequest = getFeaturedBrewery();
+    const [featured, newest, totalCount, locatedBrewery] = await Promise.all([
+        featuredRequest,
         getBreweries(4, 0),
         getBreweryCount(),
+        // The map needs a fallback centre if the featured brewery has no coordinates.
+        featuredRequest.then(async (brewery) =>
+            brewery && !brewery.location?.coordinates
+                ? ((await getBreweryLocations()).find((other) => other.location?.coordinates) ??
+                  null)
+                : null,
+        ),
     ]);
     // One extra brewery is requested so that three remain when the featured one is among them.
     const recent = newest
         .filter((brewery) => brewery.breweryPostId !== featured?.breweryPostId)
         .slice(0, 3);
-    // The map needs a fallback centre if the featured brewery has no coordinates.
-    const locatedBrewery =
-        featured && !featured.location?.coordinates
-            ? ((await getBreweryLocations()).find((brewery) => brewery.location?.coordinates) ??
-              null)
-            : null;
     return { featured, recent, totalCount, locatedBrewery };
 };
 

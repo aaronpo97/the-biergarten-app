@@ -257,6 +257,8 @@ export const getUserAccount = async (accessToken: string): Promise<UserAccountDe
  */
 export const isAccountStillValid = async (accessToken: string): Promise<boolean> => {
     const res = await fetchAuthenticatedUser(accessToken);
+    // Only the status is read, so release the connection.
+    await res.body?.cancel();
     return res.status !== 404 && res.status !== 401;
 };
 
