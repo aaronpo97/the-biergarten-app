@@ -1,5 +1,5 @@
 import type { BeerCheckIn } from '../types';
-import Avatar from '../Avatar';
+import Avatar from '../../../../../components/ui/Avatar';
 import EmptyState from '../../../../../components/ui/EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';
 

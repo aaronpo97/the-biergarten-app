@@ -1,5 +1,5 @@
 import type { BeerComment } from '../types';
-import Avatar from '../Avatar';
+import Avatar from '../../../../../components/ui/Avatar';
 
 interface CommentItemProps {
     comment: BeerComment;

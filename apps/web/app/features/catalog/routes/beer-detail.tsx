@@ -27,6 +27,8 @@ import WhereToFindItCard from '../components/beers/detail/WhereToFindItCard';
 import CheckInModal, { type CheckInPayload } from '../components/beers/detail/CheckInModal';
 import type { Beer } from '../beers.server';
 import type { BeerCheckIn, BeerComment, RelatedBeer } from '../components/beers/types';
+import { initials } from '../../../utils/initials';
+
 import type { Route } from './+types/beer-detail';
 
 const MORE_FROM_BREWERY_COUNT = 3;
@@ -120,13 +122,12 @@ const toRelatedBeer = (beer: Beer): RelatedBeer => ({
     srm: getFillerStats(beer.beerPostId, beer.style.styleName).srm,
 });
 
-const initials = (username: string) => username.slice(0, 2).toUpperCase();
-
 const daysSince = (iso: string) =>
     Math.max(0, Math.floor((Date.now() - parseApiDate(iso).getTime()) / DAY_MS));
 
 const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
     const { beer, moreFromBrewery, similarBeers, loggedIn, username, isOwner } = loaderData;
+    const userInitials = username ? initials(username) : 'YO';
     const stats = getFillerStats(beer.beerPostId, beer.style.styleName);
     const filler = getFillerDetail(beer.beerPostId);
     const navigation = useNavigation();
@@ -176,7 +177,7 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
             {
                 id: crypto.randomUUID(),
                 user: username ?? 'You',
-                initials: username ? initials(username) : 'YO',
+                initials: userInitials,
                 rating: payload.rating,
                 time: 'Just now',
                 format: payload.format,
@@ -203,7 +204,7 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
             {
                 id: crypto.randomUUID(),
                 user: username ?? 'You',
-                initials: username ? initials(username) : 'YO',
+                initials: userInitials,
                 time: 'Just now',
                 text,
             },
@@ -290,7 +291,7 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
                                 <CommentsCard
                                     comments={comments}
                                     loggedIn={loggedIn}
-                                    currentUserInitials={username ? initials(username) : 'YO'}
+                                    currentUserInitials={userInitials}
                                     onAddComment={handleAddComment}
                                 />
                             </div>

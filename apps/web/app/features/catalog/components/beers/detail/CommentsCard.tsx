@@ -1,6 +1,5 @@
-import { useState } from 'react';
+import CommentComposer from '../../../../../components/ui/CommentComposer';
 import type { BeerComment } from '../types';
-import Avatar from '../Avatar';
 import EmptyState from '../../../../../components/ui/EmptyState';
 import PanelCard from '../../../../../components/ui/PanelCard';
 import CommentItem from './CommentItem';
@@ -18,38 +17,14 @@ const CommentsCard = ({
     currentUserInitials,
     onAddComment,
 }: CommentsCardProps) => {
-    const [commentText, setCommentText] = useState('');
-
-    const handleSubmit = () => {
-        const text = commentText.trim();
-        if (!text) return;
-        onAddComment(text);
-        setCommentText('');
-    };
-
     return (
         <PanelCard title="Comments" aside={comments.length}>
             {loggedIn ? (
-                <div className="flex gap-3 items-start">
-                    <Avatar initials={currentUserInitials} />
-                    <div className="flex-1 flex flex-col gap-2">
-                        <textarea
-                            rows={3}
-                            placeholder="What did you notice in the glass?"
-                            value={commentText}
-                            onChange={(e) => setCommentText(e.target.value)}
-                            className="textarea w-full text-base sm:text-sm"
-                        />
-                        <button
-                            type="button"
-                            onClick={handleSubmit}
-                            disabled={!commentText.trim()}
-                            className="btn btn-sm btn-primary self-end"
-                        >
-                            Post comment
-                        </button>
-                    </div>
-                </div>
+                <CommentComposer
+                    initials={currentUserInitials}
+                    placeholder="What did you notice in the glass?"
+                    onSubmit={onAddComment}
+                />
             ) : (
                 <div role="alert" className="alert alert-info alert-soft p-3">
                     Sign in to comment on beers.

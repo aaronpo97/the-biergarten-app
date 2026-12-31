@@ -62,18 +62,6 @@ local-only, and what backend work closes each gap.
 | Stale-edit protection           | ✅     | `RowVersion` round trip; the API returns 409 | The edit page shows the API message and keeps the entered values.                        |
 | Delete (edit page, poster only) | ✅     | Route action → `DELETE /api/beer/{id}`       | A rejected delete shows an error toast.                                                  |
 
-## Known duplication: shared UI not yet hoisted to `app/components/ui/`
-
-A few small presentational pieces are implemented independently per feature
-folder rather than shared:
-
-- `components/beers/Avatar.tsx` reimplements the initials-placeholder avatar
-  markup already inlined in breweries' `CommentItem.tsx` and as the fallback
-  branch of users' `ProfileAvatar.tsx`.
-
-None of this is a functional gap; it is frontend cleanup worth doing once a
-fuller `app/components/ui/` extraction is in scope, not backend work.
-
 ## Summary of remaining backend work
 
 1. Range columns on `Beer.BeerStyle` (#372, #373), to replace the filler

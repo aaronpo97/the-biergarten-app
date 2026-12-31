@@ -19,6 +19,8 @@ import {
     FILLER_COMMENTS,
     type FillerBeer,
 } from '../utils/filler-brewery-detail';
+import { initials } from '../../../utils/initials';
+
 import type { Route } from './+types/brewery-detail';
 
 export const meta = ({}: Route.MetaArgs) => [
@@ -85,22 +87,20 @@ export const action = async ({ request }: Route.ActionArgs) => {
     return data(null, setCookieHeaders(setCookie));
 };
 
-const initials = (username: string) => username.slice(0, 2).toUpperCase();
-
 const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
     const { brewery, beers, loggedIn, username, userAccountId } = loaderData;
+    const userInitials = username ? initials(username) : 'YO';
 
     const [liked, setLiked] = useState(false);
-    const [likeCount, setLikeCount] = useState(FILLER_BREWERY_META.likeCount);
     const [comments, setComments] = useState(FILLER_COMMENTS);
     const ratingFetcher = useFetcher();
+    const likeCount = FILLER_BREWERY_META.likeCount + (liked ? 1 : 0);
 
     const pendingRating = ratingFetcher.formData?.get('rating');
     const yourRating = pendingRating ? Number(pendingRating) : (brewery.yourRating ?? 0);
 
     const handleToggleLike = () => {
         setLiked((prev) => !prev);
-        setLikeCount((prev) => prev + (liked ? -1 : 1));
     };
 
     const handleRatingChange = (next: number) => {
@@ -116,7 +116,7 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                 id: crypto.randomUUID(),
                 user: username ?? 'you',
                 userAccountId: userAccountId ?? undefined,
-                initials: username ? initials(username) : 'YO',
+                initials: userInitials,
                 rating: yourRating,
                 time: 'just now',
                 text,
@@ -168,7 +168,7 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                             <CommentsCard
                                 comments={comments}
                                 loggedIn={loggedIn}
-                                currentUserInitials={username ? initials(username) : 'YO'}
+                                currentUserInitials={userInitials}
                                 onAddComment={handleAddComment}
                                 onToggleCommentLike={handleToggleCommentLike}
                             />

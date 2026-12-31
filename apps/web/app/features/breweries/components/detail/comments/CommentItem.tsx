@@ -1,5 +1,6 @@
 import { Heart, HeartSolid } from 'iconoir-react';
 import { Link } from 'react-router';
+import Avatar from '../../../../../components/ui/Avatar';
 import StarRating from '../../../../../components/ui/StarRating';
 import type { FillerComment } from '../../../utils/filler-brewery-detail';
 
@@ -13,11 +14,7 @@ const CommentItem = ({ comment, onToggleLike }: CommentItemProps) => {
 
     return (
         <div className="flex gap-3 items-start border-t border-base-300 pt-3">
-            <div className="avatar avatar-placeholder shrink-0 self-start">
-                <div className="bg-secondary text-secondary-content w-9 rounded-full">
-                    <span className="text-sm font-bold">{comment.initials}</span>
-                </div>
-            </div>
+            <Avatar initials={comment.initials} className="self-start" />
             <div className="flex-1 flex flex-col gap-1 min-w-0">
                 <div className="flex items-baseline gap-2 flex-wrap">
                     {comment.userAccountId ? (

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { initials } from '../../utils/initials';
+import { initials } from '../../../../utils/initials';
 
 interface ProfileAvatarProps {
     avatarUrl: string;
