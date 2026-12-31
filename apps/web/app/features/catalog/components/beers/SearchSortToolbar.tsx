@@ -33,7 +33,7 @@ const SearchSortToolbar = ({
                     placeholder="Search by beer, brewery or style"
                     value={query}
                     onChange={(e) => onQueryChange(e.target.value)}
-                    className="input w-full text-sm [--size:2.25rem]"
+                    className="input w-full text-sm control-compact"
                 />
             </div>
             <label htmlFor="beer-sort" className="sr-only">
@@ -43,7 +43,7 @@ const SearchSortToolbar = ({
                 id="beer-sort"
                 value={sort}
                 onChange={(e) => onSortChange(e.target.value as SortKey)}
-                className="select select-primary w-auto min-w-0 flex-[1_1_220px] rounded-field! text-sm font-semibold text-primary [--size:2.25rem] tablet:max-lg:flex-none [&>option]:text-base-content"
+                className="select select-primary w-auto min-w-0 flex-[1_1_220px] rounded-field! text-sm font-semibold text-primary control-compact tablet:max-lg:flex-none [&>option]:text-base-content"
             >
                 {(Object.entries(SORTS) as [SortKey, string][]).map(([key, label]) => (
                     <option key={key} value={key}>

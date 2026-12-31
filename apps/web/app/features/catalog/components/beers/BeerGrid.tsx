@@ -43,7 +43,7 @@ const BeerGrid = ({
                         <button
                             type="button"
                             onClick={onClearFilters}
-                            className="btn btn-sm [--size:2.25rem]"
+                            className="btn btn-sm control-compact"
                         >
                             Clear all filters
                         </button>

@@ -125,7 +125,7 @@ const BeerHeroCard = ({
                         type="button"
                         onClick={onToggleWantToTry}
                         aria-pressed={wantToTry}
-                        className={`btn btn-sm min-h-9 btn-primary ${wantToTry ? '' : 'btn-outline'}`}
+                        className={`btn btn-sm control-compact btn-primary ${wantToTry ? '' : 'btn-outline'}`}
                     >
                         {wantToTry ? (
                             <BookmarkSolid className="size-4" aria-hidden="true" />
@@ -137,7 +137,7 @@ const BeerHeroCard = ({
                     <button
                         type="button"
                         onClick={onShare}
-                        className="btn btn-sm min-h-9 border-base-300 bg-base-300"
+                        className="btn btn-sm control-compact border-base-300 bg-base-300"
                     >
                         Share
                     </button>

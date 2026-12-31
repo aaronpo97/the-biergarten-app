@@ -15,7 +15,7 @@ const QuickFilterPills = ({ activePresetIds, onTogglePreset }: QuickFilterPillsP
                     type="button"
                     onClick={() => onTogglePreset(id)}
                     aria-pressed={activePresetIds.has(id)}
-                    className={`btn btn-sm [--size:2.25rem] ${activePresetIds.has(id) ? 'btn-primary' : 'btn-outline btn-primary'}`}
+                    className={`btn btn-sm control-compact ${activePresetIds.has(id) ? 'btn-primary' : 'btn-outline btn-primary'}`}
                 >
                     {preset.label}
                 </button>

@@ -46,7 +46,7 @@ const FeaturedBreweryCard = ({ brewery, featuredToday, onShowOnMap }: FeaturedBr
             <div className="card-actions gap-3">
                 <Link
                     to={`/breweries/${brewery.breweryPostId}`}
-                    className="btn btn-primary btn-sm min-h-9"
+                    className="btn btn-primary btn-sm control-compact"
                 >
                     View brewery
                 </Link>
@@ -54,7 +54,7 @@ const FeaturedBreweryCard = ({ brewery, featuredToday, onShowOnMap }: FeaturedBr
                     <button
                         type="button"
                         onClick={onShowOnMap}
-                        className="btn btn-outline btn-primary btn-sm min-h-9"
+                        className="btn btn-outline btn-primary btn-sm control-compact"
                     >
                         Show on map
                     </button>

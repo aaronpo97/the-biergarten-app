@@ -52,7 +52,7 @@ const ChoiceRow = ({
                     aria-pressed={value === option.id}
                     title={option.hint}
                     onClick={() => onSelect(option.id)}
-                    className={`btn btn-sm min-h-9 flex-auto rounded-none border-0 px-2.5 text-[0.8125rem]! shadow-[0_0_0_0.5px_var(--color-primary)] focus-visible:-outline-offset-4 ${
+                    className={`btn btn-sm control-compact flex-auto rounded-none border-0 px-2.5 text-[0.8125rem]! shadow-[0_0_0_0.5px_var(--color-primary)] focus-visible:-outline-offset-4 ${
                         value === option.id
                             ? 'btn-primary focus-visible:outline-primary-content'
                             : 'btn-ghost text-primary'

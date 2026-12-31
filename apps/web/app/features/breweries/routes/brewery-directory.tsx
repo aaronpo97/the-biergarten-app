@@ -116,7 +116,7 @@ const Breweries = ({ loaderData }: Route.ComponentProps) => {
             <div className="mx-auto flex max-w-308 flex-col gap-6">
                 <Link
                     to="/breweries"
-                    className="btn btn-sm min-h-9 gap-1.5 self-start border-base-300 bg-base-300 pl-2"
+                    className="btn btn-sm control-compact gap-1.5 self-start border-base-300 bg-base-300 pl-2"
                 >
                     <NavArrowLeft aria-hidden="true" className="size-4" strokeWidth={2.5} />
                     Back to breweries

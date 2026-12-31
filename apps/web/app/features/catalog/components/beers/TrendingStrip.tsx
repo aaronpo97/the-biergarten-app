@@ -37,7 +37,7 @@ const TrendingStrip = ({ items, mode, onModeChange }: TrendingStripProps) => (
                             type="button"
                             onClick={() => onModeChange(key)}
                             aria-pressed={mode === key}
-                            className={`btn btn-sm [--size:2.25rem] ${mode === key ? 'btn-secondary' : 'btn-ghost'}`}
+                            className={`btn btn-sm control-compact ${mode === key ? 'btn-secondary' : 'btn-ghost'}`}
                         >
                             {label}
                         </button>

@@ -217,14 +217,14 @@ const BeerDetail = ({ loaderData, actionData }: Route.ComponentProps) => {
         <>
             <Link
                 to={`/beers/${beer.beerPostId}/edit`}
-                className="btn btn-sm min-h-9 btn-outline btn-primary"
+                className="btn btn-sm control-compact btn-outline btn-primary"
             >
                 Edit
             </Link>
             <button
                 type="button"
                 onClick={() => deleteDialogRef.current?.showModal()}
-                className="btn btn-sm min-h-9 btn-outline btn-error"
+                className="btn btn-sm control-compact btn-outline btn-error"
             >
                 Delete
             </button>

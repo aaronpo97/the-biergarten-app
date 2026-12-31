@@ -278,7 +278,7 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
                         </p>
                     </div>
                     {loggedIn && (
-                        <Link to="/beers/new" className="btn btn-primary btn-sm [--size:2.25rem]">
+                        <Link to="/beers/new" className="btn btn-primary btn-sm control-compact">
                             Add a beer
                         </Link>
                     )}

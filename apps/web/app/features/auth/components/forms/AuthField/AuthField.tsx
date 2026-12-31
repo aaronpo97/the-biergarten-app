@@ -7,7 +7,7 @@ type AuthFieldProps = ComponentProps<typeof FormField>;
 const AuthField = (props: AuthFieldProps) => (
     <FormField
         labelClassName="flex min-h-7 pointer-coarse:min-h-10 items-center text-sm font-semibold"
-        inputClassName={`input h-9 w-full text-base pointer-coarse:h-10 ${props.error ? 'input-error' : ''}`}
+        inputClassName={`input control-field w-full text-base ${props.error ? 'input-error' : ''}`}
         {...props}
     />
 );

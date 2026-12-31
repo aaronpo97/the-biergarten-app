@@ -53,7 +53,7 @@ const BreweryCard = ({ brewery, number, selected = false, onShowOnMap }: Brewery
                     type="button"
                     onClick={() => onShowOnMap(brewery.breweryPostId)}
                     aria-label={`View ${brewery.breweryName} on map`}
-                    className="btn btn-sm min-h-9 self-start"
+                    className="btn btn-sm control-compact self-start"
                 >
                     View on map
                 </button>

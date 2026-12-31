@@ -18,7 +18,7 @@ interface ProfileSidebarCardProps {
     onToggleFollow: () => void;
 }
 
-const ACTION_CLASS = 'btn btn-primary btn-block [--size:2.25rem] pointer-coarse:[--size:2.5rem]';
+const ACTION_CLASS = 'btn btn-primary btn-block control-field';
 
 const ProfileSidebarCard = ({
     displayName,

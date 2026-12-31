@@ -175,7 +175,7 @@ const BeerForm = ({
                 isSubmitting={isSubmitting}
                 idleText={submitLabel}
                 submittingText={submittingLabel}
-                className="btn mt-2 h-9 w-full btn-primary pointer-coarse:h-10"
+                className="btn mt-2 control-field w-full btn-primary"
             />
         </Form>
     );

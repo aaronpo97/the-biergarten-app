@@ -50,6 +50,23 @@
     --text-xs--line-height: 1.25rem;
 }
 
+/*
+ * Control heights. control-compact is 36px on all screens.
+ * The unlayered .btn-sm touch rule below overrides these on small buttons.
+ */
+@utility control-compact {
+    --size: 2.25rem;
+}
+
+/* 36px, and 40px for touch screens. */
+@utility control-field {
+    --size: 2.25rem;
+
+    @media (pointer: coarse) {
+        --size: 2.5rem;
+    }
+}
+
 /* daisyUI small controls default to 12px type; keep them legible on every screen */
 .btn-sm,
 .badge-sm,

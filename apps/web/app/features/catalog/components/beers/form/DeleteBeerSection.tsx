@@ -33,7 +33,7 @@ const DeleteBeerSection = ({ beerName, isDeleting, rejection }: DeleteBeerSectio
                 <button
                     type="button"
                     onClick={() => dialogRef.current?.showModal()}
-                    className="btn h-9 w-full btn-error pointer-coarse:h-10"
+                    className="btn control-field w-full btn-error"
                 >
                     Delete beer
                 </button>

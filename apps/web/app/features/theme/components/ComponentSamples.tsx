@@ -23,7 +23,7 @@ const TOASTS = [
     { text: 'Heads up: check your email' },
 ];
 
-const BUTTON = 'btn btn-sm min-h-9 px-3';
+const BUTTON = 'btn btn-sm control-compact px-3';
 
 const Sample = ({ title, children }: { title: string; children: ReactNode }) => (
     <div className="flex flex-col gap-2 border-t border-base-300 pt-3">

@@ -208,7 +208,7 @@ const FiltersPanel = ({
                         id="beer-brewery-filter"
                         value={brewery}
                         onChange={(e) => onBreweryChange(e.target.value)}
-                        className="select w-full text-base [--size:2.25rem]"
+                        className="select w-full text-base control-compact"
                     >
                         <option value="">All breweries</option>
                         {breweries.map((b) => (
@@ -234,7 +234,7 @@ const FiltersPanel = ({
                 <button
                     type="button"
                     onClick={onClear}
-                    className="btn btn-sm btn-ghost [--size:2.25rem]"
+                    className="btn btn-sm btn-ghost control-compact"
                 >
                     Clear all filters
                 </button>

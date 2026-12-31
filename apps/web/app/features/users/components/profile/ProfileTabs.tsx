@@ -24,7 +24,7 @@ const ProfileTabs = ({ activeTab, onChange, panels }: ProfileTabsProps) => {
                 {TABS.map((tab) => (
                     <Tab
                         key={tab.id}
-                        className="btn flex-1 [--size:2.25rem] not-data-selected:btn-ghost data-selected:btn-primary pointer-coarse:[--size:2.5rem]"
+                        className="btn flex-1 control-compact not-data-selected:btn-ghost data-selected:btn-primary pointer-coarse:control-touch"
                     >
                         {tab.label}
                     </Tab>

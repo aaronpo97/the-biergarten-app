@@ -14,7 +14,7 @@ const LoadMoreButton = ({ loading, onLoadMore }: LoadMoreButtonProps) => (
             if (!loading) onLoadMore();
         }}
         aria-disabled={loading}
-        className={`btn btn-outline btn-primary btn-sm min-w-36 self-center [--size:2.25rem] ${loading ? 'btn-disabled' : ''}`}
+        className={`btn btn-outline btn-primary btn-sm min-w-36 self-center control-compact ${loading ? 'btn-disabled' : ''}`}
     >
         {loading && <span className="loading loading-spinner loading-xs" aria-hidden="true" />}
         {loading ? 'Loading…' : 'Load more'}

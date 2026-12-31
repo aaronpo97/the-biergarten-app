@@ -39,7 +39,7 @@ const BeerCard = ({ beer, wantToTry, onToggleWantToTry }: BeerCardProps) => (
                         onClick={() => onToggleWantToTry(beer.id)}
                         aria-pressed={wantToTry}
                         aria-label={`Want to try ${beer.name}`}
-                        className={`btn btn-sm btn-circle btn-ghost [--size:2.25rem] pointer-coarse:[--size:2.75rem] ${
+                        className={`btn btn-sm btn-circle btn-ghost control-compact pointer-coarse:[--size:2.75rem]! ${
                             wantToTry ? 'text-primary' : 'text-base-content/60'
                         }`}
                     >

@@ -81,7 +81,7 @@ const NewBeer = ({ loaderData, actionData }: Route.ComponentProps) => {
                         </p>
                         <Link
                             to="/breweries/directory"
-                            className="btn mt-2 h-9 w-full btn-primary pointer-coarse:h-10"
+                            className="btn mt-2 control-field w-full btn-primary"
                         >
                             Find the brewery
                         </Link>
