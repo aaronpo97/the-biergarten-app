@@ -2,13 +2,11 @@
 // activity feeds and the brewery/rating counts.
 
 export interface FillerProfileMeta {
-    bio: string;
     breweriesVisited: number;
     ratingsGiven: number;
 }
 
 export const FILLER_PROFILE_META: FillerProfileMeta = {
-    bio: 'Homebrewer turned hop enthusiast. Chasing the best stout in the Midwest, one taproom at a time. 🍺',
     breweriesVisited: 37,
     ratingsGiven: 112,
 };
