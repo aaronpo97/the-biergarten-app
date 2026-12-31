@@ -29,7 +29,7 @@ local-only, and what backend work closes each gap.
 | Style family                               | 🟡     | `getStyleProfile`: `STYLE_PROFILES`, then a word in the style name | `Beer.BeerStyle` has no family column (#376).                                                                  |
 | "Trending this week" strip                 | 🟡     | `getFillerStats().weeklyCheckIns`                                  | No check-in table to aggregate (#179).                                                                         |
 | Search, sort, quick filters, range filters | 🟡     | Client-side over the loaded pages                                  | Filters and sort apply to the loaded beers only. Server-side filters and sort on `GET /api/beer` replace this. |
-| Want-to-try (Save)                         | ❌     | Local `useState`, lost on reload                                   | No bookmark/save-list concept (#591).                                                                          |
+| Want-to-try (bookmark)                     | ❌     | Local `useState`, lost on reload                                   | No bookmark/save-list concept (#591).                                                                          |
 
 ## Beer detail (`/beers/:id`)
 
@@ -46,7 +46,7 @@ local-only, and what backend work closes each gap.
 | Ratings (average, histogram)                | 🟡     | `getFillerStats`; a check-in adds to it in local state                                   | API exists; not wired up (#590).                                                                                  |
 | Comments (list + post)                      | 🟡     | `getFillerDetail` (one to three from a shared pool); a new comment stays in local state  | API exists (#506); not wired up yet (#590). A beer delete removes its comment rows.                               |
 | Check-ins (recent activity, check-in modal) | 🟡     | `getFillerDetail` (two to four from a shared pool); a new check-in stays in local state  | No check-in concept (#179).                                                                                       |
-| Want-to-try (Save)                          | ❌     | Local `useState`, lost on reload                                                         | Same gap as the index page (#591).                                                                                |
+| Want-to-try (bookmark)                      | ❌     | Local `useState`, lost on reload                                                         | Same gap as the index page (#591).                                                                                |
 | Availability (release type, formats)        | 🟡     | `getFillerDetail`                                                                        | No columns (#592).                                                                                                |
 | Where to find it (venues)                   | 🟡     | `getFillerDetail`                                                                        | No venue/stocking concept (#593).                                                                                 |
 | "More from the brewery"                     | ✅     | `GET /api/brewery/{id}/beers?limit=4`                                                    | The route drops the current beer and shows up to three. The colour swatches are filler.                           |

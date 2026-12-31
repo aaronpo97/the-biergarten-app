@@ -32,7 +32,7 @@ const SrmSwatch = ({ srm, size = 'md', className = '' }: SrmSwatchProps) => {
             role="img"
             aria-label={label}
             title={label}
-            className={`${SIZES[size]} ${className} flex shrink-0 items-center justify-center rounded-lg ring-1 ring-base-content/15 ring-inset ${srm === null ? 'bg-base-200' : ''}`}
+            className={`${SIZES[size]} ${className} flex shrink-0 items-center justify-center rounded-lg ring-1 ring-base-content/30 ring-inset ${srm === null ? 'bg-base-200' : ''}`}
             style={srm === null ? undefined : { backgroundColor: srmHex(srm) }}
         >
             {srm === null && (

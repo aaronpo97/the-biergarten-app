@@ -54,12 +54,11 @@ export const useRegisterWizard = (onValid: (values: RegisterSchema) => void) => 
 
     // Move focus into each new step, which otherwise swaps out from under the
     // keyboard while focus sits on the button that opened it.
-    const isInitialStep = useRef(true);
+    // Compares step numbers, because Strict Mode runs the effect twice on mount.
+    const focusedStep = useRef(stepIndex);
     useEffect(() => {
-        if (isInitialStep.current) {
-            isInitialStep.current = false;
-            return;
-        }
+        if (focusedStep.current === stepIndex) return;
+        focusedStep.current = stepIndex;
 
         const [firstField] = registerSteps[stepIndex].fields;
         if (firstField) setFocus(firstField);

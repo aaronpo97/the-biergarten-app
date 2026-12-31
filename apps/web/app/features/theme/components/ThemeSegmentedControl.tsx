@@ -57,7 +57,7 @@ const ThemeSegmentedControl = ({
                                 {labels === 'short' ? theme.shortLabel : theme.label}
                             </span>
                             <span
-                                className={`mt-0.5 block truncate text-xs ${
+                                className={`mt-0.5 block text-xs ${
                                     checked ? 'text-primary-content/75' : 'text-base-content/60'
                                 }`}
                             >

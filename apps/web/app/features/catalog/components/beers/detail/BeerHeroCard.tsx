@@ -1,3 +1,4 @@
+import { Bookmark, BookmarkSolid } from 'iconoir-react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import SrmSwatch from '../SrmSwatch';
@@ -126,6 +127,11 @@ const BeerHeroCard = ({
                         aria-pressed={wantToTry}
                         className={`btn btn-sm min-h-9 btn-primary ${wantToTry ? '' : 'btn-outline'}`}
                     >
+                        {wantToTry ? (
+                            <BookmarkSolid className="size-4" aria-hidden="true" />
+                        ) : (
+                            <Bookmark className="size-4" aria-hidden="true" />
+                        )}
                         {wantToTry ? 'Saved to want-to-try' : 'Want to try'}
                     </button>
                     <button

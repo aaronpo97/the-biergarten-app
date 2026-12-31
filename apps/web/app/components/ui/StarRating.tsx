@@ -64,9 +64,16 @@ const StarRating = ({ value, max = 5, size = 'sm', onChange, label }: StarRating
                     key={n}
                     type="radio"
                     name={name}
-                    // daisyUI lights the stars up to the checked one; the rest of the preview is opacity.
-                    className="mask mask-star bg-warning"
-                    style={preview ? { opacity: n <= preview ? 1 : 0.2 } : undefined}
+                    className="mask mask-star"
+                    // daisyUI dims unlit stars to 20%, which hides an unrated control,
+                    // so unlit stars take a solid grey instead.
+                    style={{
+                        opacity: 1,
+                        background:
+                            n <= (preview || value)
+                                ? 'var(--color-warning)'
+                                : 'color-mix(in oklab, var(--color-base-content) 50%, transparent)',
+                    }}
                     onMouseEnter={() => setPreview(n)}
                     checked={value === n}
                     onChange={() => {

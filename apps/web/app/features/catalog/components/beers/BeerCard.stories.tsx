@@ -28,7 +28,7 @@ const meta = {
         docs: {
             description: {
                 component:
-                    'Grid card on the Beers index page. The whole card links to the beer detail page; the Save button stops propagation so it toggles independently.',
+                    'Grid card on the Beers index page. The title link stretches over the whole card; the bookmark button sits above it and toggles independently.',
             },
         },
     },
@@ -41,7 +41,10 @@ export const NotSaved: Story = {
     play: async ({ args, canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('heading', { name: 'Switchyard' })).toBeInTheDocument();
-        await userEvent.click(canvas.getByRole('button', { name: 'Save Switchyard' }));
+        const link = canvas.getByRole('link', { name: 'Switchyard' });
+        await expect(link).toHaveAttribute('href', '/beers/switchyard');
+        await expect(link.querySelector('button')).toBeNull();
+        await userEvent.click(canvas.getByRole('button', { name: 'Want to try Switchyard' }));
         await expect(args.onToggleWantToTry).toHaveBeenCalledWith('switchyard');
     },
 };
@@ -50,7 +53,7 @@ export const Saved: Story = {
     args: { wantToTry: true },
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
-        const button = canvas.getByRole('button', { name: 'Save Switchyard' });
+        const button = canvas.getByRole('button', { name: 'Want to try Switchyard' });
         await expect(button).toHaveAttribute('aria-pressed', 'true');
     },
 };

@@ -18,7 +18,7 @@ const StyleSwatch = ({ minSrm, maxSrm, size = 'md' }: StyleSwatchProps) => (
         role="img"
         aria-label={`${srmName(maxSrm)}, ${minSrm} to ${maxSrm} SRM`}
         title={`${srmName(maxSrm)}, ${minSrm}–${maxSrm} SRM`}
-        className={`${SIZES[size]} shrink-0 ring-1 ring-base-content/25 ring-inset`}
+        className={`${SIZES[size]} shrink-0 ring-1 ring-base-content/35 ring-inset`}
         style={{ background: srmGradient(minSrm, maxSrm) }}
     />
 );
