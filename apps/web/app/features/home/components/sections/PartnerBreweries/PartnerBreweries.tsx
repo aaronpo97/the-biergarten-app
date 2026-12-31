@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import type { Brewery } from '../../../../breweries/breweries.server';
 import { FILLER_BEER_COUNTS } from '../../../utils/filler-beer-counts';
+import { formatCityState } from '../../../../breweries/utils/format-address';
 
 interface PartnerBreweriesProps {
     breweries: Brewery[];
@@ -42,8 +43,7 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
 
                             {brewery.location && (
                                 <p className="m-0 text-sm text-[var(--color-muted)]">
-                                    {brewery.location.cityName},{' '}
-                                    {brewery.location.stateProvinceName}
+                                    {formatCityState(brewery.location)}
                                 </p>
                             )}
 

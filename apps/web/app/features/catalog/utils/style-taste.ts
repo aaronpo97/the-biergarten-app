@@ -1,4 +1,5 @@
 import type { FillerBeerStyle } from './filler-beer-styles';
+import { formatIbuRange, formatSrmRange } from './style-lookup';
 import { MAX_SRM } from './srm-colour';
 
 // IBU's ceiling matches CHK_BeerPost_IBU in 05-Beer/02-BeerPost.sql. No seeded
@@ -27,7 +28,7 @@ export const tasteAxesFor = (style: FillerBeerStyle): TasteAxis[] => [
         lowLabel: 'Pale',
         highLabel: 'Black',
         value: percentOf(midpoint(style.minSrm, style.maxSrm), MAX_SRM),
-        readout: `${style.minSrm}–${style.maxSrm} SRM`,
+        readout: formatSrmRange(style),
     },
     {
         id: 'bitterness',
@@ -35,7 +36,7 @@ export const tasteAxesFor = (style: FillerBeerStyle): TasteAxis[] => [
         lowLabel: 'Malty',
         highLabel: 'Hoppy',
         value: percentOf(midpoint(style.minIbu, style.maxIbu), MAX_IBU),
-        readout: `${style.minIbu}–${style.maxIbu} IBU`,
+        readout: formatIbuRange(style),
     },
     {
         id: 'strength',

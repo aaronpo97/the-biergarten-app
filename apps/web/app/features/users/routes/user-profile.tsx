@@ -19,6 +19,8 @@ import ActivityTab from '../components/profile/tabs/ActivityTab';
 import FollowingTab, { type FollowingEntry } from '../components/profile/tabs/FollowingTab';
 import LikedTab from '../components/profile/tabs/LikedTab';
 import { FILLER_ACTIVITY, FILLER_LIKED, FILLER_PROFILE_META } from '../utils/filler-user-profile';
+import { formatCityState } from '../../breweries/utils/format-address';
+
 import type { Route } from './+types/user-profile';
 
 export const meta = ({ loaderData }: Route.MetaArgs) => [
@@ -82,7 +84,7 @@ const joinedLabel = (isoDate: string) =>
 
 /** Matches how the brewery cards label a city, so the same place reads the same way across the app. */
 const locationLabel = (location: ProfileLocation | null) =>
-    location ? `${location.cityName}, ${location.stateProvinceName}` : undefined;
+    location ? formatCityState(location) : undefined;
 
 interface ProfileContentProps {
     profile: PublicUserProfile;
