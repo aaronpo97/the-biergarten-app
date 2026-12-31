@@ -1,11 +1,4 @@
-import { data } from 'react-router';
-
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080';
-
-interface ApiResponse<T> {
-    message: string;
-    payload: T;
-}
+import { type ApiResponse, bearer, createFetchApi, failure } from '../../utils/api.server';
 
 export interface BeerBrewery {
     breweryPostId: string;
@@ -67,24 +60,7 @@ export class BeerMutationError extends Error {
 
 const MUTATION_ERROR_STATUSES = new Set([400, 403, 404, 409]);
 
-const fetchApi = async (path: string, init?: RequestInit): Promise<Response> => {
-    try {
-        return await fetch(`${API_BASE_URL}${path}`, init);
-    } catch {
-        throw data('The beer service is unreachable right now. Please try again in a moment.', {
-            status: 503,
-            statusText: 'Service Unavailable',
-        });
-    }
-};
-
-const bearer = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` });
-
-const failure = (what: string, res: Response) =>
-    data(`Failed to ${what} (${res.status}).`, {
-        status: res.status,
-        statusText: res.statusText,
-    });
+const fetchApi = createFetchApi('beer');
 
 /** Reads the API's message for a rejected mutation, or throws for any other failure. */
 const mutationFailure = async (what: string, res: Response): Promise<never> => {

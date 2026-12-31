@@ -1,17 +1,11 @@
 import { createCookieSessionStorage, redirect } from 'react-router';
-
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080';
+import { API_BASE_URL, type ApiResponse, bearer } from '../../utils/api.server';
 
 export interface AuthTokens {
     accessToken: string;
     refreshToken: string;
     userAccountId: string;
     username: string;
-}
-
-interface ApiResponse<T> {
-    message: string;
-    payload: T;
 }
 
 interface LoginPayload {
@@ -242,7 +236,7 @@ export const refreshTokens = async (refreshToken: string) => {
 
 const fetchAuthenticatedUser = (accessToken: string) =>
     fetch(`${API_BASE_URL}/api/user/authenticated`, {
-        headers: { Authorization: `Bearer ${accessToken}` },
+        headers: bearer(accessToken),
     });
 
 /**
@@ -271,7 +265,7 @@ export const confirmEmail = async (token: string, accessToken: string) =>
         `/api/auth/confirm?token=${encodeURIComponent(token)}`,
         {
             method: 'POST',
-            headers: { Authorization: `Bearer ${accessToken}` },
+            headers: bearer(accessToken),
         },
         'Confirmation failed',
     );
@@ -286,7 +280,7 @@ const authorizedRequest = async <T>(
         {
             method: init.method,
             headers: {
-                Authorization: `Bearer ${accessToken}`,
+                ...bearer(accessToken),
                 ...(init.body ? { 'Content-Type': 'application/json' } : {}),
             },
             body: init.body ? JSON.stringify(init.body) : undefined,

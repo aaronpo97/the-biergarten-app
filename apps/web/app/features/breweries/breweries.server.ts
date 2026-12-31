@@ -1,11 +1,4 @@
-import { data } from 'react-router';
-
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080';
-
-interface ApiResponse<T> {
-    message: string;
-    payload: T;
-}
+import { type ApiResponse, bearer, createFetchApi, failure } from '../../utils/api.server';
 
 export interface BreweryCoordinates {
     latitude: number;
@@ -49,18 +42,7 @@ export interface SimplifiedBrewery {
     distanceMetres: number | null;
 }
 
-const fetchApi = async (path: string, init?: RequestInit): Promise<Response> => {
-    try {
-        return await fetch(`${API_BASE_URL}${path}`, init);
-    } catch {
-        throw data('The brewery service is unreachable right now. Please try again in a moment.', {
-            status: 503,
-            statusText: 'Service Unavailable',
-        });
-    }
-};
-
-const bearer = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` });
+const fetchApi = createFetchApi('brewery');
 
 export const getBreweries = async (limit?: number, offset?: number): Promise<Brewery[]> => {
     const params = new URLSearchParams();
@@ -70,10 +52,7 @@ export const getBreweries = async (limit?: number, offset?: number): Promise<Bre
     const res = await fetchApi(`/api/brewery?${params}`);
 
     if (!res.ok) {
-        throw data(`Failed to load breweries (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load breweries', res);
     }
 
     const body: ApiResponse<Brewery[]> = await res.json();
@@ -85,10 +64,7 @@ export const getFeaturedBrewery = async (): Promise<Brewery | null> => {
     const res = await fetchApi('/api/brewery/featured');
 
     if (!res.ok) {
-        throw data(`Failed to load the featured brewery (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load the featured brewery', res);
     }
 
     const body: ApiResponse<Brewery | null> = await res.json();
@@ -99,10 +75,7 @@ export const getBreweryCount = async (): Promise<number> => {
     const res = await fetchApi('/api/brewery/count');
 
     if (!res.ok) {
-        throw data(`Failed to load the brewery count (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load the brewery count', res);
     }
 
     const body: ApiResponse<number> = await res.json();
@@ -113,10 +86,7 @@ export const getBreweryLocations = async (): Promise<SimplifiedBrewery[]> => {
     const res = await fetchApi('/api/brewery/locations');
 
     if (!res.ok) {
-        throw data(`Failed to load brewery locations (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load brewery locations', res);
     }
 
     const body: ApiResponse<SimplifiedBrewery[]> = await res.json();
@@ -137,10 +107,7 @@ export const getBreweryLocationsNearby = async (
     const res = await fetchApi(`/api/brewery/locations/nearby?${params}`);
 
     if (!res.ok) {
-        throw data(`Failed to load nearby breweries (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load nearby breweries', res);
     }
 
     const body: ApiResponse<SimplifiedBrewery[]> = await res.json();
@@ -157,10 +124,7 @@ export const getBreweryById = async (id: string, accessToken?: string): Promise<
     }
 
     if (!res.ok) {
-        throw data(`Failed to load brewery (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load brewery', res);
     }
 
     const body: ApiResponse<Brewery> = await res.json();
@@ -179,9 +143,6 @@ export const setBreweryRating = async (
     });
 
     if (!res.ok) {
-        throw data(`Failed to submit rating (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('submit rating', res);
     }
 };

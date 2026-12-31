@@ -411,6 +411,7 @@ apps/web/
 │   │                      - theme      theme switcher/guide
 │   │                      - users      public user profile page (/users/:id)
 │   ├── hooks/            Shared hooks not tied to one feature, for example useMediaQuery
+│   ├── utils/            Shared helpers, for example the API request helpers
 │   ├── routes.ts         Route table (React Router 8 config-based routing)
 │   ├── root.tsx          App shell and global providers
 │   └── app.css           Theme tokens and global styling

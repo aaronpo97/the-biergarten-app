@@ -286,10 +286,8 @@ the env file. `NODE_ENV` and `PORT` are set per compose file: `development` /
 
 - **Required**: No. Set it when the API is not at the default address
 - **Default in code**: `http://localhost:8080`
-- **Used by**: `apps/web/app/features/auth/auth.server.ts`,
-  `apps/web/app/features/breweries/breweries.server.ts`,
-  `apps/web/app/features/catalog/beers.server.ts`,
-  `apps/web/app/features/users/users.server.ts`
+- **Used by**: `apps/web/app/utils/api.server.ts`, which the `auth`, `breweries`,
+  `catalog` and `users` server modules import
 - **Purpose**: Routes website auth and API calls to the .NET API
 
 #### `SESSION_SECRET`

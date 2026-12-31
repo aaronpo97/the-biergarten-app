@@ -1,6 +1,6 @@
-import { data } from 'react-router';
+import { bearer, createFetchApi, failure } from '../../utils/api.server';
 
-const API_BASE_URL = process.env.API_BASE_URL || 'http://localhost:8080';
+const fetchApi = createFetchApi('user');
 
 /** The city a user shows as their location, as the public profile payload carries it. */
 export interface ProfileLocation {
@@ -45,42 +45,19 @@ export const getPublicUserProfile = async (
     userAccountId: string,
     accessToken?: string,
 ): Promise<PublicUserProfile | null> => {
-    let res: Response;
-    try {
-        res = await fetch(`${API_BASE_URL}/api/user/${encodeURIComponent(userAccountId)}/profile`, {
-            headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
-        });
-    } catch {
-        throw data('The user service is unreachable right now. Please try again in a moment.', {
-            status: 503,
-            statusText: 'Service Unavailable',
-        });
-    }
+    const res = await fetchApi(`/api/user/${encodeURIComponent(userAccountId)}/profile`, {
+        headers: accessToken ? bearer(accessToken) : undefined,
+    });
 
     if (res.status === 404) {
         return null;
     }
 
     if (!res.ok) {
-        throw data(`Failed to load user profile (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load user profile', res);
     }
 
-    const account: {
-        userAccountId: string;
-        username: string;
-        firstName: string;
-        lastName: string;
-        biography: string;
-        avatarUrl: string;
-        coverPhotoUrl: string;
-        location: ProfileLocation | null;
-        createdAt: string;
-        followerCount: number;
-        followingCount: number;
-    } = await res.json();
+    const account: PublicUserProfile = await res.json();
 
     return {
         userAccountId: account.userAccountId,
@@ -97,27 +74,11 @@ export const getPublicUserProfile = async (
     };
 };
 
-const fetchUserService = async (path: string, init?: RequestInit): Promise<Response> => {
-    try {
-        return await fetch(`${API_BASE_URL}${path}`, init);
-    } catch {
-        throw data('The user service is unreachable right now. Please try again in a moment.', {
-            status: 503,
-            statusText: 'Service Unavailable',
-        });
-    }
-};
-
-const bearer = (accessToken: string) => ({ Authorization: `Bearer ${accessToken}` });
-
 export const getFollowing = async (userAccountId: string): Promise<FollowedUser[]> => {
-    const res = await fetchUserService(`/api/user/${encodeURIComponent(userAccountId)}/following`);
+    const res = await fetchApi(`/api/user/${encodeURIComponent(userAccountId)}/following`);
 
     if (!res.ok) {
-        throw data(`Failed to load followed users (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load followed users', res);
     }
 
     return res.json();
@@ -127,16 +88,12 @@ export const getFollowStatus = async (
     userAccountId: string,
     accessToken: string,
 ): Promise<boolean> => {
-    const res = await fetchUserService(
-        `/api/user/${encodeURIComponent(userAccountId)}/follow-status`,
-        { headers: bearer(accessToken) },
-    );
+    const res = await fetchApi(`/api/user/${encodeURIComponent(userAccountId)}/follow-status`, {
+        headers: bearer(accessToken),
+    });
 
     if (!res.ok) {
-        throw data(`Failed to load follow status (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure('load follow status', res);
     }
 
     const status: { isFollowing: boolean } = await res.json();
@@ -148,15 +105,12 @@ export const setFollowing = async (
     shouldFollow: boolean,
     accessToken: string,
 ): Promise<void> => {
-    const res = await fetchUserService(`/api/user/${encodeURIComponent(userAccountId)}/follow`, {
+    const res = await fetchApi(`/api/user/${encodeURIComponent(userAccountId)}/follow`, {
         method: shouldFollow ? 'PUT' : 'DELETE',
         headers: bearer(accessToken),
     });
 
     if (!res.ok) {
-        throw data(`Failed to ${shouldFollow ? 'follow' : 'unfollow'} user (${res.status}).`, {
-            status: res.status,
-            statusText: res.statusText,
-        });
+        throw failure(`${shouldFollow ? 'follow' : 'unfollow'} user`, res);
     }
 };
