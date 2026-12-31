@@ -35,7 +35,7 @@ label, not an order. Labels beyond defaults: `segment:*`, `area:*`, `priority:*`
   The bug template has Steps to Reproduce, Expected and Actual Behaviour.
   The task template has Goal, Done When and Subtasks.
 - Fill in the MR template (`.gitlab/merge_request_templates/Default.md`): `Closes #N` to close the issue on merge, a ` ```release-note `
-  block for user-facing changes. The `pull-request-descriptions` skill covers house style.
+  block for user-facing changes. The `merge-request-descriptions` skill covers house style.
 - GitLab refers to issues as `#N` and to MRs as `!N`.
 - Branches ([Branch strategy](docs/web/branching.md)): MRs for features, bug fixes,
   refactors, tasks and docs target `development` (the

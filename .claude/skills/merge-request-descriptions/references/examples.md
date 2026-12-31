@@ -32,7 +32,7 @@ seconds.
 
 - Our handler creates the invoice before responding.
 - A slow database write means the retry creates a second invoice for the same payment.
-- This PR makes invoice creation idempotent on the provider's payment identifier.
+- This MR makes invoice creation idempotent on the provider's payment identifier.
 
 ## Related issues
 
@@ -79,7 +79,7 @@ implying the migration was verified.
 Three services each implement their own retry loop, with slightly different back-off
 rules.
 
-- This PR moves the logic into one wrapper.
+- This MR moves the logic into one wrapper.
 - Retry behaviour is now defined in a single place.
 - No behaviour changes are intended, except where noted below.
 
@@ -112,7 +112,7 @@ The storage client falls back to a default region when none is supplied.
 
 - This has caused data to be written to the wrong region, in at least two incidents (#311,
   #355).
-- This PR makes the region a required argument.
+- This MR makes the region a required argument.
 
 ## Related issues
 

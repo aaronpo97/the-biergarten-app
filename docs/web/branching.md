@@ -1,7 +1,7 @@
 ---
 title: Branch strategy
 description: 'How changes move from work branches to development and from development to production.'
-lastUpdated: 2026-12-28
+lastUpdated: 2026-12-30
 tags:
   - git
   - gitlab
@@ -54,6 +54,8 @@ glab api -X POST "projects/:id/merge_requests" \
   -f title="Release $(date +%Y-%m-%d)" \
   -F squash=false -F remove_source_branch=false
 ```
+
+Then fill in the description with `.gitlab/merge_request_templates/Release.md`.
 
 The command turns off **Squash commits** and **Delete source branch**.
 `glab mr create` has no option to turn squash off, and the project turns squash on by default.

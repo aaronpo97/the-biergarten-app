@@ -88,14 +88,39 @@ Help reviewers focus. For example:
   - Areas where you would particularly value scrutiny, or where you are uncertain.
   - How any mechanical, generated or bulk changes were produced (for example a search-and-replace
     or a code generator), so that reviewers can reproduce the steps.
-  - Screenshots or recordings for visual changes (include before and after where useful).
 -->
 
+## Screenshots
+
+<!--
+Required for every MR that changes what a user sees. For all other MRs, write "No visual change".
+
+What to include:
+  - Before and after of each changed page or component. A new page or component needs only "after".
+  - Widths: 390 px (mobile) and 1280 px (desktop).
+  - Themes: all four (Lager, Stout, Cassis, Weizen) when the MR changes colours or theme tokens.
+    Lager alone for layout, copy or behaviour changes.
+  - Each changed state: for example hover, focus, selected, error, empty and loading.
+  - A recording for motion or a multi-step flow.
+
+How to capture:
+  - Close the AI content notice first.
+  - Use seed or mock data only.
+  - Crop to the change, and label each image with its page, width and theme.
+  - State below which of the items above you did not capture, and why.
+-->
+
+| Page or component | Width | Theme | Before | After |
+| ----------------- | ----- | ----- | ------ | ----- |
+|                   |       |       |        |       |
+
 ## Checklist
+
 - [ ] The MR has a single, focused purpose and contains no unrelated changes.
 - [ ] The title is a clear, imperative summary of the change (for example, "Add retry to payment client").
 - [ ] I have added or updated tests that cover this change.
 - [ ] The build succeeds and the tests pass locally.
 - [ ] The code follows the existing patterns and style of this repository.
 - [ ] I have updated documentation, changelogs or API references where required.
+- [ ] For a UI/UX change, the screenshots follow the guidance above.
 - [ ] I have reviewed my own diff, and this description reflects the final state of the change.

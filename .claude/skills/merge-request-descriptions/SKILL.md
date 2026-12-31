@@ -1,17 +1,17 @@
 ---
-name: pull-request-descriptions
-description: Write, review or improve pull request titles and descriptions (what and why, approach,
+name: merge-request-descriptions
+description: Write, review or improve merge request titles and descriptions (what and why, approach,
     testing, compatibility, linked issues, release notes), based on practice from Google,
     Kubernetes, .NET, GitHub, Git and Conventional Commits. Use this skill whenever the user
-    asks to open, draft, write, summarise, polish or review a PR or pull request description
-    or title, asks for a PR summary from a branch or diff, or says things like "write up
-    this change", "describe these changes" or "fill in the PR template", even if they never
+    asks to open, draft, write, summarise, polish or review an MR or merge request description
+    or title, asks for an MR summary from a branch or diff, or says things like "write up
+    this change", "describe these changes" or "fill in the MR template", even if they never
     say "description".
 ---
 
-# Writing pull request descriptions
+# Writing merge request descriptions
 
-A pull request description is a permanent record of a change. It is read first by
+A merge request description is a permanent record of a change. It is read first by
 reviewers, and later by engineers who are trying to understand why the code looks the way
 it does. It must answer two questions on its own:
 
@@ -39,16 +39,15 @@ suggests.
 
 Repository rules override this skill.
 
-- Look for `.github/pull_request_template.md`, `pull_request_template.md`,
-  `docs/pull_request_template.md` or a `PULL_REQUEST_TEMPLATE/` folder. If one exists,
-  fill in every section of it and keep its headings.
-- Check `CONTRIBUTING.md` and a handful of recently merged PRs for title style (prefixes,
+- Look for `.gitlab/merge_request_templates/`. If it has templates, pick the one that fits the MR (for example
+  a release template), fill in every section of it and keep its headings.
+- Check `CONTRIBUTING.md` and a handful of recently merged MRs for title style (prefixes,
   capitalisation, issue-reference format).
-- If no template exists, use `assets/pull_request_template.md` as the structure.
+- If no template exists, use `assets/merge_request_template.md` as the structure.
 
 ### 3. Write the title
 
-- Make it a short, specific summary of what the PR does, and make it stand alone in a list
+- Make it a short, specific summary of what the MR does, and make it stand alone in a list
   of titles.
 - Write it in the imperative mood, as if giving an order to the codebase: "Remove the size
   limit on the message freelist", not "Removing..." or "Fixed...". A useful test is to
@@ -101,11 +100,11 @@ Writing guidance:
 ### 5. Link issues correctly
 
 - Use a closing keyword (`close`, `closes`, `closed`, `fix`, `fixes`, `fixed`, `resolve`,
-  `resolves`, `resolved`) followed by the reference, in the PR description: `Fixes #123`.
+  `resolves`, `resolved`) followed by the reference, in the MR description: `Fixes #123`.
 - For an issue in another repository use `Fixes owner/repo#123`. For several issues,
   repeat the keyword for each: `Fixes #10, fixes #11`.
-- Closing keywords only take effect when the PR targets the repository's default branch.
-- Use "Related to #123" when the PR should not close the issue (for example, partial
+- Closing keywords only take effect when the MR targets the repository's default branch.
+- Use "Related to #123" when the MR should not close the issue (for example, partial
   progress, or a flaky-test fix).
 - Do not put closing keywords or `@mentions` in commit messages if the project forbids it.
   Kubernetes blocks keywords in commit messages and notes that mentions re-notify people
@@ -150,22 +149,22 @@ describe changes the author could not explain.
   bullet, not a paragraph?
 - Does every statement match the diff? Cross-check names, counts, file paths and
   behaviours.
-- Is the PR a single logical change? If the description needs many "and"s or unrelated
-  sections, recommend splitting the PR (see below).
+- Is the MR a single logical change? If the description needs many "and"s or unrelated
+  sections, recommend splitting the MR (see below).
 - After review feedback changes the code, re-read the description and update it so it
-  still reflects what the PR does.
+  still reflects what the MR does.
 
 ## Scope and size
 
-A description can reveal a PR that is too broad.
+A description can reveal an MR that is too broad.
 
-- Do not mix unrelated changes in one PR. A style change should never be bundled with a
+- Do not mix unrelated changes in one MR. A style change should never be bundled with a
   bug fix (.NET runtime guidance).
-- Small PRs are reviewed faster and are more likely to be correct. Kubernetes states a
-  preference for many small, obvious PRs over a few unreviewable ones.
+- Small MRs are reviewed faster and are more likely to be correct. Kubernetes states a
+  preference for many small, obvious MRs over a few unreviewable ones.
 - If the description grows long, treat it as a signal to split the change into
   finer-grained pieces (Git guidance).
-- Use a Draft PR for work in progress; a `[WIP]` title prefix is an alternative that .NET
+- Use a Draft MR for work in progress; a `[WIP]` title prefix is an alternative that .NET
   and Kubernetes both document.
 
 ## Anti-patterns
@@ -175,11 +174,11 @@ A description can reveal a PR that is too broad.
 - Links with no summary of their content.
 - Claiming verification that did not happen.
 - Leaving template headings in place with unedited placeholder text.
-- Describing the PR as originally written after review has materially changed it.
+- Describing the MR as originally written after review has materially changed it.
 
 ## Further material
 
-- `assets/pull_request_template.md`: the default template to use when the repository has
+- `assets/merge_request_template.md`: the default template to use when the repository has
   none.
 - `references/examples.md`: worked examples (bug fix, refactor, feature with a breaking
   change), and weak versus strong descriptions.
