@@ -53,22 +53,27 @@ export const ErrorBoundary = ({ error }: Route.ErrorBoundaryProps) => (
 const redirectWithToast = (message: string, headers?: HeadersInit) =>
     redirect(`/account?toast=${encodeURIComponent(message)}`, headers ? { headers } : undefined);
 
+/** Runs one account operation, and turns its error into the result that the form shows. */
+const attempt = async <I extends string, T>(intent: I, fallback: string, run: () => Promise<T>) => {
+    try {
+        return await run();
+    } catch (err) {
+        return { intent, error: err instanceof Error ? err.message : fallback };
+    }
+};
+
 export const action = async ({ request }: Route.ActionArgs) => {
     const { auth, session, setCookie } = await requireAuth(request);
-    const refreshHeaders = setCookie ? { 'Set-Cookie': setCookie } : undefined;
+    const refreshHeaders = setCookieHeaders(setCookie)?.headers;
     const formData = await request.formData();
     const intent = formData.get('intent');
 
     switch (intent) {
         case 'delete': {
-            try {
-                await deleteAccount(auth.accessToken);
-            } catch (err) {
-                return {
-                    intent: 'delete' as const,
-                    error: err instanceof Error ? err.message : 'Failed to delete account.',
-                };
-            }
+            const failed = await attempt('delete', 'Failed to delete account.', () =>
+                deleteAccount(auth.accessToken),
+            );
+            if (failed) return failed;
             return redirect('/', { headers: { 'Set-Cookie': await destroySession(session) } });
         }
 
@@ -78,25 +83,20 @@ export const action = async ({ request }: Route.ActionArgs) => {
             });
             if (!result.success) return { intent, error: result.error.issues[0].message } as const;
 
-            try {
+            return attempt(intent, 'Failed to update username.', async () => {
                 const payload = await updateUsername(auth.accessToken, result.data.newUsername);
                 session.set('username', payload.username);
                 return redirectWithToast('Username updated successfully.', {
                     'Set-Cookie': await commitSession(session),
                 });
-            } catch (err) {
-                return {
-                    intent,
-                    error: err instanceof Error ? err.message : 'Failed to update username.',
-                } as const;
-            }
+            });
         }
 
         case 'email': {
             const result = updateEmailSchema.safeParse({ newEmail: formData.get('newEmail') });
             if (!result.success) return { intent, error: result.error.issues[0].message } as const;
 
-            try {
+            return attempt(intent, 'Failed to update email.', async () => {
                 const payload = await updateEmail(auth.accessToken, result.data.newEmail);
                 return redirectWithToast(
                     payload.emailConfirmed
@@ -104,12 +104,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
                         : 'Email updated. Please re-confirm your new address.',
                     refreshHeaders,
                 );
-            } catch (err) {
-                return {
-                    intent,
-                    error: err instanceof Error ? err.message : 'Failed to update email.',
-                } as const;
-            }
+            });
         }
 
         case 'profile': {
@@ -120,7 +115,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
             });
             if (!result.success) return { intent, error: result.error.issues[0].message } as const;
 
-            try {
+            return attempt(intent, 'Failed to update profile.', async () => {
                 await updateProfile(
                     auth.accessToken,
                     result.data.firstName,
@@ -128,12 +123,7 @@ export const action = async ({ request }: Route.ActionArgs) => {
                     result.data.dateOfBirth,
                 );
                 return redirectWithToast('Profile updated successfully.', refreshHeaders);
-            } catch (err) {
-                return {
-                    intent,
-                    error: err instanceof Error ? err.message : 'Failed to update profile.',
-                } as const;
-            }
+            });
         }
 
         case 'password': {
@@ -144,19 +134,14 @@ export const action = async ({ request }: Route.ActionArgs) => {
             });
             if (!result.success) return { intent, error: result.error.issues[0].message } as const;
 
-            try {
+            return attempt(intent, 'Failed to update password.', async () => {
                 await updatePassword(
                     auth.accessToken,
                     result.data.currentPassword,
                     result.data.newPassword,
                 );
                 return redirectWithToast('Password changed successfully.', refreshHeaders);
-            } catch (err) {
-                return {
-                    intent,
-                    error: err instanceof Error ? err.message : 'Failed to update password.',
-                } as const;
-            }
+            });
         }
 
         default:
