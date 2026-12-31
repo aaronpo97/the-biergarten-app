@@ -4,6 +4,7 @@ import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from 'react-leaf
 import 'leaflet/dist/leaflet.css';
 import { srmHex, srmName } from '../../../utils/srm-colour';
 import type { RegionMapPoint } from '../../../utils/region-points';
+import { OSM_ATTRIBUTION, OSM_TILE_URL } from '../../../../../utils/osm-tiles';
 
 const WORLD_CENTER: [number, number] = [25, 5];
 const WORLD_ZOOM = 2;
@@ -43,10 +44,7 @@ const RegionStyleMap = ({ points, selectedCode, onSelect }: RegionStyleMapProps)
         scrollWheelZoom={false}
         className="relative z-0 aspect-[2/1] min-h-64 max-h-[27.5rem] w-full rounded-[0.625rem]"
     >
-        <TileLayer
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        />
+        <TileLayer attribution={OSM_ATTRIBUTION} url={OSM_TILE_URL} />
         <FlyToSelected points={points} selectedCode={selectedCode} />
         {points.map((point) => {
             const selected = point.region.code === selectedCode;
