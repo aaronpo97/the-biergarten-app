@@ -209,10 +209,8 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
     }, [loadedPage]);
 
     const stripItems: TrendingStripItem[] = useMemo(() => {
-        const sorted = [...allBeers].sort((a, b) =>
-            stripMode === 'trending'
-                ? b.weeklyCheckIns - a.weeklyCheckIns
-                : a.addedDaysAgo - b.addedDaysAgo,
+        const sorted = [...allBeers].sort(
+            SORT_COMPARATORS[stripMode === 'trending' ? 'trending' : 'newest'],
         );
         return sorted.slice(0, 4).map((beer) => ({
             id: beer.id,
@@ -250,19 +248,9 @@ const Beers = ({ loaderData }: Route.ComponentProps) => {
     // Want-to-try has no backend yet (BEER_HANDOFF.md), so the list lives in local state.
     const handleToggleWantToTry = (id: string) => {
         if (!requireLoggedIn(loggedIn, 'Sign in to save beers to your want-to-try list.')) return;
-        setWantToTryIds((prev) => {
-            const next = new Set(prev);
-            const willAdd = !next.has(id);
-            if (willAdd) {
-                next.add(id);
-            } else {
-                next.delete(id);
-            }
-            showSuccessToast(
-                willAdd ? 'Added to your want-to-try list.' : 'Removed from your list.',
-            );
-            return next;
-        });
+        const willAdd = !wantToTryIds.has(id);
+        toggleInSet(setWantToTryIds)(id);
+        showSuccessToast(willAdd ? 'Added to your want-to-try list.' : 'Removed from your list.');
     };
 
     return (
