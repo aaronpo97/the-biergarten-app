@@ -38,7 +38,7 @@ internal class Program
         if (app.Environment.IsEnvironment("Testing"))
             app.MapTestOnlyEndpoints();
 
-        // Easter egg, carried over from earlier versions of the Biergarten App.
+        // This endpoint is a joke from earlier versions of the Biergarten App.
         app.Map(
                 "/teapot",
                 () =>

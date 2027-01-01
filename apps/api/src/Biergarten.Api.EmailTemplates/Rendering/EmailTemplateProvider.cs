@@ -6,9 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Api.EmailTemplates.Rendering;
 
-/// <summary>
-///     Service for rendering Razor email templates to HTML using HtmlRenderer.
-/// </summary>
+/// <summary>Renders Razor email templates to HTML with <see cref="HtmlRenderer" />.</summary>
 public class EmailTemplateProvider(IServiceProvider serviceProvider, ILoggerFactory loggerFactory)
     : IEmailTemplateProvider
 {
@@ -43,8 +41,7 @@ public class EmailTemplateProvider(IServiceProvider serviceProvider, ILoggerFact
     }
 
     /// <summary>
-    ///     Creates a scoped <see cref="HtmlRenderer" />, dispatches the render onto its renderer
-    ///     thread, and returns the resulting HTML string.
+    ///     Renders a component to HTML on the thread of a new <see cref="HtmlRenderer" />.
     /// </summary>
     private async Task<string> RenderComponentAsync<TComponent>(
         Dictionary<string, object?> parameters

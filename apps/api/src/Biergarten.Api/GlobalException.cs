@@ -8,13 +8,12 @@ using ValidationException = FluentValidation.ValidationException;
 namespace Biergarten.Api;
 
 /// <summary>
-///     MVC exception filter that converts unhandled exceptions raised by controller actions
-///     into consistent JSON error responses with appropriate HTTP status codes.
+///     Converts unhandled exceptions from controller actions into JSON error responses.
 /// </summary>
 public class GlobalExceptionFilter(ILogger<GlobalExceptionFilter> logger) : IExceptionFilter
 {
     /// <summary>
-    ///     Maps an exception type to the HTTP status code its message should be reported under.
+    ///     The HTTP status code for each exception type whose message the response contains.
     /// </summary>
     private static readonly Dictionary<Type, int> StatusCodesByExceptionType = new()
     {
@@ -26,13 +25,12 @@ public class GlobalExceptionFilter(ILogger<GlobalExceptionFilter> logger) : IExc
     };
 
     /// <summary>
-    ///     Logs the exception and sets <see cref="ExceptionContext.Result" /> to an appropriate
-    ///     error response.
+    ///     Logs the exception and sets <see cref="ExceptionContext.Result" /> to an error response.
     /// </summary>
     /// <remarks>
-    ///     Maps <see cref="ValidationException" /> to 400, <see cref="SqlException" /> to 503,
-    ///     every type in <see cref="StatusCodesByExceptionType" /> to its mapped status, and
-    ///     anything else to 500.
+    ///     <see cref="ValidationException" /> gives 400 and <see cref="SqlException" /> gives 503.
+    ///     Each type in <see cref="StatusCodesByExceptionType" /> gives its own status. All other
+    ///     types give 500.
     /// </remarks>
     public void OnException(ExceptionContext context)
     {

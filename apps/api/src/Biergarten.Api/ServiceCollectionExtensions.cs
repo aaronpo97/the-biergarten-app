@@ -19,13 +19,16 @@ namespace Biergarten.Api;
 
 internal static class ServiceCollectionExtensions
 {
-    /// <summary>The assembly that holds every feature slice (the <c>Features</c> project).</summary>
+    /// <summary>The assembly that contains every feature slice.</summary>
     private static readonly Assembly FeaturesAssembly = typeof(BreweryController).Assembly;
 
     /// <summary>
-    ///     The assemblies scanned for FluentValidation validators and MediatR handlers. One list
-    ///     serves both scans, so a validator added to any slice is registered with its handler.
+    ///     The assemblies that contain FluentValidation validators and MediatR handlers.
     /// </summary>
+    /// <remarks>
+    ///     One list supplies the two scans, so a slice cannot register its handlers without its
+    ///     validators.
+    /// </remarks>
     internal static readonly Assembly[] SliceAssemblies =
     [
         typeof(Program).Assembly,
@@ -40,6 +43,13 @@ internal static class ServiceCollectionExtensions
                 .AddApplicationPart(FeaturesAssembly)
                 .Services;
 
+        /// <summary>
+        ///     Stores the data protection keys in a folder, so that they stay valid after a
+        ///     restart.
+        /// </summary>
+        /// <param name="keysPath">
+        ///     The folder for the keys. If the value is empty, the method changes nothing.
+        /// </param>
         public IServiceCollection AddPersistentDataProtection(string? keysPath)
         {
             if (!string.IsNullOrWhiteSpace(keysPath))
@@ -51,6 +61,13 @@ internal static class ServiceCollectionExtensions
             return services;
         }
 
+        /// <summary>
+        ///     Registers the validators, the handlers and the MediatR pipeline behaviors.
+        /// </summary>
+        /// <remarks>
+        ///     MediatR runs the behaviors in the order of their registration. Exception logging is
+        ///     the outer one.
+        /// </remarks>
         public IServiceCollection AddValidationAndMediatR()
         {
             services

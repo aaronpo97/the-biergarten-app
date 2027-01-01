@@ -9,8 +9,8 @@ using Microsoft.Extensions.Primitives;
 namespace Biergarten.Api.Authentication;
 
 /// <summary>
-///     Custom ASP.NET Core authentication handler that validates bearer JWT access tokens
-///     supplied in the <c>Authorization</c> header against the <c>JWT</c> authentication scheme.
+///     Validates the JWT access token in the <c>Authorization</c> header, for the <c>JWT</c>
+///     authentication scheme.
 /// </summary>
 public class JwtAuthenticationHandler(
     IOptionsMonitor<JwtAuthenticationOptions> options,
@@ -19,15 +19,11 @@ public class JwtAuthenticationHandler(
     ITokenInfrastructure tokenInfrastructure
 ) : AuthenticationHandler<JwtAuthenticationOptions>(options, logger, encoder)
 {
-    /// <summary>
-    ///     Validates the incoming request's bearer JWT access token and produces an
-    ///     authentication result.
-    /// </summary>
+    /// <summary>Validates the access token of the request.</summary>
     /// <remarks>
-    ///     The signing secret is read from <c>ACCESS_TOKEN_SECRET</c> once at startup (see
-    ///     <see cref="JwtAuthenticationOptions.Secret" />) rather than on every request. Fails
-    ///     if the secret is not configured, the <c>Authorization</c> header is missing or not
-    ///     <c>Bearer</c>-scheme, or the token fails validation.
+    ///     Authentication fails when <see cref="JwtAuthenticationOptions.Secret" /> is not set,
+    ///     when the <c>Authorization</c> header is absent or is not a <c>Bearer</c> header, or when
+    ///     the token is invalid.
     /// </remarks>
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -60,10 +56,7 @@ public class JwtAuthenticationHandler(
         }
     }
 
-    /// <summary>
-    ///     Writes a JSON 401 Unauthorized response when authentication fails or is required but
-    ///     not supplied.
-    /// </summary>
+    /// <summary>Writes a JSON response with HTTP 401 Unauthorized.</summary>
     protected override async Task HandleChallengeAsync(AuthenticationProperties properties)
     {
         Response.ContentType = "application/json";
@@ -77,15 +70,12 @@ public class JwtAuthenticationHandler(
     }
 }
 
-/// <summary>
-///     Options for the <c>JWT</c> authentication scheme handled by
-///     <see cref="JwtAuthenticationHandler" />.
-/// </summary>
+/// <summary>The options of the <c>JWT</c> authentication scheme.</summary>
 public class JwtAuthenticationOptions : AuthenticationSchemeOptions
 {
     /// <summary>
-    ///     The <c>ACCESS_TOKEN_SECRET</c> used to validate incoming JWTs, resolved once at
-    ///     startup.
+    ///     Gets or sets the value of <c>ACCESS_TOKEN_SECRET</c> that validates tokens.
     /// </summary>
+    /// <remarks>The application reads the value one time, at startup.</remarks>
     public string? Secret { get; set; }
 }

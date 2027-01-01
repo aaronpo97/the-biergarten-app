@@ -9,10 +9,10 @@ internal static class TestOnlyEndpoints
     extension(WebApplication app)
     {
         /// <summary>
-        ///     Maps endpoints that exist only to support integration tests (see
-        ///     <c>Biergarten.Api.Specs</c>) and are never registered outside the <c>Testing</c>
-        ///     environment.
+        ///     Maps the endpoints that only the integration tests in <c>Biergarten.Api.Specs</c>
+        ///     use.
         /// </summary>
+        /// <remarks>Call this method only in the <c>Testing</c> environment.</remarks>
         public void MapTestOnlyEndpoints()
         {
             app.MapGet(

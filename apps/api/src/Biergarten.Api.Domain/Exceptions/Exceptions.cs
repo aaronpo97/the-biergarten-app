@@ -1,48 +1,44 @@
 namespace Biergarten.Api.Domain.Exceptions;
 
 /// <summary>
-///     Thrown when a resource conflict occurs (e.g. duplicate username, email already
-///     in use). Maps to HTTP 409 Conflict.
+///     The exception that is thrown when a resource conflict occurs, for example a duplicate
+///     username.
 /// </summary>
+/// <remarks>The API returns HTTP 409 Conflict.</remarks>
 public class ConflictException(string message) : Exception(message);
 
-/// <summary>
-///     Thrown when a requested resource is not found. Maps to HTTP 404 Not Found.
-/// </summary>
+/// <summary>The exception that is thrown when a requested resource does not exist.</summary>
+/// <remarks>The API returns HTTP 404 Not Found.</remarks>
 public class NotFoundException(string message) : Exception(message);
 
-/// <summary>
-///     Thrown when authentication fails or is required. Maps to HTTP 401 Unauthorized.
-/// </summary>
+/// <summary>The exception that is thrown when authentication fails or is absent.</summary>
+/// <remarks>The API returns HTTP 401 Unauthorized.</remarks>
 public class UnauthorizedException(string message) : Exception(message);
 
 /// <summary>
-///     Thrown when an authenticated user lacks permission to access a resource. Maps to
-///     HTTP 403 Forbidden.
+///     The exception that is thrown when an authenticated user does not have permission for a
+///     resource.
 /// </summary>
+/// <remarks>The API returns HTTP 403 Forbidden.</remarks>
 public class ForbiddenException(string message) : Exception(message);
 
-/// <summary>
-///     Thrown when business rule validation fails (distinct from FluentValidation's
-///     <see cref="FluentValidation.ValidationException" />). Maps to HTTP 400 Bad Request.
-/// </summary>
+/// <summary>The exception that is thrown when a request breaks a business rule.</summary>
+/// <remarks>
+///     The API returns HTTP 400 Bad Request. Field rules use
+///     <c>FluentValidation.ValidationException</c> instead.
+/// </remarks>
 public class ValidationException(string message) : Exception(message);
 
 /// <summary>
-///     Thrown when code or data breaks a rule that the application relies on. Surfaces as HTTP
-///     500 Internal Server Error with a generic message.
+///     The exception that is thrown when code or data breaks a rule that the application relies on.
 /// </summary>
+/// <remarks>The API returns HTTP 500 Internal Server Error with a generic message.</remarks>
 public class InvariantViolationException(string message) : Exception(message);
 
-/// <summary>
-///     Thrown at startup when a setting is invalid. Surfaces as HTTP 500 Internal Server Error
-///     with a generic message.
-/// </summary>
+/// <summary>The exception that is thrown at startup when a setting is invalid.</summary>
 public class ConfigurationException(string message) : Exception(message);
 
-/// <summary>
-///     Thrown when an email cannot be delivered through SMTP. Surfaces as HTTP 500 Internal
-///     Server Error with a generic message.
-/// </summary>
+/// <summary>The exception that is thrown when SMTP cannot deliver an email.</summary>
+/// <remarks>The API returns HTTP 500 Internal Server Error with a generic message.</remarks>
 public class EmailDeliveryException(string message, Exception innerException)
     : Exception(message, innerException);
