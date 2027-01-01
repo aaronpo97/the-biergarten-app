@@ -1,9 +1,7 @@
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
-/// <summary>
-///     A <see cref="DelegatingHandler" /> that holds each request until <paramref name="throttle" />
-///     releases it, for use against rate-limited third-party APIs (Nominatim, Wikipedia).
-/// </summary>
+/// <summary>Holds each request until <paramref name="throttle" /> releases it.</summary>
+/// <remarks>Use this handler for APIs with a rate limit, such as Nominatim and Wikipedia.</remarks>
 public sealed class RateLimitingHandler(RequestThrottle throttle) : DelegatingHandler
 {
     protected override async Task<HttpResponseMessage> SendAsync(

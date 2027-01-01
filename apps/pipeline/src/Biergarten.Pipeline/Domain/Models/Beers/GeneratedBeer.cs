@@ -2,8 +2,12 @@ using System.Text.Json.Serialization;
 
 namespace Biergarten.Pipeline.Domain.Models.Beers;
 
-/// <summary>LLM-generated beer name, description, and strength figures.</summary>
-/// <remarks>Property order is pinned via <see cref="System.Text.Json.Serialization.JsonPropertyOrderAttribute" /> to match the prompt's expected response shape.</remarks>
+/// <summary>The name, description and strength of a beer from the model.</summary>
+/// <remarks>
+///     Property order is fixed with
+///     <see cref="System.Text.Json.Serialization.JsonPropertyOrderAttribute" />, so that it matches
+///     the response shape in the prompt.
+/// </remarks>
 /// <param name="Abv">Alcohol by volume, as a percentage.</param>
 /// <param name="Ibu">International Bitterness Units.</param>
 public sealed record GeneratedBeer(

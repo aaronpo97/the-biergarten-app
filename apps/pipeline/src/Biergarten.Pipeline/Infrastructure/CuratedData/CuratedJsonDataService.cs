@@ -7,7 +7,9 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 
-/// <summary>Loads curated reference data from the JSON files at <see cref="CuratedDataFilePaths" />, caching each file's result after first load.</summary>
+/// <summary>
+///     Loads curated reference data from JSON files and caches the result of each file.
+/// </summary>
 public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICuratedDataService
 {
     private const string WikipediaIdPrefix = "wp:";
@@ -29,14 +31,17 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     private Dictionary<string, WikidataCountryDto>? _wikidataNames;
 
     /// <summary>
-    ///     Validates the locations and citations files against their JSON Schemas, then reads the
-    ///     cities and joins each citation ID to its entry in the citations file.
+    ///     Validates the locations and citations files against their JSON Schemas and returns the
+    ///     cities.
     /// </summary>
-    /// <exception cref="FileNotFoundException">Thrown when a data file or a schema file does not exist.</exception>
+    /// <remarks>The method joins each citation ID to its entry in the citations file.</remarks>
+    /// <exception cref="FileNotFoundException">
+    ///     Thrown when a data file or a schema file does not exist.
+    /// </exception>
     /// <exception cref="InvalidDataException">
-    ///     Thrown when either file does not match its schema, a Wikipedia citation ID does not agree
-    ///     with its language, revision ID and permalink, or a city refers to a citation ID that the
-    ///     citations file does not hold.
+    ///     Thrown when a file does not match its schema, or when a city refers to an unknown
+    ///     citation ID. This exception also occurs when the ID of a Wikipedia citation does not
+    ///     agree with its language, revision ID and permalink.
     /// </exception>
     public IReadOnlyList<City> LoadCities()
     {
@@ -187,8 +192,12 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return JsonDocument.Parse(stream);
     }
 
-    /// <exception cref="FileNotFoundException">Thrown when the personas file does not exist.</exception>
-    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON array.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     Thrown when the personas file does not exist.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the root of the file is not a JSON array.
+    /// </exception>
     public IReadOnlyList<UserPersona> LoadPersonas()
     {
         if (_personas is not null)
@@ -210,10 +219,16 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return _personas;
     }
 
-    /// <returns>Forename entries keyed by ISO 3166-1 alpha-2 country code; entries with no usable name text are dropped.</returns>
-    /// <exception cref="FileNotFoundException">Thrown when the forenames file or the Wikidata names file does not exist.</exception>
+    /// <returns>
+    ///     The forenames for each ISO 3166-1 alpha-2 country code. The result does not contain
+    ///     entries with an empty name.
+    /// </returns>
+    /// <exception cref="FileNotFoundException">
+    ///     Thrown when the forenames file or the Wikidata names file does not exist.
+    /// </exception>
     /// <exception cref="InvalidDataException">
-    ///     Thrown when either file is invalid, or when both files hold forenames for the same country.
+    ///     Thrown when a file is invalid, or when the two files contain forenames for the same
+    ///     country.
     /// </exception>
     public IReadOnlyDictionary<string, IReadOnlyList<ForenameEntry>> LoadForenamesByCountry()
     {
@@ -249,10 +264,16 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return _forenames;
     }
 
-    /// <returns>Surnames keyed by ISO 3166-1 alpha-2 country code; entries with no usable name text are dropped.</returns>
-    /// <exception cref="FileNotFoundException">Thrown when the surnames file or the Wikidata names file does not exist.</exception>
+    /// <returns>
+    ///     The surnames for each ISO 3166-1 alpha-2 country code. The result does not contain
+    ///     entries with an empty name.
+    /// </returns>
+    /// <exception cref="FileNotFoundException">
+    ///     Thrown when the surnames file or the Wikidata names file does not exist.
+    /// </exception>
     /// <exception cref="InvalidDataException">
-    ///     Thrown when either file is invalid, or when both files hold surnames for the same country.
+    ///     Thrown when a file is invalid, or when the two files contain surnames for the same
+    ///     country.
     /// </exception>
     public IReadOnlyDictionary<string, IReadOnlyList<string>> LoadSurnamesByCountry()
     {
@@ -332,8 +353,12 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         return _wikidataNames;
     }
 
-    /// <exception cref="FileNotFoundException">Thrown when the beer styles file does not exist.</exception>
-    /// <exception cref="InvalidDataException">Thrown when the file's root is not a JSON array.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     Thrown when the beer styles file does not exist.
+    /// </exception>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when the root of the file is not a JSON array.
+    /// </exception>
     public IReadOnlyList<BeerStyle> LoadBeerStyles()
     {
         if (_beerStyles is not null)
@@ -370,8 +395,11 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
     private static string FirstOrEmpty(List<string>? romanized, List<string>? localized) =>
         romanized?.FirstOrDefault() ?? localized?.FirstOrDefault() ?? string.Empty;
 
-    // The city and citation DTOs are non-nullable where the JSON Schema requires the field:
-    // LoadCities validates each document before it deserializes it.
+    /// <summary>One city in the locations file.</summary>
+    /// <remarks>
+    ///     Required fields are not nullable here and in <see cref="CitationDto" />, because
+    ///     <see cref="LoadCities" /> validates each file before it deserializes the file.
+    /// </remarks>
     private sealed record CityDto(
         string City,
         string StateProvince,
@@ -394,8 +422,12 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
         List<string> Sources
     );
 
-    /// <param name="Language">Set for Wikipedia revisions only.</param>
-    /// <param name="RevisionId">Set for Wikipedia revisions only.</param>
+    /// <param name="Language">
+    ///     The value is <see langword="null" /> for sources that are not Wikipedia revisions.
+    /// </param>
+    /// <param name="RevisionId">
+    ///     The value is <see langword="null" /> for sources that are not Wikipedia revisions.
+    /// </param>
     private sealed record CitationDto(
         string Title,
         string? Language,
@@ -422,7 +454,10 @@ public sealed class CuratedJsonDataService(CuratedDataFilePaths paths) : ICurate
 
     private sealed record SurnameDto(List<string>? Romanized, List<string>? Localized);
 
-    /// <summary>The names for one country. A list is absent when the vendored file covers that list.</summary>
+    /// <summary>The names for one country.</summary>
+    /// <remarks>
+    ///     If the other curated file contains a list for the country, that list is absent here.
+    /// </remarks>
     private sealed record WikidataCountryDto(
         List<WikidataForenameDto>? Forenames = null,
         List<WikidataSurnameDto>? Surnames = null

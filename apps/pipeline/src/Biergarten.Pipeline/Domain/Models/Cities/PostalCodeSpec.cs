@@ -1,11 +1,20 @@
 namespace Biergarten.Pipeline.Domain.Models.Cities;
 
-/// <summary>Describes how postal codes are formatted for a city, exported for downstream address generation.</summary>
-/// <param name="CountryFormatRegex">Regex the postal code follows at the country level.</param>
-/// <param name="CityRegexes">Regexes narrowing the format further for this specific city, if any are known.</param>
-/// <param name="Examples">Sample real-world postal codes for the city.</param>
-/// <param name="Method">Provenance: how the city regexes were derived, for example <c>radius, r=25km (full)</c>.</param>
-/// <param name="Sources">Provenance citations for the country format and the city regexes.</param>
+/// <summary>
+///     The format of the postal codes of a city, for address generation after the export.
+/// </summary>
+/// <param name="CountryFormatRegex">
+///     The regular expression for all postal codes of the country.
+/// </param>
+/// <param name="CityRegexes">
+///     The regular expressions for the postal codes of this city. The list is empty when none are
+///     known.
+/// </param>
+/// <param name="Examples">Real postal codes of the city.</param>
+/// <param name="Method">
+///     The method that gave the city expressions, for example <c>radius, r=25km (full)</c>.
+/// </param>
+/// <param name="Sources">The citations for the country format and the city expressions.</param>
 public sealed record PostalCodeSpec(
     string CountryFormatRegex,
     IReadOnlyList<string> CityRegexes,
@@ -14,6 +23,6 @@ public sealed record PostalCodeSpec(
     IReadOnlyList<Citation> Sources
 )
 {
-    /// <summary>A spec with no format information or sources.</summary>
+    /// <summary>Gets a specification with no format data and no sources.</summary>
     public static PostalCodeSpec Empty { get; } = new(string.Empty, [], [], string.Empty, []);
 }

@@ -1,6 +1,6 @@
 namespace Biergarten.Pipeline.Infrastructure.Addresses;
 
-/// <summary>Returns a fixed placeholder address for every lookup, for use without network access.</summary>
+/// <summary>Returns the same address for each lookup, and does not use the network.</summary>
 public sealed class MockAddressService : IAddressService
 {
     /// <inheritdoc />

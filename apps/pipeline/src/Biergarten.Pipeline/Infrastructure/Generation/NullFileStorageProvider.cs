@@ -2,7 +2,7 @@ using Biergarten.Storage;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
-/// <summary>Discards every upload and delete without touching storage, for pipeline runs where avatar content does not matter.</summary>
+/// <summary>Ignores each upload and delete, for runs that do not need avatar images.</summary>
 public sealed class NullFileStorageProvider : IFileStorageProvider
 {
     /// <inheritdoc />
@@ -17,7 +17,9 @@ public sealed class NullFileStorageProvider : IFileStorageProvider
     public Task DeleteAsync(string key, CancellationToken cancellationToken = default) =>
         Task.CompletedTask;
 
-    /// <exception cref="NotSupportedException">Always thrown; this provider has no backing storage to generate a URL against.</exception>
+    /// <exception cref="NotSupportedException">
+    ///     Thrown on each call, because this provider stores no objects.
+    /// </exception>
     /// <inheritdoc />
     public string GetPresignedUrl(string key, TimeSpan expiresIn) =>
         throw new NotSupportedException(

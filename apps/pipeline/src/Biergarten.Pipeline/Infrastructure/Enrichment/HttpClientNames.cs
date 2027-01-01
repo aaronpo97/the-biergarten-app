@@ -1,14 +1,18 @@
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
-/// <summary>Named <see cref="IHttpClientFactory" /> client registrations used by the pipeline.</summary>
+/// <summary>The names of the <see cref="IHttpClientFactory" /> clients of the pipeline.</summary>
 public static class HttpClientNames
 {
-    /// <summary>The client fitted with <see cref="RateLimitingHandler" />, for calls to Nominatim and Wikipedia.</summary>
+    /// <summary>
+    ///     The client with <see cref="RateLimitingHandler" />, for requests to Nominatim and
+    ///     Wikipedia.
+    /// </summary>
     public const string RateLimited = "rate-limited";
 
-    /// <summary>
-    ///     User-Agent header value sent on <see cref="RateLimited" /> requests. Wikimedia and
-    ///     Nominatim policies ask for a contact URL; clients without one get lower rate limits.
-    /// </summary>
+    /// <summary>The User-Agent header of <see cref="RateLimited" /> requests.</summary>
+    /// <remarks>
+    ///     The Wikimedia and Nominatim policies ask for a contact URL. A client without one gets
+    ///     lower rate limits.
+    /// </remarks>
     public const string UserAgent = "biergarten-pipeline/1.0 (https://thebiergarten.app)";
 }

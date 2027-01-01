@@ -1,13 +1,13 @@
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
 /// <summary>
-///     Spaces calls so at least <paramref name="minimumInterval" /> elapses between the start of
-///     one and the next, across every <see cref="RateLimitingHandler" /> that shares it.
+///     Keeps a minimum of <paramref name="minimumInterval" /> between the starts of two calls.
 /// </summary>
 /// <remarks>
-///     Register one instance as a singleton. <see cref="IHttpClientFactory" /> rebuilds its
-///     handler chains periodically, so spacing state kept on a handler would reset with each
-///     rebuild and let the next request through early.
+///     The limit applies to all <see cref="RateLimitingHandler" /> instances that share this
+///     object. Register one instance as a singleton. <see cref="IHttpClientFactory" /> replaces its
+///     handlers at intervals. If a handler kept the time of the last call, a new handler would
+///     release the next request too early.
 /// </remarks>
 public sealed class RequestThrottle(TimeSpan minimumInterval, TimeProvider timeProvider)
 {
@@ -15,8 +15,8 @@ public sealed class RequestThrottle(TimeSpan minimumInterval, TimeProvider timeP
     private long _lastRequestTicks;
 
     /// <summary>
-    ///     Waits until the interval since the previous call has elapsed, then records this call's
-    ///     start.
+    ///     Waits until the interval after the previous call is complete, then records the start of
+    ///     this call.
     /// </summary>
     public async Task WaitAsync(CancellationToken cancellationToken)
     {

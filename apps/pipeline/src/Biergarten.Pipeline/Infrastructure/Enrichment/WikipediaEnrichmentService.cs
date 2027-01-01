@@ -6,18 +6,23 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
-/// <summary>Where <see cref="WikipediaEnrichmentService" /> keeps its revision cache.</summary>
-/// <param name="Directory">Root of the cache; files are stored as <c>&lt;lang&gt;/&lt;revid&gt;.json</c>.</param>
+/// <summary>
+///     The location of the revision cache of <see cref="WikipediaEnrichmentService" />.
+/// </summary>
+/// <param name="Directory">
+///     The root folder of the cache. The file names are <c>&lt;lang&gt;/&lt;revid&gt;.json</c>.
+/// </param>
 public sealed record WikipediaCacheOptions(string Directory)
 {
-    /// <summary>The git-ignored <c>.cache/wikipedia</c> folder under the working directory.</summary>
+    /// <summary>Gets the <c>.cache/wikipedia</c> folder in the working directory.</summary>
+    /// <remarks>Git ignores this folder.</remarks>
     public static WikipediaCacheOptions Default { get; } = new(Path.Combine(".cache", "wikipedia"));
 }
 
 /// <summary>
-///     Builds a city's context from the exact Wikipedia revisions its curated sources cite, read
-///     through a file cache keyed by language and revision ID.
+///     Gets the context of a city from the exact Wikipedia revisions that its curated sources cite.
 /// </summary>
+/// <remarks>The key of the file cache is the language and the revision ID.</remarks>
 public sealed partial class WikipediaEnrichmentService(
     IHttpClientFactory httpClientFactory,
     WikipediaCacheOptions cacheOptions,
@@ -30,7 +35,8 @@ public sealed partial class WikipediaEnrichmentService(
         PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
     };
 
-    /// <summary>Extracts already read this run; country articles repeat across many cities.</summary>
+    /// <summary>The extracts that this run already read.</summary>
+    /// <remarks>Many cities use the same country articles.</remarks>
     private readonly Dictionary<WikipediaRevision, string> _memory = [];
 
     /// <inheritdoc />
@@ -111,7 +117,7 @@ public sealed partial class WikipediaEnrichmentService(
         {
             HttpClient client = httpClientFactory.CreateClient(HttpClientNames.RateLimited);
             using HttpRequestMessage request = new(HttpMethod.Get, url);
-            // The named client defaults to JSON; this endpoint serves the revision as HTML.
+            // The client asks for JSON by default, but this endpoint supplies HTML.
             request.Headers.Accept.ParseAdd("text/html");
             using HttpResponseMessage response = await client.SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode is false)
@@ -152,9 +158,12 @@ public sealed partial class WikipediaEnrichmentService(
         return text;
     }
 
-    // Cache faults are designed fallbacks (project rule "Errors and fallbacks"): a corrupt,
-    // mismatched or unreadable entry is a miss and the revision is fetched again; a failed write
-    // still returns the fetched text. Both log at warn level because they hide a fault.
+    /// <summary>Reads a cached extract, or returns <see langword="null" /> for a miss.</summary>
+    /// <remarks>
+    ///     Cache faults are designed fallbacks. If an entry is corrupt, incorrect or not readable,
+    ///     the service gets the revision again. If a write fails, the service still returns the
+    ///     text. Each fallback writes a warning to the log, because it hides a fault.
+    /// </remarks>
     private async Task<string?> TryReadCacheAsync(
         string path,
         WikipediaRevision revision,
@@ -199,7 +208,8 @@ public sealed partial class WikipediaEnrichmentService(
         CancellationToken cancellationToken
     )
     {
-        // A unique name per write, so concurrent runs that cache the same revision do not collide.
+        // Each write uses a unique name, so that two runs can cache the same revision at the same
+        // time.
         string temporary = $"{path}.{Path.GetRandomFileName()}.tmp";
         try
         {
@@ -221,7 +231,8 @@ public sealed partial class WikipediaEnrichmentService(
         }
         finally
         {
-            // After a cancelled or failed write the partial file must not stay in the cache folder.
+            // If a write fails or is cancelled, the incomplete file must not stay in the cache
+            // folder.
             TryDelete(temporary);
         }
     }

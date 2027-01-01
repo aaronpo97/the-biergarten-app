@@ -1,9 +1,9 @@
 namespace Biergarten.Pipeline.Domain.Models.Beers;
 
-/// <summary>A fully generated beer ready for export, combining its brewery, style, generated content, and provenance.</summary>
-/// <param name="BreweryId">Identifier of the exported <c>Generated.Brewery</c> row the beer belongs to.</param>
-/// <param name="Style">The reference style the beer was generated for; exported by name to resolve the style row.</param>
-/// <param name="GenerationRequestId">Identifier of the request that generated the record.</param>
+/// <summary>A generated beer that is ready for export.</summary>
+/// <param name="BreweryId">The ID of the exported <c>Generated.Brewery</c> row of the beer.</param>
+/// <param name="Style">The style of the beer. The export finds the style row by name.</param>
+/// <param name="GenerationRequestId">The ID of the request that generated the record.</param>
 public sealed record BeerRecord(
     int BreweryId,
     BeerStyle Style,

@@ -4,7 +4,7 @@ using Biergarten.Storage;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
-/// <summary>Provisions a user account by generating a seed password hash and a procedurally generated avatar image.</summary>
+/// <summary>Creates user accounts with a random password and a generated avatar image.</summary>
 public sealed class UserAccountProvisioner(
     IPasswordInfrastructure passwordInfrastructure,
     IFileStorageProvider fileStorageProvider

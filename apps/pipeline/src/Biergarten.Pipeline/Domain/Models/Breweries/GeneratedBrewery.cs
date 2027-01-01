@@ -2,8 +2,14 @@ using System.Text.Json.Serialization;
 
 namespace Biergarten.Pipeline.Domain.Models.Breweries;
 
-/// <summary>LLM-generated brewery name and description, in both English and the local language.</summary>
-/// <remarks>Property order is pinned via <see cref="System.Text.Json.Serialization.JsonPropertyOrderAttribute" /> to match the prompt's expected response shape.</remarks>
+/// <summary>
+///     The name and description of a brewery from the model, in English and in the local language.
+/// </summary>
+/// <remarks>
+///     Property order is fixed with
+///     <see cref="System.Text.Json.Serialization.JsonPropertyOrderAttribute" />, so that it matches
+///     the response shape in the prompt.
+/// </remarks>
 public sealed record GeneratedBrewery(
     [property: JsonPropertyName("name_en")] [property: JsonPropertyOrder(0)] string NameEn,
     [property: JsonPropertyName("description_en")]

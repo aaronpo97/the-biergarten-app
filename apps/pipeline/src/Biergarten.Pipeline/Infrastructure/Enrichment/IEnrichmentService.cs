@@ -2,11 +2,17 @@ using Biergarten.Pipeline.Domain.Models.Cities;
 
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
-/// <summary>Produces the text of a city's cited sources, used as LLM context when generating content.</summary>
+/// <summary>
+///     Gets the text of the cited sources of a city, which is the context for the model.
+/// </summary>
 public interface IEnrichmentService
 {
-    /// <returns>One extract per entry in <see cref="City.Sources" />, in the same order.</returns>
-    /// <exception cref="EnrichmentException">Thrown when the city has no sources or a source cannot be read.</exception>
+    /// <returns>
+    ///     One extract for each entry in <see cref="City.Sources" />, in the same order.
+    /// </returns>
+    /// <exception cref="EnrichmentException">
+    ///     Thrown when the city has no sources, or when the service cannot read a source.
+    /// </exception>
     Task<IReadOnlyList<SourceExtract>> GetLocationContextAsync(
         City city,
         CancellationToken cancellationToken = default

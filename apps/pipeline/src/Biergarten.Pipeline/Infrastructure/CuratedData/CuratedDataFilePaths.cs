@@ -1,12 +1,20 @@
 namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 
-/// <summary>File system paths to the curated JSON data files consumed by <see cref="CuratedJsonDataService" />.</summary>
-/// <param name="CitationsPath">The citation table that the citation IDs in <paramref name="LocationsPath" /> refer to.</param>
-/// <param name="LocationsSchemaPath">The JSON Schema that <paramref name="LocationsPath" /> must match.</param>
-/// <param name="CitationsSchemaPath">The JSON Schema that <paramref name="CitationsPath" /> must match.</param>
+/// <summary>
+///     The paths of the curated JSON files that <see cref="CuratedJsonDataService" /> reads.
+/// </summary>
+/// <param name="CitationsPath">
+///     The citations file. The citation IDs in <paramref name="LocationsPath" /> refer to it.
+/// </param>
+/// <param name="LocationsSchemaPath">
+///     The JSON Schema that <paramref name="LocationsPath" /> must match.
+/// </param>
+/// <param name="CitationsSchemaPath">
+///     The JSON Schema that <paramref name="CitationsPath" /> must match.
+/// </param>
 /// <param name="WikidataNamesPath">
-///     The Wikidata names for countries that <paramref name="ForenamesPath" /> or
-///     <paramref name="SurnamesPath" /> does not cover.
+///     The Wikidata names for the countries that are not in <paramref name="ForenamesPath" /> or
+///     <paramref name="SurnamesPath" />.
 /// </param>
 public sealed record CuratedDataFilePaths(
     string LocationsPath,
@@ -20,7 +28,10 @@ public sealed record CuratedDataFilePaths(
     string BeerStylesPath
 )
 {
-    /// <summary>Paths resolved relative to the working directory, matching the layout under <c>Infrastructure/CuratedData/Json</c>.</summary>
+    /// <summary>
+    ///     Gets the paths below <c>Infrastructure/CuratedData/Json</c>, relative to the working
+    ///     directory.
+    /// </summary>
     public static CuratedDataFilePaths Default { get; } =
         new(
             Path.Combine("Infrastructure", "CuratedData", "Json", "locations.json"),

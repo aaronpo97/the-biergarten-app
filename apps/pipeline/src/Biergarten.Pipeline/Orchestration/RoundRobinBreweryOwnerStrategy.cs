@@ -2,7 +2,9 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Orchestration;
 
-/// <summary>Gives each brewery to the next user in export order, and starts again after the last user.</summary>
+/// <summary>
+///     Gives each brewery to the next user in export order, and starts again after the last user.
+/// </summary>
 public sealed class RoundRobinBreweryOwnerStrategy : IBreweryOwnerStrategy
 {
     /// <inheritdoc />

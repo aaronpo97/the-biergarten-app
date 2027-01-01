@@ -72,8 +72,8 @@ public class RateLimitingHandlerTests
     [Fact]
     public async Task SendAsync_SpacesRequestsAcrossHandlersSharingAThrottle()
     {
-        // IHttpClientFactory builds a fresh handler on each rebuild; the shared throttle must
-        // still hold the first request through the new handler.
+        // IHttpClientFactory creates a new handler when it replaces the old one. The shared
+        // throttle must also hold the first request through the new handler.
         FakeTimeProvider time = new();
         RequestThrottle throttle = new(TimeSpan.FromSeconds(1), time);
         CountingHandler firstInner = new();

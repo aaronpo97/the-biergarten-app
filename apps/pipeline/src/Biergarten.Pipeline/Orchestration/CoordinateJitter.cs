@@ -3,19 +3,19 @@ using Biergarten.Pipeline.Domain.Models;
 namespace Biergarten.Pipeline.Orchestration;
 
 /// <summary>
-///     Displaces coordinates by a random distance and bearing, so generated breweries do not all
-///     land exactly on their city's centre point.
+///     Moves coordinates by a random distance and direction, so that the breweries of a city are
+///     not all at its centre.
 /// </summary>
 public static class CoordinateJitter
 {
     private const double EarthRadiusKm = 6371.0;
 
-    /// <summary>Default upper bound for <see cref="WithinRange" />'s <c>distanceKm</c>, used by the orchestrator when placing breweries.</summary>
+    /// <summary>The maximum distance between a brewery and the centre of its city.</summary>
     public const int MaxDistanceFromCentreKm = 5;
 
     /// <returns>
-    ///     A point uniformly distributed within a <paramref name="distanceKm" />-kilometre radius of
-    ///     <paramref name="centre" />.
+    ///     A random point within <paramref name="distanceKm" /> kilometres of
+    ///     <paramref name="centre" />. The distribution is uniform over the area.
     /// </returns>
     public static GeoCoordinates WithinRange(GeoCoordinates centre, int distanceKm, Random random)
     {

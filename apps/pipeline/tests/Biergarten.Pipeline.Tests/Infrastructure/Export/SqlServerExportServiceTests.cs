@@ -449,7 +449,10 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
             requestId
         );
 
-    // Exports the Gose style plus one brewery and returns the brewery id and a beer request's id.
+    /// <summary>
+    ///     Exports the Gose style and one brewery, and returns the brewery ID and the ID of a beer
+    ///     request.
+    /// </summary>
     private async Task<(int BreweryId, Guid BeerRequestId)> SeedBreweryAsync(
         SqlServerExportService service
     )

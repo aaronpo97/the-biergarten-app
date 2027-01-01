@@ -1,4 +1,4 @@
 namespace Biergarten.Pipeline.Infrastructure.Options;
 
-/// <summary>Root configuration for a pipeline run, bound from command-line arguments.</summary>
+/// <summary>The configuration of a pipeline run, from the command line.</summary>
 public sealed record ApplicationOptions(GeneratorOptions Generator, PipelineOptions Pipeline);

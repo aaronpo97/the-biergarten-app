@@ -3,7 +3,8 @@ using Json.Schema;
 
 namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 
-/// <summary>The JSON Schemas for the curated locations and citations files, built into one private registry.</summary>
+/// <summary>The JSON Schemas of the curated locations and citations files.</summary>
+/// <remarks>The two schemas share one private registry.</remarks>
 internal sealed class CuratedJsonSchemas
 {
     private const int MaxReportedErrors = 10;
@@ -24,7 +25,9 @@ internal sealed class CuratedJsonSchemas
 
     public JsonSchema Citations { get; }
 
-    /// <exception cref="FileNotFoundException">Thrown when a schema file does not exist.</exception>
+    /// <exception cref="FileNotFoundException">
+    ///     Thrown when a schema file does not exist.
+    /// </exception>
     public static CuratedJsonSchemas Load(string locationsSchemaPath, string citationsSchemaPath)
     {
         BuildOptions options = new() { SchemaRegistry = new SchemaRegistry() };
@@ -34,8 +37,13 @@ internal sealed class CuratedJsonSchemas
         return new CuratedJsonSchemas(locations, citations);
     }
 
-    /// <param name="describe">Turns an instance location into a readable name, for example the city at that index.</param>
-    /// <exception cref="InvalidDataException">Thrown when <paramref name="instance" /> does not match <paramref name="schema" />.</exception>
+    /// <param name="describe">
+    ///     Converts a location in the instance into a readable name, for example the name of a
+    ///     city.
+    /// </param>
+    /// <exception cref="InvalidDataException">
+    ///     Thrown when <paramref name="instance" /> does not match <paramref name="schema" />.
+    /// </exception>
     public static void Validate(
         JsonElement instance,
         JsonSchema schema,

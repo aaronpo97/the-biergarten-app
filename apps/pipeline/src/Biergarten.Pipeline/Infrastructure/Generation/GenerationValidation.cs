@@ -9,24 +9,31 @@ using static System.FormattableString;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
-/// <summary>Validates and parses the raw JSON an LLM returns for generated brewery and user content.</summary>
+/// <summary>
+///     Parses and validates the JSON that a model returns for brewery, user and beer content.
+/// </summary>
 public static class GenerationValidation
 {
-    /// <summary>Default character budget for one text passed to <see cref="PrepareRegionContext" />.</summary>
+    /// <summary>
+    ///     The default maximum number of characters in one text for
+    ///     <see cref="PrepareRegionContext" />.
+    /// </summary>
     public const int DefaultMaxContextChars = 2000;
 
     /// <summary>
-    ///     Character budget for all source extracts in one brewery prompt together. It keeps the
-    ///     prompt, with the system prompt, inside a small local model's context window, where an
-    ///     overflow silently cuts the start of the prompt.
+    ///     The maximum number of characters for all source extracts in one brewery prompt.
     /// </summary>
+    /// <remarks>
+    ///     The limit keeps the full prompt in the context window of a small local model. If a
+    ///     prompt is too long, such a model removes its start and gives no error.
+    /// </remarks>
     public const int DefaultMaxTotalContextChars = 6000;
 
-    /// <summary>
-    ///     The character budget for each of <paramref name="sourceCount" /> extracts: an equal share
-    ///     of <paramref name="totalChars" />, so one long article cannot crowd out the others, and
-    ///     at most <see cref="DefaultMaxContextChars" />.
-    /// </summary>
+    /// <summary>Returns the maximum number of characters for each extract.</summary>
+    /// <remarks>
+    ///     Each extract gets an equal share, so that one long article cannot use all the space. The
+    ///     maximum is <see cref="DefaultMaxContextChars" />.
+    /// </remarks>
     public static int ContextShare(int sourceCount, int totalChars = DefaultMaxTotalContextChars)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(sourceCount);
@@ -36,9 +43,10 @@ public static class GenerationValidation
     private const int TruncationGuardDivisor = 2;
 
     /// <summary>
-    ///     Collapses whitespace in region context text and truncates it to <paramref name="maxChars" />,
-    ///     preferring to cut at the last word boundary rather than mid-word.
+    ///     Replaces each group of white-space characters with one space and cuts the text to
+    ///     <paramref name="maxChars" />.
     /// </summary>
+    /// <remarks>If possible, the cut is at the end of a word.</remarks>
     public static string PrepareRegionContext(
         string regionContext,
         int maxChars = DefaultMaxContextChars
@@ -54,14 +62,14 @@ public static class GenerationValidation
         return normalized + "...";
     }
 
-    /// <summary>
-    ///     Parses and validates an LLM's raw response as brewery content. Tolerates leading prose or
-    ///     code fences before the JSON object, but rejects extra/missing keys, empty fields, and
-    ///     unfilled schema placeholders (for example, a literal <c>"string"</c> value).
-    /// </summary>
+    /// <summary>Parses and validates brewery content.</summary>
+    /// <remarks>
+    ///     Text before the JSON object is permitted. Extra keys, absent keys, empty fields and
+    ///     schema placeholders, for example the value <c>"string"</c>, are errors.
+    /// </remarks>
     /// <returns>
-    ///     <see langword="null" /> and sets <paramref name="brewery" /> on success; otherwise a
-    ///     description of the validation failure, suitable for feeding back to the model.
+    ///     <see langword="null" /> when the content is valid. If the content is invalid, the value
+    ///     is a description of the error that the generator can send to the model.
     /// </returns>
     public static string? ValidateBrewery(
         string raw,
@@ -94,13 +102,11 @@ public static class GenerationValidation
         return null;
     }
 
-    /// <summary>
-    ///     Parses and validates an LLM's raw response as user content, including that
-    ///     <c>activity_weight</c> is numeric and falls within 0 to 1 inclusive.
-    /// </summary>
+    /// <summary>Parses and validates user content.</summary>
+    /// <remarks>The <c>activity_weight</c> must be a number from 0 to 1.</remarks>
     /// <returns>
-    ///     <see langword="null" /> and sets <paramref name="user" /> on success; otherwise a
-    ///     description of the validation failure, suitable for feeding back to the model.
+    ///     <see langword="null" /> when the content is valid. If the content is invalid, the value
+    ///     is a description of the error that the generator can send to the model.
     /// </returns>
     public static string? ValidateUser(string raw, [NotNullWhen(true)] out GeneratedUser? user)
     {
@@ -129,24 +135,24 @@ public static class GenerationValidation
         return null;
     }
 
-    /// <summary>Maximum beer name length, matching <c>Generated.Beer.Name</c>.</summary>
+    /// <summary>The maximum length of a beer name, as in <c>Generated.Beer.Name</c>.</summary>
     public const int MaxBeerNameLength = 100;
 
-    /// <summary>Highest ABV percentage the database accepts, matching <c>CK_GeneratedBeerAbv</c>.</summary>
+    /// <summary>The maximum ABV percentage, as in <c>CK_GeneratedBeerAbv</c>.</summary>
     public const decimal MaxAbv = 67m;
 
-    /// <summary>Highest IBU the database accepts, matching <c>CK_GeneratedBeerIbu</c>.</summary>
+    /// <summary>The maximum IBU, as in <c>CK_GeneratedBeerIbu</c>.</summary>
     public const int MaxIbu = 120;
     private const int AbvDecimalPlaces = 2;
 
-    /// <summary>
-    ///     Parses and validates an LLM's raw response as beer content, including that <c>abv</c> and
-    ///     <c>ibu</c> are numeric, fit the database limits, and fall inside <paramref name="style" />'s
-    ///     ranges where the style defines them.
-    /// </summary>
+    /// <summary>Parses and validates beer content.</summary>
+    /// <remarks>
+    ///     The <c>abv</c> and <c>ibu</c> must be numbers in the limits of the database and in the
+    ///     ranges of <paramref name="style" />.
+    /// </remarks>
     /// <returns>
-    ///     <see langword="null" /> and sets <paramref name="beer" /> on success; otherwise a
-    ///     description of the validation failure, suitable for feeding back to the model.
+    ///     <see langword="null" /> when the content is valid. If the content is invalid, the value
+    ///     is a description of the error that the generator can send to the model.
     /// </returns>
     public static string? ValidateBeer(
         string raw,
@@ -165,8 +171,8 @@ public static class GenerationValidation
             return error;
         if (name.Length > MaxBeerNameLength)
             return $"name must be at most {MaxBeerNameLength} characters, found {name.Length}";
-        // Load.LoadBeers loads one beer per brewery and name. SQL Server compares names without
-        // case or trailing spaces, so this check does too.
+        // Load.LoadBeers loads one beer for each brewery and name. SQL Server ignores case and
+        // trailing spaces in this comparison, so this check also ignores them.
         if (
             usedNames.Any(used =>
                 string.Equals(used.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase)

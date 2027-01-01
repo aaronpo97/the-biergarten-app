@@ -1,9 +1,11 @@
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
-/// <summary>Loads prompt text by name, for use as LLM system prompts.</summary>
+/// <summary>Loads the text of system prompts by name.</summary>
 public interface IPromptDirectory
 {
-    /// <returns>The prompt's full text.</returns>
-    /// <exception cref="FileNotFoundException">Thrown when no prompt file exists for <paramref name="name" />.</exception>
+    /// <returns>The full text of the prompt.</returns>
+    /// <exception cref="FileNotFoundException">
+    ///     Thrown when there is no prompt file with this name.
+    /// </exception>
     string Load(string name);
 }

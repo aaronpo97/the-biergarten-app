@@ -14,7 +14,9 @@ internal class Program
 
     private const string StagingLoadLockResource = "Biergarten.StagingLoad";
 
-    // sp_getapplock returns this value when a different session holds the lock.
+    /// <summary>
+    ///     The result of <c>sp_getapplock</c> when a different session holds the lock.
+    /// </summary>
     private const int LockTimeoutResult = -1;
 
     private static readonly string[] StagingLoadProcedures =
@@ -42,7 +44,8 @@ internal class Program
         await using SqlConnection appConnection = new(GetAppDbConnectionString(configuration));
         await appConnection.OpenAsync();
 
-        // The restore replaces the staging data that a load reads, so the lock must cover both.
+        // The restore replaces the staging data that a load reads, so the lock must include the two
+        // operations.
         await AcquireStagingLoadLockAsync(appConnection);
 
         if (File.Exists(BackupPipelineFileName))
@@ -189,8 +192,11 @@ internal class Program
         return appDbConnectionString;
     }
 
-    // The session owns the lock, so it lasts until the connection closes. SqlClient does not
-    // reconnect a session that holds an application lock, so a lost lock fails the load.
+    /// <summary>Locks the staging load until the connection closes.</summary>
+    /// <remarks>
+    ///     SqlClient does not reconnect a session that holds an application lock, so a lost lock
+    ///     makes the load fail.
+    /// </remarks>
     private static async Task AcquireStagingLoadLockAsync(SqlConnection appConnection)
     {
         int lockResult = await appConnection.ExecuteScalarAsync<int>(
@@ -223,7 +229,8 @@ internal class Program
 
     private static async Task ExecuteStagingLoadAsync(SqlConnection appConnection)
     {
-        // The procedures report a designed fallback, such as a skipped duplicate, as a message.
+        // The procedures send a message for each designed fallback, for example a skipped
+        // duplicate.
         appConnection.InfoMessage += (_, e) => Console.Error.WriteLine($"warn: {e.Message}");
 
         await using SqlTransaction transaction = (SqlTransaction)

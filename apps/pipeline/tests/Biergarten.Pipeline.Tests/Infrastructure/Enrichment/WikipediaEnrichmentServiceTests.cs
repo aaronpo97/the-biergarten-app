@@ -142,7 +142,8 @@ public sealed class WikipediaEnrichmentServiceTests : IDisposable
     [Fact]
     public async Task GetLocationContextAsync_WhenTheCacheMoveFails_WarnsAndLeavesNoTemporaryFile()
     {
-        // A directory at the entry path makes File.Move fail after the temporary file is written.
+        // A folder at the path of the entry makes File.Move fail after the write of the temporary
+        // file.
         Directory.CreateDirectory(CachePath(CityArticle));
         StubHttpMessageHandler handler = Serving(_ => "fresh");
 

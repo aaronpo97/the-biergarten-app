@@ -2,7 +2,9 @@ using Biergarten.Pipeline.Domain.Models.Cities;
 
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
-/// <summary>Returns a fixed, generic brewing-culture blurb for each of a city's sources, for use without network access.</summary>
+/// <summary>
+///     Returns the same general text about brewing for each source, and does not use the network.
+/// </summary>
 public sealed class MockEnrichmentService : IEnrichmentService
 {
     /// <inheritdoc />

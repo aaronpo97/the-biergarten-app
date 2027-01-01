@@ -2,13 +2,20 @@ using Biergarten.Pipeline.Domain.Models.Beers;
 
 namespace Biergarten.Pipeline.Orchestration;
 
-/// <summary>Chooses which reference beer styles a brewery's generated beers are made in.</summary>
+/// <summary>Selects the styles of the beers of a brewery.</summary>
 public static class BeerSelectionStrategy
 {
-    /// <summary>Picks <paramref name="count" /> distinct styles uniformly at random, so one brewery never gets the same style twice.</summary>
-    /// <returns>The chosen styles, in pick order. Pass a seeded <paramref name="random" /> for a repeatable result.</returns>
-    /// <exception cref="ArgumentOutOfRangeException"><paramref name="count" /> is less than one.</exception>
-    /// <exception cref="InvalidOperationException"><paramref name="styles" /> has fewer than <paramref name="count" /> entries.</exception>
+    /// <summary>Selects different styles at random with equal probability.</summary>
+    /// <returns>
+    ///     The styles in the order of their selection. If <paramref name="random" /> has a seed,
+    ///     the result is repeatable.
+    /// </returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    ///     Thrown when <paramref name="count" /> is less than one.
+    /// </exception>
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown when <paramref name="styles" /> has fewer than <paramref name="count" /> entries.
+    /// </exception>
     public static IReadOnlyList<BeerStyle> SelectStyles(
         IReadOnlyList<BeerStyle> styles,
         int count,

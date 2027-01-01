@@ -2,13 +2,11 @@ using System.Net;
 
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
-/// <summary>
-///     A <see cref="DelegatingHandler" /> that retries 429 and 503 responses, waiting for the
-///     server's <c>Retry-After</c> value or an exponential backoff when the header is absent.
-/// </summary>
+/// <summary>Sends a request again after a 429 or 503 response.</summary>
 /// <remarks>
-///     Register it ahead of <see cref="RateLimitingHandler" /> so every retry passes back through
-///     the throttle.
+///     The delay is the <c>Retry-After</c> value of the server. If that header is absent, the delay
+///     increases exponentially. Register this handler before <see cref="RateLimitingHandler" />, so
+///     that each retry also goes through the throttle.
 /// </remarks>
 public sealed class RetryHandler(TimeProvider timeProvider, int maxRetries = 4) : DelegatingHandler
 {

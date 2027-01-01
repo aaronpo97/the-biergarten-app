@@ -6,7 +6,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Addresses;
 
-/// <summary>Reverse geocodes coordinates against the public Nominatim (OpenStreetMap) API.</summary>
+/// <summary>Finds addresses with the public Nominatim (OpenStreetMap) API.</summary>
 public sealed partial class NominatimAddressService(
     IHttpClientFactory httpClientFactory,
     ILogger<NominatimAddressService> logger
@@ -14,15 +14,18 @@ public sealed partial class NominatimAddressService(
 {
     private const string ApiBase = "https://nominatim.openstreetmap.org/reverse";
 
-    // Matches the NVARCHAR(20) PostalCode column in Generated.Brewery and the app's
-    // BreweryPostLocation; a longer value fails the export INSERT.
+    /// <summary>
+    ///     The length of the <c>PostalCode</c> column in <c>Generated.Brewery</c> and
+    ///     <c>BreweryPostLocation</c>.
+    /// </summary>
+    /// <remarks>A longer value makes the export INSERT fail.</remarks>
     private const int MaxPostalCodeLength = 20;
 
     /// <remarks>
-    ///     Returns <see langword="null" /> instead of throwing on request failure, malformed
-    ///     responses, or a response with no usable street address; failures are logged as
-    ///     warnings. Requests go through the <see cref="HttpClientNames.RateLimited" /> client to
-    ///     respect Nominatim's usage policy.
+    ///     If the request fails, or if the response is malformed or has no street address, the
+    ///     method logs a warning and returns <see langword="null" />. The
+    ///     <see cref="HttpClientNames.RateLimited" /> client keeps the requests in the limits of
+    ///     the Nominatim usage policy.
     /// </remarks>
     /// <inheritdoc />
     public async Task<AddressLookupResult?> ReverseGeocodeAsync(
@@ -60,8 +63,8 @@ public sealed partial class NominatimAddressService(
                     is HttpRequestException
                         or JsonException
                         or TaskCanceledException
-                        // JsonElement.GetString throws this for invalid UTF-8 or a lone
-                        // surrogate escape inside an otherwise well-formed string.
+                        // JsonElement.GetString throws this exception for invalid UTF-8 or an
+                        // incomplete surrogate pair.
                         or InvalidOperationException
                 && cancellationToken.IsCancellationRequested is false
             )
@@ -112,8 +115,14 @@ public sealed partial class NominatimAddressService(
             ? value.GetString()?.Trim() ?? string.Empty
             : string.Empty;
 
-    // OSM addr:postcode can hold several ';'-separated codes; keep the first, and drop a value
-    // that still exceeds the column width rather than fail the brewery's export.
+    /// <summary>
+    ///     Returns the first postal code, because OpenStreetMap can give more than one with ";"
+    ///     between them.
+    /// </summary>
+    /// <remarks>
+    ///     If the code is too long for the column, the method returns an empty string, so that the
+    ///     brewery export does not fail.
+    /// </remarks>
     private static string ReadPostalCode(JsonElement address)
     {
         string postalCode = ReadString(address, "postcode").Split(';')[0].Trim();

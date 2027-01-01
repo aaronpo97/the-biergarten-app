@@ -876,7 +876,7 @@ public class PipelineOrchestratorTests
                 {
                     calls.Add((brewery.City.CityName, [.. usedNames]));
                     GeneratedBeer beer = new($"Beer {++beerNumber}", "d", 4.5m, 8);
-                    // The first beer fails, so its name stays available.
+                    // The first beer fails, so a later beer can use its name.
                     return new GenerationCall<GeneratedBeer>(
                         null,
                         _ =>

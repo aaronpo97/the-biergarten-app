@@ -11,11 +11,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
-/// <summary>
-///     Generates brewery and user content with an <see cref="IChatClient" />, constraining
-///     responses to a JSON schema and retrying with the model's own invalid output fed back as
-///     correction context.
-/// </summary>
+/// <summary>Generates brewery, user and beer content with an <see cref="IChatClient" />.</summary>
+/// <remarks>
+///     A JSON schema sets the shape of each response. If a response is invalid, the next attempt
+///     sends it back to the model with the error.
+/// </remarks>
 public sealed partial class ChatClientDataGenerator(
     IChatClient chatClient,
     IPromptDirectory prompts,
@@ -23,7 +23,7 @@ public sealed partial class ChatClientDataGenerator(
     ILogger<ChatClientDataGenerator> logger
 ) : IDataGenerator
 {
-    /// <summary>Number of generation attempts before <see cref="GenerateAsync{T}" /> gives up and throws.</summary>
+    /// <summary>The number of attempts before <see cref="GenerateAsync{T}" /> throws.</summary>
     private const int MaxAttempts = 3;
     private static readonly JsonElement BrewerySchema = AIJsonUtilities.CreateJsonSchema(
         typeof(GeneratedBrewery)
@@ -133,7 +133,10 @@ public sealed partial class ChatClientDataGenerator(
             {(usedNames.Count == 0 ? "none" : string.Join("\n", usedNames))}
             """;
 
-    // Invariant culture: a comma decimal separator would corrupt the prompt and the JSON reply.
+    /// <summary>
+    ///     Formats a range with the invariant culture, because a decimal comma makes the prompt and
+    ///     the JSON reply incorrect.
+    /// </summary>
     private static string FormatRange<T>(T? min, T? max)
         where T : struct, IFormattable =>
         $"{(min is { } low ? low.ToString(null, CultureInfo.InvariantCulture) : "no minimum")} to "

@@ -2,12 +2,12 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Infrastructure.CuratedData;
 
-/// <summary>Draws a random forename/surname pair for a country from curated name data.</summary>
+/// <summary>Selects a random forename and surname for a country.</summary>
 public static class NameSampler
 {
     /// <returns>
-    ///     A randomly sampled name, or <see langword="null" /> if <paramref name="iso31661" /> has no forenames or
-    ///     no surnames in the curated data.
+    ///     A random name, or <see langword="null" /> if the curated data has no forenames or no
+    ///     surnames for the country.
     /// </returns>
     public static SampledName? Sample(
         IReadOnlyDictionary<string, IReadOnlyList<ForenameEntry>> forenamesByCountry,

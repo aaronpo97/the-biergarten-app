@@ -4,17 +4,22 @@ using System.Text.RegularExpressions;
 
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
-/// <summary>Turns the Parsoid HTML of a Wikipedia revision into plain prose text.</summary>
+/// <summary>Converts the Parsoid HTML of a Wikipedia revision into plain text.</summary>
 public static partial class WikipediaHtml
 {
-    /// <summary>
-    ///     Keeps the text of each top-level <c>&lt;p&gt;</c> element and drops reference markers,
-    ///     inline styles and all other markup, so infoboxes, tables and navigation boxes are left out.
-    /// </summary>
-    /// <returns>Paragraphs separated by blank lines; empty when the HTML has no paragraph text.</returns>
+    /// <summary>Returns the text of each top-level <c>&lt;p&gt;</c> element.</summary>
+    /// <remarks>
+    ///     The result does not contain reference markers, styles, infoboxes, tables or navigation
+    ///     boxes.
+    /// </remarks>
+    /// <returns>
+    ///     The paragraphs with a blank line between them. The value is empty when the HTML has no
+    ///     paragraph text.
+    /// </returns>
     public static string ToPlainText(string html)
     {
-        // Infoboxes and data tables can hold <p> cells; remove tables innermost-first since they nest.
+        // Table cells can contain <p> elements. Tables can contain tables, so the loop removes the
+        // innermost tables first.
         string previous;
         do
         {

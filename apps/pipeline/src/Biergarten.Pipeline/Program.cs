@@ -117,10 +117,11 @@ internal static partial class Program
 
     extension(HostApplicationBuilder builder)
     {
-        /// <summary>
-        ///     Registers logging, export, curated data, and (depending on <paramref name="options" />'s
-        ///     backend) either mocked or real generation/enrichment/address services.
-        /// </summary>
+        /// <summary>Registers the services of the pipeline.</summary>
+        /// <remarks>
+        ///     The backend in <paramref name="options" /> selects the mock or the real generation,
+        ///     enrichment and address services.
+        /// </remarks>
         private void AddPipelineServices(
             ApplicationOptions options,
             string? connectionStringOverride

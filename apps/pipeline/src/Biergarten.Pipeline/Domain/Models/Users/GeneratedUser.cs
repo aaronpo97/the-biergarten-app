@@ -2,9 +2,10 @@ using System.Text.Json.Serialization;
 
 namespace Biergarten.Pipeline.Domain.Models.Users;
 
-/// <summary>LLM-generated profile content for a user persona.</summary>
+/// <summary>The profile content of a user from the model.</summary>
 /// <param name="ActivityWeight">
-///     How often this persona checks in at breweries relative to other users, in the range 0 to 1 inclusive.
+///     How frequently this user checks in at breweries, relative to other users. The range is 0 to
+///     1.
 /// </param>
 public sealed record GeneratedUser(
     [property: JsonPropertyName("username")] [property: JsonPropertyOrder(0)] string Username,

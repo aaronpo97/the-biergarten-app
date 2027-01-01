@@ -1,8 +1,12 @@
 namespace Biergarten.Pipeline.Orchestration;
 
-/// <summary>Summary counts from a completed pipeline run.</summary>
-/// <param name="Skipped">Cities skipped at any stage (enrichment, or user or brewery generation) due to a recoverable failure.</param>
-/// <param name="BeersSkipped">Individual beers skipped due to a recoverable failure. Counts beers, not cities.</param>
+/// <summary>The record counts of a completed pipeline run.</summary>
+/// <param name="Skipped">
+///     The number of cities that the run skipped in the enrichment, user or brewery stage.
+/// </param>
+/// <param name="BeersSkipped">
+///     The number of beers that the run skipped. This count is not a number of cities.
+/// </param>
 public sealed record PipelineResult(
     int CitiesSampled,
     int CitiesEnriched,

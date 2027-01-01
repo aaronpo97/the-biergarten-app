@@ -3,7 +3,10 @@ using Biergarten.Pipeline.Infrastructure.Options;
 
 namespace Biergarten.Pipeline.Infrastructure.Cli;
 
-/// <summary>Defines the pipeline's command-line options and binds a parsed command line to <see cref="ApplicationOptions" />.</summary>
+/// <summary>
+///     Defines the command-line options of the pipeline and converts a parsed command line to
+///     <see cref="ApplicationOptions" />.
+/// </summary>
 public static class PipelineCommand
 {
     private const string ApiKeyVariable = "OPENAI_API_KEY";
@@ -37,7 +40,7 @@ public static class PipelineCommand
             Description =
                 "Overrides the backend's default endpoint. Use this to reach llama-server, "
                 + "LM Studio, or vLLM.",
-            // System.CommandLine 2.0.14 has no built-in converter for Uri?.
+            // System.CommandLine 2.0.14 has no converter for Uri?.
             CustomParser = result =>
                 result.Tokens.Count == 0 ? null : new Uri(result.Tokens[0].Value, UriKind.Absolute),
         };
@@ -69,8 +72,11 @@ public static class PipelineCommand
                 + "sample each time.",
         };
 
-    // Both are omitted from the request unless set: reasoning models (gpt-5, o-series) reject
-    // top_p and any non-default temperature with HTTP 400.
+    /// <summary>Gets the option for the sampling temperature.</summary>
+    /// <remarks>
+    ///     The request contains the value only if the user sets it. Reasoning models (gpt-5,
+    ///     o-series) reject a temperature that is not the default with HTTP 400.
+    /// </remarks>
     public static Option<float?> Temperature { get; } =
         new("--temperature")
         {
@@ -78,6 +84,12 @@ public static class PipelineCommand
                 "Sampling temperature, 0 or more. Higher is more random. Omit to use the model's "
                 + "default.",
         };
+
+    /// <summary>Gets the option for the nucleus sampling limit.</summary>
+    /// <remarks>
+    ///     The request contains the value only if the user sets it. Reasoning models (gpt-5,
+    ///     o-series) reject this setting with HTTP 400.
+    /// </remarks>
     public static Option<float?> TopP { get; } =
         new("--top-p")
         {
@@ -105,7 +117,7 @@ public static class PipelineCommand
                 + "no SeaweedFS instance, such as CI.",
         };
 
-    /// <summary>Builds the root command with every option registered, ready to parse <c>args</c>.</summary>
+    /// <summary>Builds the root command with all its options.</summary>
     public static RootCommand Create() =>
         new("Generates Biergarten seed data into the pipeline database.")
         {
@@ -127,13 +139,15 @@ public static class PipelineCommand
 
     /// <summary>
     ///     Validates a parsed command line and converts it to <see cref="ApplicationOptions" />.
-    ///     Exactly one of <see cref="Mocked" />, <see cref="OpenAi" />, or <see cref="Ollama" /> must
-    ///     be set; <see cref="OpenAi" /> additionally requires the <c>OPENAI_API_KEY</c> environment
-    ///     variable.
     /// </summary>
+    /// <remarks>
+    ///     The user must set only one of <see cref="Mocked" />, <see cref="OpenAi" /> and
+    ///     <see cref="Ollama" />. <see cref="OpenAi" /> also requires the <c>OPENAI_API_KEY</c>
+    ///     environment variable.
+    /// </remarks>
     /// <returns>
-    ///     The bound options, or <see langword="null" /> with a human-readable error describing the
-    ///     first validation failure.
+    ///     The options, or <see langword="null" /> with an error message for the first invalid
+    ///     value.
     /// </returns>
     public static (ApplicationOptions? Options, string? Error) Bind(ParseResult parseResult)
     {

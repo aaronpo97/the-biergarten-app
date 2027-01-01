@@ -15,12 +15,15 @@ using Microsoft.Extensions.Logging;
 namespace Biergarten.Pipeline.Orchestration;
 
 /// <summary>
-///     Drives one end-to-end pipeline run: sampling cities, enriching them with context, generating
-///     brewery and user content, and exporting the results. A failure tied to one record (enrichment,
-///     a model reply that fails validation, a rejected row) is logged and that record is skipped.
-///     A failure that affects every later record (the chat endpoint, the database, the owner
-///     strategy, or no exported users to own the breweries) ends the run.
+///     Runs the full pipeline: samples cities, gets their context, generates content and exports
+///     the results.
 /// </summary>
+/// <remarks>
+///     If a failure affects one record, the run logs the failure and skips that record. Examples
+///     are an absent source, an invalid model reply and a rejected row. If a failure affects all
+///     later records, the run stops. Examples are a failure of the chat endpoint, the database or
+///     the owner strategy, and a run with no exported users.
+/// </remarks>
 public sealed partial class PipelineOrchestrator(
     ICuratedDataService curatedData,
     IEnrichmentService enrichment,
@@ -40,8 +43,8 @@ public sealed partial class PipelineOrchestrator(
         : Random.Shared;
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
-    /// <summary>Runs the pipeline to completion, exporting beer styles, generated users, and generated breweries.</summary>
-    /// <returns>Counts of what the run produced and skipped.</returns>
+    /// <summary>Runs the pipeline and exports beer styles, users, breweries and beers.</summary>
+    /// <returns>The numbers of exported and skipped records.</returns>
     public async Task<PipelineResult> RunAsync(CancellationToken cancellationToken = default)
     {
         IReadOnlyList<BeerStyle> beerStyles = curatedData.LoadBeerStyles();
@@ -80,8 +83,8 @@ public sealed partial class PipelineOrchestrator(
             "User",
             generator.UserSystemPrompt,
             sampled.Count,
-            // Users come from every sampled city: the user prompt does not use the source text,
-            // so a city whose enrichment failed still gets users.
+            // Each city in the sample gets users, also when its enrichment failed. The user prompt
+            // does not use the source text.
             batchId => GenerateUsersAsync(sampled, exportedUsers, batchId, cancellationToken),
             cancellationToken
         );
@@ -171,8 +174,13 @@ public sealed partial class PipelineOrchestrator(
         }
     }
 
-    // Saves the request before the model call, so a failed request keeps its prompt. A database
-    // fault is not recorded on the request, because the same connection would have to save it.
+    /// <summary>
+    ///     Saves the request before the model call, so that a failed request keeps its prompt.
+    /// </summary>
+    /// <remarks>
+    ///     The method does not record a database failure on the request, because that write would
+    ///     use the same connection.
+    /// </remarks>
     private async Task<TResult> RunRequestAsync<T, TResult>(
         Guid batchId,
         GenerationCall<T> call,
@@ -202,8 +210,13 @@ public sealed partial class PipelineOrchestrator(
         }
     }
 
-    // The chat endpoint and the database are shared by every record, so their failures end the
-    // run instead of being logged once per city. Other failures skip one record.
+    /// <summary>
+    ///     Returns <see langword="true" /> if the run can skip one record and continue.
+    /// </summary>
+    /// <remarks>
+    ///     All records use the chat endpoint and the database, so a failure of one of them ends the
+    ///     run.
+    /// </remarks>
     private static bool IsSkippable(Exception exception) =>
         exception is not (OperationCanceledException or GenerationEndpointException or DbException);
 

@@ -1,8 +1,10 @@
 namespace Biergarten.Pipeline.Domain.Models.Users;
 
-/// <summary>Identifiers and secrets provisioned for a generated user's account, produced by <c>IUserAccountProvisioner</c>.</summary>
-/// <param name="AvatarKey">Storage key under which the generated avatar image is saved.</param>
-/// <param name="PasswordHash">Hash of a generated seed password, ready to store directly; never the plaintext password.</param>
+/// <summary>The identifiers and secrets of a generated user account.</summary>
+/// <param name="AvatarKey">The storage key of the avatar image.</param>
+/// <param name="PasswordHash">
+///     The hash of a generated password. The pipeline does not keep the plain-text password.
+/// </param>
 public sealed record ProvisionedUserAccount(
     Guid UserAccountId,
     Guid AvatarPhotoId,

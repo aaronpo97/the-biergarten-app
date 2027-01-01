@@ -2,19 +2,19 @@ using Biergarten.Pipeline.Domain.Models.Breweries;
 
 namespace Biergarten.Pipeline.Orchestration;
 
-/// <summary>
-///     Chooses the <see cref="BreweryBrief" /> of each brewery in a run. Each list is shuffled, and
-///     every entry is used once before any entry repeats.
-/// </summary>
+/// <summary>Selects the <see cref="BreweryBrief" /> of each brewery in a run.</summary>
 /// <remarks>
-///     Each brewery is a separate model request, so the model cannot avoid text that it wrote for
-///     another brewery.
+///     The selector shuffles each list and uses all its entries one time before it repeats an
+///     entry. Each entry must be correct for all cities, so the lists contain no climate, coast or
+///     landmark. Each brewery is a separate model request, so the model cannot avoid text that it
+///     wrote for another brewery.
 /// </remarks>
-/// <param name="random">Source of the shuffles. Pass a seeded instance for a repeatable result.</param>
+/// <param name="random">
+///     The source of the shuffles. If it has a seed, the result is repeatable.
+/// </param>
 public sealed class BreweryBriefSelector(Random random)
 {
-    // Entries must suit any city: they name no climate, coast, or landmark.
-    /// <summary>Every opening subject that a brief can use.</summary>
+    /// <summary>Gets all the opening subjects.</summary>
     public static IReadOnlyList<string> Openings { get; } =
     [
         "a sound from the street early in the morning",
@@ -31,7 +31,7 @@ public sealed class BreweryBriefSelector(Random random)
         "how the weather changes the sound of the street",
     ];
 
-    /// <summary>Every building detail that a brief can use.</summary>
+    /// <summary>Gets all the building details.</summary>
     public static IReadOnlyList<string> BuildingDetails { get; } =
     [
         "an uneven or worn floor",
@@ -48,7 +48,7 @@ public sealed class BreweryBriefSelector(Random random)
         "an alteration made by a former tenant",
     ];
 
-    /// <summary>Every ending place that a brief can use.</summary>
+    /// <summary>Gets all the ending places.</summary>
     public static IReadOnlyList<string> EndingPlaces { get; } =
     [
         "the table nearest the brewing equipment",
@@ -65,7 +65,7 @@ public sealed class BreweryBriefSelector(Random random)
         "a nearby public square, market, or street",
     ];
 
-    /// <summary>Every brewing method that a brief can use.</summary>
+    /// <summary>Gets all the brewing methods.</summary>
     public static IReadOnlyList<string> BrewingMethods { get; } =
     [
         "a decoction mash",

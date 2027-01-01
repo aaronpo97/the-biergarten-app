@@ -2,10 +2,14 @@ using idunno.Password;
 
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
-/// <summary>Generates throwaway passwords for seeded user accounts; the plaintext is never retained after hashing.</summary>
+/// <summary>Generates passwords for seed user accounts.</summary>
+/// <remarks>The pipeline keeps only the hash of each password.</remarks>
 public static class SeedPasswordGenerator
 {
-    /// <returns>A cryptographically random 64-character password containing at least 12 digits and 12 symbols.</returns>
+    /// <returns>
+    ///     A cryptographically random password of 64 characters, with a minimum of 12 digits and 12
+    ///     symbols.
+    /// </returns>
     public static string Generate() =>
         PasswordGenerator.Generate(64, 12, 12, allowRepeatedCharacters: true);
 }

@@ -1,9 +1,12 @@
 namespace Biergarten.Pipeline.Infrastructure.Enrichment;
 
-/// <summary>A city's source text could not be produced.</summary>
+/// <summary>The exception that is thrown when the source text of a city is not available.</summary>
 public sealed class EnrichmentException : Exception
 {
-    /// <param name="url">The source permalink that failed, or <see langword="null" /> when the failure is not tied to one source.</param>
+    /// <param name="url">
+    ///     The permalink of the source that failed, or <see langword="null" /> when the failure is
+    ///     not related to one source.
+    /// </param>
     public EnrichmentException(
         string cityName,
         string? url,
@@ -21,9 +24,12 @@ public sealed class EnrichmentException : Exception
         Url = url;
     }
 
-    /// <summary>The city whose context was requested.</summary>
+    /// <summary>Gets the name of the city.</summary>
     public string CityName { get; }
 
-    /// <summary>The source permalink that failed, if any.</summary>
+    /// <summary>
+    ///     Gets the permalink of the source that failed, or <see langword="null" /> when the
+    ///     failure is not related to one source.
+    /// </summary>
     public string? Url { get; }
 }

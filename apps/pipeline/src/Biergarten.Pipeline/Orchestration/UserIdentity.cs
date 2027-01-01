@@ -4,7 +4,7 @@ using Biergarten.Pipeline.Domain.Models.Users;
 
 namespace Biergarten.Pipeline.Orchestration;
 
-/// <summary>Derives account-identifying fields for a generated user from their sampled name.</summary>
+/// <summary>Makes the email address, username and date of birth of a generated user.</summary>
 public static class UserIdentity
 {
     private const string EmailDomain = "thebiergarten.app";
@@ -13,11 +13,11 @@ public static class UserIdentity
     private const int MaxDayOffset = 364;
 
     /// <summary>
-    ///     Builds a <c>firstname.lastname@thebiergarten.app</c> address, appending a numeric suffix
-    ///     to disambiguate from any local part already in <paramref name="usedLocalParts" />.
+    ///     Builds an address of the form <c>firstname.lastname@thebiergarten.app</c>.
     /// </summary>
+    /// <remarks>If the local part is not unique in this run, the method adds a number.</remarks>
     /// <param name="usedLocalParts">
-    ///     Local parts already assigned this run; mutated to add the one just built.
+    ///     The local parts that this run already uses. The method adds the new one.
     /// </param>
     public static string BuildEmail(SampledName name, HashSet<string> usedLocalParts)
     {
@@ -33,12 +33,10 @@ public static class UserIdentity
         return $"{localPart}@{EmailDomain}";
     }
 
-    /// <summary>
-    ///     Disambiguates <paramref name="candidate" /> by appending a numeric suffix if it has
-    ///     already been used this run.
-    /// </summary>
+    /// <summary>Returns a username that is unique in this run.</summary>
+    /// <remarks>If <paramref name="candidate" /> is not unique, the method adds a number.</remarks>
     /// <param name="usedUsernames">
-    ///     Usernames already assigned this run; mutated to add the one just built.
+    ///     The usernames that this run already uses. The method adds the new one.
     /// </param>
     public static string BuildUsername(string candidate, HashSet<string> usedUsernames)
     {
@@ -53,7 +51,10 @@ public static class UserIdentity
         return username;
     }
 
-    /// <returns>A random date of birth making the user between 19 and 48 years old on <paramref name="today" />.</returns>
+    /// <returns>
+    ///     A random date of birth. The user is from 19 to 48 years old on
+    ///     <paramref name="today" />.
+    /// </returns>
     public static DateOnly GenerateDateOfBirth(Random random, DateOnly today)
     {
         int age = random.Next(MinimumAge, MaximumAge + 1);

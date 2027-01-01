@@ -1,12 +1,14 @@
 namespace Biergarten.Pipeline.Infrastructure.Options;
 
-/// <summary>Which backend <see cref="GeneratorOptions" /> and dependency injection wire up for content generation.</summary>
+/// <summary>The backend that generates the content.</summary>
 public enum GeneratorBackend
 {
-    /// <summary>Deterministic, offline content generation with no model or network access.</summary>
+    /// <summary>Content from a hash of the inputs, with no model and no network.</summary>
     Mock,
 
-    /// <summary>OpenAI's hosted API, or any OpenAI-compatible endpoint set via <see cref="GeneratorOptions.BaseUrl" />.</summary>
+    /// <summary>
+    ///     The OpenAI API, or a compatible endpoint from <see cref="GeneratorOptions.BaseUrl" />.
+    /// </summary>
     OpenAi,
 
     /// <summary>A local Ollama instance.</summary>

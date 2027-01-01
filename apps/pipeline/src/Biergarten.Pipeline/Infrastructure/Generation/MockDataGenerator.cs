@@ -8,9 +8,10 @@ using Biergarten.Pipeline.Domain.Models.Users;
 namespace Biergarten.Pipeline.Infrastructure.Generation;
 
 /// <summary>
-///     Generates brewery and user content deterministically from an FNV-1a hash of the inputs, for
-///     use without a model or network access. The same inputs always produce the same output.
+///     Generates content from an FNV-1a hash of the inputs, and does not use a model or the
+///     network.
 /// </summary>
+/// <remarks>The same inputs always give the same output.</remarks>
 public sealed class MockDataGenerator : IDataGenerator
 {
     private const ulong FnvOffsetBasis = 14695981039346656037;
@@ -166,7 +167,11 @@ public sealed class MockDataGenerator : IDataGenerator
     public string? BeerSystemPrompt => null;
 
     /// <inheritdoc />
-    /// <remarks>Each name contains the style name, so one brewery's beers have different names when their styles differ. The call throws <see cref="InvalidOperationException" /> when <paramref name="style" /> has no ABV or IBU range.</remarks>
+    /// <remarks>
+    ///     Each name contains the style name, so two beers of one brewery have different names if
+    ///     their styles are different. The call throws <see cref="InvalidOperationException" />
+    ///     when the style has no ABV or IBU range.
+    /// </remarks>
     public GenerationCall<GeneratedBeer> PrepareBeer(
         ExportedBrewery brewery,
         BeerStyle style,

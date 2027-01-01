@@ -13,14 +13,17 @@ using Microsoft.Extensions.Logging;
 namespace Biergarten.Pipeline.Infrastructure.Export;
 
 /// <summary>
-///     Exports generated pipeline output to the staging database over a single connection held
-///     open for the lifetime of the run. City reference rows are deduplicated and cached
-///     in-process for the run, since many breweries and users share a city.
+///     Exports the generated records to the staging database through one connection, which stays
+///     open during the run.
 /// </summary>
+/// <remarks>
+///     The service caches the city reference rows, because many breweries and users have the same
+///     city.
+/// </remarks>
 /// <param name="truncateBeforeRun">
-///     When <see langword="true" />, <see cref="InitializeAsync" /> deletes all previously
-///     generated and city reference data (but not beer styles or system prompts) before the run
-///     starts.
+///     If the value is <see langword="true" />, <see cref="InitializeAsync" /> deletes all
+///     generated data and city reference data before the run. The beer styles and system prompts
+///     stay.
 /// </param>
 public sealed partial class SqlServerExportService(
     ISqlConnectionFactory connectionFactory,
@@ -441,10 +444,12 @@ public sealed partial class SqlServerExportService(
         );
     }
 
-    // Returns the city's id plus, when a new Reference.City row was inserted on the caller's
-    // still-open transaction, the key to cache. The caller must only commit that key into
-    // _cityIds after its transaction commits -- caching it here, before commit, would leave a
-    // stale id behind if the transaction later rolls back and deletes the row.
+    /// <summary>Returns the ID of the city.</summary>
+    /// <remarks>
+    ///     If the method inserted a new <c>Reference.City</c> row, it also returns the key for the
+    ///     cache. Add that key to <c>_cityIds</c> only after the transaction commits. If the
+    ///     transaction rolls back, an earlier entry would point to a row that does not exist.
+    /// </remarks>
     private async Task<(int CityId, CityKey? PendingKey)> ResolveCityIdAsync(
         City city,
         DbTransaction transaction,
@@ -494,7 +499,7 @@ public sealed partial class SqlServerExportService(
         CancellationToken cancellationToken
     )
     {
-        // The range lock stops a concurrent run from inserting the same hash after the check.
+        // The range lock prevents an insert of the same hash by a different run after the check.
         const string resolve = """
             INSERT INTO [Metadata].[SystemPrompt] ([ContentHash], [Content])
             SELECT @ContentHash, @Content
