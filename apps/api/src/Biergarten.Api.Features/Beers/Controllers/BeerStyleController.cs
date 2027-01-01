@@ -22,9 +22,11 @@ public class BeerStyleController(IMediator mediator) : ControllerBase
     ///     Returns beer styles ordered by name.
     /// </summary>
     /// <param name="limit">
-    ///     Limits the number of returned styles; <see langword="null" /> leaves it unlimited.
+    ///     Limits the number of returned styles. The value <see langword="null" /> means no limit.
     /// </param>
-    /// <param name="offset">Skips this many styles; <see langword="null" /> means none.</param>
+    /// <param name="offset">
+    ///     Skips this many styles. The value <see langword="null" /> means none.
+    /// </param>
     [HttpGet]
     public async Task<ActionResult<ResponseBody<IEnumerable<BeerStyleDto>>>> GetAll(
         [FromQuery] int? limit,

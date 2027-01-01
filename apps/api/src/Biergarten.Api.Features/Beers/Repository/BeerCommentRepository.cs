@@ -26,12 +26,10 @@ public class BeerCommentRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The beer row is the cascade parent of its comments. The shared HOLDLOCK takes the
-            // parent lock before the comment rows, in the same order as a cascade delete, so the
-            // two writes wait for each other in turn and cannot deadlock. The foreign key checks
-            // the user in the same statement as the INSERT. Error 547 also covers CHECK
-            // constraints, so the CATCH re-raises it when the user exists. See
-            // docs/web/write-design.md, D4.
+            // A cascade delete locks the beer row before its comment rows. The shared HOLDLOCK uses
+            // the same order, so the two writes wait and cannot deadlock. The foreign key checks
+            // the user in the INSERT. Error 547 also occurs for CHECK constraints, so the CATCH
+            // raises it again when the user exists. See docs/web/write-design.md, D4.
             return await connection.QuerySingleAsync<BeerComment>(
                 new CommandDefinition(
                     """
@@ -112,9 +110,9 @@ public class BeerCommentRepository(ISqlConnectionFactory connectionFactory)
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
 
-        // One batch, one round trip: the existence check tells an unknown beer (404) from a beer
-        // with no comments (empty list). The comment ID breaks ties between equal CreatedAt
-        // values, which gives the pages a stable order.
+        // The existence check is in the same batch, so an unknown beer (404) is different from a
+        // beer with no comments (empty list). The comment ID orders comments with the same
+        // CreatedAt value, so the pages are stable.
         await using SqlMapper.GridReader results = await connection.QueryMultipleAsync(
             new CommandDefinition(
                 """

@@ -14,7 +14,7 @@ public class GetBeerCommentsHandler(IBeerCommentRepository repository)
     ///     Retrieves and maps the requested page of the beer's comments.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post does not exist.
+    ///     Thrown when the beer post does not exist.
     /// </exception>
     public async Task<IEnumerable<BeerCommentDto>> Handle(
         GetBeerCommentsQuery request,

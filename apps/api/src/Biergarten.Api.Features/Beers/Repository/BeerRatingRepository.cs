@@ -6,20 +6,20 @@ using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Beers.Repository;
 
-/// <summary>
-///     Implements beer rating persistence with Dapper.
-/// </summary>
+/// <summary>Implements beer rating persistence with Dapper.</summary>
+/// <remarks>
+///     Each batch closes a rating a minimum of 1 ms after <c>ValidFrom</c>. Thus, a close in the
+///     same millisecond agrees with <c>CK_BeerPostRating_ValidRange</c>. See
+///     <c>docs/web/write-design.md</c>, D7.
+/// </remarks>
 public class BeerRatingRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IBeerRatingRepository
 {
-    // Both batches close a rating no earlier than ValidFrom + 1 ms, so that a close in the same
-    // millisecond satisfies CK_BeerPostRating_ValidRange. See docs/web/write-design.md, D7.
-
     /// <inheritdoc />
     /// <remarks>
-    ///     Closes out the previous active rating only if its value differs from the new one, and
-    ///     never deletes it, only closes it via <c>ValidTo</c>.
+    ///     Closes the previous active rating only if its value is different from the new value. The
+    ///     batch sets <c>ValidTo</c> and does not delete the row.
     /// </remarks>
     public async Task UpsertAsync(
         Guid beerPostId,
@@ -32,13 +32,13 @@ public class BeerRatingRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The batch locks the account row first, then the beer row. An account delete starts at
-            // the account row, so the two writes wait for each other in turn.
-            // The shared HOLDLOCK on the beer row blocks a cascade delete and takes the parent
-            // lock before the rating rows, in the same order as that delete, so the two cannot
-            // deadlock. The key lock on the active rating serialises requests by one user, so a
-            // duplicate key error is a failure. See docs/web/write-design.md, D6.
-            // @Now is read after the locks, so that a request that waited gets a current time.
+            // The batch locks the account row first, because an account delete also starts there.
+            // The batch then locks the beer row with a shared HOLDLOCK, which a cascade delete also
+            // locks before the rating rows. Because the lock order is the same, the writes wait and
+            // cannot deadlock. The key lock on the active rating makes the requests of one user run
+            // one at a time. Thus, a duplicate key error is a failure. See
+            // docs/web/write-design.md, D6. The batch reads @Now after the locks, so that a request
+            // that waited gets the current time.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """

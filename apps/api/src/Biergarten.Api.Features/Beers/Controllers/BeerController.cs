@@ -59,9 +59,11 @@ public class BeerController(IMediator mediator) : ControllerBase
     ///     Returns one page of the beer posts of all breweries, newest first.
     /// </summary>
     /// <param name="limit">
-    ///     Sets the page size, from 1 to 100; <see langword="null" /> means 50.
+    ///     Sets the page size, from 1 to 100. The value <see langword="null" /> means 50.
     /// </param>
-    /// <param name="offset">Skips this many posts; <see langword="null" /> means none.</param>
+    /// <param name="offset">
+    ///     Skips this many posts. The value <see langword="null" /> means none.
+    /// </param>
     /// <remarks>This endpoint permits anonymous access.</remarks>
     [AllowAnonymous]
     [HttpGet]
@@ -87,15 +89,16 @@ public class BeerController(IMediator mediator) : ControllerBase
     /// <summary>
     ///     Returns one page of the beer posts of one brewery, newest first.
     /// </summary>
-    /// <param name="breweryId">Identifies the brewery.</param>
     /// <param name="limit">
-    ///     Sets the page size, from 1 to 100; <see langword="null" /> means 50.
+    ///     Sets the page size, from 1 to 100. The value <see langword="null" /> means 50.
     /// </param>
-    /// <param name="offset">Skips this many posts; <see langword="null" /> means none.</param>
+    /// <param name="offset">
+    ///     Skips this many posts. The value <see langword="null" /> means none.
+    /// </param>
     /// <remarks>This endpoint permits anonymous access.</remarks>
     /// <returns>
-    ///     A successful response containing the page, or <c>404 Not Found</c> when the brewery
-    ///     does not exist.
+    ///     A successful response containing the page, or <c>404 Not Found</c> when the brewery does
+    ///     not exist.
     /// </returns>
     [AllowAnonymous]
     [HttpGet("/api/brewery/{breweryId:guid}/beers")]
@@ -154,8 +157,8 @@ public class BeerController(IMediator mediator) : ControllerBase
     ///     Must equal the beer post identifier in <paramref name="request" />.
     /// </param>
     /// <returns>
-    ///     A successful response containing the updated post, or an error for an invalid ID,
-    ///     a missing resource, a caller who does not own the post, or a stale row version.
+    ///     A successful response with the updated post. The response is an error for an invalid ID,
+    ///     a missing resource, a caller who does not own the post, or an old row version.
     /// </returns>
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ResponseBody<BeerDto>>> Update(
@@ -206,9 +209,8 @@ public class BeerController(IMediator mediator) : ControllerBase
         return Ok(new ResponseBody { Message = "Beer deleted successfully." });
     }
 
-    /// <summary>
-    ///     Submits or updates the authenticated user's rating for a beer post.
-    /// </summary>
+    /// <summary>Records the rating of the authenticated user for a beer post.</summary>
+    /// <remarks>A new rating replaces the previous one.</remarks>
     /// <returns><c>204 No Content</c>, or <c>404 Not Found</c> if the post is absent.</returns>
     [HttpPut("{id:guid}/rating")]
     public async Task<IActionResult> SubmitRating(
@@ -244,11 +246,12 @@ public class BeerController(IMediator mediator) : ControllerBase
     /// <summary>
     ///     Returns one page of the comments on a beer post, newest first.
     /// </summary>
-    /// <param name="id">Identifies the beer post.</param>
     /// <param name="limit">
-    ///     Sets the page size, from 1 to 100; <see langword="null" /> means 50.
+    ///     Sets the page size, from 1 to 100. The value <see langword="null" /> means 50.
     /// </param>
-    /// <param name="offset">Skips this many comments; <see langword="null" /> means none.</param>
+    /// <param name="offset">
+    ///     Skips this many comments. The value <see langword="null" /> means none.
+    /// </param>
     /// <remarks>This endpoint permits anonymous access.</remarks>
     /// <returns>
     ///     A successful response containing the page, or <c>404 Not Found</c> when the post does
@@ -308,8 +311,8 @@ public class BeerController(IMediator mediator) : ControllerBase
     ///     Records the authenticated user's like of a beer post.
     /// </summary>
     /// <returns>
-    ///     <c>204 No Content</c>, also when the user already likes the post, or
-    ///     <c>404 Not Found</c> if the post is absent.
+    ///     <c>204 No Content</c>, also when the user already likes the post, or <c>404 Not
+    ///     Found</c> if the post is absent.
     /// </returns>
     [HttpPut("{id:guid}/like")]
     public async Task<IActionResult> Like(Guid id, CancellationToken cancellationToken)

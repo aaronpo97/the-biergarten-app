@@ -15,7 +15,7 @@ public class GetBreweryBeersHandler(IBeerRepository repository)
     ///     Retrieves and maps the requested page of the brewery's beer posts.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the brewery does not exist.
+    ///     Thrown when the brewery does not exist.
     /// </exception>
     public async Task<IEnumerable<BeerDto>> Handle(
         GetBreweryBeersQuery request,
@@ -29,8 +29,8 @@ public class GetBreweryBeersHandler(IBeerRepository repository)
             request.RequestingUserId,
             cancellationToken
         );
-        // Map now, so that a mapping fault raises inside the MediatR pipeline and the exception
-        // filter, not later while the response serializes.
+        // ToList maps the rows now. Thus, a mapping fault occurs inside the MediatR pipeline and
+        // the exception filter, and not during the serialization of the response.
         return beers.Select(b => b.ToDto()).ToList();
     }
 }

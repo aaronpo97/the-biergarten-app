@@ -4,7 +4,7 @@ namespace Biergarten.Api.Features.Beers.Dtos;
 ///     Represents a comment on a beer post returned by the API.
 /// </summary>
 /// <param name="UpdatedAt">
-///     Records the most recent update time, or null for a comment in its original form.
+///     The time of the last update, or null when the comment has no updates.
 /// </param>
 public record BeerCommentDto(
     Guid CommentId,

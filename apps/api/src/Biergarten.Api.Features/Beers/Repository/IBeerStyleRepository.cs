@@ -11,10 +11,10 @@ public interface IBeerStyleRepository
     ///     Gets beer styles ordered by name, with optional paging.
     /// </summary>
     /// <param name="limit">
-    ///     Limits returned styles; <see langword="null" /> applies no limit.
+    ///     Limits the number of styles. The value <see langword="null" /> means no limit.
     /// </param>
     /// <param name="offset">
-    ///     Skips returned styles; <see langword="null" /> skips none.
+    ///     The number of styles to skip. The value <see langword="null" /> means zero.
     /// </param>
     Task<IEnumerable<BeerStyleDto>> GetAllAsync(
         int? limit,

@@ -1,17 +1,14 @@
 namespace Biergarten.Api.Features.Beers.Dtos;
 
-/// <summary>
-///     Identifies the brewery that brews a beer, with the place of its location.
-/// </summary>
+/// <summary>Identifies the brewery of a beer and the place of its location.</summary>
 /// <param name="CityName">
-///     Contains the city of the brewery location, or null when the brewery has no location.
+///     The city of the brewery, or null when the brewery has no location.
 /// </param>
 /// <param name="StateProvinceName">
-///     Contains the state or province of the brewery location, or null when the brewery has no
-///     location.
+///     The state or province of the brewery, or null when the brewery has no location.
 /// </param>
 /// <param name="CountryName">
-///     Contains the country of the brewery location, or null when the brewery has no location.
+///     The country of the brewery, or null when the brewery has no location.
 /// </param>
 public record BeerBreweryDto(
     Guid BreweryPostId,
@@ -29,34 +26,24 @@ public record BeerStyleSummaryDto(Guid BeerStyleId, string StyleName);
 /// <summary>
 ///     Represents a beer post returned by the API.
 /// </summary>
-/// <param name="Abv">
-///     Contains the alcohol by volume, as a percentage from 0 to 67.
-/// </param>
-/// <param name="Ibu">
-///     Contains the International Bitterness Units, from 0 to 120.
-/// </param>
+/// <param name="Abv">Alcohol by volume, as a percentage from 0 to 67.</param>
+/// <param name="Ibu">International Bitterness Units, from 0 to 120.</param>
 /// <param name="UpdatedAt">
-///     Records the most recent update time, or null when the post has not been updated.
+///     The time of the last update, or null when the post has no updates.
 /// </param>
-/// <param name="RowVersion">
-///     Provides the concurrency token required for updates.
-/// </param>
+/// <param name="RowVersion">The concurrency token that an update requires.</param>
 /// <param name="AverageRating">
-///     Contains the mean of the active ratings, or null when the beer is unrated.
+///     The mean of the active ratings, or null when the beer has no ratings.
 /// </param>
-/// <param name="RatingCount">
-///     Contains the number of active ratings.
-/// </param>
+/// <param name="RatingCount">The number of active ratings.</param>
 /// <param name="YourRating">
-///     Contains the requesting user's own active rating, or null when they have not rated the beer
-///     or the request is anonymous.
+///     The active rating of the requesting user. The value is null when the user has no rating or
+///     the request is anonymous.
 /// </param>
-/// <param name="LikeCount">
-///     Contains the number of active likes.
-/// </param>
+/// <param name="LikeCount">The number of active likes.</param>
 /// <param name="YouLiked">
-///     Indicates whether the requesting user has an active like, or null when the request is
-///     anonymous.
+///     A value that shows whether the requesting user has an active like. The value is null when
+///     the request is anonymous.
 /// </param>
 public record BeerDto(
     Guid BeerPostId,

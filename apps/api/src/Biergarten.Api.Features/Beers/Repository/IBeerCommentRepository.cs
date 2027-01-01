@@ -9,7 +9,7 @@ public interface IBeerCommentRepository
     ///     Stores a user's comment on a beer post and returns the new comment.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post or the user account cannot be found.
+    ///     Thrown when the beer post or the user account cannot be found.
     /// </exception>
     Task<BeerComment> CreateAsync(
         Guid beerPostId,
@@ -22,7 +22,7 @@ public interface IBeerCommentRepository
     ///     Returns one page of the comments on a beer post, newest first.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post cannot be found.
+    ///     Thrown when the beer post cannot be found.
     /// </exception>
     Task<IEnumerable<BeerComment>> GetByBeerAsync(
         Guid beerPostId,

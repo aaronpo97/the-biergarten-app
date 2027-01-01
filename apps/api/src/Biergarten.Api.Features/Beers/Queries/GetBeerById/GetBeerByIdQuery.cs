@@ -6,10 +6,9 @@ namespace Biergarten.Api.Features.Beers.Queries.GetBeerById;
 /// <summary>
 ///     Requests a beer post by its identifier.
 /// </summary>
-/// <param name="BeerPostId">Identifies the beer post.</param>
 /// <param name="RequestingUserId">
-///     The caller's user ID, when authenticated, so the result can include their own rating and
-///     like; null for anonymous requests.
+///     The user ID of the authenticated caller. The value <see langword="null" /> means an
+///     anonymous request. The result contains the rating and like of this user.
 /// </param>
 /// <remarks>
 ///     The handler returns <see langword="null" /> when the post is absent.

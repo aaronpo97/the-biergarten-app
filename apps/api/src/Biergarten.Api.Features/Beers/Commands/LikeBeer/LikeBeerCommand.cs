@@ -6,6 +6,6 @@ namespace Biergarten.Api.Features.Beers.Commands.LikeBeer;
 ///     Represents a user's request to like a beer post.
 /// </summary>
 /// <remarks>
-///     Declared as <see cref="IRequest{Unit}" />, so that the pipeline behaviours run.
+///     The type is <see cref="IRequest{Unit}" />, so that the pipeline behaviors run.
 /// </remarks>
 public record LikeBeerCommand(Guid BeerPostId, Guid LikedById) : IRequest<Unit>;

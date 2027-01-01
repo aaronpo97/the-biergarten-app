@@ -13,13 +13,13 @@ public class DeleteBeerHandler(IBeerRepository repository) : IRequestHandler<Del
     ///     read.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post does not exist.
+    ///     Thrown when the beer post does not exist.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ForbiddenException">
-    ///     Thrown if the caller did not create the beer post.
+    ///     Thrown when the caller did not create the beer post.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
-    ///     Thrown if the post changed after the check.
+    ///     Thrown when the post changed after the check.
     /// </exception>
     public async Task Handle(DeleteBeerCommand request, CancellationToken cancellationToken)
     {

@@ -25,8 +25,8 @@ public class GetAllBeersHandler(IBeerRepository repository)
             request.RequestingUserId,
             cancellationToken
         );
-        // Map now, so that a mapping fault raises inside the MediatR pipeline and the exception
-        // filter, not later while the response serializes.
+        // ToList maps the rows now. Thus, a mapping fault occurs inside the MediatR pipeline and
+        // the exception filter, and not during the serialization of the response.
         return beers.Select(b => b.ToDto()).ToList();
     }
 }

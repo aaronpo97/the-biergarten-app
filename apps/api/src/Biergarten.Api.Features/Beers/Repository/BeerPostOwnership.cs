@@ -5,7 +5,7 @@ namespace Biergarten.Api.Features.Beers.Repository;
 /// </summary>
 /// <param name="PostedById">The user who created the post.</param>
 /// <param name="RowVersion">
-///     The row version at the time of the read. A write guarded by it fails if the row changed
-///     after the decision.
+///     The row version at the time of the read. A write that uses this version fails if the row
+///     changed after the decision.
 /// </param>
 public sealed record BeerPostOwnership(Guid PostedById, byte[] RowVersion);

@@ -3,10 +3,8 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Beers.Commands.UpdateBeer;
 
-/// <summary>
-///     Represents a concurrency-protected change to an existing beer post. The brewery of a
-///     beer post does not change.
-/// </summary>
+/// <summary>Represents a change to an existing beer post with optimistic concurrency.</summary>
+/// <remarks>The brewery of a beer post does not change.</remarks>
 /// <param name="Abv">Alcohol by volume, as a percentage from 0 to 67.</param>
 /// <param name="Ibu">International Bitterness Units, from 0 to 120.</param>
 public record UpdateBeerCommand(

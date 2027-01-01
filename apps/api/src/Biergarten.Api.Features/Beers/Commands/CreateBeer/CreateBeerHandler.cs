@@ -16,7 +16,7 @@ public class CreateBeerHandler(IBeerRepository repository)
     ///     Creates the post with a new identifier and returns it as stored.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the posting user, the brewery or the beer style cannot be found.
+    ///     Thrown when the posting user, the brewery or the beer style cannot be found.
     /// </exception>
     public async Task<BeerDto> Handle(
         CreateBeerCommand request,

@@ -6,9 +6,8 @@ namespace Biergarten.Api.Features.Beers.Repository;
 ///     Defines persistence operations for beer posts.
 /// </summary>
 /// <remarks>
-///     Each post that a read returns carries its rating and like aggregates. A
-///     <c>requestingUserId</c> adds that user's own rating and like; with <see langword="null" />,
-///     both are null.
+///     Each post that a read returns has its rating and like aggregates. The rating and like of
+///     <c>requestingUserId</c> are <see langword="null" /> when that ID is <see langword="null" />.
 /// </remarks>
 public interface IBeerRepository
 {
@@ -37,11 +36,10 @@ public interface IBeerRepository
     /// <summary>
     ///     Gets one page of the beer posts of one brewery, newest first.
     /// </summary>
-    /// <param name="breweryPostId">Identifies the brewery.</param>
     /// <param name="limit">The maximum number of posts to return.</param>
     /// <param name="offset">The number of posts to skip.</param>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the brewery does not exist.
+    ///     Thrown when the brewery does not exist.
     /// </exception>
     Task<IEnumerable<BeerPost>> GetByBreweryAsync(
         Guid breweryPostId,
@@ -55,21 +53,26 @@ public interface IBeerRepository
     ///     Creates a beer post.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the posting user, the brewery or the beer style cannot be found.
+    ///     Thrown when the posting user, the brewery or the beer style cannot be found.
     /// </exception>
     Task CreateAsync(BeerPost beer, CancellationToken cancellationToken = default);
 
     /// <summary>
     ///     Saves the name, description, ABV, IBU and style of a beer post with optimistic
-    ///     concurrency, and returns the post as stored. One SQL batch checks the style and the row
-    ///     version. The caller checks authorization first.
+    ///     concurrency, and returns the post as stored.
     /// </summary>
-    /// <param name="beer">The new values, with the key and the row version that the caller read.</param>
+    /// <remarks>
+    ///     One SQL batch checks the style and the row version. The caller checks authorization
+    ///     first.
+    /// </remarks>
+    /// <param name="beer">
+    ///     The new values, with the key and the row version that the caller read.
+    /// </param>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post or the beer style cannot be found.
+    ///     Thrown when the beer post or the beer style cannot be found.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
-    ///     Thrown if the supplied row version is no longer current.
+    ///     Thrown when the supplied row version is no longer current.
     /// </exception>
     Task<BeerPost> UpdateAsync(
         BeerPost beer,
@@ -86,17 +89,14 @@ public interface IBeerRepository
         CancellationToken cancellationToken = default
     );
 
-    /// <summary>
-    ///     Deletes a beer post if its row version is still the one supplied. Its comments and
-    ///     photo links go with it through <c>ON DELETE CASCADE</c>.
-    /// </summary>
-    /// <param name="id">Identifies the beer post.</param>
+    /// <summary>Deletes a beer post if its row version is equal to the supplied one.</summary>
+    /// <remarks><c>ON DELETE CASCADE</c> removes its comments and photo links.</remarks>
     /// <param name="rowVersion">The row version that the authorization check read.</param>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post cannot be found.
+    ///     Thrown when the beer post cannot be found.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
-    ///     Thrown if the supplied row version is no longer current.
+    ///     Thrown when the supplied row version is no longer current.
     /// </exception>
     Task DeleteAsync(Guid id, byte[] rowVersion, CancellationToken cancellationToken = default);
 }

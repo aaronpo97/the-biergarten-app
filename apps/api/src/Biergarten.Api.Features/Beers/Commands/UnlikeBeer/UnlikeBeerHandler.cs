@@ -9,11 +9,10 @@ namespace Biergarten.Api.Features.Beers.Commands.UnlikeBeer;
 public class UnlikeBeerHandler(IBeerLikeRepository beerLikeRepository)
     : IRequestHandler<UnlikeBeerCommand, Unit>
 {
-    /// <summary>
-    ///     Removes the like. The repository checks in the same batch that the beer exists.
-    /// </summary>
+    /// <summary>Removes the like.</summary>
+    /// <remarks>The repository checks in the same batch that the beer exists.</remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post does not exist.
+    ///     Thrown when the beer post does not exist.
     /// </exception>
     public async Task<Unit> Handle(UnlikeBeerCommand request, CancellationToken cancellationToken)
     {

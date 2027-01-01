@@ -6,7 +6,7 @@ namespace Biergarten.Api.Features.Beers.Commands.SubmitBeerRating;
 ///     Represents a request to submit or update a user's rating for a beer post.
 /// </summary>
 /// <remarks>
-///     Declared as <see cref="IRequest{Unit}" />, the same as the brewery rating command.
+///     The type is <see cref="IRequest{Unit}" />, so that the pipeline behaviors run.
 /// </remarks>
 public record SubmitBeerRatingCommand(Guid BeerPostId, Guid RatedById, int Rating) : IRequest<Unit>;
 

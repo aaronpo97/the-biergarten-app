@@ -9,11 +9,10 @@ namespace Biergarten.Api.Features.Beers.Commands.SubmitBeerRating;
 public class SubmitBeerRatingHandler(IBeerRatingRepository beerRatingRepository)
     : IRequestHandler<SubmitBeerRatingCommand, Unit>
 {
-    /// <summary>
-    ///     Records the rating. The repository checks in the same batch that the beer exists.
-    /// </summary>
+    /// <summary>Records the rating.</summary>
+    /// <remarks>The repository checks in the same batch that the beer exists.</remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post or the user account does not exist.
+    ///     Thrown when the beer post or the user account does not exist.
     /// </exception>
     public async Task<Unit> Handle(
         SubmitBeerRatingCommand request,

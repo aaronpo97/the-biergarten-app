@@ -8,16 +8,15 @@ using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Beers.Repository;
 
-/// <summary>
-///     Implements beer persistence with Dapper.
-/// </summary>
+/// <summary>Implements beer persistence with Dapper.</summary>
+/// <remarks>
+///     Each statement is one complete SQL literal, with no shared fragments. A brewery has a
+///     maximum of one location, so the location joins add no rows.
+/// </remarks>
 public class BeerRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IBeerRepository
 {
-    // Each statement is one complete SQL literal, with no shared fragments. Every brewery has at
-    // most one location, so the location joins add no rows.
-
     /// <inheritdoc />
     public async Task<BeerPost?> GetByIdAsync(
         Guid id,
@@ -90,8 +89,8 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
 
-        // BeerPostID breaks ties between posts with the same CreatedAt (for example, posts from
-        // one seed load), so that the pages do not overlap.
+        // BeerPostID orders posts with the same CreatedAt value, for example posts from one seed
+        // load. Thus, the pages do not overlap.
         IEnumerable<BeerRow> rows = await connection.QueryAsync<BeerRow>(
             new CommandDefinition(
                 """
@@ -163,8 +162,8 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     {
         await using DbConnection connection = await CreateConnection(cancellationToken);
 
-        // One batch, one round trip: the existence check tells an unknown brewery (404) from a
-        // brewery with no beers (empty list). The ORDER BY matches GetAllAsync.
+        // The existence check is in the same batch, so an unknown brewery (404) is different from a
+        // brewery with no beers (empty list). The ORDER BY is the same as in GetAllAsync.
         await using SqlMapper.GridReader results = await connection.QueryMultipleAsync(
             new CommandDefinition(
                 """
@@ -242,9 +241,9 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The foreign keys check the user, brewery and style in the same statement as the
-            // INSERT, so no lock is needed. Error 547 also covers CHECK constraints, so the
-            // CATCH re-raises it when every referenced row exists.
+            // The foreign keys check the user, brewery and style in the INSERT, so the batch needs
+            // no lock. Error 547 also occurs for CHECK constraints, so the CATCH raises it again
+            // when every related row exists.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
@@ -436,7 +435,6 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // Comments and photo links go with the post through ON DELETE CASCADE.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
@@ -464,8 +462,8 @@ public class BeerRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>
-    ///     Holds one beer post row with its poster, brewery, brewery place, style, aggregates and the
-    ///     requesting user's rating and like.
+    ///     Holds one beer post row with its poster, brewery, brewery place, style, aggregates and
+    ///     the requesting user's rating and like.
     /// </summary>
     private sealed class BeerRow
     {

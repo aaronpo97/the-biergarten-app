@@ -9,11 +9,10 @@ namespace Biergarten.Api.Features.Beers.Commands.RemoveBeerRating;
 public class RemoveBeerRatingHandler(IBeerRatingRepository beerRatingRepository)
     : IRequestHandler<RemoveBeerRatingCommand>
 {
-    /// <summary>
-    ///     Removes the rating. The repository checks in the same batch that the beer exists.
-    /// </summary>
+    /// <summary>Removes the rating.</summary>
+    /// <remarks>The repository checks in the same batch that the beer exists.</remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post does not exist.
+    ///     Thrown when the beer post does not exist.
     /// </exception>
     public async Task Handle(
         RemoveBeerRatingCommand request,

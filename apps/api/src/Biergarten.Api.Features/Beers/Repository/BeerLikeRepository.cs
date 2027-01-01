@@ -24,12 +24,12 @@ public class BeerLikeRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The batch locks the account row first, then the beer row. An account delete starts at
-            // the account row, so the two writes wait for each other in turn.
-            // The shared HOLDLOCK on the beer row blocks a cascade delete and takes the parent
-            // lock before the like rows, in the same order as that delete, so the two cannot
-            // deadlock. The key lock on the active like serialises requests by one user, so a
-            // duplicate key error is a failure. See docs/web/write-design.md, D6.
+            // The batch locks the account row first, because an account delete also starts there.
+            // The batch then locks the beer row with a shared HOLDLOCK, which a cascade delete also
+            // locks before the like rows. Because the lock order is the same, the writes wait and
+            // cannot deadlock. The key lock on the active like makes the requests of one user run
+            // one at a time. Thus, a duplicate key error is a failure. See
+            // docs/web/write-design.md, D6.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
@@ -83,8 +83,8 @@ public class BeerLikeRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // A like closes no earlier than ValidFrom + 1 ms, so that a close in the same
-            // millisecond satisfies CK_BeerPostLike_ValidRange. See docs/web/write-design.md, D7.
+            // The close is a minimum of 1 ms after ValidFrom. Thus, a close in the same millisecond
+            // agrees with CK_BeerPostLike_ValidRange. See docs/web/write-design.md, D7.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """

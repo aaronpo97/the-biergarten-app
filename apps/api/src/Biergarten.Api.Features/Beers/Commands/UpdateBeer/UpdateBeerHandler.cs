@@ -16,21 +16,21 @@ public class UpdateBeerHandler(IBeerRepository repository)
     ///     client read.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post or the requested beer style cannot be found.
+    ///     Thrown when the beer post or the requested beer style cannot be found.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ForbiddenException">
-    ///     Thrown if the caller did not create the beer post.
+    ///     Thrown when the caller did not create the beer post.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
-    ///     Thrown if the post has changed since its supplied row version was read.
+    ///     Thrown when the post changed after the client read it.
     /// </exception>
     public async Task<BeerDto> Handle(
         UpdateBeerCommand request,
         CancellationToken cancellationToken
     )
     {
-        // The client's row version guards the write, so the one that the check read is not
-        // needed: a change after the check makes the client's version stale.
+        // The write uses the row version from the client, and not the one from this check. If the
+        // post changes after the check, the client's version is old and the write fails.
         await repository.AuthorizeChangeAsync(
             request.BeerPostId,
             request.RequestingUserId,

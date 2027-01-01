@@ -14,7 +14,7 @@ public class CreateBeerCommentHandler(IBeerCommentRepository beerCommentReposito
     ///     Stores the comment with its surrounding white space trimmed.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the beer post or the user account does not exist.
+    ///     Thrown when the beer post or the user account does not exist.
     /// </exception>
     public async Task<BeerCommentDto> Handle(
         CreateBeerCommentCommand request,

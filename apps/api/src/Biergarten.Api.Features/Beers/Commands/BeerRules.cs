@@ -7,8 +7,8 @@ namespace Biergarten.Api.Features.Beers.Commands;
 /// </summary>
 /// <remarks>
 ///     The name, ABV and IBU limits match the <c>Beer.BeerPost</c> columns and <c>CHECK</c>
-///     constraints. The <c>Description</c> column is <c>NVARCHAR(MAX)</c>, so the description
-///     limit is an API rule only.
+///     constraints. The <c>Description</c> column is <c>NVARCHAR(MAX)</c>, so the description limit
+///     is an API rule only.
 /// </remarks>
 public static class BeerRules
 {

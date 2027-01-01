@@ -11,7 +11,6 @@ public static class FeaturesBeersServiceCollectionExtensions
     /// <summary>
     ///     Registers the repository services used by the Beers feature.
     /// </summary>
-    /// <returns>The supplied service collection.</returns>
     public static IServiceCollection AddFeaturesBeers(this IServiceCollection services)
     {
         services.AddScoped<IBeerRepository, BeerRepository>();
