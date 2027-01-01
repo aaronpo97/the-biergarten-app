@@ -7,12 +7,12 @@ using TestResult = NetArchTest.Rules.TestResult;
 
 namespace Biergarten.Api.Features.Tests.Architecture;
 
-/// <summary>
-///     Enforces the slice boundaries inside the one <c>Biergarten.Api.Features</c> project. The
-///     slices share an assembly, so the compiler no longer stops one slice from using another;
-///     these rules do. NetArchTest reads compiled IL, so a reference that exists only in source
-///     (for example inside <c>nameof</c>) is not seen.
-/// </summary>
+/// <summary>Enforces the boundaries between the slices of <c>Biergarten.Api.Features</c>.</summary>
+/// <remarks>
+///     The slices share one assembly, so the compiler cannot enforce the boundaries. NetArchTest
+///     reads compiled IL, so it does not find a reference that exists only in source, for example
+///     in <c>nameof</c>.
+/// </remarks>
 public class SliceBoundaryTests
 {
     private const string FeaturesNamespace = "Biergarten.Api.Features";
@@ -27,10 +27,11 @@ public class SliceBoundaryTests
         "Users",
     ];
 
-    /// <summary>
-    ///     The only cross-slice dependencies the architecture allows. Users sends
-    ///     <c>UploadPhotoCommand</c> for avatars; Emails handles the notifications Users publishes.
-    /// </summary>
+    /// <summary>The permitted dependencies between slices.</summary>
+    /// <remarks>
+    ///     Users sends <c>UploadPhotoCommand</c> for avatars and cover photos. Emails handles the
+    ///     notifications that Users publishes.
+    /// </remarks>
     private static readonly Dictionary<string, string[]> AllowedDependencies = new()
     {
         ["Users"] = ["PhotoUpload"],

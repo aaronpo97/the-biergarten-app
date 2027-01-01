@@ -8,11 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Biergarten.Api.Specs.Registration;
 
-/// <summary>
-///     Checks the API's slice registration. A slice left out of
-///     <see cref="ServiceCollectionExtensions.SliceAssemblies" /> would silently skip validation,
-///     and a controller assembly added twice would map its routes twice.
-/// </summary>
+/// <summary>Checks the slice registration of the API.</summary>
+/// <remarks>
+///     If a slice is absent from <see cref="ServiceCollectionExtensions.SliceAssemblies" />, its
+///     validation does not run and no error occurs. If a controller assembly occurs two times, each
+///     of its routes occurs two times.
+/// </remarks>
 public class SliceRegistrationTests
 {
     private static readonly Type[] HandledInterfaces =

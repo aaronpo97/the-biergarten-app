@@ -54,8 +54,8 @@ public class UploadPhotoValidatorTests
 
     private static readonly byte[] PlainTextBytes = "not an image"u8.ToArray();
 
-    private const long MinSizeBytes = 1024; // 1 KiB
-    private const long MaxSizeBytes = 24 * 1024 * 1024; // 24 MiB
+    private const long MinSizeBytes = 1024;
+    private const long MaxSizeBytes = 24 * 1024 * 1024;
 
     private readonly UploadPhotoValidator _validator = new();
 

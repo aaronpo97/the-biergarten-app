@@ -10,18 +10,19 @@ using Reqnroll;
 namespace Biergarten.Api.Specs.Steps;
 
 /// <summary>
-///     Step definitions for the authenticated account-management endpoints: changing the username,
-///     email address, password and profile, and deleting the account.
+///     Steps for the account endpoints: username, email, password, profile and account deletion.
 /// </summary>
+/// <remarks>
+///     <see cref="AuthSteps" /> sets the access token and the registered user, and
+///     <see cref="BrewerySteps" /> sets the brewery post ID.
+/// </remarks>
 [Binding]
 public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 {
-    // Keys written by AuthSteps when the account is registered.
     private const string AccessTokenKey = "accessToken";
     private const string RegisteredUsernameKey = "registeredUsername";
     private const string RegisteredUserIdKey = "registeredUserId";
 
-    // Written by BrewerySteps.
     private const string BreweryPostIdKey = "breweryPostId";
 
     private const string CurrentUsernameKey = "accountCurrentUsername";
@@ -199,7 +200,9 @@ public class AccountSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await SendAsync(request);
     }
 
-    // The brewery like endpoints are still to come, so the fixture inserts the rows directly.
+    /// <summary>
+    ///     Inserts the rows directly, because the API has no endpoint for brewery likes.
+    /// </summary>
     [Given("my account has an active and a closed like of the brewery")]
     public async Task GivenMyAccountHasBreweryLikes()
     {

@@ -11,8 +11,8 @@ namespace Biergarten.Api.Specs.Persistence;
 ///     Groups the featured brewery tests in a collection that xUnit runs after the parallel tests.
 /// </summary>
 /// <remarks>
-///     The cooldown tests read all brewery posts. A parallel scenario that adds a brewery
-///     changes the test result.
+///     The cooldown tests read all brewery posts. A parallel scenario that adds a brewery changes
+///     the test result.
 /// </remarks>
 [CollectionDefinition(nameof(FeaturedBreweryCollection), DisableParallelization = true)]
 public sealed class FeaturedBreweryCollection;
@@ -21,8 +21,8 @@ public sealed class FeaturedBreweryCollection;
 ///     Tests the featured brewery write batches on the live database.
 /// </summary>
 /// <remarks>
-///     Each test has its own day after the year 2200. Thus, a test does not use the rows of
-///     other tests or of real featured days.
+///     Each test has its own day after the year 2200. Thus, a test does not use the rows of other
+///     tests or of real featured days.
 /// </remarks>
 [Collection(nameof(FeaturedBreweryCollection))]
 public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
@@ -58,7 +58,7 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
     {
         IReadOnlyList<Guid> posts = await GetPostIdsAsync();
         posts.Should().HaveCountGreaterThan(1);
-        // Only posts[0] stays out of the cooldown.
+        // Only posts[0] is not in cooldown.
         for (int i = 1; i < posts.Count; i++)
             await FeatureManualAsync(posts[i], _day.AddDays(-i));
 

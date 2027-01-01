@@ -34,7 +34,8 @@ internal class TestApiFactory(TimeProvider? clock = null) : WebApplicationFactor
             if (emailDispatcherDescriptor != null)
                 services.Remove(emailDispatcherDescriptor);
 
-            // Singleton so scenarios can inspect, and configure failures on, the same instance the app uses.
+            // The dispatcher is a singleton, so that a scenario can read and configure the instance
+            // that the application uses.
             services.AddSingleton<IEmailDispatcher, MockEmailDispatcher>();
 
             ServiceDescriptor? fileStorageDescriptor = services.SingleOrDefault(d =>
@@ -49,7 +50,7 @@ internal class TestApiFactory(TimeProvider? clock = null) : WebApplicationFactor
             if (clock is not null)
                 services.Replace(ServiceDescriptor.Singleton(clock));
 
-            // The rotation writes to the specs database, thus it does not run in the specs.
+            // The rotation writes to the database, so it does not run in the specs.
             services.Remove(
                 services.Single(d =>
                     d.ServiceType == typeof(IHostedService)

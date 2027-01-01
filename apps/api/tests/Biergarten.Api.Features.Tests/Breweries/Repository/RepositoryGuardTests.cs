@@ -7,9 +7,8 @@ using Moq;
 
 namespace Biergarten.Api.Features.Tests.Breweries.Repository;
 
-/// <summary>
-///     The argument guards run before a connection opens, so these need no database.
-/// </summary>
+/// <summary>Tests the argument checks that run before a connection opens.</summary>
+/// <remarks>These tests need no database.</remarks>
 public class RepositoryGuardTests
 {
     private static readonly DateTime Local = new(2026, 12, 28, 0, 0, 0, DateTimeKind.Local);

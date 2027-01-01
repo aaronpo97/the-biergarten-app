@@ -20,11 +20,10 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     private const string PreviousRefreshTokenKey = "previousRefreshToken";
 
     /// <summary>
-    ///     Reads a required configuration value from the running
-    ///     <see cref="TestApiFactory" />'s own <see cref="IConfiguration" />, so forged tokens are
-    ///     always signed with the exact secret the app under test resolved -- rather than
-    ///     assuming this process's environment variables match it.
+    ///     Reads a required setting from the configuration of the running
+    ///     <see cref="TestApiFactory" />.
     /// </summary>
+    /// <remarks>Thus, a forged token uses the same secret as the application.</remarks>
     private string GetRequiredConfigValue(string key)
     {
         return GetFactory().Services.GetRequiredService<IConfiguration>()[key]
@@ -75,9 +74,11 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     private const string FixturePassword = "Password1!";
     private const string FixtureEmail = "test.user@thebiergarten.app";
 
-    // Scenarios run in parallel across feature classes, and this fixture is shared by name.
-    // Serializing provisioning avoids two scenarios racing to INSERT the same username/email,
-    // which would otherwise surface as a raw SQL unique-constraint error instead of a clean 409.
+    /// <summary>Makes the scenarios create the shared account one at a time.</summary>
+    /// <remarks>
+    ///     Scenarios run in parallel. Without this lock, two registrations with the same username
+    ///     can cause a unique constraint error and not a 409.
+    /// </remarks>
     private static readonly SemaphoreSlim FixtureProvisioningLock = new(1, 1);
 
     [Given("I have an existing account")]
@@ -105,9 +106,8 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
             ),
         };
 
-        // Registration is used (rather than relying on seeded data) so the fixture account is
-        // guaranteed to exist regardless of run order. A 409 means another scenario in this run
-        // already provisioned it, which is equally fine.
+        // The step registers the account, so that the account exists for each run order. A 409
+        // means that a different scenario already created it.
         await FixtureProvisioningLock.WaitAsync();
         HttpResponseMessage response;
         try
@@ -242,7 +242,8 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         if (dateOfBirth == UnderageDatePlaceholder)
             dateOfBirth = UnderageDateOfBirth();
 
-        // Keep default registration fixture values unique across repeated runs.
+        // The suffix makes the default values unique, so that the scenario can run again on the
+        // same database.
         if (email == "newuser@example.com")
         {
             string suffix = Guid.NewGuid().ToString("N")[..8];
@@ -392,10 +393,11 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await GivenIAmLoggedIn();
     }
 
+    /// <summary>Does a usual login.</summary>
+    /// <remarks>The refresh token does not expire during the scenario.</remarks>
     [Given("I am logged in with an immediately-expiring refresh token")]
     public async Task GivenIAmLoggedInWithAnImmediatelyExpiringRefreshToken()
     {
-        // For now, create a normal login; in production this would generate an expiring token
         await GivenIAmLoggedIn();
     }
 
@@ -614,7 +616,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         await SendAndStoreAsync(requestMessage);
     }
 
-    // Protected Endpoint Steps
     [When("I submit a request to a protected endpoint without an access token")]
     public async Task WhenISubmitARequestToAProtectedEndpointWithoutAnAccessToken()
     {
@@ -626,7 +627,6 @@ public class AuthSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [Given("I am logged in with an immediately-expiring access token")]
     public Task GivenIAmLoggedInWithAnImmediatelyExpiringAccessToken()
     {
-        // Simulate an expired access token for auth rejection behavior.
         Scenario["accessToken"] = "expired-access-token";
         return Task.CompletedTask;
     }

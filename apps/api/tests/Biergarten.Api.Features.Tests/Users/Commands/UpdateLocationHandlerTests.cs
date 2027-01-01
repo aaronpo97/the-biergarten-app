@@ -33,9 +33,7 @@ public class UpdateLocationHandlerTests
         );
     }
 
-    /// <summary>
-    ///    A <c>null</c> city is how a user takes their location back off their profile.
-    /// </summary>
+    /// <summary>A <see langword="null" /> city removes the location from a profile.</summary>
     [Fact]
     public async Task Handle_PassesThroughANullCity_ToClearTheLocation()
     {

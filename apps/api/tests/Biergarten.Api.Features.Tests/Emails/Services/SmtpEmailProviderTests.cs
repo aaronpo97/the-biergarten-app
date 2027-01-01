@@ -79,8 +79,8 @@ public class SmtpEmailProviderTests
     [Fact]
     public async Task SendAsync_WrapsConnectionFailureInEmailDeliveryException()
     {
-        // Bound but never listened on, so the OS refuses connections with a TCP RST
-        // instead of the port being free for another process to claim mid-test.
+        // The socket has a port but does not listen, so the OS refuses each connection. The socket
+        // also prevents the use of the port by a different process during the test.
         using Socket reservedSocket = new(
             AddressFamily.InterNetwork,
             SocketType.Stream,

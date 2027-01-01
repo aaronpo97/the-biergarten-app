@@ -55,10 +55,8 @@ public class EmailSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         ReadSubjectClaim(email.ConfirmationToken).Should().Be(registeredUserId);
     }
 
-    /// <summary>
-    ///     Reads the <c>sub</c> claim from a JWT's payload without validating it; the token's
-    ///     signature and lifetime are covered by the confirmation scenarios.
-    /// </summary>
+    /// <summary>Reads the <c>sub</c> claim of a JWT without validation.</summary>
+    /// <remarks>The confirmation scenarios test the signature and the lifetime.</remarks>
     private static Guid ReadSubjectClaim(string jwt)
     {
         string[] segments = jwt.Split('.');

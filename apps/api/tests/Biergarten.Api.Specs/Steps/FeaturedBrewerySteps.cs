@@ -10,9 +10,7 @@ using Reqnroll;
 
 namespace Biergarten.Api.Specs.Steps;
 
-/// <summary>
-///     Steps for the featured brewery scenarios of issue #587.
-/// </summary>
+/// <summary>Steps for the featured brewery scenarios of issue #587.</summary>
 /// <remarks>
 ///     Other scenarios can run at the same time. Each scenario gives the API a clock on its own
 ///     random day after the year 2200, thus no other scenario uses its featured record. The
@@ -27,11 +25,16 @@ public class FeaturedBrewerySteps(ScenarioContext scenario) : ApiStepsBase(scena
     private Guid? _chosen;
     private Guid? _fallback;
 
-    // Set only after the scenario adds a window, so the cleanup removes no other window.
+    /// <summary>
+    ///     The day of the window that this scenario added, or <see langword="null" />.
+    /// </summary>
+    /// <remarks>Thus, the cleanup does not remove the windows of other scenarios.</remarks>
     private DateTime? _windowDay;
     private (DateTime ValidFrom, DateTime ValidTo) _windowBounds;
 
-    // Runs before the Background step, which builds the host.
+    /// <summary>
+    ///     Sets the clock before the Background step, because that step builds the host.
+    /// </summary>
     [BeforeScenario]
     [Scope(Feature = "Featured Brewery")]
     public void UseAClockOnTheScenarioDay() =>

@@ -3,9 +3,8 @@ using Reqnroll;
 namespace Biergarten.Api.Specs.Steps;
 
 /// <summary>
-///     Shared <see cref="TestApiFactory" />/<see cref="HttpClient" /> plumbing and the
-///     <see cref="ScenarioContext" /> keys used to coordinate it, common to every step definition
-///     class that drives the test API.
+///     Supplies the <see cref="TestApiFactory" />, the <see cref="HttpClient" /> and the shared
+///     <see cref="ScenarioContext" /> keys to the step classes.
 /// </summary>
 public abstract class ApiStepsBase(ScenarioContext scenario)
 {
@@ -17,29 +16,23 @@ public abstract class ApiStepsBase(ScenarioContext scenario)
     protected const string ResponseBodyKey = "responseBody";
 
     /// <summary>
-    ///     The placeholder a feature file uses where a date of birth must fail the minimum-age
-    ///     rule.
+    ///     The text in a feature file that stands for a date of birth below the minimum age.
     /// </summary>
     protected const string UnderageDatePlaceholder = "{underage_date}";
 
     /// <summary>
-    ///     The minimum age that <c>RegisterUserValidator</c> and <c>UpdateProfileValidator</c>
-    ///     enforce.
+    ///     The minimum age in <c>RegisterUserValidator</c> and <c>UpdateProfileValidator</c>.
     /// </summary>
     protected const int MinimumAgeYears = 19;
 
-    /// <summary>The age the placeholder date represents: three years inside the limit.</summary>
+    /// <summary>The age that the placeholder gives.</summary>
     private const int UnderageYears = MinimumAgeYears - 3;
 
-    /// <summary>
-    ///     A date of birth well inside <see cref="MinimumAgeYears" />, so a scenario using it is
-    ///     rejected on age alone.
-    /// </summary>
+    /// <summary>Returns a date of birth that is three years below the minimum age.</summary>
     /// <remarks>
-    ///     Deliberately not the boundary. The validators compare against local
-    ///     <c>DateTime.Today</c> while this is derived from <c>DateTime.UtcNow</c>, so a date one
-    ///     day inside the limit could land either side of it depending on the runner's time zone.
-    ///     Testing the boundary needs an injected clock and belongs with that change.
+    ///     The date is not at the limit. The validators use the local <c>DateTime.Today</c> and
+    ///     this method uses <c>DateTime.UtcNow</c>. Thus, the result for a date near the limit
+    ///     depends on the time zone of the runner.
     /// </remarks>
     protected static string UnderageDateOfBirth() =>
         DateTime.UtcNow.AddYears(-UnderageYears).ToString("yyyy-MM-dd");
@@ -57,13 +50,11 @@ public abstract class ApiStepsBase(ScenarioContext scenario)
     }
 
     /// <summary>
-    ///     Sends <paramref name="request" /> and stores the response and its body under
-    ///     <see cref="ResponseKey" /> and <see cref="ResponseBodyKey" />, where the assertion steps
-    ///     read them.
+    ///     Sends a request and stores the response and its body in <see cref="ResponseKey" /> and
+    ///     <see cref="ResponseBodyKey" />.
     /// </summary>
-    /// <returns>
-    ///     The response body, for the few steps that also need to read it directly.
-    /// </returns>
+    /// <remarks>The assertion steps read these keys.</remarks>
+    /// <returns>The response body.</returns>
     protected async Task<string> SendAndStoreAsync(HttpRequestMessage request)
     {
         HttpResponseMessage response = await GetClient().SendAsync(request);

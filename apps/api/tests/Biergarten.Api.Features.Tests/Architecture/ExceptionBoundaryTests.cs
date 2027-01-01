@@ -5,16 +5,17 @@ using Biergarten.Api.Domain.Exceptions;
 namespace Biergarten.Api.Features.Tests.Architecture;
 
 /// <summary>
-///     Requires every exception that <c>apps/api</c> creates to be a
-///     <c>Biergarten.Api.Domain.Exceptions</c> type. NetArchTest does not see <c>throw</c>, so this
-///     reads the source files.
+///     Makes sure that <c>apps/api</c> creates only exceptions from
+///     <c>Biergarten.Api.Domain.Exceptions</c>.
 /// </summary>
+/// <remarks>NetArchTest does not find <c>throw</c>, so these tests read the source files.</remarks>
 public partial class ExceptionBoundaryTests
 {
-    /// <summary>
-    ///     The domain types by simple name. <c>ValidationException</c> also covers the
-    ///     FluentValidation type, which <c>GlobalExceptionFilter</c> maps.
-    /// </summary>
+    /// <summary>The names of the domain types without their namespace.</summary>
+    /// <remarks>
+    ///     <c>ValidationException</c> is also the name of the FluentValidation type, which
+    ///     <c>GlobalExceptionFilter</c> maps.
+    /// </remarks>
     private static readonly HashSet<string> Allowed = typeof(NotFoundException)
         .Assembly.GetTypes()
         .Where(type => type.Namespace == typeof(NotFoundException).Namespace)

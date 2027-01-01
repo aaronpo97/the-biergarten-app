@@ -52,7 +52,6 @@ public class TokenServiceValidationTests
     [Fact]
     public async Task ValidateRefreshTokenAsync_WithValidToken_ReturnsValidatedToken()
     {
-        // Arrange
         Guid userId = Guid.NewGuid();
         const string username = "testuser";
         const string token = "valid-refresh-token";
@@ -77,10 +76,8 @@ public class TokenServiceValidationTests
                 new RefreshToken { UserAccountId = userId, Expiry = DateTime.UtcNow.AddDays(1) }
             );
 
-        // Act
         ValidatedToken result = await _tokenService.ValidateRefreshTokenAsync(token);
 
-        // Assert
         result.Should().NotBeNull();
         result.UserId.Should().Be(userId);
         result.Username.Should().Be(username);
@@ -89,7 +86,6 @@ public class TokenServiceValidationTests
     [Fact]
     public async Task ValidateConfirmationTokenAsync_WithValidToken_ReturnsValidatedToken()
     {
-        // Arrange
         Guid userId = Guid.NewGuid();
         const string username = "testuser";
         const string token = "valid-confirmation-token";
@@ -108,10 +104,8 @@ public class TokenServiceValidationTests
             .Setup(x => x.ValidateJwtAsync(token, It.IsAny<string>()))
             .ReturnsAsync(principal);
 
-        // Act
         ValidatedToken result = await _tokenService.ValidateConfirmationTokenAsync(token);
 
-        // Assert
         result.Should().NotBeNull();
         result.UserId.Should().Be(userId);
         result.Username.Should().Be(username);
@@ -120,14 +114,12 @@ public class TokenServiceValidationTests
     [Fact]
     public async Task ValidateRefreshTokenAsync_WithExpiredToken_ThrowsUnauthorizedException()
     {
-        // Arrange
         const string token = "expired-token";
 
         _tokenInfraMock
             .Setup(x => x.ValidateJwtAsync(token, It.IsAny<string>()))
             .ThrowsAsync(new UnauthorizedException("Token has expired"));
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.ValidateRefreshTokenAsync(token))
             .Should()
@@ -137,11 +129,9 @@ public class TokenServiceValidationTests
     [Fact]
     public async Task ValidateRefreshTokenAsync_WithMissingUserIdClaim_ThrowsUnauthorizedException()
     {
-        // Arrange
         const string username = "testuser";
         const string token = "token-without-user-id";
 
-        // Claims without Sub (user ID)
         List<Claim> claims = new()
         {
             new Claim(JwtRegisteredClaimNames.UniqueName, username),
@@ -155,7 +145,6 @@ public class TokenServiceValidationTests
             .Setup(x => x.ValidateJwtAsync(token, It.IsAny<string>()))
             .ReturnsAsync(principal);
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.ValidateRefreshTokenAsync(token))
             .Should()
@@ -166,11 +155,9 @@ public class TokenServiceValidationTests
     [Fact]
     public async Task ValidateRefreshTokenAsync_WithMissingUsernameClaim_ThrowsUnauthorizedException()
     {
-        // Arrange
         Guid userId = Guid.NewGuid();
         const string token = "token-without-username";
 
-        // Claims without UniqueName (username)
         List<Claim> claims = new()
         {
             new Claim(JwtRegisteredClaimNames.Sub, userId.ToString()),
@@ -184,7 +171,6 @@ public class TokenServiceValidationTests
             .Setup(x => x.ValidateJwtAsync(token, It.IsAny<string>()))
             .ReturnsAsync(principal);
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.ValidateRefreshTokenAsync(token))
             .Should()
@@ -195,11 +181,9 @@ public class TokenServiceValidationTests
     [Fact]
     public async Task ValidateRefreshTokenAsync_WithMalformedUserId_ThrowsUnauthorizedException()
     {
-        // Arrange
         const string username = "testuser";
         const string token = "token-with-malformed-user-id";
 
-        // Claims with invalid GUID format
         List<Claim> claims = new()
         {
             new Claim(JwtRegisteredClaimNames.Sub, "not-a-valid-guid"),
@@ -214,7 +198,6 @@ public class TokenServiceValidationTests
             .Setup(x => x.ValidateJwtAsync(token, It.IsAny<string>()))
             .ReturnsAsync(principal);
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.ValidateRefreshTokenAsync(token))
             .Should()
@@ -225,14 +208,12 @@ public class TokenServiceValidationTests
     [Fact]
     public async Task ValidateRefreshTokenAsync_WithInvalidToken_ThrowsUnauthorizedException()
     {
-        // Arrange
         const string token = "invalid-refresh-token";
 
         _tokenInfraMock
             .Setup(x => x.ValidateJwtAsync(token, It.IsAny<string>()))
             .ThrowsAsync(new UnauthorizedException("Invalid token"));
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.ValidateRefreshTokenAsync(token))
             .Should()
@@ -242,14 +223,12 @@ public class TokenServiceValidationTests
     [Fact]
     public async Task ValidateConfirmationTokenAsync_WithInvalidToken_ThrowsUnauthorizedException()
     {
-        // Arrange
         const string token = "invalid-confirmation-token";
 
         _tokenInfraMock
             .Setup(x => x.ValidateJwtAsync(token, It.IsAny<string>()))
             .ThrowsAsync(new UnauthorizedException("Invalid token"));
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.ValidateConfirmationTokenAsync(token))
             .Should()

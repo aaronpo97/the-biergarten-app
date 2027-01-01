@@ -55,7 +55,7 @@ public class FeaturedBrewerySelectionOptionsTests
         register.Should().Throw<ConfigurationException>().WithMessage($"*{key}*");
     }
 
-    // ConfigurationHelpers in libs/ rejects these before the range check.
+    /// <summary><c>ConfigurationHelpers</c> rejects these values before the range check.</summary>
     [Theory]
     [InlineData(ConfigurationKeys.FeaturedBreweryCooldownDays, "1.5")]
     [InlineData(ConfigurationKeys.FeaturedBreweryCooldownDays, "")]

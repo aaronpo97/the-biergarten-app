@@ -232,7 +232,8 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         payload.GetProperty("website").ValueKind.Should().Be(JsonValueKind.Null);
     }
 
-    // A name with no match gets an id that no type row has.
+    /// <summary>Returns the ID of a brewery type.</summary>
+    /// <remarks>If there is no match, the method returns an ID that no type has.</remarks>
     private async Task<int> GetBreweryTypeIdAsync(string description)
     {
         await SendAsync(new HttpRequestMessage(HttpMethod.Get, "/api/brewery-type"));
@@ -412,7 +413,7 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [Given("the brewery has a beer")]
     public async Task GivenTheBreweryHasABeer()
     {
-        // The Beers slice owns the beer endpoints, so the fixture inserts one directly.
+        // The Beers slice owns the beer endpoints, so this step inserts the row directly.
         ISqlConnectionFactory connectionFactory = GetFactory()
             .Services.GetRequiredService<ISqlConnectionFactory>();
         await using DbConnection connection = connectionFactory.CreateConnection();

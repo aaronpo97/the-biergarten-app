@@ -58,8 +58,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Builds the smallest upload the photo validator accepts: a PNG signature padded out to
-    ///     the 1 KiB minimum.
+    ///     Builds the smallest file that the photo validator accepts: a PNG signature with padding
+    ///     to 1 KiB.
     /// </summary>
     private static IFormFile CreatePhotoFile(string fileName)
     {
@@ -74,8 +74,7 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Uploads an avatar and records the object key the storage provider actually received,
-    ///     rather than re-deriving the key template the handler uses.
+    ///     Uploads an avatar and records the object key that the storage provider received.
     /// </summary>
     private async Task UploadAvatarAsync()
     {
@@ -92,8 +91,7 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Uploads a cover photo, recording its key the same way
-    ///     <see cref="UploadAvatarAsync" /> does.
+    ///     Uploads a cover photo and records the object key that the storage provider received.
     /// </summary>
     private async Task UploadCoverPhotoAsync()
     {
@@ -157,11 +155,13 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Asserts that <paramref name="photoUrl" /> is something a browser can fetch -- an
-    ///     absolute HTTP(S) URL -- pointing at the object stored under
-    ///     <paramref name="expectedKey" />. A bare storage key would resolve against the page's
-    ///     own origin, so the shape is the contract here, not just the value.
+    ///     Asserts that a browser can use <paramref name="photoUrl" /> and that the URL points to
+    ///     the object at <paramref name="expectedKey" />.
     /// </summary>
+    /// <remarks>
+    ///     The URL must be absolute, because a browser resolves an object key against the current
+    ///     page.
+    /// </remarks>
     private static Uri AssertFetchableUrl(string? photoUrl, string expectedKey)
     {
         photoUrl.Should().NotBeNullOrWhiteSpace();
@@ -187,10 +187,8 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         return doc.RootElement.GetProperty(field).GetString()!;
     }
 
-    /// <summary>
-    ///     Reads the public profile's <c>location</c> object, which is <c>null</c> when none is
-    ///     set.
-    /// </summary>
+    /// <summary>Returns the <c>location</c> object of the public profile.</summary>
+    /// <remarks>The value is a JSON null when the profile has no location.</remarks>
     private JsonElement GetLocationFromResponse()
     {
         Scenario.TryGetValue<string>(ResponseBodyKey, out string? responseBody).Should().BeTrue();
@@ -271,9 +269,9 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         AssertPhotoHistoryAsync("Social.UserCoverPhoto", count);
 
     /// <summary>
-    ///     Asserts that one of the validity-period photo tables holds <paramref name="count" />
-    ///     rows for the registered account, exactly one of them active.
+    ///     Asserts the number of rows of the registered account in a photo history table.
     /// </summary>
+    /// <remarks>Only one row must be active.</remarks>
     private async Task AssertPhotoHistoryAsync(string table, int count)
     {
         ISqlConnectionFactory factory = GetFactory()
@@ -296,10 +294,11 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         reader.GetInt32(1).Should().Be(1);
     }
 
-    /// <summary>
-    ///     Pushes the active avatar's ValidFrom ahead of the clock so that closing it at the
-    ///     current time would land before ValidFrom, which the avatar range check rejects.
-    /// </summary>
+    /// <summary>Sets the <c>ValidFrom</c> of the active avatar to a future time.</summary>
+    /// <remarks>
+    ///     If the batch closed this row at the current time, the range check of the table would
+    ///     reject it.
+    /// </remarks>
     [Given("my current avatar became active in the future")]
     public async Task GivenMyCurrentAvatarBecameActiveInTheFuture()
     {
@@ -322,8 +321,7 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     }
 
     /// <summary>
-    ///     Writes the biography straight through the repository: registration creates the
-    ///     profile row with an empty biography, and no endpoint edits it yet.
+    ///     Saves the biography through the repository, because no endpoint changes it.
     /// </summary>
     [Given("I have set my biography to {string}")]
     public async Task GivenIHaveSetMyBiographyTo(string biography)
@@ -341,10 +339,11 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         Scenario[BiographyKey] = biography;
     }
 
-    /// <summary>
-    ///     Pushes the active cover photo's ValidFrom ahead of the clock, the cover-photo
-    ///     counterpart of the avatar step above.
-    /// </summary>
+    /// <summary>Sets the <c>ValidFrom</c> of the active cover photo to a future time.</summary>
+    /// <remarks>
+    ///     The purpose is the same as in
+    ///     <see cref="GivenMyCurrentAvatarBecameActiveInTheFuture" />.
+    /// </remarks>
     [Given("my current cover photo became active in the future")]
     public async Task GivenMyCurrentCoverPhotoBecameActiveInTheFuture()
     {
@@ -366,10 +365,7 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         (await command.ExecuteNonQueryAsync()).Should().Be(1);
     }
 
-    /// <summary>
-    ///     Sends the location command directly, the way the biography step does: the command
-    ///     exists but no endpoint binds it yet.
-    /// </summary>
+    /// <summary>Sends the location command directly, because no endpoint uses it.</summary>
     [Given("I have set my location to that city")]
     public async Task GivenIHaveSetMyLocationToThatCity()
     {
@@ -497,7 +493,7 @@ public class UserSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         GetMyListedAccount().GetProperty("biography").GetString().Should().Be(expected);
     }
 
-    /// <summary>Finds the registered account in a listing response.</summary>
+    /// <summary>Returns the registered account from a list response.</summary>
     private JsonElement GetMyListedAccount()
     {
         Scenario.TryGetValue<string>(ResponseBodyKey, out string? responseBody).Should().BeTrue();

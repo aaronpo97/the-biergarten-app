@@ -9,16 +9,22 @@ using Reqnroll;
 
 namespace Biergarten.Api.Specs.Steps;
 
+/// <summary>Steps for the ratings, comments and likes of beers.</summary>
+/// <remarks>
+///     <see cref="AuthSteps" /> sets the access token and <see cref="BeerSteps" /> sets the beer
+///     post ID.
+/// </remarks>
 [Binding]
 public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 {
-    // Shared with BeerSteps and AuthSteps through the scenario context.
     private const string AccessTokenKey = "accessToken";
     private const string BeerPostIdKey = "beerPostId";
 
     private Guid BeerPostId => (Guid)Scenario[BeerPostIdKey];
 
-    // The poster of the fixture beer is the user who rates it.
+    /// <summary>
+    ///     Reads the ratings of the user who posted the beer, because that user also rates it.
+    /// </summary>
     private const string MyRatingsSql = """
         SELECT r.Rating, r.ValidFrom, r.ValidTo
         FROM Beer.BeerPostRating r
@@ -104,7 +110,7 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [Given("my rating of the beer is {int} and starts in one hour")]
     public async Task GivenMyRatingStartsInOneHour(int rating)
     {
-        // A start in the future makes the close take the same-millisecond path every time.
+        // A future start makes the batch use the path for a close in the same millisecond.
         await using DbConnection connection = await OpenConnectionAsync();
         await connection.ExecuteAsync(
             """
@@ -217,7 +223,7 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     {
         JsonElement payload = CommentPayload();
 
-        // The poster of the fixture beer is the user who comments on it.
+        // The user who posted the beer also writes the comments.
         await using DbConnection connection = await OpenConnectionAsync();
         (Guid userId, string username) = await connection.QuerySingleAsync<(Guid, string)>(
             """
@@ -292,7 +298,7 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
     [Given("my like of the beer starts in one hour")]
     public async Task GivenMyLikeStartsInOneHour()
     {
-        // A start in the future makes the close take the same-millisecond path every time.
+        // A future start makes the batch use the path for a close in the same millisecond.
         await using DbConnection connection = await OpenConnectionAsync();
         await connection.ExecuteAsync(
             """
@@ -305,7 +311,9 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         );
     }
 
-    // The poster of the fixture beer is the user who likes it.
+    /// <summary>
+    ///     Reads the likes of the user who posted the beer, because that user also likes it.
+    /// </summary>
     private async Task<List<LikeRow>> MyLikesAsync()
     {
         await using DbConnection connection = await OpenConnectionAsync();
@@ -388,7 +396,8 @@ public class BeerSocialSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         }
     }
 
-    // Each cell holds the JSON text of the property with the name of its column.
+    /// <summary>Compares JSON properties with a table.</summary>
+    /// <remarks>The column name is the property name, and the cell is its JSON text.</remarks>
     private static void AssertBeerValues(JsonElement beer, Table table)
     {
         foreach (string property in table.Header)

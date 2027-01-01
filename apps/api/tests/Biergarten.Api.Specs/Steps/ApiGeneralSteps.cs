@@ -197,8 +197,7 @@ public class ApiGeneralSteps(ScenarioContext scenario)
     }
 
     /// <summary>
-    ///     Recurses into arrays so a listing endpoint's response can be asserted the same way as a
-    ///     single-resource response.
+    ///     Checks each item of an array, so that the step also works for a list response.
     /// </summary>
     private static void AssertFieldAbsent(JsonElement element, string field)
     {
@@ -218,8 +217,7 @@ public class ApiGeneralSteps(ScenarioContext scenario)
     }
 
     /// <summary>
-    ///     Recurses into arrays so every item of a listing endpoint's response must carry the
-    ///     field.
+    ///     Checks each item of an array, so that each item of a list response must have the field.
     /// </summary>
     private static void AssertFieldPresent(JsonElement element, string field)
     {

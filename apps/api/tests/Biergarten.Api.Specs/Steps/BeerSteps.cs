@@ -9,10 +9,14 @@ using Reqnroll;
 
 namespace Biergarten.Api.Specs.Steps;
 
+/// <summary>Steps for the beer endpoints.</summary>
+/// <remarks>
+///     <see cref="AuthSteps" /> sets the access token and <see cref="BrewerySteps" /> sets the city
+///     and the brewery post ID.
+/// </remarks>
 [Binding]
 public class BeerSteps(ScenarioContext scenario) : ApiStepsBase(scenario)
 {
-    // Shared with BrewerySteps and AuthSteps through the scenario context.
     private const string AccessTokenKey = "accessToken";
     private const string CityIdKey = "cityId";
     private const string BreweryPostIdKey = "breweryPostId";

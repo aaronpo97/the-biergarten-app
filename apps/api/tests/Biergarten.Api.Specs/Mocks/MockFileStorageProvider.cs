@@ -3,8 +3,7 @@ using Biergarten.Storage;
 namespace Biergarten.Api.Specs.Mocks;
 
 /// <summary>
-///     Test double for <see cref="IFileStorageProvider" /> that records uploads in memory, so
-///     specs can exercise photo-backed features without object storage.
+///     Keeps uploads in memory, so that specs can test photos without object storage.
 /// </summary>
 public class MockFileStorageProvider : IFileStorageProvider
 {
@@ -21,10 +20,8 @@ public class MockFileStorageProvider : IFileStorageProvider
         }
     }
 
-    /// <summary>The key of the most recent upload.</summary>
-    /// <exception cref="InvalidOperationException">
-    ///     Thrown when nothing has been uploaded yet.
-    /// </exception>
+    /// <summary>Gets the key of the last upload.</summary>
+    /// <exception cref="InvalidOperationException">Thrown when there is no upload.</exception>
     public string LastUploadedKey
     {
         get
@@ -68,11 +65,8 @@ public class MockFileStorageProvider : IFileStorageProvider
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    ///     Stands in for a signed download URL: an absolute URL on a host the object store would
-    ///     serve, carrying the key in its path, so specs can assert the shape callers actually
-    ///     receive.
-    /// </summary>
+    /// <summary>Returns an absolute URL with the key in its path.</summary>
+    /// <remarks>The URL has the same shape as a signed download URL.</remarks>
     public string GetPresignedUrl(string key, TimeSpan expiresIn)
     {
         return $"https://storage.test/{key}?X-Amz-Expires={(int)expiresIn.TotalSeconds}";

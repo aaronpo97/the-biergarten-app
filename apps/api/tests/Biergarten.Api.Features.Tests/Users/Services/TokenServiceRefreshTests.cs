@@ -55,7 +55,6 @@ public class TokenServiceRefreshTests
     [Fact]
     public async Task RefreshTokenAsync_WithValidRefreshToken_ReturnsNewTokens()
     {
-        // Arrange
         Guid userId = Guid.NewGuid();
         const string username = "testuser";
         const string refreshToken = "valid-refresh-token";
@@ -90,10 +89,8 @@ public class TokenServiceRefreshTests
 
         _userManagerMock.Setup(x => x.FindByIdAsync(userId.ToString())).ReturnsAsync(user);
 
-        // Act
         RefreshTokenResult result = await _tokenService.RefreshTokenAsync(refreshToken);
 
-        // Assert
         result.Should().NotBeNull();
         result.UserId.Should().Be(userId);
         result.Username.Should().Be(username);
@@ -102,7 +99,7 @@ public class TokenServiceRefreshTests
 
         _userManagerMock.Verify(x => x.FindByIdAsync(userId.ToString()), Times.Once);
 
-        // Verify tokens were generated (called twice - once for access, once for refresh)
+        // One call is for the access token and one call is for the refresh token.
         _tokenInfraMock.Verify(
             x =>
                 x.GenerateJwt(
@@ -118,7 +115,6 @@ public class TokenServiceRefreshTests
     [Fact]
     public async Task RefreshTokenAsync_WithValidRefreshToken_RotatesTokenInOneRepositoryCall()
     {
-        // Arrange
         Guid userId = Guid.NewGuid();
         const string username = "testuser";
         const string refreshToken = "valid-refresh-token";
@@ -157,11 +153,10 @@ public class TokenServiceRefreshTests
 
         _userManagerMock.Setup(x => x.FindByIdAsync(userId.ToString())).ReturnsAsync(user);
 
-        // Act
         await _tokenService.RefreshTokenAsync(refreshToken);
 
-        // Assert: the old token is revoked and its replacement inserted in one atomic call,
-        // rather than two separate repository round trips that could partially fail.
+        // One atomic call revokes the old token and inserts the new one. Two calls could fail
+        // between them.
         _refreshTokenRepositoryMock.Verify(
             x =>
                 x.RotateAsync(
@@ -180,7 +175,6 @@ public class TokenServiceRefreshTests
     [Fact]
     public async Task RefreshTokenAsync_WhenRotationFails_ThrowsUnauthorizedException()
     {
-        // Arrange
         Guid userId = Guid.NewGuid();
         const string username = "testuser";
         const string refreshToken = "valid-refresh-token";
@@ -209,7 +203,7 @@ public class TokenServiceRefreshTests
 
         _userManagerMock.Setup(x => x.FindByIdAsync(userId.ToString())).ReturnsAsync(user);
 
-        // Simulates another concurrent request having already consumed this token.
+        // A different request already used this token.
         _refreshTokenRepositoryMock
             .Setup(x =>
                 x.RotateAsync(
@@ -224,7 +218,6 @@ public class TokenServiceRefreshTests
                 )
             );
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.RefreshTokenAsync(refreshToken))
             .Should()
@@ -234,14 +227,12 @@ public class TokenServiceRefreshTests
     [Fact]
     public async Task RefreshTokenAsync_WithInvalidRefreshToken_ThrowsUnauthorizedException()
     {
-        // Arrange
         const string invalidToken = "invalid-refresh-token";
 
         _tokenInfraMock
             .Setup(x => x.ValidateJwtAsync(invalidToken, It.IsAny<string>()))
             .ThrowsAsync(new UnauthorizedException("Invalid refresh token"));
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.RefreshTokenAsync(invalidToken))
             .Should()
@@ -251,14 +242,12 @@ public class TokenServiceRefreshTests
     [Fact]
     public async Task RefreshTokenAsync_WithExpiredRefreshToken_ThrowsUnauthorizedException()
     {
-        // Arrange
         const string expiredToken = "expired-refresh-token";
 
         _tokenInfraMock
             .Setup(x => x.ValidateJwtAsync(expiredToken, It.IsAny<string>()))
             .ThrowsAsync(new UnauthorizedException("Refresh token has expired"));
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.RefreshTokenAsync(expiredToken))
             .Should()
@@ -268,7 +257,6 @@ public class TokenServiceRefreshTests
     [Fact]
     public async Task RefreshTokenAsync_WithNonExistentUser_ThrowsUnauthorizedException()
     {
-        // Arrange
         Guid userId = Guid.NewGuid();
         const string username = "testuser";
         const string refreshToken = "valid-refresh-token";
@@ -297,7 +285,6 @@ public class TokenServiceRefreshTests
             .Setup(x => x.FindByIdAsync(userId.ToString()))
             .ReturnsAsync((ApplicationUser?)null);
 
-        // Act & Assert
         await FluentActions
             .Invoking(async () => await _tokenService.RefreshTokenAsync(refreshToken))
             .Should()

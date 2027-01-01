@@ -9,10 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Biergarten.Api.Specs.Persistence;
 
-/// <summary>
-///     Runs the account and refresh-token write batches against the live database, for the
-///     failures that the API handlers cannot reach because they read the row first.
-/// </summary>
+/// <summary>Tests the account and refresh-token write batches on the live database.</summary>
+/// <remarks>The handlers read the row first, so API requests cannot cause these failures.</remarks>
 public sealed class UserWriteBatchTests : IAsyncDisposable
 {
     private readonly TestApiFactory _factory = new();
@@ -172,7 +170,7 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
             );
 
         await act.Should().ThrowAsync<UnauthorizedException>();
-        // The old token stays as it was, and the batch inserts no new token.
+        // The batch does not change the old token and inserts no new one.
         (await CountTokensAsync(user.Id))
             .Should()
             .Be(1);

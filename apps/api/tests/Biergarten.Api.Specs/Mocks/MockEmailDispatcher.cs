@@ -2,33 +2,32 @@ using Biergarten.Api.Features.Emails.Services;
 
 namespace Biergarten.Api.Specs.Mocks;
 
-/// <summary>
-///     Test double for <see cref="IEmailDispatcher" /> that records dispatches instead of sending
-///     them. Registered as a singleton so a scenario can inspect what the app dispatched across
-///     requests.
-/// </summary>
+/// <summary>Records emails and does not send them.</summary>
+/// <remarks>
+///     The container registers this class as a singleton, so a scenario can read the emails of all
+///     its requests.
+/// </remarks>
 public class MockEmailDispatcher : IEmailDispatcher
 {
     /// <summary>
-    ///     When set, every dispatch is recorded as an attempt and then fails with this exception,
-    ///     simulating an unavailable mail server.
+    ///     Gets or sets the exception that each dispatch throws after it records the attempt.
     /// </summary>
+    /// <remarks>
+    ///     The value <see langword="null" /> means success. Use this property to simulate a mail
+    ///     server that is not available.
+    /// </remarks>
     public Exception? FailWith { get; set; }
 
-    /// <summary>Registration emails that were dispatched successfully.</summary>
+    /// <summary>Gets the registration emails without an error.</summary>
     public List<RegistrationEmail> SentRegistrationEmails { get; } = new();
 
-    /// <summary>
-    ///     Every registration dispatch that was attempted, including ones that failed.
-    /// </summary>
+    /// <summary>Gets all registration attempts, with the failed ones.</summary>
     public List<RegistrationEmail> RegistrationEmailAttempts { get; } = new();
 
-    /// <summary>Resend-confirmation emails that were dispatched successfully.</summary>
+    /// <summary>Gets the resend-confirmation emails without an error.</summary>
     public List<ResendConfirmationEmail> SentResendConfirmationEmails { get; } = new();
 
-    /// <summary>
-    ///     Every resend-confirmation dispatch that was attempted, including ones that failed.
-    /// </summary>
+    /// <summary>Gets all resend-confirmation attempts, with the failed ones.</summary>
     public List<ResendConfirmationEmail> ResendConfirmationEmailAttempts { get; } = new();
 
     public Task SendRegistrationEmailAsync(string firstName, string email, string confirmationToken)

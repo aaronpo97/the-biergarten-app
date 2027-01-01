@@ -167,8 +167,8 @@ public class RegisterUserHandlerTests
 
         await _handler.Handle(command, CancellationToken.None);
 
-        // UserManager.CreateAsync receives the plaintext password and hashes it internally via
-        // IPasswordHasher<ApplicationUser> -- the handler never sees or stores a hash directly.
+        // UserManager.CreateAsync hashes the password, so the handler supplies the plain text and
+        // does not see a hash.
         _userManagerMock.Verify(
             x =>
                 x.CreateAsync(

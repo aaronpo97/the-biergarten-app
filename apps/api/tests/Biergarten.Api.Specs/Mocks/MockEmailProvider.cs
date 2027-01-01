@@ -2,10 +2,7 @@ using Biergarten.Api.Features.Emails.Services;
 
 namespace Biergarten.Api.Specs.Mocks;
 
-/// <summary>
-///     Test double for <see cref="IEmailProvider" /> that records sent emails instead of
-///     delivering them.
-/// </summary>
+/// <summary>Records emails and does not send them.</summary>
 public class MockEmailProvider : IEmailProvider
 {
     public List<SentEmail> SentEmails { get; } = new();

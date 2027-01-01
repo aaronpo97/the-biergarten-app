@@ -7,10 +7,11 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Biergarten.Api.Features.Tests.Architecture;
 
-/// <summary>
-///     Keeps domain entities out of the public contracts: controller signatures, MediatR requests,
-///     their results, notifications and DTOs, including every type nested in them.
-/// </summary>
+/// <summary>Makes sure that no public contract contains a domain entity.</summary>
+/// <remarks>
+///     The contracts are controller signatures, MediatR requests and results, notifications, DTOs
+///     and all the types in them.
+/// </remarks>
 public class ContractBoundaryTests
 {
     private static readonly string EntityNamespace = typeof(BreweryPost).Namespace!;
@@ -65,7 +66,7 @@ public class ContractBoundaryTests
             if (interfaces.Contains(typeof(IRequest)) || interfaces.Contains(typeof(INotification)))
                 yield return (type.Name, type);
 
-            // A static class is a mapper, which is where entities and DTOs may meet.
+            // A static class is a mapper, which can use entities and DTOs together.
             bool isStatic = type is { IsAbstract: true, IsSealed: true };
             if (!isStatic && type.Namespace?.EndsWith(".Dtos", StringComparison.Ordinal) == true)
                 yield return (type.Name, type);
