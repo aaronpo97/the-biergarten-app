@@ -7,9 +7,9 @@ namespace Biergarten.Api.Features.Breweries.Queries.GetAllBreweries;
 ///     Requests brewery posts ordered from newest to oldest.
 /// </summary>
 /// <param name="Limit">
-///     Caps the result count; <see langword="null" /> disables the cap.
+///     Limits the number of results. The value <see langword="null" /> means no limit.
 /// </param>
 /// <param name="Offset">
-///     Specifies the number of results to skip; <see langword="null" /> means zero.
+///     Specifies the number of results to skip. The value <see langword="null" /> means zero.
 /// </param>
 public record GetAllBreweriesQuery(int? Limit, int? Offset) : IRequest<IEnumerable<BreweryDto>>;

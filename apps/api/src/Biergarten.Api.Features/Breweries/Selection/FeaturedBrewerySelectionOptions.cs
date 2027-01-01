@@ -9,22 +9,21 @@ namespace Biergarten.Api.Features.Breweries.Selection;
 /// </summary>
 /// <param name="Strategy">The key of the registered selection strategy.</param>
 /// <param name="CooldownDays">
-///     The number of days for which a featured brewery is not selected again. If each brewery is
-///     in cooldown, the selection takes the least recently featured one.
+///     The number of days for which a featured brewery is not selected again. If each brewery is in
+///     cooldown, the selection takes the least recently featured one.
 /// </param>
 public record FeaturedBrewerySelectionOptions(string Strategy, int CooldownDays)
 {
     private const int DefaultCooldownDays = 7;
     private const int MaxCooldownDays = 30;
 
-    /// <summary>
-    ///     Reads and validates the settings. An absent setting gets its documented default.
-    /// </summary>
+    /// <summary>Reads and validates the settings.</summary>
+    /// <remarks>An absent setting gets its documented default.</remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConfigurationException">
-    ///     Thrown if the strategy name is unknown, or if the cooldown is not from 1 to 30.
+    ///     Thrown when the strategy name is unknown, or if the cooldown is not from 1 to 30.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown if the cooldown is not a whole number.
+    ///     Thrown when the cooldown is not a whole number.
     /// </exception>
     public static FeaturedBrewerySelectionOptions FromConfiguration(IConfiguration configuration)
     {

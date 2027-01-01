@@ -7,7 +7,8 @@ namespace Biergarten.Api.Features.Breweries.Commands.UpdateBrewery;
 ///     Describes the location supplied when updating a brewery.
 /// </summary>
 /// <param name="BreweryPostLocationId">
-///     Identifies the existing location; a new location is created when needed.
+///     The ID for a new location. If the post already has a location, that location keeps its own
+///     ID.
 /// </param>
 /// <param name="Coordinates">
 ///     Serialized geographic coordinates for the brewery.
@@ -21,10 +22,11 @@ public record UpdateBreweryLocation(
     CoordinatesDto? Coordinates
 );
 
-/// <summary>
-///     Represents a concurrency-protected change to an existing brewery post.
-///     A <see langword="null" /> <see cref="Location" /> removes the existing location.
-/// </summary>
+/// <summary>Represents a change to an existing brewery post with optimistic concurrency.</summary>
+/// <remarks>
+///     If <see cref="Location" /> is <see langword="null" />, the update removes the existing
+///     location.
+/// </remarks>
 public record UpdateBreweryCommand(
     Guid BreweryPostId,
     Guid RequestingUserId,

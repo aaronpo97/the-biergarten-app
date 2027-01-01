@@ -11,8 +11,9 @@ public static class BreweryDetailRules
 
     /// <summary>
     ///     Accepts no value, or a year from 1000 to the configured number of years after the
-    ///     current UTC year. A future year is a planned brewery.
+    ///     current UTC year.
     /// </summary>
+    /// <remarks>A future year is a planned brewery.</remarks>
     public static void FoundingYear<T>(
         this IRuleBuilder<T, short?> rule,
         FoundingYearOptions options

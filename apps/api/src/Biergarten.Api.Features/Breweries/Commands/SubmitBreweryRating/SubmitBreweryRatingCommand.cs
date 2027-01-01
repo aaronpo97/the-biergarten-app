@@ -6,10 +6,9 @@ namespace Biergarten.Api.Features.Breweries.Commands.SubmitBreweryRating;
 ///     Represents a request to submit or update a user's rating for a brewery post.
 /// </summary>
 /// <remarks>
-///     Declared as <see cref="IRequest{Unit}" /> rather than the shorthand <see cref="IRequest" />:
-///     MediatR only runs <see cref="MediatR.IPipelineBehavior{TRequest,TResponse}" />s (including
-///     <c>ValidationBehavior</c>) for requests sent through its generic <c>Send&lt;TResponse&gt;</c>
-///     overload, which a plain <see cref="IRequest" /> does not resolve to.
+///     The type is <see cref="IRequest{Unit}" /> and not <see cref="IRequest" />. MediatR runs each
+///     <see cref="MediatR.IPipelineBehavior{TRequest,TResponse}" />, for example
+///     <c>ValidationBehavior</c>, only for a request with a response type.
 /// </remarks>
 public record SubmitBreweryRatingCommand(Guid BreweryPostId, Guid RatedById, int Rating)
     : IRequest<Unit>;

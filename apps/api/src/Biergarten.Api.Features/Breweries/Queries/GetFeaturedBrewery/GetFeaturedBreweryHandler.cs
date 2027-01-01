@@ -13,10 +13,10 @@ public class GetFeaturedBreweryHandler(
     TimeProvider timeProvider
 ) : IRequestHandler<GetFeaturedBreweryQuery, BreweryDto?>
 {
-    /// <summary>
-    ///     Retrieves and maps the post that is featured now, or the fallback, including the
-    ///     caller's own rating when <see cref="GetFeaturedBreweryQuery.RequestingUserId" /> is set.
-    /// </summary>
+    /// <summary>Returns the post that is featured now, or the fallback post.</summary>
+    /// <remarks>
+    ///     If the request has a user ID, the result contains the rating of that user.
+    /// </remarks>
     public async Task<BreweryDto?> Handle(
         GetFeaturedBreweryQuery request,
         CancellationToken cancellationToken

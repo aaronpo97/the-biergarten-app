@@ -15,8 +15,8 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
 {
     /// <inheritdoc />
     /// <remarks>
-    ///     Closes out the previous active rating only if its value differs from the new one, and
-    ///     never deletes it, only closes it via <c>ValidTo</c>.
+    ///     Closes the previous active rating only if its value is different from the new value. The
+    ///     batch sets <c>ValidTo</c> and does not delete the row.
     /// </remarks>
     public async Task UpsertAsync(
         Guid breweryPostId,
@@ -29,12 +29,12 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The batch locks the account row first, then the brewery row. An account delete starts
-            // at the account row, so the two writes wait for each other in turn.
-            // The shared HOLDLOCK on the brewery row blocks a cascade delete and takes the parent
-            // lock before the rating rows, in the same order as that delete, so the two cannot
-            // deadlock. Ratings by different users do not wait for each other; the key lock on
-            // the active rating serialises requests by one user. See docs/web/write-design.md, D6.
+            // The batch locks the account row first, because an account delete also starts there.
+            // The batch then locks the brewery row with a shared HOLDLOCK, which a cascade delete
+            // also locks before the rating rows. Because the lock order is the same, the writes
+            // wait and cannot deadlock. Ratings by different users do not wait for each other. The
+            // key lock on the active rating makes the requests of one user run one at a time. See
+            // docs/web/write-design.md, D6.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     // language=sql
@@ -96,9 +96,9 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
         }
         catch (SqlException ex) when (IsDuplicateKeyViolation(ex))
         {
-            // A concurrent request for the same (brewery, user) pair committed its active rating
-            // row first. XACT_ABORT rolled this batch back. Keep behavior idempotent rather than
-            // surfacing the unique index violation.
+            // A different request for the same brewery and user inserted its active rating first.
+            // XACT_ABORT rolled back this batch. The operation is idempotent, so this is not an
+            // error.
         }
         catch (SqlException ex)
             when (SqlWriteErrors.TryTranslate(ex, out Exception? domainException))
@@ -108,8 +108,8 @@ public class BreweryRatingRepository(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>
-    ///     Determines whether a <see cref="SqlException" /> is a duplicate key violation (SQL
-    ///     Server error 2601 or 2627).
+    ///     Returns <see langword="true" /> for a duplicate key violation (SQL Server error 2601 or
+    ///     2627).
     /// </summary>
     private static bool IsDuplicateKeyViolation(SqlException ex) => ex.Number is 2601 or 2627;
 }

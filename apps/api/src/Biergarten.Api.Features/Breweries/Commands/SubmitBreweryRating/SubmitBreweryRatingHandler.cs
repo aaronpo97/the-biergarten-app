@@ -9,11 +9,10 @@ namespace Biergarten.Api.Features.Breweries.Commands.SubmitBreweryRating;
 public class SubmitBreweryRatingHandler(IBreweryRatingRepository breweryRatingRepository)
     : IRequestHandler<SubmitBreweryRatingCommand, Unit>
 {
-    /// <summary>
-    ///     Records the rating. The repository checks in the same batch that the brewery exists.
-    /// </summary>
+    /// <summary>Records the rating.</summary>
+    /// <remarks>The repository checks in the same batch that the brewery exists.</remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the brewery post does not exist.
+    ///     Thrown when the brewery post does not exist.
     /// </exception>
     public async Task<Unit> Handle(
         SubmitBreweryRatingCommand request,

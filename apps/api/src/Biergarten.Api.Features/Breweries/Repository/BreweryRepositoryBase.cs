@@ -9,10 +9,10 @@ namespace Biergarten.Api.Features.Breweries.Repository;
 ///     Holds the brewery row mapping that the brewery repositories share.
 /// </summary>
 /// <remarks>
-///     Queries must select <c>GEOGRAPHY</c> columns as <c>varbinary(max)</c> for
-///     <see cref="CoordinateDataTypeHandler" />, which the static constructor registers.
-///     They must select <c>FeaturedDates</c> before <c>BreweryPostLocationID</c>, so that it maps
-///     to the post.
+///     Each query must select <c>GEOGRAPHY</c> columns as <c>varbinary(max)</c> for
+///     <see cref="CoordinateDataTypeHandler" />. The static constructor registers that handler.
+///     Each query must select <c>FeaturedDates</c> before <c>BreweryPostLocationID</c>, so that the
+///     value maps to the post.
 /// </remarks>
 public abstract class BreweryRepositoryBase(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory)
@@ -63,7 +63,8 @@ public abstract class BreweryRepositoryBase(ISqlConnectionFactory connectionFact
         if (location is null)
             return post;
 
-        // The foreign keys guarantee the city chain whenever a location row exists.
+        // If a location row exists, the foreign keys make sure that its city, state or province,
+        // and country also exist.
         city!.StateProvinceId = stateProvince!.StateProvinceId;
         stateProvince.CountryId = country!.CountryId;
         stateProvince.Country = country;

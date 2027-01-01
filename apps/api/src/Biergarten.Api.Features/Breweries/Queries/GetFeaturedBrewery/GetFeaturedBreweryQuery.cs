@@ -7,8 +7,8 @@ namespace Biergarten.Api.Features.Breweries.Queries.GetFeaturedBrewery;
 ///     Requests the brewery post that is featured now.
 /// </summary>
 /// <param name="RequestingUserId">
-///     The caller's user ID, when authenticated, so the result can include their own rating;
-///     null for anonymous requests.
+///     The user ID of the authenticated caller. The value <see langword="null" /> means an
+///     anonymous request. The result contains the rating of this user.
 /// </param>
 /// <remarks>
 ///     The handler returns <see langword="null" /> when no brewery posts exist.

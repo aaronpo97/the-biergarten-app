@@ -8,9 +8,7 @@ public record CoordinatesDto(double Latitude, double Longitude);
 /// <summary>
 ///     Represents location data returned for a brewery post.
 /// </summary>
-/// <param name="Coordinates">
-///     Contains the serialized geographic coordinates, when available.
-/// </param>
+/// <param name="Coordinates">The geographic coordinates, or null when they are unknown.</param>
 public record BreweryLocationDto(
     Guid BreweryPostLocationId,
     Guid CityId,
@@ -29,40 +27,28 @@ public record BreweryLocationDto(
 ///     Represents a brewery post returned by the API.
 /// </summary>
 /// <param name="UpdatedAt">
-///     Records the most recent update time, if the post has been updated.
+///     The time of the last update, or null when the post has no updates.
 /// </param>
-/// <param name="RowVersion">
-///     Provides the concurrency token required for updates.
-/// </param>
-/// <param name="Location">
-///     Contains the post's location, when one is available.
-/// </param>
+/// <param name="RowVersion">The concurrency token that an update requires.</param>
+/// <param name="Location">The location of the post, or null when the post has none.</param>
 /// <param name="AverageRating">
-///     Contains the mean of the active ratings, or null when the brewery is unrated.
+///     The mean of the active ratings, or null when the brewery has no ratings.
 /// </param>
-/// <param name="RatingCount">
-///     Contains the number of active ratings.
-/// </param>
+/// <param name="RatingCount">The number of active ratings.</param>
 /// <param name="YourRating">
-///     Contains the requesting user's own active rating, or null when they have not rated the
-///     brewery or the request is anonymous.
+///     The active rating of the requesting user. The value is null when the user has no rating or
+///     the request is anonymous.
 /// </param>
 /// <param name="FeaturedDates">
-///     Contains the UTC days, newest first, on which the brewery was featured. Empty when it has
-///     not been featured.
+///     The UTC days on which the brewery was featured, newest first. The list is empty when there
+///     are none.
 /// </param>
 /// <param name="FoundedYear">
-///     Contains the year the brewery was founded, when known.
+///     The year in which the brewery started, or null when it is unknown.
 /// </param>
-/// <param name="BreweryTypeId">
-///     Identifies the brewery type, when known.
-/// </param>
-/// <param name="BreweryType">
-///     Contains the name of the brewery type, when known.
-/// </param>
-/// <param name="Website">
-///     Contains the address of the brewery's website, when known.
-/// </param>
+/// <param name="BreweryTypeId">The ID of the brewery type, or null when it is unknown.</param>
+/// <param name="BreweryType">The name of the brewery type, or null when it is unknown.</param>
+/// <param name="Website">The URL of the brewery website, or null when it is unknown.</param>
 public record BreweryDto(
     Guid BreweryPostId,
     Guid PostedById,
@@ -82,11 +68,9 @@ public record BreweryDto(
     string? Website
 );
 
-/// <summary>
-///     Represents the location-focused result returned by brewery searches.
-/// </summary>
+/// <summary>Represents one result of a brewery location search.</summary>
 /// <param name="DistanceMetres">
-///     Contains the distance from the search origin in metres, when applicable.
+///     The distance from the search origin in metres, or null when the search has no origin.
 /// </param>
 public record BreweryWithLocationDto(
     Guid BreweryPostId,

@@ -15,14 +15,13 @@ public record FoundingYearOptions(int MaximumYearsAhead)
     private const int DefaultYearsAhead = 4;
     private const int YearsAheadLimit = 100;
 
-    /// <summary>
-    ///     Reads and validates the settings. An absent setting gets its documented default.
-    /// </summary>
+    /// <summary>Reads and validates the settings.</summary>
+    /// <remarks>An absent setting gets its documented default.</remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConfigurationException">
-    ///     Thrown if the number of years is not from 0 to 100.
+    ///     Thrown when the number of years is not from 0 to 100.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown if the number of years is not a whole number.
+    ///     Thrown when the number of years is not a whole number.
     /// </exception>
     public static FoundingYearOptions FromConfiguration(IConfiguration configuration)
     {

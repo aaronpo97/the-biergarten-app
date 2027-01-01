@@ -8,10 +8,11 @@ using Microsoft.Extensions.Logging;
 
 namespace Biergarten.Api.Features.Breweries.BackgroundServices;
 
-/// <summary>
-///     Runs the featured-brewery rotation at startup and then at each UTC midnight. A failed
-///     startup run is tried again after a delay that starts at 5 seconds and doubles each time.
-/// </summary>
+/// <summary>Runs the featured-brewery rotation at startup and then at each UTC midnight.</summary>
+/// <remarks>
+///     A failed startup run is tried again after a delay that starts at 5 seconds and doubles each
+///     time.
+/// </remarks>
 internal sealed partial class FeaturedBreweryBackgroundService(
     IServiceScopeFactory scopeFactory,
     TimeProvider timeProvider,
@@ -28,16 +29,16 @@ internal sealed partial class FeaturedBreweryBackgroundService(
 
         while (!stoppingToken.IsCancellationRequested)
         {
-            // Read before the run, so a run that continues past midnight is followed immediately
-            // by the run for the new day.
+            // The read is before the run. Thus, if a run continues after midnight, the run for the
+            // new day starts immediately.
             DateTime nextMidnightUtc = timeProvider.GetUtcNow().UtcDateTime.Date.AddDays(1);
 
             try
             {
                 await RunOnceAsync(stoppingToken);
             }
-            // Designed fallback (maintainer requirement): the database can start after the API,
-            // thus a failed startup run is tried again.
+            // Designed fallback: the database can start after the API, so the service tries a
+            // failed startup run again.
             catch (Exception exception)
                 when (!stoppingToken.IsCancellationRequested && retriesLeft > 0)
             {
@@ -47,8 +48,8 @@ internal sealed partial class FeaturedBreweryBackgroundService(
                 retryDelay *= 2;
                 continue;
             }
-            // Designed fallback (issue #587, scenario 12): a failed run is logged and tried
-            // again at the next UTC midnight, so the API host stays up.
+            // Designed fallback: the service logs a failed run and tries again at the next UTC
+            // midnight, so the API host continues to run.
             catch (Exception exception) when (!stoppingToken.IsCancellationRequested)
             {
                 LogRotationFailed(exception, nextMidnightUtc);
@@ -62,7 +63,7 @@ internal sealed partial class FeaturedBreweryBackgroundService(
 
     private async Task DelayUntilAsync(DateTime instantUtc, CancellationToken cancellationToken)
     {
-        // A timer can fire slightly before the wall clock gets to the instant, thus check again.
+        // A timer can release slightly before the correct time, so the loop checks the clock again.
         TimeSpan remaining;
         while ((remaining = instantUtc - timeProvider.GetUtcNow().UtcDateTime) > TimeSpan.Zero)
         {

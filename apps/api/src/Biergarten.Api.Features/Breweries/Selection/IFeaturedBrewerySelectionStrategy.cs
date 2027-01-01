@@ -7,10 +7,8 @@ namespace Biergarten.Api.Features.Breweries.Selection;
 /// </summary>
 public interface IFeaturedBrewerySelectionStrategy
 {
-    /// <summary>
-    ///     Features a brewery post for the UTC day of an instant. If the day has a featured
-    ///     brewery, that brewery stays.
-    /// </summary>
+    /// <summary>Features a brewery post for the UTC day of an instant.</summary>
+    /// <remarks>If the day has a featured brewery, that brewery stays.</remarks>
     /// <returns>The featured post, or the cause if this call features no post.</returns>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
     ///     Thrown by a strategy with a specified post if that post does not exist.

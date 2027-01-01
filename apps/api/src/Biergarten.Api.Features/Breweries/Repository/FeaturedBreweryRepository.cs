@@ -19,8 +19,8 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
     /// <inheritdoc />
     /// <remarks>
     ///     A window starts at UTC midnight and <c>ValidFrom</c> is unique, so the lookup is an
-    ///     equality match. <c>ISNULL</c> runs the window subquery once; <c>COALESCE</c> runs it
-    ///     twice, and a delete between the runs gives no row.
+    ///     equality match. <c>ISNULL</c> runs the window subquery one time. <c>COALESCE</c> runs it
+    ///     two times, and a delete between the runs gives no row.
     /// </remarks>
     public Task<BreweryPost?> GetFeaturedAsync(
         DateTime instantUtc,
@@ -107,13 +107,13 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     <c>UPDLOCK, HOLDLOCK</c> on the day check keeps a key-range lock until the insert.
-    ///     Thus, two concurrent calls cannot both pass the check and violate
+    ///     <c>UPDLOCK, HOLDLOCK</c> on the day check keeps a key-range lock until the insert. Thus,
+    ///     two calls at the same time cannot both pass the check and violate
     ///     <c>UQ_FeaturedBrewery_ValidFrom</c>.
     ///     <para>
-    ///         The maintainer requires the cooldown fallback. The cooldown is a sort key, thus
-    ///         the fallback is in the same statement. The fallback writes no warn log. If there
-    ///         are fewer posts than cooldown days, all posts in cooldown is an expected state.
+    ///         The cooldown is a sort key, so its fallback is in the same statement. The fallback
+    ///         writes no warn log. If there are fewer posts than cooldown days, all posts in
+    ///         cooldown is an expected state.
     ///     </para>
     /// </remarks>
     public async Task<FeaturedBrewerySelectionResult> FeatureRandomAsync(
@@ -219,8 +219,8 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     The insert runs first and takes no lock. <c>UQ_FeaturedBrewery_ValidFrom</c> prevents
-    ///     a second row for the same day. If the insert adds no row, the batch finds the cause.
+    ///     The insert runs first and takes no lock. <c>UQ_FeaturedBrewery_ValidFrom</c> prevents a
+    ///     second row for the same day. If the insert adds no row, the batch finds the cause.
     /// </remarks>
     public async Task FeatureManualAsync(
         Guid breweryPostId,

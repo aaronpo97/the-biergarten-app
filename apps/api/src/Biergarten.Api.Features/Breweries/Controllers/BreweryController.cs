@@ -22,7 +22,6 @@ namespace Biergarten.Api.Features.Breweries.Controllers;
 /// <remarks>
 ///     Requests require JWT authentication unless the endpoint allows anonymous access.
 /// </remarks>
-///
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(AuthenticationSchemes = "JWT")]
@@ -32,8 +31,8 @@ public class BreweryController(IMediator mediator) : ControllerBase
     ///     Returns the brewery post identified by <paramref name="id" />.
     /// </summary>
     /// <remarks>
-    ///     This endpoint permits anonymous access. When the caller is authenticated, the response
-    ///     includes their own rating for the brewery.
+    ///     This endpoint permits anonymous access. For an authenticated caller, the response
+    ///     contains the rating of that caller.
     /// </remarks>
     /// <returns>
     ///     A successful response containing the post, or <c>404 Not Found</c> when it is absent.
@@ -65,10 +64,10 @@ public class BreweryController(IMediator mediator) : ControllerBase
     ///     Returns brewery posts in reverse chronological order.
     /// </summary>
     /// <param name="limit">
-    ///     Limits the number of returned posts; <see langword="null" /> leaves it unlimited.
+    ///     Limits the number of returned posts. The value <see langword="null" /> means no limit.
     /// </param>
     /// <param name="offset">
-    ///     Skips this many posts; <see langword="null" /> means none.
+    ///     Skips this many posts. The value <see langword="null" /> means none.
     /// </param>
     /// <remarks>This endpoint permits anonymous access.</remarks>
     [AllowAnonymous]
@@ -96,13 +95,13 @@ public class BreweryController(IMediator mediator) : ControllerBase
     ///     Returns the brewery post that is featured now.
     /// </summary>
     /// <remarks>
-    ///     This endpoint permits anonymous access. When no window covers the current UTC time,
-    ///     the response contains the most recently posted brewery. When the caller is
-    ///     authenticated, the response includes their own rating for the brewery.
+    ///     This endpoint permits anonymous access. When no window covers the current UTC time, the
+    ///     response contains the newest brewery post. For an authenticated caller, the response
+    ///     contains the rating of that caller.
     /// </remarks>
     /// <returns>
-    ///     A successful response containing the post, or a successful response with a
-    ///     <see langword="null" /> payload when no brewery posts exist.
+    ///     A successful response with the post. The payload is <see langword="null" /> when no
+    ///     brewery posts exist.
     /// </returns>
     [AllowAnonymous]
     [HttpGet("featured")]
@@ -243,8 +242,8 @@ public class BreweryController(IMediator mediator) : ControllerBase
     ///     Must equal the brewery post identifier in <paramref name="request" />.
     /// </param>
     /// <returns>
-    ///     A successful response containing the updated post, or an error for an invalid ID,
-    ///     missing resource, or stale row version.
+    ///     A successful response with the updated post. The response is an error for an invalid ID,
+    ///     a missing resource, a caller who does not own the post, or an old row version.
     /// </returns>
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<ResponseBody<BreweryDto>>> Update(
@@ -284,7 +283,9 @@ public class BreweryController(IMediator mediator) : ControllerBase
     ///     Deletes a brewery post owned by the authenticated user.
     /// </summary>
     /// <returns>
-    ///     A confirmation response, or <c>404 Not Found</c> if the post is absent.
+    ///     A confirmation response, or <c>404 Not Found</c> if the post is absent. The response is
+    ///     <c>403 Forbidden</c> if the caller does not own the post. The response is <c>409
+    ///     Conflict</c> if beer posts refer to the brewery.
     /// </returns>
     [HttpDelete("{id:guid}")]
     public async Task<ActionResult<ResponseBody>> Delete(
@@ -299,9 +300,8 @@ public class BreweryController(IMediator mediator) : ControllerBase
         return Ok(new ResponseBody { Message = "Brewery deleted successfully." });
     }
 
-    /// <summary>
-    ///     Submits or updates the authenticated user's rating for a brewery post.
-    /// </summary>
+    /// <summary>Records the rating of the authenticated user for a brewery post.</summary>
+    /// <remarks>A new rating replaces the previous one.</remarks>
     [HttpPut("{id:guid}/rating")]
     public async Task<IActionResult> SubmitRating(
         Guid id,

@@ -11,10 +11,10 @@ namespace Biergarten.Api.Features.Breweries.Queries.GetBreweryById;
 public class GetBreweryByIdHandler(IBreweryRepository repository)
     : IRequestHandler<GetBreweryByIdQuery, BreweryDto?>
 {
-    /// <summary>
-    ///     Retrieves and maps the post, if it exists, including the caller's own rating when
-    ///     <see cref="GetBreweryByIdQuery.RequestingUserId" /> is set.
-    /// </summary>
+    /// <summary>Returns the post, or <see langword="null" /> if it does not exist.</summary>
+    /// <remarks>
+    ///     If the request has a user ID, the result contains the rating of that user.
+    /// </remarks>
     public async Task<BreweryDto?> Handle(
         GetBreweryByIdQuery request,
         CancellationToken cancellationToken

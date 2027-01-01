@@ -16,7 +16,7 @@ public class CreateBreweryHandler(IBreweryRepository repository)
     ///     Creates the post and its associated location with new identifiers.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the posting user or the selected city cannot be found.
+    ///     Thrown when the posting user, the brewery type or the city does not exist.
     /// </exception>
     public async Task<BreweryDto> Handle(
         CreateBreweryCommand request,

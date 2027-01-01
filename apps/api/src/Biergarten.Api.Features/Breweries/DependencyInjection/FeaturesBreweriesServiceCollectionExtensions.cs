@@ -15,12 +15,11 @@ public static class FeaturesBreweriesServiceCollectionExtensions
     /// <summary>
     ///     Registers the repository and background services used by the Breweries feature.
     /// </summary>
-    /// <returns>The supplied service collection.</returns>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConfigurationException">
-    ///     Thrown if a brewery setting is out of range or unknown.
+    ///     Thrown when a brewery setting is out of range or unknown.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown if a numeric brewery setting is not a whole number.
+    ///     Thrown when a numeric brewery setting is not a whole number.
     /// </exception>
     public static IServiceCollection AddFeaturesBreweries(
         this IServiceCollection services,

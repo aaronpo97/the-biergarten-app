@@ -11,8 +11,9 @@ public static class BreweryDtoMapper
     ///     Converts a brewery post into its complete API representation.
     /// </summary>
     /// <param name="yourRating">
-    ///     The requesting user's own active rating, when known; null for anonymous requests or
-    ///     callers that have no rating context (e.g. create/update).
+    ///     The active rating of the requesting user. The value is <see langword="null" /> for an
+    ///     anonymous request, or when the caller does not read ratings, for example on create and
+    ///     update.
     /// </param>
     public static BreweryDto ToDto(this BreweryPost brewery, int? yourRating = null) =>
         new(
@@ -48,9 +49,7 @@ public static class BreweryDtoMapper
             brewery.Website
         );
 
-    /// <summary>
-    ///     Converts a brewery post into its location-search representation.
-    /// </summary>
+    /// <summary>Converts a brewery post into its representation for location searches.</summary>
     public static BreweryWithLocationDto ToSimplifiedDto(this BreweryPost brewery) =>
         new(
             brewery.BreweryPostId,

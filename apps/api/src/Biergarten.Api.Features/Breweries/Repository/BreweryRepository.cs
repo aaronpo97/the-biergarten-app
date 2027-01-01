@@ -285,8 +285,8 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // ON DELETE CASCADE removes the child rows, so a concurrent child insert cannot block
-            // the delete. XLOCK holds the brewery row from the checks until COMMIT.
+            // ON DELETE CASCADE removes the child rows, so a new child row cannot prevent the
+            // delete. XLOCK keeps the brewery row locked from the checks until COMMIT.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     // language=sql
@@ -344,8 +344,9 @@ public class BreweryRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The foreign keys check the user and city inside the INSERTs, so no lock is needed.
-            // The CATCH rolls back before it reads, and re-raises 547 when it came from a CHECK.
+            // The foreign keys check the user and city in the INSERTs, so the batch needs no lock.
+            // The CATCH rolls back before it reads. The CATCH raises error 547 again when a CHECK
+            // constraint caused it.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     // language=sql

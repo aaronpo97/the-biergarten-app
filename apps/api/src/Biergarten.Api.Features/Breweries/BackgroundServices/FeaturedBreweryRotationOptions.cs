@@ -7,21 +7,18 @@ namespace Biergarten.Api.Features.Breweries.BackgroundServices;
 /// <summary>
 ///     The settings for the featured-brewery rotation.
 /// </summary>
-/// <param name="StartupMaxRetries">
-///     The number of times that a failed startup run is tried again.
-/// </param>
+/// <param name="StartupMaxRetries">The maximum number of retries for a failed startup run.</param>
 public record FeaturedBreweryRotationOptions(int StartupMaxRetries)
 {
     private const int RetryLimit = 5;
 
-    /// <summary>
-    ///     Reads and validates the settings. An absent setting gets its documented default.
-    /// </summary>
+    /// <summary>Reads and validates the settings.</summary>
+    /// <remarks>An absent setting gets its documented default.</remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConfigurationException">
-    ///     Thrown if the retry count is not from 0 to 5.
+    ///     Thrown when the retry count is not from 0 to 5.
     /// </exception>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown if the retry count is not a whole number.
+    ///     Thrown when the retry count is not a whole number.
     /// </exception>
     public static FeaturedBreweryRotationOptions FromConfiguration(IConfiguration configuration)
     {

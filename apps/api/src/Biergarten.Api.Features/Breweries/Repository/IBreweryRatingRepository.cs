@@ -5,12 +5,13 @@ namespace Biergarten.Api.Features.Breweries.Repository;
 /// </summary>
 public interface IBreweryRatingRepository
 {
-    /// <summary>
-    ///     Records a user's rating for a brewery post, closing out any previous active rating from
-    ///     the same user without deleting it. One SQL batch checks that the brewery exists.
-    /// </summary>
+    /// <summary>Records a user's rating for a brewery post.</summary>
+    /// <remarks>
+    ///     One SQL batch checks that the brewery exists. The batch closes the previous active
+    ///     rating of the user and keeps the row.
+    /// </remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the brewery post cannot be found.
+    ///     Thrown when the brewery post cannot be found.
     /// </exception>
     Task UpsertAsync(
         Guid breweryPostId,

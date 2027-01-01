@@ -11,8 +11,7 @@ public interface IBreweryRepository
     ///     Gets a brewery post and its location data by identifier.
     /// </summary>
     /// <param name="requestingUserId">
-    ///     When supplied, the returned post's <see cref="BreweryPost.YourRating" /> is populated
-    ///     with this user's active rating, if any.
+    ///     The user whose active rating the method puts in <see cref="BreweryPost.YourRating" />.
     /// </param>
     Task<BreweryPost?> GetByIdAsync(
         Guid id,
@@ -20,16 +19,19 @@ public interface IBreweryRepository
         CancellationToken cancellationToken = default
     );
 
-    /// <summary>
-    ///     Saves a brewery post and its location using optimistic concurrency, in one SQL batch
-    ///     that checks the city and the row version. The caller checks authorization first.
-    /// </summary>
-    /// <param name="brewery">The new values, with the key and the row version that the caller read.</param>
+    /// <summary>Saves a brewery post and its location with optimistic concurrency.</summary>
+    /// <remarks>
+    ///     One SQL batch checks the city and the row version. The caller checks authorization
+    ///     first.
+    /// </remarks>
+    /// <param name="brewery">
+    ///     The new values, with the key and the row version that the caller read.
+    /// </param>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the brewery post or its requested city cannot be found.
+    ///     Thrown when the brewery post, the brewery type or the city does not exist.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
-    ///     Thrown if the supplied row version is no longer current.
+    ///     Thrown when the supplied row version is no longer current.
     /// </exception>
     Task<BreweryPost> UpdateAsync(
         BreweryPost brewery,
@@ -46,18 +48,16 @@ public interface IBreweryRepository
         CancellationToken cancellationToken = default
     );
 
-    /// <summary>
-    ///     Deletes a brewery post in one SQL batch if its row version is still the one supplied.
-    ///     Its location, photo links, ratings, comments and likes go with it through
-    ///     <c>ON DELETE CASCADE</c>.
-    /// </summary>
-    /// <param name="id">Identifies the brewery post.</param>
+    /// <summary>Deletes a brewery post if its row version is equal to the supplied one.</summary>
+    /// <remarks>
+    ///     <c>ON DELETE CASCADE</c> removes its location, photo links, ratings, comments and likes.
+    /// </remarks>
     /// <param name="rowVersion">The row version that the authorization check read.</param>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the brewery post cannot be found.
+    ///     Thrown when the brewery post cannot be found.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.ConflictException">
-    ///     Thrown if the supplied row version is no longer current, or if beer posts still
+    ///     Thrown when the supplied row version is no longer current, or if beer posts still
     ///     reference the brewery.
     /// </exception>
     Task DeleteAsync(Guid id, byte[] rowVersion, CancellationToken cancellationToken = default);
@@ -66,10 +66,10 @@ public interface IBreweryRepository
     ///     Creates a brewery post and its required location.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.InvariantViolationException">
-    ///     Thrown if <paramref name="brewery" /> has no location.
+    ///     Thrown when <paramref name="brewery" /> has no location.
     /// </exception>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the posting user or location city cannot be found.
+    ///     Thrown when the posting user, the brewery type or the city does not exist.
     /// </exception>
     Task CreateAsync(BreweryPost brewery, CancellationToken cancellationToken = default);
 }
