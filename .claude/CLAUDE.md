@@ -90,7 +90,8 @@ State the proposed fallback and its effect.
 Convenience, or the need to pass a test, does not justify a fallback.
 Existing code alone does not prove that a fallback is intended.
 
-For each designed fallback, document the behaviour and its source beside the code.
+For each designed fallback, document the behaviour beside the code.
+Do not document its source there.
 Log at warn level when a fallback hides a fault from the caller.
 
 For each failure:
