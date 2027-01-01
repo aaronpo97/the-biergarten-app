@@ -33,6 +33,9 @@ const breweryWithLocation: Brewery = {
     ratingCount: 76,
     yourRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
 };
 
 const breweryWithoutCoordinates: Brewery = {

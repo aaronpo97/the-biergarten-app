@@ -32,6 +32,9 @@ const cascadeHollow: Brewery = {
     ratingCount: 76,
     yourRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
 };
 
 const midrangeMalts: Brewery = {
@@ -46,6 +49,9 @@ const midrangeMalts: Brewery = {
     ratingCount: 12,
     yourRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
 };
 
 const unmappedAles: Brewery = {
@@ -60,6 +66,9 @@ const unmappedAles: Brewery = {
     ratingCount: 0,
     yourRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
 };
 
 const meta = {

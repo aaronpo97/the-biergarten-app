@@ -151,7 +151,6 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                         <div className="flex min-w-0 flex-[999_1_min(100%,30rem)] flex-col gap-3">
                             <BreweryHeaderCard
                                 brewery={brewery}
-                                foundedYear={FILLER_BREWERY_META.foundedYear}
                                 liked={liked}
                                 likeCount={likeCount}
                                 onToggleLike={handleToggleLike}
@@ -178,18 +177,18 @@ const BreweryDetail = ({ loaderData }: Route.ComponentProps) => {
                             below the main one and has room for two. */}
                         <div className="@container min-w-0 flex-[1_1_20rem]">
                             <div className="flex flex-col gap-3 tablet:@paired:grid tablet:@paired:grid-cols-2 tablet:@paired:items-start">
-                                {brewery.location && (
+                                {(brewery.location || brewery.website) && (
                                     <div className="min-w-0 tablet:@paired:row-span-2">
                                         <LocationCard
                                             breweryName={brewery.breweryName}
                                             location={brewery.location}
-                                            website={FILLER_BREWERY_META.website}
+                                            website={brewery.website}
                                         />
                                     </div>
                                 )}
                                 <BreweryDetailsCard
-                                    foundedYear={FILLER_BREWERY_META.foundedYear}
-                                    type={FILLER_BREWERY_META.type}
+                                    foundedYear={brewery.foundedYear}
+                                    type={brewery.breweryType}
                                     beerCount={beers.length}
                                 />
                                 {beers.length > 0 && (

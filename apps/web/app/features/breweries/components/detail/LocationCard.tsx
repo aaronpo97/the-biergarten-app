@@ -8,15 +8,19 @@ const BreweryLocationMap = lazy(() => import('./BreweryLocationMap'));
 
 interface LocationCardProps {
     breweryName: string;
-    location: BreweryLocation;
-    website: string;
+    location: BreweryLocation | null;
+    website: string | null;
 }
 
 const MAP_PLACEHOLDER_CLASS = 'skeleton aspect-2/1 max-h-40 w-full rounded-field';
 
+// The value goes into an href, so only web protocols can become a link.
+const isWebUrl = (value: string) =>
+    URL.canParse(value) && ['http:', 'https:'].includes(new URL(value).protocol);
+
 const LocationCard = ({ breweryName, location, website }: LocationCardProps) => (
     <SidebarCard title="Location">
-        {location.coordinates && (
+        {location?.coordinates && (
             <ClientOnlyMap
                 placeholderClassName={MAP_PLACEHOLDER_CLASS}
                 render={() => (
@@ -30,15 +34,21 @@ const LocationCard = ({ breweryName, location, website }: LocationCardProps) => 
                 )}
             />
         )}
-        <p className="text-sm leading-relaxed m-0">{formatBreweryAddress(location)}</p>
-        <a
-            href={`https://${website}`}
-            className="btn btn-sm max-w-full self-start border-base-300 bg-base-300"
-            target="_blank"
-            rel="noreferrer"
-        >
-            <span className="truncate">{website}</span>
-        </a>
+        {location && (
+            <p className="text-sm leading-relaxed m-0">{formatBreweryAddress(location)}</p>
+        )}
+        {website !== null && isWebUrl(website) && (
+            <a
+                href={website}
+                className="btn btn-sm max-w-full self-start border-base-300 bg-base-300"
+                target="_blank"
+                rel="noreferrer"
+            >
+                <span className="truncate">
+                    {website.replace(/^https?:\/\//i, '').replace(/\/$/, '')}
+                </span>
+            </a>
+        )}
     </SidebarCard>
 );
 

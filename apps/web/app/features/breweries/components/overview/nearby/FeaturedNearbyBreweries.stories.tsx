@@ -37,6 +37,9 @@ const featuredWithoutCoordinates: Brewery = {
     location: { ...location, coordinates: null },
     averageRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
     ratingCount: 0,
     yourRating: null,
 };

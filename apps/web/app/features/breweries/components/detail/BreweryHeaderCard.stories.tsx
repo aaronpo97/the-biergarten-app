@@ -3,7 +3,7 @@ import { expect, fn, userEvent, within } from 'storybook/test';
 import BreweryHeaderCard from './BreweryHeaderCard';
 import type { Brewery, BreweryLocation } from '../../breweries.server';
 
-const breweryHeaderCardDescription = `Top card on the brewery detail page: "Est." badge, name, address, like button, and description. Founded year is currently filler pending backend support — see BREWERY_HANDOFF.md.`;
+const breweryHeaderCardDescription = `Top card on the brewery detail page: "Est." badge, name, address, like button, and description. A missing founding year omits the badge.`;
 
 const portlandLocation: BreweryLocation = {
     breweryPostLocationId: 'loc-1',
@@ -33,6 +33,9 @@ const brewery: Brewery = {
     ratingCount: 76,
     yourRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
 };
 
 const meta = {
@@ -41,7 +44,6 @@ const meta = {
     tags: ['autodocs'],
     args: {
         brewery,
-        foundedYear: 2014,
         onToggleLike: fn(),
     },
     parameters: {
@@ -75,5 +77,13 @@ export const Liked: Story = {
     play: async ({ canvasElement }) => {
         const canvas = within(canvasElement);
         await expect(canvas.getByRole('button', { name: /liked · 128/i })).toBeInTheDocument();
+    },
+};
+
+export const WithoutFoundedYear: Story = {
+    args: { brewery: { ...brewery, foundedYear: null }, liked: false, likeCount: 127 },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.queryByText(/^Est\./)).not.toBeInTheDocument();
     },
 };

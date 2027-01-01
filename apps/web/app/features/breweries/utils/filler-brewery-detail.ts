@@ -134,16 +134,10 @@ export const FILLER_COMMENTS: FillerComment[] = [
 ];
 
 export interface FillerBreweryMeta {
-    foundedYear: number;
-    type: string;
-    website: string;
     likeCount: number;
 }
 
 export const FILLER_BREWERY_META: FillerBreweryMeta = {
-    foundedYear: 2014,
-    type: 'Microbrewery',
-    website: 'example.com',
     likeCount: 127,
 };
 

@@ -4,26 +4,21 @@ import type { Brewery } from '../../breweries.server';
 
 interface BreweryHeaderCardProps {
     brewery: Brewery;
-    foundedYear: number;
     liked: boolean;
     likeCount: number;
     onToggleLike: () => void;
 }
 
-const BreweryHeaderCard = ({
-    brewery,
-    foundedYear,
-    liked,
-    likeCount,
-    onToggleLike,
-}: BreweryHeaderCardProps) => (
+const BreweryHeaderCard = ({ brewery, liked, likeCount, onToggleLike }: BreweryHeaderCardProps) => (
     <div className="card bg-base-100 shadow">
         <div className="card-body gap-3 p-6">
-            <div className="flex flex-wrap">
-                <span className="badge border-base-300 bg-base-300 text-xs">
-                    Est. {foundedYear}
-                </span>
-            </div>
+            {brewery.foundedYear !== null && (
+                <div className="flex flex-wrap">
+                    <span className="badge border-base-300 bg-base-300 text-xs">
+                        Est. {brewery.foundedYear}
+                    </span>
+                </div>
+            )}
             <h1 className="font-serif text-page m-0">{brewery.breweryName}</h1>
             {brewery.location && (
                 <p className="text-base text-base-content/70 wrap-anywhere m-0">

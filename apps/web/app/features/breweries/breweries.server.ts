@@ -31,6 +31,9 @@ export interface Brewery {
     averageRating: number | null;
     /** UTC days (YYYY-MM-DD), newest first. */
     featuredDates: string[];
+    foundedYear: number | null;
+    breweryType: string | null;
+    website: string | null;
     ratingCount: number;
     yourRating: number | null;
 }

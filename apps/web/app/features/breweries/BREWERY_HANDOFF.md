@@ -47,11 +47,11 @@ lists what's real vs. filler, and what backend work closes each gap.
 
 ### Header, location, dates
 
-| Field                                   | Status | Source                                                                               |
-| --------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
-| Name, description, address, coordinates | ✅     | `GET /api/brewery/{id}` (`BreweryDto`)                                               |
-| Created / updated dates                 | ✅     | `BreweryDto`                                                                         |
-| Founded year, brewery type, website     | ❌     | `FILLER_BREWERY_META`: `BreweryPost` has no `FoundedAt`, `Type`, or `Website` column |
+| Field                                   | Status | Source                                                                             |
+| --------------------------------------- | ------ | ---------------------------------------------------------------------------------- |
+| Name, description, address, coordinates | ✅     | `GET /api/brewery/{id}` (`BreweryDto`)                                             |
+| Created / updated dates                 | ✅     | `BreweryDto`                                                                       |
+| Founded year, brewery type, website     | ✅     | `BreweryDto` (`foundedYear`, `breweryType`, `website`); a missing value is omitted |
 
 ### Beers, style breakdown
 
@@ -80,7 +80,7 @@ reads a brewery's beers from `GET /api/brewery/{id}/beers`. Still open:
 ## Summary of backend work
 
 1. ~~Featured brewery rotation~~ Done: the API rotates the featured brewery, and `/breweries` reads `GET /api/brewery/featured`.
-2. `FoundedAt`/`FoundedYear`, `Type`, `Website` columns on `BreweryPost` (+ `BreweryDto`).
+2. ~~Founding year, type and website~~ Done: `BreweryDto` serves them, and the detail page reads them.
 3. ~~Tagline field on `BreweryPost`~~ Dropped: the nearby list shows no note.
 4. ~~Stand up a `Beers` slice in `Biergarten.Api.Features`~~ Done: `GET /api/brewery/{id}/beers` serves a brewery's beers. Beer counts on the index card still need wiring.
 5. `GET /api/brewery/count`.
@@ -90,7 +90,7 @@ reads a brewery's beers from `GET /api/brewery/{id}/beers`. Still open:
 9. `BreweryPostComment` table (mirroring `BeerPostComment.sql`, FK'd to `BreweryPost`) + `BreweryPostCommentLike` join table, plus command/query/controller for both.
 10. (Product decision, not code) a configured default region to fall back to instead of the featured brewery's coordinates.
 
-Once these land, swap `FILLER_COMMENTS` / `FILLER_BREWERY_META`
+Once these land, swap `FILLER_COMMENTS` / `FILLER_BREWERY_META.likeCount`
 (`utils/filler-brewery-detail.ts`) and the local `useState` in
 `brewery-detail.tsx` for loader data and `authorizedRequest`-based mutations
 (see `auth.server.ts`).

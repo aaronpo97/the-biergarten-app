@@ -2,7 +2,7 @@ import type { Meta, StoryObj } from '@storybook/react-vite';
 import { expect, within } from 'storybook/test';
 import BreweryDetailsCard from './BreweryDetailsCard';
 
-const breweryDetailsCardDescription = `Sidebar "Details" card on the brewery detail page: founded year, brewery type, and beer count. Founded year and type are currently filler pending backend support — see BREWERY_HANDOFF.md.`;
+const breweryDetailsCardDescription = `Sidebar "Details" card on the brewery detail page: founded year, brewery type, and beer count. A missing year or type omits its row.`;
 
 const meta = {
     title: 'Breweries/BreweryDetailsCard',
@@ -33,5 +33,15 @@ export const Default: Story = {
         await expect(canvas.getByText('2014')).toBeInTheDocument();
         await expect(canvas.getByText('Microbrewery')).toBeInTheDocument();
         await expect(canvas.getByText('9')).toBeInTheDocument();
+    },
+};
+
+export const MissingValues: Story = {
+    args: { foundedYear: null, type: null },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.queryByText('Founded')).not.toBeInTheDocument();
+        await expect(canvas.queryByText('Type')).not.toBeInTheDocument();
+        await expect(canvas.getByText('Beers listed')).toBeInTheDocument();
     },
 };

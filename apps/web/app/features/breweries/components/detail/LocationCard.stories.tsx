@@ -26,7 +26,7 @@ const meta = {
     tags: ['autodocs'],
     args: {
         breweryName: 'Cascade Hollow Brewing',
-        website: 'cascadehollow.example',
+        website: 'https://cascadehollow.example',
     },
     parameters: {
         layout: 'padded',
@@ -60,5 +60,31 @@ export const WithoutCoordinates: Story = {
         await expect(
             canvas.getByText('123 Hop Street, Portland, Oregon 97201, United States'),
         ).toBeInTheDocument();
+    },
+};
+
+export const WithoutWebsite: Story = {
+    args: { location: { ...portlandLocation, coordinates: null }, website: null },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.queryByRole('link')).not.toBeInTheDocument();
+    },
+};
+
+export const WebsiteOnly: Story = {
+    args: { location: null },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(
+            canvas.getByRole('link', { name: 'cascadehollow.example' }),
+        ).toBeInTheDocument();
+    },
+};
+
+export const UnsafeWebsite: Story = {
+    args: { location: null, website: 'javascript:alert(1)' },
+    play: async ({ canvasElement }) => {
+        const canvas = within(canvasElement);
+        await expect(canvas.queryByRole('link')).not.toBeInTheDocument();
     },
 };

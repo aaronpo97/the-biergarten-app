@@ -32,6 +32,9 @@ const harbourline: Brewery = {
     ratingCount: 76,
     yourRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
 };
 
 const oldMill: Brewery = {
@@ -52,6 +55,9 @@ const oldMill: Brewery = {
     ratingCount: 12,
     yourRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
 };
 
 const cedarAndHop: Brewery = {
@@ -66,6 +72,9 @@ const cedarAndHop: Brewery = {
     ratingCount: 0,
     yourRating: null,
     featuredDates: [],
+    foundedYear: 2014,
+    breweryType: 'Microbrewery',
+    website: 'https://brewery.example.com',
 };
 
 const meta = {
