@@ -7,10 +7,7 @@ using MimeKit;
 
 namespace Biergarten.Api.Features.Emails.Services;
 
-/// <summary>
-///     SMTP email service implementation using MailKit.
-///     Configured via application configuration (backed by environment variables).
-/// </summary>
+/// <summary>Sends emails through SMTP with MailKit.</summary>
 public class SmtpEmailProvider : IEmailProvider
 {
     private readonly string _fromEmail;
@@ -22,14 +19,12 @@ public class SmtpEmailProvider : IEmailProvider
     private readonly bool _useSsl;
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="SmtpEmailProvider" /> class, reading SMTP
-    ///     configuration (<c>SMTP_HOST</c>, <c>SMTP_PORT</c>, <c>SMTP_USERNAME</c>,
-    ///     <c>SMTP_PASSWORD</c>, <c>SMTP_USE_SSL</c>, <c>SMTP_FROM_EMAIL</c>,
-    ///     <c>SMTP_FROM_NAME</c>) from <paramref name="configuration" />.
+    ///     Initializes a new instance of the <see cref="SmtpEmailProvider" /> class from the
+    ///     <c>SMTP_*</c> settings.
     /// </summary>
-    /// <exception cref="EmailDeliveryException">
-    ///     Thrown when <c>SMTP_HOST</c>, <c>SMTP_PORT</c>, or <c>SMTP_FROM_EMAIL</c> is not set,
-    ///     or when <c>SMTP_PORT</c> is not a valid integer.
+    /// <exception cref="InvalidOperationException">
+    ///     Thrown when <c>SMTP_HOST</c>, <c>SMTP_PORT</c> or <c>SMTP_FROM_EMAIL</c> is not set, or
+    ///     when <c>SMTP_PORT</c> is not a whole number.
     /// </exception>
     public SmtpEmailProvider(IConfiguration configuration)
     {
@@ -59,12 +54,12 @@ public class SmtpEmailProvider : IEmailProvider
 
     /// <inheritdoc/>
     /// <remarks>
-    ///     Connects using StartTls when SSL is enabled (or no encryption otherwise), authenticates
-    ///     if credentials were configured, sends the message, and disconnects.
+    ///     If SSL is on, the connection uses StartTLS. If SSL is off, the connection has no
+    ///     encryption. The provider authenticates only if the settings contain credentials.
     /// </remarks>
     /// <exception cref="EmailDeliveryException">
-    ///     Thrown when connecting, authenticating, or sending via SMTP fails, wrapping the
-    ///     original exception.
+    ///     Thrown when the connection, the authentication or the send fails. The inner exception is
+    ///     the original one.
     /// </exception>
     public async Task SendAsync(
         IEnumerable<string> to,

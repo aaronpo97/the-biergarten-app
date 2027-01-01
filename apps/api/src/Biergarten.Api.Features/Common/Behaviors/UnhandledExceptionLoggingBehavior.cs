@@ -39,11 +39,15 @@ public abstract class JsonLogger
 }
 
 /// <summary>
-///     MediatR pipeline behavior that logs unhandled exceptions together with the
-///     request type and
-///     payload, then rethrows them unchanged for <c>GlobalExceptionFilter</c> to
-///     map to a status code.
+///     Logs each unhandled exception with the type and payload of the request, then rethrows it
+///     unchanged.
 /// </summary>
+/// <remarks>
+///     <c>GlobalExceptionFilter</c> maps the exception to a status code. The log does not contain
+///     passwords or tokens. <see cref="ValidationException" /> is an expected condition, because
+///     <see cref="ValidationBehavior{TRequest,TResponse}" /> reports it as a request error. This
+///     behavior does not log it.
+/// </remarks>
 public partial class UnhandledExceptionLoggingBehavior<TRequest, TResponse>
     : JsonLogger,
         IPipelineBehavior<TRequest, TResponse>
@@ -71,7 +75,6 @@ public partial class UnhandledExceptionLoggingBehavior<TRequest, TResponse>
         }
         catch (ValidationException)
         {
-            // Expected: ValidationBehavior already reports these as request errors
             throw;
         }
         catch (Exception ex)

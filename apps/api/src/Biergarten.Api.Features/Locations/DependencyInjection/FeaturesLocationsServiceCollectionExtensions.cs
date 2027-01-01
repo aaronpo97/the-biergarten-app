@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Biergarten.Api.Features.Locations.DependencyInjection;
 
+/// <summary>Adds Locations feature services to the dependency-injection container.</summary>
 public static class FeaturesLocationsServiceCollectionExtensions
 {
     public static IServiceCollection AddFeaturesLocations(this IServiceCollection services)

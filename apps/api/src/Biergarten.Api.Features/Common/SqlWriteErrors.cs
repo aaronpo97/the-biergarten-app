@@ -10,19 +10,22 @@ namespace Biergarten.Api.Features.Common;
 /// </summary>
 /// <remarks>
 ///     A write batch tries the write first. If the write changes no rows, the batch finds the
-///     reason and raises one of these numbers, so the success path and the failure path each take
-///     one round trip. A write that checks for an existing row before it inserts locks and checks
-///     first instead. See <c>docs/web/database.md</c>, section "Writes".
+///     reason and raises one of these numbers. Thus, a success and a failure each take one round
+///     trip. A write that checks for an existing row before it inserts locks and checks first
+///     instead. See <c>docs/web/database.md</c>, section "Writes".
 /// </remarks>
 public static class SqlWriteErrors
 {
-    /// <summary>The batch rejected the caller's credentials. Maps to 401.</summary>
+    /// <summary>The batch rejected the caller's credentials.</summary>
+    /// <remarks>Maps to 401.</remarks>
     public const int Unauthorized = 50401;
 
-    /// <summary>The row, or a row that it references, does not exist. Maps to 404.</summary>
+    /// <summary>The row, or a row that it references, does not exist.</summary>
+    /// <remarks>Maps to 404.</remarks>
     public const int NotFound = 50404;
 
-    /// <summary>The row version is stale, or the row state blocks the write. Maps to 409.</summary>
+    /// <summary>The row version is stale, or the row state blocks the write.</summary>
+    /// <remarks>Maps to 409.</remarks>
     public const int Conflict = 50409;
 
     /// <summary>
@@ -30,8 +33,8 @@ public static class SqlWriteErrors
     ///     its domain exception.
     /// </summary>
     /// <returns>
-    ///     <see langword="true" /> if the error number is one of the constants on this class;
-    ///     <see langword="false" /> for every other database error, which the caller lets propagate.
+    ///     <see langword="true" /> if the error number is one of the constants in this class. If
+    ///     the value is <see langword="false" />, the caller must rethrow the error.
     /// </returns>
     public static bool TryTranslate(
         SqlException exception,

@@ -3,6 +3,11 @@ using Microsoft.AspNetCore.Http;
 
 namespace Biergarten.Api.Features.PhotoUpload.Commands.UploadPhoto;
 
+/// <summary>Accepts PNG, JPEG and WebP files from 1 KiB to 24 MiB.</summary>
+/// <remarks>
+///     The validator checks the file signature, because a client can send an incorrect content
+///     type.
+/// </remarks>
 public class UploadPhotoValidator : AbstractValidator<UploadPhotoCommand>
 {
     private static readonly byte[] PngSignature = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
@@ -25,8 +30,8 @@ public class UploadPhotoValidator : AbstractValidator<UploadPhotoCommand>
         0x50, // "WEBP"
     ];
 
-    private const long MinSizeBytes = 1024; // 1 KiB
-    private const long MaxSizeBytes = 24 * 1024 * 1024; // 24 MiB
+    private const long MinSizeBytes = 1024;
+    private const long MaxSizeBytes = 24 * 1024 * 1024;
 
     public UploadPhotoValidator()
     {

@@ -6,9 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace Biergarten.Api.Features.Emails.Notifications;
 
 /// <summary>
-///     Handles <see cref="ConfirmationEmailResendRequestedNotification" />, the cross-slice
-///     notification published by Biergarten.Api.Features.Users when a user requests a fresh confirmation link,
-///     by sending the resend confirmation email.
+///     Sends a new confirmation email when the Users slice publishes
+///     <see cref="ConfirmationEmailResendRequestedNotification" />.
 /// </summary>
 public class ConfirmationEmailResendRequestedNotificationHandler(
     IEmailDispatcher emailDispatcher,
@@ -16,8 +15,8 @@ public class ConfirmationEmailResendRequestedNotificationHandler(
 ) : INotificationHandler<ConfirmationEmailResendRequestedNotification>
 {
     /// <remarks>
-    ///     Delivery failures are logged and swallowed rather than rethrown, so that a broken mail
-    ///     server never fails the resend request that already succeeded.
+    ///     The handler logs a delivery failure and does not rethrow it. Thus, a mail server fault
+    ///     does not fail the request that already succeeded.
     /// </remarks>
     public async Task Handle(
         ConfirmationEmailResendRequestedNotification notification,

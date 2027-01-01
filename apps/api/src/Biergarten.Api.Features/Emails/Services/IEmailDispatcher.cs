@@ -1,33 +1,21 @@
 namespace Biergarten.Api.Features.Emails.Services;
 
-/// <summary>
-///     Defines operations for sending account-related emails.
-/// </summary>
+/// <summary>Sends emails about user accounts.</summary>
 public interface IEmailDispatcher
 {
-    /// <summary>
-    ///     Sends a welcome email containing an account confirmation link to a newly registered
-    ///     user.
-    /// </summary>
-    /// <remarks>
-    ///     The email is sent synchronously; the returned task completes once delivery to the mail
-    ///     server succeeds or fails.
-    /// </remarks>
+    /// <summary>Sends a welcome email with an account confirmation link to a new user.</summary>
+    /// <remarks>The task completes when the mail server accepts or rejects the email.</remarks>
     /// <param name="confirmationToken">
-    ///     Embedded in the confirmation link sent to <paramref name="email" />.
+    ///     The token that the method puts in the confirmation link.
     /// </param>
     Task SendRegistrationEmailAsync(string firstName, string email, string confirmationToken);
 
     /// <summary>
-    ///     Sends an email containing a fresh account confirmation link to a user who requested a
-    ///     resend.
+    ///     Sends an email with a new account confirmation link to a user who requested one.
     /// </summary>
-    /// <remarks>
-    ///     The email is sent synchronously; the returned task completes once delivery to the mail
-    ///     server succeeds or fails.
-    /// </remarks>
+    /// <remarks>The task completes when the mail server accepts or rejects the email.</remarks>
     /// <param name="confirmationToken">
-    ///     Embedded in the confirmation link sent to <paramref name="email" />.
+    ///     The token that the method puts in the confirmation link.
     /// </param>
     Task SendResendConfirmationEmailAsync(string firstName, string email, string confirmationToken);
 }

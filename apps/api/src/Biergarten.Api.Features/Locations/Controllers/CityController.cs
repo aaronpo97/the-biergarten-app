@@ -8,11 +8,17 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Biergarten.Api.Features.Locations.Controllers;
 
+/// <summary>Provides HTTP endpoints for reading cities.</summary>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(AuthenticationSchemes = "JWT")]
 public class CityController(IMediator mediator) : ControllerBase
 {
+    /// <summary>Returns one city.</summary>
+    /// <remarks>This endpoint permits anonymous access.</remarks>
+    /// <returns>
+    ///     A successful response with the city, or <c>404 Not Found</c> when it does not exist.
+    /// </returns>
     [AllowAnonymous]
     [HttpGet("{id:guid}")]
     public async Task<ActionResult<ResponseBody<CityDto>>> GetById(
@@ -29,6 +35,14 @@ public class CityController(IMediator mediator) : ControllerBase
         );
     }
 
+    /// <summary>Returns cities ordered by name.</summary>
+    /// <remarks>This endpoint permits anonymous access.</remarks>
+    /// <param name="limit">
+    ///     Limits the number of cities. The value <see langword="null" /> means no limit.
+    /// </param>
+    /// <param name="offset">
+    ///     Skips this many cities. The value <see langword="null" /> means none.
+    /// </param>
     [AllowAnonymous]
     [HttpGet]
     public async Task<ActionResult<ResponseBody<IEnumerable<CityDto>>>> GetAll(

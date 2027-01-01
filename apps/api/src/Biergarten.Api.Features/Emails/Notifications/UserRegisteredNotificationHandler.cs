@@ -6,8 +6,8 @@ using Microsoft.Extensions.Logging;
 namespace Biergarten.Api.Features.Emails.Notifications;
 
 /// <summary>
-///     Handles <see cref="UserRegisteredNotification" />, the cross-slice notification published by
-///     Biergarten.Api.Features.Users after a new user registers, by sending the registration confirmation email.
+///     Sends the confirmation email when the Users slice publishes
+///     <see cref="UserRegisteredNotification" />.
 /// </summary>
 public class UserRegisteredNotificationHandler(
     IEmailDispatcher emailDispatcher,
@@ -15,8 +15,8 @@ public class UserRegisteredNotificationHandler(
 ) : INotificationHandler<UserRegisteredNotification>
 {
     /// <remarks>
-    ///     Delivery failures are logged and swallowed rather than rethrown, so that a broken mail
-    ///     server never fails the registration that already succeeded.
+    ///     The handler logs a delivery failure and does not rethrow it. Thus, a mail server fault
+    ///     does not fail the registration that already succeeded.
     /// </remarks>
     public async Task Handle(
         UserRegisteredNotification notification,

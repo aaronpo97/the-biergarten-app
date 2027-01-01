@@ -4,14 +4,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Biergarten.Api.Features.PhotoUpload.DependencyInjection;
 
-/// <summary>Registers the services required by the PhotoUpload feature.</summary>
+/// <summary>Adds PhotoUpload feature services to the dependency-injection container.</summary>
 public static class FeaturesPhotoUploadServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers <see cref="IPhotoUploadRepository" /> and <see cref="IFileStorageProvider" />
-    ///     and their implementations.
+    ///     Registers <see cref="IPhotoUploadRepository" /> and <see cref="IFileStorageProvider" />.
     /// </summary>
-    /// <returns><paramref name="services" />, for chaining.</returns>
     public static IServiceCollection AddFeaturesPhotoUpload(this IServiceCollection services)
     {
         services

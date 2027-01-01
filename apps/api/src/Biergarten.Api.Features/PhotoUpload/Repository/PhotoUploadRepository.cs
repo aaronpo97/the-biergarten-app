@@ -16,7 +16,7 @@ public interface IPhotoUploadRepository
     ///     Creates a photo record for an uploaded file.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown if the uploading user cannot be found.
+    ///     Thrown when the uploading user cannot be found.
     /// </exception>
     Task CreateAsync(Photo photo, CancellationToken cancellationToken);
 }
@@ -35,8 +35,8 @@ public class PhotoUploadRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The foreign key checks the user in the same statement as the INSERT, so no lock is
-            // needed. Error 547 is re-raised when the user exists.
+            // The foreign key checks the user in the INSERT, so the batch needs no lock. The batch
+            // raises error 547 again when the user exists.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """

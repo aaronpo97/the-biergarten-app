@@ -1,8 +1,6 @@
 namespace Biergarten.Api.Features.Common;
 
-/// <summary>
-///     Generic envelope used to wrap API responses that carry a data payload alongside a message.
-/// </summary>
+/// <summary>Wraps an API response that has a message and a data payload.</summary>
 public record ResponseBody<T>
 {
     public required string Message { get; init; }
@@ -10,9 +8,7 @@ public record ResponseBody<T>
     public required T Payload { get; init; }
 }
 
-/// <summary>
-///     Envelope used to wrap API responses that carry only a message and no data payload.
-/// </summary>
+/// <summary>Wraps an API response that has only a message.</summary>
 public record ResponseBody
 {
     public required string Message { get; init; }

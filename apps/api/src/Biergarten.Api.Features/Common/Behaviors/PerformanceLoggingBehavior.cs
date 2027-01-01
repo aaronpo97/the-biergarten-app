@@ -5,11 +5,11 @@ using Microsoft.Extensions.Options;
 
 namespace Biergarten.Api.Features.Common.Behaviors;
 
-/// <summary>
-///     MediatR pipeline behavior that times each request and logs a warning when
-///     handling takes at least <see cref="PerformanceLoggingOptions.SlowRequestThresholdMs" />.
-///     Exceptions from the handler propagate unchanged.
-/// </summary>
+/// <summary>Measures the time of each request and logs a warning for a slow one.</summary>
+/// <remarks>
+///     The limit is <see cref="PerformanceLoggingOptions.SlowRequestThresholdMs" />. Exceptions
+///     from the handler stay unchanged.
+/// </remarks>
 public partial class PerformanceLoggingBehavior<TRequest, TResponse>
     : IPipelineBehavior<TRequest, TResponse>
     where TRequest : IRequest<TResponse>

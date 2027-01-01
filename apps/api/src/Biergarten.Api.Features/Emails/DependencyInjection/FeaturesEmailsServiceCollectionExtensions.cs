@@ -4,16 +4,13 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Biergarten.Api.Features.Emails.DependencyInjection;
 
-/// <summary>
-///     Registers the services used by the Biergarten.Api.Features.Emails slice.
-/// </summary>
+/// <summary>Adds Emails feature services to the dependency-injection container.</summary>
 public static class FeaturesEmailsServiceCollectionExtensions
 {
     /// <summary>
-    ///     Registers the SMTP email provider, template renderer, and
+    ///     Registers the SMTP email provider, the template renderer and
     ///     <see cref="IEmailDispatcher" />.
     /// </summary>
-    /// <returns>The same <paramref name="services" /> instance, for chaining.</returns>
     public static IServiceCollection AddFeaturesEmails(this IServiceCollection services)
     {
         services.AddScoped<IEmailProvider, SmtpEmailProvider>();

@@ -6,7 +6,8 @@ using Microsoft.Extensions.Configuration;
 namespace Biergarten.Api.Features.Emails.Services;
 
 /// <summary>
-///     Default implementation of <see cref="IEmailDispatcher" />.
+///     Builds the account emails from templates and sends them through
+///     <see cref="IEmailProvider" />.
 /// </summary>
 public class EmailDispatcher(
     IEmailProvider emailProvider,
@@ -15,11 +16,10 @@ public class EmailDispatcher(
 ) : IEmailDispatcher
 {
     /// <summary>
-    ///     The base URL of the website, used to build confirmation links. Read from the
-    ///     <c>WEBSITE_BASE_URL</c> configuration value.
+    ///     Gets the base URL of the website for confirmation links, from <c>WEBSITE_BASE_URL</c>.
     /// </summary>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown when the <c>WEBSITE_BASE_URL</c> configuration value is not set.
+    ///     Thrown when <c>WEBSITE_BASE_URL</c> is not set.
     /// </exception>
     private string WebsiteBaseUrl =>
         ConfigurationHelpers.GetKeyOrThrow(configuration, ConfigurationKeys.WebsiteBaseUrl);
