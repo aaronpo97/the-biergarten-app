@@ -1,8 +1,8 @@
 namespace Biergarten.Storage;
 
 /// <summary>
-///     The exception that is thrown when an S3 operation keeps failing with a transient error after
-///     the retry budget configured in <see cref="S3RetryPolicy" /> has been exhausted.
+///     The exception that is thrown when the last attempt of <see cref="S3RetryPolicy" /> fails
+///     with a temporary error.
 /// </summary>
 public class S3OperationFailedException(string message, Exception innerException)
     : Exception(message, innerException);

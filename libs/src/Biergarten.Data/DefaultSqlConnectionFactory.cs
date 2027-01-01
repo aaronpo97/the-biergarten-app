@@ -4,19 +4,16 @@ using Microsoft.Extensions.Configuration;
 
 namespace Biergarten.Data;
 
-/// <summary>
-///     Creates SQL Server connections, resolving the connection string from environment variables
-///     or application configuration.
-/// </summary>
+/// <summary>Creates SQL Server connections from the configuration.</summary>
 public class DefaultSqlConnectionFactory(IConfiguration configuration) : ISqlConnectionFactory
 {
-    /// <summary>
-    ///     The resolved SQL Server connection string, preferring (in order): the
-    ///     <c>DB_CONNECTION_STRING</c> configuration value, and a connection string built from
-    ///     individual <c>DB_*</c> configuration values.
-    /// </summary>
+    /// <summary>Gets the connection string.</summary>
+    /// <remarks>
+    ///     The value of <c>DB_CONNECTION_STRING</c> has priority. If that value is absent, the
+    ///     factory uses the individual <c>DB_*</c> values.
+    /// </remarks>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown when no connection string can be resolved from any source.
+    ///     Thrown when the configuration has no complete set of values.
     /// </exception>
     public string ConnectionString
     {
@@ -26,7 +23,6 @@ public class DefaultSqlConnectionFactory(IConfiguration configuration) : ISqlCon
             if (!string.IsNullOrEmpty(fullConnectionString))
                 return fullConnectionString;
 
-            // Try to build from individual configuration values (preferred method for Docker)
             if (
                 SqlConnectionStringHelper.TryGetStandardDbConnectionString(
                     configuration,

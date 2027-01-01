@@ -2,20 +2,12 @@ using System.Data.Common;
 
 namespace Biergarten.Data;
 
-/// <summary>
-///     Base class for Dapper-based repositories, providing shared connection creation for derived
-///     repository implementations.
-/// </summary>
+/// <summary>Supplies open connections to repositories that use Dapper.</summary>
 public abstract class DapperRepository(ISqlConnectionFactory connectionFactory)
 {
-    /// <summary>
-    ///     Creates and opens a new database connection using the configured
-    ///     <see cref="ISqlConnectionFactory" />.
-    /// </summary>
-    /// <param name="cancellationToken">
-    ///     Cancels the open. Optional, so existing callers need no change.
-    /// </param>
-    /// <exception cref="DbException">Thrown when the connection cannot be opened.</exception>
+    /// <summary>Creates and opens a connection.</summary>
+    /// <remarks>The caller must dispose it.</remarks>
+    /// <exception cref="DbException">Thrown when the connection does not open.</exception>
     protected async Task<DbConnection> CreateConnection(
         CancellationToken cancellationToken = default
     )
@@ -25,11 +17,11 @@ public abstract class DapperRepository(ISqlConnectionFactory connectionFactory)
         return connection;
     }
 
-    /// <summary>
-    ///     Rolls back <paramref name="transaction" />, swallowing any exception the rollback itself
-    ///     raises (for example when the provider has already completed the transaction after a
-    ///     connection failure) so the exception that triggered the rollback is what propagates.
-    /// </summary>
+    /// <summary>Rolls back a transaction and ignores an error from the rollback.</summary>
+    /// <remarks>
+    ///     Thus, the caller can rethrow the exception that caused the rollback. A rollback can
+    ///     fail, for example, when a lost connection already ended the transaction.
+    /// </remarks>
     protected static async Task RollbackQuietlyAsync(DbTransaction transaction)
     {
         try
@@ -38,7 +30,7 @@ public abstract class DapperRepository(ISqlConnectionFactory connectionFactory)
         }
         catch
         {
-            // Ignore: the original exception (rethrown by the caller) is what matters here.
+            // The caller rethrows the original exception.
         }
     }
 }

@@ -22,9 +22,9 @@ public class S3FileStorageProviderTests
                 {
                     attempts++;
 
-                    // Simulates PutObjectRequest.AutoCloseStream (default: true): the SDK reads the
-                    // whole stream, then closes it once content has been read, even on a failed
-                    // attempt.
+                    // The mock reads the full stream and then closes it, as the SDK does when
+                    // PutObjectRequest.AutoCloseStream is true. The SDK also closes the stream
+                    // after a failed attempt.
                     using MemoryStream read = new();
                     await request.InputStream.CopyToAsync(read);
                     request.InputStream.Close();

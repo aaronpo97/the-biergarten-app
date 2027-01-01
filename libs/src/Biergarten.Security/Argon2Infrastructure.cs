@@ -5,18 +5,23 @@ using Konscious.Security.Cryptography;
 
 namespace Biergarten.Security;
 
-/// <summary>
-///     Hashes and verifies passwords using the Argon2id algorithm via
-///     Konscious.Security.Cryptography.
-/// </summary>
+/// <summary>Hashes and verifies passwords with the Argon2id algorithm.</summary>
+/// <remarks>
+///     The stored form is a PHC string: <c>$argon2id$v=19$m=65536,t=4,p=2$salt$hash</c>.
+/// </remarks>
 public class Argon2Infrastructure : IPasswordInfrastructure
 {
-    private const int SaltSize = 16; // 128-bit
-    private const int HashSize = 32; // 256-bit
+    private const int SaltSize = 16;
+    private const int HashSize = 32;
     private const int ArgonIterations = 4;
-    private const int ArgonMemoryKb = 65536; // 64MB
-    private const int DegreeOfParallelism = 2; // Hardcoded to prevent thread pool exhaustion
+    private const int ArgonMemoryKb = 65536;
 
+    /// <summary>
+    ///     A fixed value, so that hash requests cannot use all the threads of the pool.
+    /// </summary>
+    private const int DegreeOfParallelism = 2;
+
+    /// <inheritdoc />
     public string Hash(string password)
     {
         byte[] salt = RandomNumberGenerator.GetBytes(SaltSize);
@@ -31,31 +36,31 @@ public class Argon2Infrastructure : IPasswordInfrastructure
 
         byte[] hash = argon2.GetBytes(HashSize);
 
-        // The PHC string standard requires Base64 without the trailing '=' padding characters
+        // The PHC string format uses Base64 without the "=" padding.
         string b64Salt = Convert.ToBase64String(salt).TrimEnd('=');
         string b64Hash = Convert.ToBase64String(hash).TrimEnd('=');
 
-        // Argon2 version is currently 19 (0x13 in hex)
+        // The value v=19 is the current Argon2 version.
         return $"$argon2id$v=19$m={ArgonMemoryKb},t={ArgonIterations},p={DegreeOfParallelism}${b64Salt}${b64Hash}";
     }
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Uses a fixed-time comparison to mitigate timing attacks. Supports standard PHC string
-    ///     format.
+    ///     The comparison takes a constant time, so that a caller cannot learn the hash from the
+    ///     response time. The method uses the parameters in the stored string, so old hashes stay
+    ///     valid after a parameter change.
     /// </remarks>
     /// <returns>
-    ///     <c>false</c> if the password doesn't match, if <paramref name="stored" /> is malformed,
-    ///     or if any other error occurs during verification.
+    ///     <see langword="true" /> if the password is correct. The value is
+    ///     <see langword="false" /> if the password is incorrect, if <paramref name="stored" /> is
+    ///     malformed, or if an error occurs.
     /// </returns>
     public bool Verify(string password, string stored)
     {
         try
         {
-            // Split the PHC format: $argon2id$v=19$m=65536,t=4,p=2$salt$hash
             string[] parts = stored.Split('$', StringSplitOptions.RemoveEmptyEntries);
 
-            // We expect exactly 5 parts when empty entries (the one before the first $) are removed
             if (parts.Length != 5 || parts[0] != "argon2id")
                 return false;
 
@@ -77,8 +82,6 @@ public class Argon2Infrastructure : IPasswordInfrastructure
             byte[] salt = DecodeBase64NoPadding(parts[3]);
             byte[] expectedHash = DecodeBase64NoPadding(parts[4]);
 
-            // Use the parameters embedded in the stored string, so previously hashed
-            // passwords remain verifiable after a parameter change.
             using Argon2id argon2 = new(Encoding.UTF8.GetBytes(password))
             {
                 Salt = salt,
@@ -97,9 +100,8 @@ public class Argon2Infrastructure : IPasswordInfrastructure
         }
     }
 
-    /// <summary>
-    /// Restores the padding Convert.FromBase64String needs but the PHC format omits.
-    /// </summary>
+    /// <summary>Decodes Base64 text that has no padding, as in the PHC format.</summary>
+    /// <remarks><c>Convert.FromBase64String</c> requires the padding.</remarks>
     private static byte[] DecodeBase64NoPadding(string base64)
     {
         string padded = base64.PadRight(base64.Length + (4 - base64.Length % 4) % 4, '=');

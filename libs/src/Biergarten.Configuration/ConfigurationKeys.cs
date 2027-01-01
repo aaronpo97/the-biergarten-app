@@ -1,5 +1,7 @@
 namespace Biergarten.Configuration;
 
+/// <summary>The names of the configuration settings.</summary>
+/// <remarks>Each name is also the name of an environment variable.</remarks>
 public static class ConfigurationKeys
 {
     public const string AccessTokenSecret = "ACCESS_TOKEN_SECRET";
@@ -18,12 +20,11 @@ public static class ConfigurationKeys
 
     public const string SeaweedFsServiceUrl = "SEAWEEDFS_SERVICE_URL";
 
-    /// <summary>
-    ///     The browser-reachable base URL of the object store, used to sign download URLs. Falls
-    ///     back to <see cref="SeaweedFsServiceUrl" /> when unset: SigV4 covers the host, so a URL
-    ///     signed against the container-internal endpoint is only usable by callers that can
-    ///     resolve that host.
-    /// </summary>
+    /// <summary>The public base URL of the object store, for signed download URLs.</summary>
+    /// <remarks>
+    ///     The default is <see cref="SeaweedFsServiceUrl" />. The signature includes the host, so a
+    ///     browser cannot use a URL that was signed for the internal endpoint.
+    /// </remarks>
     public const string SeaweedFsPublicUrl = "SEAWEEDFS_PUBLIC_URL";
 
     public const string SeaweedFsAccessKeyId = "SEAWEEDFS_ACCESS_KEY_ID";
@@ -38,34 +39,33 @@ public static class ConfigurationKeys
     public const string DbTrustServerCertificate = "DB_TRUST_SERVER_CERTIFICATE";
 
     /// <summary>
-    ///     The pipeline staging database's name, on the same SQL Server instance as <see cref="DbName" />.
+    ///     The name of the pipeline staging database, on the same SQL Server instance as
+    ///     <see cref="DbName" />.
     /// </summary>
     public const string PipelineDbName = "PIPELINE_DB_NAME";
     public const string PipelineDbConnectionString = "PIPELINE_DB_CONNECTION_STRING";
     public const string PipelineBakRestorePath = "PIPELINE_BAK_RESTORE_PATH";
     public const string PipelineDataDirectory = "PIPELINE_DATA_DIRECTORY";
 
-    /// <summary>
-    ///     The name of the featured-brewery selection strategy. Defaults to <c>Random</c>.
-    /// </summary>
+    /// <summary>The name of the featured-brewery selection strategy.</summary>
+    /// <remarks>The default is <c>Random</c>.</remarks>
     public const string FeaturedBrewerySelectionStrategy = "FEATURED_BREWERY_SELECTION_STRATEGY";
 
     /// <summary>
-    ///     The number of days for which the rotation does not select a featured brewery again. If each
-    ///     brewery is in cooldown, the rotation selects the least recently featured one. From 1 to 30;
-    ///     defaults to 7.
+    ///     The number of days for which the rotation does not select a featured brewery again.
     /// </summary>
+    /// <remarks>
+    ///     If all breweries are in cooldown, the rotation selects the one with the oldest feature.
+    ///     The range is 1 to 30, and the default is 7.
+    /// </remarks>
     public const string FeaturedBreweryCooldownDays = "FEATURED_BREWERY_COOLDOWN_DAYS";
 
-    /// <summary>
-    ///     The number of times that a failed startup rotation is tried again. From 0 to 5; defaults to 5.
-    /// </summary>
+    /// <summary>The maximum number of retries for a failed startup rotation.</summary>
+    /// <remarks>The range is 0 to 5, and the default is 5.</remarks>
     public const string FeaturedBreweryStartupMaxRetries = "FEATURED_BREWERY_STARTUP_MAX_RETRIES";
 
-    /// <summary>
-    ///     The number of years after the current year that a founding year can be. From 0 to 100;
-    ///     defaults to 4.
-    /// </summary>
+    /// <summary>The number of years after the current year that a founding year can be.</summary>
+    /// <remarks>The range is 0 to 100, and the default is 4.</remarks>
     public const string BreweryMaxFoundingYearsAhead = "BREWERY_MAX_FOUNDING_YEARS_AHEAD";
 
     public const string ClearDatabase = "CLEAR_DATABASE";

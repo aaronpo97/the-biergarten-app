@@ -6,8 +6,7 @@ using Microsoft.Extensions.Configuration;
 namespace Biergarten.Storage;
 
 /// <summary>
-///     File storage service backed by an S3-compatible object store (e.g. SeaweedFS, AWS S3).
-///     Configured via application configuration (backed by environment variables).
+///     Stores files in an S3-compatible object store, for example SeaweedFS or AWS S3.
 /// </summary>
 public class S3FileStorageProvider : IFileStorageProvider, IDisposable
 {
@@ -18,13 +17,12 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
     private readonly S3RetryPolicy _retryPolicy = new();
 
     /// <summary>
-    ///     Initializes a new instance of the <see cref="S3FileStorageProvider" /> class, reading
-    ///     storage configuration (<c>SEAWEEDFS_SERVICE_URL</c>, <c>SEAWEEDFS_ACCESS_KEY_ID</c>,
-    ///     <c>SEAWEEDFS_SECRET_ACCESS_KEY</c>, <c>SEAWEEDFS_BUCKET</c>, and the optional
-    ///     <c>SEAWEEDFS_PUBLIC_URL</c>) from <paramref name="configuration" />.
+    ///     Initializes a new instance of the <see cref="S3FileStorageProvider" /> class from the
+    ///     <c>SEAWEEDFS_*</c> settings.
     /// </summary>
+    /// <remarks>Only <c>SEAWEEDFS_PUBLIC_URL</c> is optional.</remarks>
     /// <exception cref="InvalidOperationException">
-    ///     Thrown when any of the required configuration values is not set.
+    ///     Thrown when a required setting is absent.
     /// </exception>
     public S3FileStorageProvider(IConfiguration configuration)
     {
@@ -50,9 +48,8 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
 
         _client = new AmazonS3Client(accessKeyId, secretAccessKey, config);
 
-        // A presigned URL is signed over its host, so one signed against the container-internal
-        // endpoint is only usable from inside the network. Sign downloads against the public
-        // endpoint instead, so a browser can fetch the object.
+        // The signature of a URL includes the host. A browser cannot reach the internal endpoint,
+        // so the provider signs download URLs for the public endpoint.
         string? configuredPublicUrl = configuration[ConfigurationKeys.SeaweedFsPublicUrl];
         string publicUrl = string.IsNullOrWhiteSpace(configuredPublicUrl)
             ? serviceUrl
@@ -67,8 +64,8 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
                     new AmazonS3Config { ServiceURL = publicUrl, ForcePathStyle = true }
                 );
 
-        // GetPreSignedUrlRequest.Protocol defaults to HTTPS and ignores the ServiceURL scheme, so
-        // take the scheme from the endpoint the URL is signed against.
+        // GetPreSignedUrlRequest.Protocol is HTTPS by default and ignores the scheme of ServiceURL.
+        // Thus, the scheme must come from the endpoint of the signature.
         _presignProtocol =
             Uri.TryCreate(publicUrl, UriKind.Absolute, out Uri? publicUri)
             && publicUri.Scheme == Uri.UriSchemeHttp
@@ -76,7 +73,7 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
                 : Protocol.HTTPS;
     }
 
-    /// <summary>Initializes a new instance for tests, injecting the S3 client directly.</summary>
+    /// <summary>Initializes a new instance with an S3 client from a test.</summary>
     internal S3FileStorageProvider(IAmazonS3 client, string bucket)
     {
         _client = client;
@@ -93,10 +90,9 @@ public class S3FileStorageProvider : IFileStorageProvider, IDisposable
         CancellationToken cancellationToken = default
     )
     {
-        // Buffered up front so each retry attempt gets its own independent stream:
-        // PutObjectRequest.AutoCloseStream defaults to true, so the SDK closes the InputStream
-        // once it's been read, even on a failed attempt, which would make the caller's stream
-        // unusable on retry.
+        // The SDK closes InputStream after each attempt, also after a failed one, because
+        // PutObjectRequest.AutoCloseStream is true by default. The buffer gives each attempt its
+        // own stream.
         await using MemoryStream buffer = new();
         await content.CopyToAsync(buffer, cancellationToken);
         byte[] bufferedContent = buffer.GetBuffer();

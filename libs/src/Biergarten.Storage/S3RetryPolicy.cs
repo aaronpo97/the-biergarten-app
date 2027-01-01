@@ -4,10 +4,11 @@ using Amazon.S3;
 namespace Biergarten.Storage;
 
 /// <summary>
-///     Retries an S3 operation with exponential backoff on transient errors (e.g. a momentary
-///     internal error from an ephemeral SeaweedFS instance), so a single blip doesn't fail the
-///     whole operation. Permanent errors (access denied, not found, etc.) propagate immediately.
+///     Tries an S3 operation again after a temporary error, with a delay that doubles each time.
 /// </summary>
+/// <remarks>
+///     Permanent errors, for example "access denied" and "not found", go to the caller immediately.
+/// </remarks>
 public class S3RetryPolicy
 {
     private readonly TimeSpan _initialDelay;
@@ -15,15 +16,16 @@ public class S3RetryPolicy
     private readonly int _maxAttempts;
 
     /// <param name="maxAttempts">
-    ///     The total number of attempts, including the first, before giving up.
+    ///     The maximum number of attempts. The first attempt is included.
     /// </param>
     /// <param name="initialDelay">
-    ///     The delay before the second attempt. Each subsequent retry doubles the previous delay.
+    ///     The delay before the second attempt. Each subsequent delay is two times the previous
+    ///     one.
     /// </param>
     /// <param name="delay">
-    ///     The delegate used to wait between attempts. Defaults to
-    ///     <see cref="Task.Delay(TimeSpan, CancellationToken)" />; overridable so tests can
-    ///     exercise the retry/backoff behavior without waiting in real time.
+    ///     The function that waits between attempts. The default is
+    ///     <see cref="Task.Delay(TimeSpan, CancellationToken)" />. Tests can replace it to run
+    ///     without a delay.
     /// </param>
     public S3RetryPolicy(
         int maxAttempts = 4,
@@ -44,19 +46,15 @@ public class S3RetryPolicy
     }
 
     /// <summary>
-    ///     Runs <paramref name="operation" />, retrying with exponential backoff on transient
-    ///     <see cref="AmazonS3Exception" /> failures.
+    ///     Runs an operation, and tries it again after a temporary
+    ///     <see cref="AmazonS3Exception" />.
     /// </summary>
-    /// <param name="operation">The S3 operation to run.</param>
-    /// <param name="operationDescription">
-    ///     A human-readable description of the operation, used in the error message raised once the
-    ///     retry budget is exhausted.
-    /// </param>
+    /// <param name="operationDescription">The name of the operation for the error message.</param>
     /// <param name="cancellationToken">
-    ///     A token to cancel the operation and any pending backoff delay.
+    ///     Cancels the operation and the delay between attempts.
     /// </param>
     /// <exception cref="S3OperationFailedException">
-    ///     Thrown when every attempt fails with a transient error.
+    ///     Thrown when all attempts fail with a temporary error.
     /// </exception>
     public async Task<T> ExecuteAsync<T>(
         Func<Task<T>> operation,
@@ -91,8 +89,8 @@ public class S3RetryPolicy
     }
 
     /// <summary>
-    ///     Determines whether an <see cref="AmazonS3Exception" /> represents a transient failure
-    ///     worth retrying, rather than a persistent client or configuration error.
+    ///     Returns <see langword="true" /> for a temporary error, and <see langword="false" /> for
+    ///     a client or configuration error.
     /// </summary>
     internal static bool IsTransient(AmazonS3Exception ex) =>
         ex.StatusCode

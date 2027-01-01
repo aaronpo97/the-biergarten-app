@@ -5,8 +5,7 @@ using Microsoft.Extensions.Configuration;
 namespace Biergarten.Data;
 
 /// <summary>
-///     Helper for building SQL Server connection strings from configuration
-///     (backed by the <c>DB_*</c> environment variables).
+///     Builds SQL Server connection strings from the <c>DB_*</c> configuration values.
 /// </summary>
 public static class SqlConnectionStringHelper
 {
@@ -29,14 +28,16 @@ public static class SqlConnectionStringHelper
         };
 
     /// <summary>
-    ///     Builds a SQL Server connection string from configuration, using <see cref="ConfigurationKeys.DbName" />
-    ///     as the database name.
+    ///     Builds a connection string for the database in <see cref="ConfigurationKeys.DbName" />.
     /// </summary>
     /// <remarks>
-    ///     Returns <c>false</c> if DB_SERVER, DB_NAME, DB_USER, or DB_PASSWORD is unset.
+    ///     The method returns <see langword="false" /> if <c>DB_SERVER</c>, <c>DB_NAME</c>,
+    ///     <c>DB_USER</c> or <c>DB_PASSWORD</c> is not set.
     /// </remarks>
-    /// <param name="configuration">The configuration to read the <c>DB_*</c> values from.</param>
-    /// <param name="connectionString">The resolved connection string, if successful.</param>
+    /// <param name="connectionString">
+    ///     The connection string, or an empty string when the method returns
+    ///     <see langword="false" />.
+    /// </param>
     public static bool TryGetStandardDbConnectionString(
         IConfiguration configuration,
         out string connectionString
@@ -48,16 +49,17 @@ public static class SqlConnectionStringHelper
         );
 
     /// <summary>
-    ///     Builds a SQL Server connection string from configuration, using <paramref name="dbNameKey" />
-    ///     as the configuration key to read the database name from.
+    ///     Builds a connection string for the database that <paramref name="dbNameKey" /> names.
     /// </summary>
     /// <remarks>
-    ///     Returns <c>false</c> if DB_SERVER, <paramref name="dbNameKey" />, DB_USER, or DB_PASSWORD
-    ///     is unset.
+    ///     The method returns <see langword="false" /> if <c>DB_SERVER</c>,
+    ///     <paramref name="dbNameKey" />, <c>DB_USER</c> or <c>DB_PASSWORD</c> is not set.
     /// </remarks>
-    /// <param name="configuration">The configuration to read the <c>DB_*</c> values from.</param>
-    /// <param name="dbNameKey">The configuration key holding the database name.</param>
-    /// <param name="connectionString">The resolved connection string, if successful.</param>
+    /// <param name="dbNameKey">The configuration key of the database name.</param>
+    /// <param name="connectionString">
+    ///     The connection string, or an empty string when the method returns
+    ///     <see langword="false" />.
+    /// </param>
     public static bool TryGetStandardDbConnectionString(
         IConfiguration configuration,
         string dbNameKey,
@@ -78,6 +80,8 @@ public static class SqlConnectionStringHelper
         }
     }
 
+    /// <summary>Builds a connection string for the <c>master</c> database.</summary>
+    /// <returns><see langword="false" /> when a required <c>DB_*</c> value is not set.</returns>
     public static bool TryGetMasterConnectionString(
         IConfiguration configuration,
         out string connectionString
@@ -99,6 +103,11 @@ public static class SqlConnectionStringHelper
         }
     }
 
+    /// <summary>Reads the database name from a connection string.</summary>
+    /// <returns>
+    ///     <see langword="false" /> when the connection string is malformed. The name can be empty
+    ///     when the result is <see langword="true" />.
+    /// </returns>
     public static bool TryGetDatabaseNameFromConnectionString(
         string connectionString,
         out string databaseName
@@ -118,10 +127,11 @@ public static class SqlConnectionStringHelper
         }
     }
 
-    /// <summary>
-    ///     Resolves the <c>DB_TRUST_SERVER_CERTIFICATE</c> configuration value, defaulting to
-    ///     <c>true</c> when it is unset or not a valid boolean.
-    /// </summary>
+    /// <summary>Returns the value of <c>DB_TRUST_SERVER_CERTIFICATE</c>.</summary>
+    /// <remarks>
+    ///     The default is <see langword="true" />. The method also returns <see langword="true" />
+    ///     when the value is not a valid boolean.
+    /// </remarks>
     private static bool ResolveTrustServerCertificate(IConfiguration configuration)
     {
         return !bool.TryParse(
