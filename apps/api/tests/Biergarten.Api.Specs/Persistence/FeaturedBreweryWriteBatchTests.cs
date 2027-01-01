@@ -63,7 +63,7 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
             await FeatureManualAsync(posts[i], _day.AddDays(-i));
 
         FeaturedBrewerySelectionResult picked = await Repository()
-            .FeatureRandomAsync(_day, posts.Count);
+            .FeatureRandomAsync(_day, posts.Count, TestContext.Current.CancellationToken);
 
         picked.Should().Be(FeaturedBrewerySelectionResult.Featured(posts[0]));
         (await GetStrategyAsync(_day)).Should().Be("Random");
@@ -77,7 +77,7 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
             await FeatureManualAsync(posts[i], _day.AddDays(-(i + 1)));
 
         FeaturedBrewerySelectionResult picked = await Repository()
-            .FeatureRandomAsync(_day, posts.Count);
+            .FeatureRandomAsync(_day, posts.Count, TestContext.Current.CancellationToken);
 
         picked.Should().Be(FeaturedBrewerySelectionResult.Featured(posts[^1]));
     }
@@ -88,7 +88,8 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
         IReadOnlyList<Guid> posts = await GetPostIdsAsync();
         await FeatureManualAsync(posts[0], _day);
 
-        FeaturedBrewerySelectionResult picked = await Repository().FeatureRandomAsync(_day, 7);
+        FeaturedBrewerySelectionResult picked = await Repository()
+            .FeatureRandomAsync(_day, 7, TestContext.Current.CancellationToken);
 
         picked.Outcome.Should().Be(FeaturedBrewerySelectionOutcome.DayAlreadyFeatured);
         (await GetStrategyAsync(_day)).Should().Be("Manual");
@@ -118,7 +119,8 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
         _scope.ServiceProvider.GetRequiredService<IFeaturedBreweryRepository>();
 
     private Task FeatureManualAsync(Guid breweryPostId, DateTime dayUtc) =>
-        Repository().FeatureManualAsync(breweryPostId, dayUtc);
+        Repository()
+            .FeatureManualAsync(breweryPostId, dayUtc, TestContext.Current.CancellationToken);
 
     private async Task<IReadOnlyList<Guid>> GetPostIdsAsync()
     {
@@ -130,8 +132,10 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
             ORDER BY [bp].[BreweryPostID]
             """;
         List<Guid> ids = [];
-        await using SqlDataReader reader = await command.ExecuteReaderAsync();
-        while (await reader.ReadAsync())
+        await using SqlDataReader reader = await command.ExecuteReaderAsync(
+            TestContext.Current.CancellationToken
+        );
+        while (await reader.ReadAsync(TestContext.Current.CancellationToken))
             ids.Add(reader.GetGuid(0));
         return ids;
     }
@@ -148,7 +152,7 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
             WHERE [fb].[ValidFrom] = @Day
             """;
         command.Parameters.AddWithValue("@Day", dayUtc);
-        return (string?)await command.ExecuteScalarAsync();
+        return (string?)await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
     }
 
     private async Task<SqlConnection> OpenConnectionAsync()
@@ -156,7 +160,7 @@ public sealed class FeaturedBreweryWriteBatchTests : IAsyncDisposable
         SqlConnection connection = _factory
             .Services.GetRequiredService<ISqlConnectionFactory>()
             .CreateConnection();
-        await connection.OpenAsync();
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
         return connection;
     }
 }

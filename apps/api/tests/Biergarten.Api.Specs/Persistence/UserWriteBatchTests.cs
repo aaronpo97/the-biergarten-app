@@ -25,17 +25,25 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
         using IServiceScope scope = _factory.Services.CreateScope();
         DapperUserStore store = scope.ServiceProvider.GetRequiredService<DapperUserStore>();
         ApplicationUser created = await CreateUserAsync(store);
-        ApplicationUser first = (await store.FindByIdAsync(created.Id.ToString(), default))!;
-        ApplicationUser second = (await store.FindByIdAsync(created.Id.ToString(), default))!;
+        ApplicationUser first = (
+            await store.FindByIdAsync(created.Id.ToString(), TestContext.Current.CancellationToken)
+        )!;
+        ApplicationUser second = (
+            await store.FindByIdAsync(created.Id.ToString(), TestContext.Current.CancellationToken)
+        )!;
 
         first.FirstName = "First";
-        (await store.UpdateAsync(first, default)).Succeeded.Should().BeTrue();
+        (await store.UpdateAsync(first, TestContext.Current.CancellationToken))
+            .Succeeded.Should()
+            .BeTrue();
 
         second.FirstName = "Second";
-        Func<Task> act = () => store.UpdateAsync(second, default);
+        Func<Task> act = () => store.UpdateAsync(second, TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<ConflictException>();
-        (await store.FindByIdAsync(created.Id.ToString(), default))!.FirstName.Should().Be("First");
+        (await store.FindByIdAsync(created.Id.ToString(), TestContext.Current.CancellationToken))!
+            .FirstName.Should()
+            .Be("First");
     }
 
     [Fact]
@@ -46,11 +54,17 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
         ApplicationUser user = await CreateUserAsync(store);
 
         user.FirstName = "Once";
-        (await store.UpdateAsync(user, default)).Succeeded.Should().BeTrue();
+        (await store.UpdateAsync(user, TestContext.Current.CancellationToken))
+            .Succeeded.Should()
+            .BeTrue();
         user.FirstName = "Twice";
-        (await store.UpdateAsync(user, default)).Succeeded.Should().BeTrue();
+        (await store.UpdateAsync(user, TestContext.Current.CancellationToken))
+            .Succeeded.Should()
+            .BeTrue();
 
-        (await store.FindByIdAsync(user.Id.ToString(), default))!.FirstName.Should().Be("Twice");
+        (await store.FindByIdAsync(user.Id.ToString(), TestContext.Current.CancellationToken))!
+            .FirstName.Should()
+            .Be("Twice");
     }
 
     [Fact]
@@ -59,7 +73,8 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
         using IServiceScope scope = _factory.Services.CreateScope();
         DapperUserStore store = scope.ServiceProvider.GetRequiredService<DapperUserStore>();
 
-        Func<Task> act = () => store.UpdateAsync(MissingUser(), default);
+        Func<Task> act = () =>
+            store.UpdateAsync(MissingUser(), TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<NotFoundException>();
     }
@@ -70,15 +85,21 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
         using IServiceScope scope = _factory.Services.CreateScope();
         DapperUserStore store = scope.ServiceProvider.GetRequiredService<DapperUserStore>();
         ApplicationUser created = await CreateUserAsync(store);
-        ApplicationUser stale = (await store.FindByIdAsync(created.Id.ToString(), default))!;
+        ApplicationUser stale = (
+            await store.FindByIdAsync(created.Id.ToString(), TestContext.Current.CancellationToken)
+        )!;
 
         created.FirstName = "Changed";
-        (await store.UpdateAsync(created, default)).Succeeded.Should().BeTrue();
+        (await store.UpdateAsync(created, TestContext.Current.CancellationToken))
+            .Succeeded.Should()
+            .BeTrue();
 
-        Func<Task> act = () => store.DeleteAsync(stale, default);
+        Func<Task> act = () => store.DeleteAsync(stale, TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<ConflictException>();
-        (await store.FindByIdAsync(created.Id.ToString(), default)).Should().NotBeNull();
+        (await store.FindByIdAsync(created.Id.ToString(), TestContext.Current.CancellationToken))
+            .Should()
+            .NotBeNull();
     }
 
     [Fact]
@@ -87,7 +108,8 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
         using IServiceScope scope = _factory.Services.CreateScope();
         DapperUserStore store = scope.ServiceProvider.GetRequiredService<DapperUserStore>();
 
-        Func<Task> act = () => store.DeleteAsync(MissingUser(), default);
+        Func<Task> act = () =>
+            store.DeleteAsync(MissingUser(), TestContext.Current.CancellationToken);
 
         await act.Should().ThrowAsync<NotFoundException>();
     }
@@ -98,7 +120,12 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
         using IServiceScope scope = _factory.Services.CreateScope();
         DapperUserStore store = scope.ServiceProvider.GetRequiredService<DapperUserStore>();
 
-        Func<Task> act = () => store.SetPasswordHashAsync(MissingUser(), "new-hash", default);
+        Func<Task> act = () =>
+            store.SetPasswordHashAsync(
+                MissingUser(),
+                "new-hash",
+                TestContext.Current.CancellationToken
+            );
 
         await act.Should().ThrowAsync<NotFoundException>();
     }
@@ -118,7 +145,8 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
                     UserRefreshTokenId = Guid.NewGuid(),
                     UserAccountId = missingAccountId,
                 },
-                new RefreshToken { UserAccountId = missingAccountId, Hash = NewHash() }
+                new RefreshToken { UserAccountId = missingAccountId, Hash = NewHash() },
+                TestContext.Current.CancellationToken
             );
 
         await act.Should().ThrowAsync<UnauthorizedException>();
@@ -133,13 +161,14 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
             scope.ServiceProvider.GetRequiredService<IRefreshTokenRepository>();
         ApplicationUser user = await CreateUserAsync(store);
         RefreshToken oldToken = new() { UserAccountId = user.Id, Hash = NewHash() };
-        await repository.AddAsync(oldToken);
+        await repository.AddAsync(oldToken, TestContext.Current.CancellationToken);
         await ExpireAsync(oldToken.UserRefreshTokenId);
 
         Func<Task> act = () =>
             repository.RotateAsync(
                 oldToken,
-                new RefreshToken { UserAccountId = user.Id, Hash = NewHash() }
+                new RefreshToken { UserAccountId = user.Id, Hash = NewHash() },
+                TestContext.Current.CancellationToken
             );
 
         await act.Should().ThrowAsync<UnauthorizedException>();
@@ -162,7 +191,9 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
             PasswordHash = NewHash(),
         };
 
-        (await store.CreateAsync(user, default)).Succeeded.Should().BeTrue();
+        (await store.CreateAsync(user, TestContext.Current.CancellationToken))
+            .Succeeded.Should()
+            .BeTrue();
         return user;
     }
 
@@ -188,7 +219,7 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
             WHERE UserRefreshTokenID = @Id
             """;
         command.Parameters.AddWithValue("@Id", userRefreshTokenId);
-        (await command.ExecuteNonQueryAsync()).Should().Be(1);
+        (await command.ExecuteNonQueryAsync(TestContext.Current.CancellationToken)).Should().Be(1);
     }
 
     /// <summary>Counts all refresh-token rows of the account.</summary>
@@ -201,7 +232,7 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
             WHERE UserAccountID = @UserAccountId
             """;
         command.Parameters.AddWithValue("@UserAccountId", userAccountId);
-        return (int)(await command.ExecuteScalarAsync())!;
+        return (int)(await command.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
     }
 
     private async Task<SqlConnection> OpenConnectionAsync()
@@ -209,7 +240,7 @@ public sealed class UserWriteBatchTests : IAsyncDisposable
         SqlConnection connection = _factory
             .Services.GetRequiredService<ISqlConnectionFactory>()
             .CreateConnection();
-        await connection.OpenAsync();
+        await connection.OpenAsync(TestContext.Current.CancellationToken);
         return connection;
     }
 }
