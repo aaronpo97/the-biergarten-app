@@ -5,11 +5,11 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Commands.Profile.UploadCoverPhoto;
 
-/// <summary>
-///     Handles <see cref="UploadCoverPhotoCommand" />: uploads the photo via
-///     <see cref="UploadPhotoCommand" />, then saves the <see cref="UserCoverPhoto" /> record,
-///     replacing any existing cover photo for the user.
-/// </summary>
+/// <summary>Handles <see cref="UploadCoverPhotoCommand" />.</summary>
+/// <remarks>
+///     The handler uploads the file with <see cref="UploadPhotoCommand" /> and then makes the photo
+///     the active cover photo.
+/// </remarks>
 public class UploadCoverPhotoHandler(
     IMediator mediator,
     IUserProfileRepository userProfileRepository

@@ -7,16 +7,20 @@ using Microsoft.AspNetCore.Identity;
 namespace Biergarten.Api.Features.Users.Commands.Profile.UpdateProfile;
 
 /// <summary>
-///     Handles <see cref="UpdateProfileCommand" /> via <see cref="UserManager{TUser}" />.
-///     First/last name and date of birth aren't tracked by any Identity-specific store interface,
-///     so the mutated <see cref="ApplicationUser" /> is saved directly through
+///     Handles <see cref="UpdateProfileCommand" /> with
 ///     <see cref="UserManager{TUser}.UpdateAsync" />.
 /// </summary>
+/// <remarks>
+///     The Identity store interfaces have no methods for names and dates of birth, so the handler
+///     changes the <see cref="ApplicationUser" /> directly.
+/// </remarks>
 public class UpdateProfileHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<UpdateProfileCommand, UpdateProfilePayload>
 {
     /// <exception cref="NotFoundException">Thrown when the account does not exist.</exception>
-    /// <exception cref="ConflictException">Thrown when the update otherwise fails.</exception>
+    /// <exception cref="ConflictException">
+    ///     Thrown when the update fails for a different reason.
+    /// </exception>
     public async Task<UpdateProfilePayload> Handle(
         UpdateProfileCommand request,
         CancellationToken cancellationToken

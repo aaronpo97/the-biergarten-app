@@ -17,6 +17,7 @@ public class GetFollowingHandler(
     public const int DefaultLimit = 50;
     public const int MaxLimit = 100;
 
+    /// <exception cref="NotFoundException">Thrown when the user account does not exist.</exception>
     public async Task<IEnumerable<FollowedUserDto>> Handle(
         GetFollowingQuery request,
         CancellationToken cancellationToken

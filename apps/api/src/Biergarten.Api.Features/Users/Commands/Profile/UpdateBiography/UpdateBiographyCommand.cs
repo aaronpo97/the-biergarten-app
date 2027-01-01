@@ -2,9 +2,9 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Commands.Profile.UpdateBiography;
 
-/// <summary>Updates the biography of the given user account's profile.</summary>
+/// <summary>Updates the biography on the profile of a user account.</summary>
 /// <param name="UserAccountId">
-///     The authenticated caller's own ID, extracted from the access token -- never bind this from
-///     client-supplied input.
+///     The ID of the authenticated caller, from the access token. Do not bind this value from
+///     client input.
 /// </param>
 public record UpdateBiographyCommand(Guid UserAccountId, string Biography) : IRequest;

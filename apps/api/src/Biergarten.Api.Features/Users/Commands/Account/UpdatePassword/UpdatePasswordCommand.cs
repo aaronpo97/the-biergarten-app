@@ -3,12 +3,10 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Commands.Account.UpdatePassword;
 
-/// <summary>
-///     Changes the password of the given user account, verifying the current password first.
-/// </summary>
+/// <summary>Changes the password of a user account after a check of the current password.</summary>
 /// <param name="UserAccountId">
-///     The authenticated caller's own ID, extracted from the access token -- never bind this from
-///     client-supplied input.
+///     The ID of the authenticated caller, from the access token. Do not bind this value from
+///     client input.
 /// </param>
 public record UpdatePasswordCommand(Guid UserAccountId, string CurrentPassword, string NewPassword)
     : IRequest<UpdatePasswordPayload>;

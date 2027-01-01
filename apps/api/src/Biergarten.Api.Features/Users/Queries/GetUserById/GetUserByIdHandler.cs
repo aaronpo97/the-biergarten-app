@@ -9,9 +9,7 @@ namespace Biergarten.Api.Features.Users.Queries.GetUserById;
 public class GetUserByIdHandler(IUserListRepository repository)
     : IRequestHandler<GetUserByIdQuery, UserAccountDto>
 {
-    /// <exception cref="NotFoundException">
-    ///    Thrown when no user account exists with the given ID.
-    /// </exception>
+    /// <exception cref="NotFoundException">Thrown when the user account does not exist.</exception>
     public async Task<UserAccountDto> Handle(
         GetUserByIdQuery request,
         CancellationToken cancellationToken

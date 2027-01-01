@@ -2,7 +2,7 @@ using FluentValidation;
 
 namespace Biergarten.Api.Features.Users.Commands.Authentication.RefreshToken;
 
-/// <summary>Validates that <see cref="RefreshTokenCommand.RefreshToken" /> is present.</summary>
+/// <summary>Requires <see cref="RefreshTokenCommand.RefreshToken" />.</summary>
 public class RefreshTokenValidator : AbstractValidator<RefreshTokenCommand>
 {
     public RefreshTokenValidator()

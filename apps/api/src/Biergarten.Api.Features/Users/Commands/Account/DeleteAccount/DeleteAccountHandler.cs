@@ -6,16 +6,14 @@ using Microsoft.AspNetCore.Identity;
 namespace Biergarten.Api.Features.Users.Commands.Account.DeleteAccount;
 
 /// <summary>
-///    Handles <see cref="DeleteAccountCommand" /> by deleting the user via
-///    <see cref="UserManager{TUser}" />.
+///     Handles <see cref="DeleteAccountCommand" /> with <see cref="UserManager{TUser}" />.
 /// </summary>
 public class DeleteAccountHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<DeleteAccountCommand>
 {
     /// <exception cref="NotFoundException">Thrown when the account does not exist.</exception>
     /// <exception cref="ConflictException">
-    ///     Thrown when the account cannot be deleted because other records (posts, comments,
-    ///     photos) still reference it.
+    ///     Thrown when posts, comments or photos refer to the account.
     /// </exception>
     public async Task Handle(DeleteAccountCommand request, CancellationToken cancellationToken)
     {

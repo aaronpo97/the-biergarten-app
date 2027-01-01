@@ -3,8 +3,8 @@ using FluentValidation;
 namespace Biergarten.Api.Features.Users.Commands.Account.UpdateEmail;
 
 /// <summary>
-///    Validates <see cref="UpdateEmailCommand" />, mirroring the email rules in
-///    <c>RegisterUserValidator</c>.
+///     Applies the email rules of <c>RegisterUserValidator</c> to
+///     <see cref="UpdateEmailCommand" />.
 /// </summary>
 public class UpdateEmailValidator : AbstractValidator<UpdateEmailCommand>
 {

@@ -3,8 +3,8 @@ using FluentValidation;
 namespace Biergarten.Api.Features.Users.Commands.Account.UpdateUsername;
 
 /// <summary>
-///    Validates <see cref="UpdateUsernameCommand" />, mirroring the username rules in
-///    <c>RegisterUserValidator</c>.
+///     Applies the username rules of <c>RegisterUserValidator</c> to
+///     <see cref="UpdateUsernameCommand" />.
 /// </summary>
 public class UpdateUsernameValidator : AbstractValidator<UpdateUsernameCommand>
 {

@@ -1,11 +1,12 @@
 namespace Biergarten.Api.Features.Users.Identity;
 
 /// <summary>
-///     The user type driving <see cref="Microsoft.AspNetCore.Identity.UserManager{TUser}" /> for
-///     Biergarten.Api.Features.Users. A plain POCO (not <c>IdentityUser&lt;TKey&gt;</c> ) backed by
-///     <see cref="DapperUserStore" /> rather than EF Core, matching the rest of the solution's
-///     Dapper-only persistence.
+///     The user type of <see cref="Microsoft.AspNetCore.Identity.UserManager{TUser}" />.
 /// </summary>
+/// <remarks>
+///     This class is a plain object and not an <c>IdentityUser&lt;TKey&gt;</c>, because
+///     <see cref="DapperUserStore" /> reads and writes it without EF Core.
+/// </remarks>
 public sealed class ApplicationUser
 {
     public Guid Id { get; set; }
@@ -15,18 +16,19 @@ public sealed class ApplicationUser
     public string? NormalizedEmail { get; set; }
     public bool EmailConfirmed { get; set; }
 
-    /// <summary>
-    ///    The current Argon2 hash, or <see langword="null" /> if the account has no password set.
-    /// </summary>
+    /// <summary>Gets or sets the current Argon2 hash.</summary>
+    /// <remarks>The value <see langword="null" /> means that the account has no password.</remarks>
     public string? PasswordHash { get; set; }
     public string FirstName { get; set; } = string.Empty;
     public string LastName { get; set; } = string.Empty;
     public DateTime DateOfBirth { get; set; }
 
     /// <summary>
-    ///    The <c>Auth.UserAccount</c> row version that this object was read with. An update or a
-    ///    delete of the account fails with <c>ConflictException</c> if the row changed after the
-    ///    read.
+    ///     Gets or sets the row version of <c>Auth.UserAccount</c> at the time of the read.
     /// </summary>
+    /// <remarks>
+    ///     An update or a delete fails with <c>ConflictException</c> if the row changed after the
+    ///     read.
+    /// </remarks>
     public byte[] RowVersion { get; set; } = [];
 }

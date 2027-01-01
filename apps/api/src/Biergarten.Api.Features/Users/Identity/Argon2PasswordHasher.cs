@@ -4,8 +4,7 @@ using Microsoft.AspNetCore.Identity;
 namespace Biergarten.Api.Features.Users.Identity;
 
 /// <summary>
-///    Adapts <see cref="IPasswordInfrastructure" /> 's Argon2 hashing to
-///    <see cref="IPasswordHasher{TUser}" />.
+///     Lets ASP.NET Core Identity use <see cref="IPasswordInfrastructure" /> to hash passwords.
 /// </summary>
 public sealed class Argon2PasswordHasher(IPasswordInfrastructure passwordInfrastructure)
     : IPasswordHasher<ApplicationUser>
@@ -16,9 +15,10 @@ public sealed class Argon2PasswordHasher(IPasswordInfrastructure passwordInfrast
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Never returns <see cref="PasswordVerificationResult.SuccessRehashNeeded" />: Argon2
-    ///     parameters are fixed by <see cref="IPasswordInfrastructure" />, so
-    ///     <see cref="UserManager{TUser}" /> 's automatic rehash-on-verify path never triggers.
+    ///     This method does not return
+    ///     <see cref="PasswordVerificationResult.SuccessRehashNeeded" />, so
+    ///     <see cref="UserManager{TUser}" /> does not hash a password again.
+    ///     <see cref="IPasswordInfrastructure" /> sets the Argon2 parameters.
     /// </remarks>
     public PasswordVerificationResult VerifyHashedPassword(
         ApplicationUser user,

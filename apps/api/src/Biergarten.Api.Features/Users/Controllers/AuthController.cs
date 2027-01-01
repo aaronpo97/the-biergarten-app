@@ -17,13 +17,11 @@ using Microsoft.AspNetCore.Mvc;
 namespace Biergarten.Api.Features.Users.Controllers;
 
 /// <summary>
-///     Handles user authentication concerns: registration, login, email confirmation, token
-///     refresh, and self-service account management.
+///     Provides HTTP endpoints for registration, login, email confirmation, token refresh and
+///     account management.
 /// </summary>
 /// <remarks>
-///     The controller is decorated with <c>[Authorize(AuthenticationSchemes = "JWT")]</c> by
-///     default, but most actions opt out via <c>[AllowAnonymous]</c> since they are entry points
-///     used before a caller holds a token.
+///     Requests require JWT authentication unless the endpoint allows anonymous access.
 /// </remarks>
 [ApiController]
 [Route("api/[controller]")]
@@ -32,8 +30,8 @@ public class AuthController(IMediator mediator) : ControllerBase
 {
     /// <summary>Registers a new user account.</summary>
     /// <remarks>
-    ///     Anonymous access. Returns 201 Created with the new account's ID, username, and issued
-    ///     tokens. Returns 409 Conflict if the username or email is already taken.
+    ///     This endpoint permits anonymous access. It returns 201 Created with the new tokens, or
+    ///     409 Conflict if an account has the username or email.
     /// </remarks>
     [AllowAnonymous]
     [HttpPost("register")]
@@ -53,13 +51,10 @@ public class AuthController(IMediator mediator) : ControllerBase
         );
     }
 
-    /// <summary>
-    ///     Authenticates a user by username and password and issues a new access/refresh token
-    ///     pair.
-    /// </summary>
+    /// <summary>Authenticates a user by username and password and issues new tokens.</summary>
     /// <remarks>
-    ///     Anonymous access. Returns 200 OK with the tokens, or 401 Unauthorized if the credentials
-    ///     are invalid.
+    ///     This endpoint permits anonymous access. It returns 200 OK with the tokens, or 401
+    ///     Unauthorized if the credentials are incorrect.
     /// </remarks>
     [AllowAnonymous]
     [HttpPost("login")]
@@ -78,10 +73,10 @@ public class AuthController(IMediator mediator) : ControllerBase
         );
     }
 
-    /// <summary>Confirms a user account using a confirmation token.</summary>
+    /// <summary>Confirms a user account with a confirmation token.</summary>
     /// <remarks>
-    ///     Requires a valid JWT bearer token (no <c>[AllowAnonymous]</c> override). Returns 200 OK
-    ///     on success, or 401 Unauthorized if <paramref name="token" /> is invalid or expired.
+    ///     The request also requires an access token. The endpoint returns 200 OK, or 401
+    ///     Unauthorized if <paramref name="token" /> is invalid or expired.
     /// </remarks>
     [HttpPost("confirm")]
     public async Task<ActionResult<ResponseBody<ConfirmationPayload>>> Confirm(
@@ -103,13 +98,12 @@ public class AuthController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    ///     Resends the account confirmation email for the given user, generating a fresh
-    ///     confirmation token.
+    ///     Sends the account confirmation email again, with a new confirmation token.
     /// </summary>
     /// <remarks>
-    ///     Requires a valid JWT bearer token (no <c>[AllowAnonymous]</c> override). Always returns
-    ///     200 OK, even if <paramref name="userId" /> does not exist or the account is already
-    ///     confirmed, to avoid user enumeration.
+    ///     The request requires an access token. The endpoint returns 200 OK also when the user
+    ///     does not exist or the account is already confirmed. Thus, a caller cannot find which
+    ///     accounts exist.
     /// </remarks>
     [HttpPost("confirm/resend")]
     public async Task<ActionResult<ResponseBody>> ResendConfirmation(
@@ -121,11 +115,14 @@ public class AuthController(IMediator mediator) : ControllerBase
         return Ok(new ResponseBody { Message = "confirmation email has been resent" });
     }
 
-    /// <summary>Exchanges a valid refresh token for a new access/refresh token pair.</summary>
+    /// <summary>
+    ///     Exchanges a valid refresh token for a new access token and a new refresh token.
+    /// </summary>
     /// <remarks>
-    ///     Anonymous access. The refresh token is supplied via the <c>X-Refresh-Token</c> header,
-    ///     not the request body. Returns 200 OK with the new tokens, 400 Bad Request if the header
-    ///     is missing, or 401 Unauthorized if the refresh token is invalid or expired.
+    ///     This endpoint permits anonymous access. The refresh token comes from the
+    ///     <c>X-Refresh-Token</c> header and not from the body. The endpoint returns 200 OK with
+    ///     the tokens. It returns 400 Bad Request if the header is absent, or 401 Unauthorized if
+    ///     the token is invalid or expired.
     /// </remarks>
     [AllowAnonymous]
     [HttpPost("refresh")]
@@ -149,7 +146,7 @@ public class AuthController(IMediator mediator) : ControllerBase
 
     /// <summary>Changes the authenticated user's username.</summary>
     /// <remarks>
-    ///    Returns 200 OK with the updated username, or 409 Conflict if it is already taken.
+    ///     Returns 200 OK with the new username, or 409 Conflict if a different account uses it.
     /// </remarks>
     [HttpPatch("username")]
     public async Task<ActionResult<ResponseBody<UpdateUsernamePayload>>> UpdateUsername(
@@ -172,9 +169,9 @@ public class AuthController(IMediator mediator) : ControllerBase
 
     /// <summary>Changes the authenticated user's email address.</summary>
     /// <remarks>
-    ///     Returns 200 OK with the updated (now unconfirmed) email address, or 409 Conflict if it
-    ///     is already in use. The caller should use <c>POST /api/auth/confirm/resend</c> to
-    ///     re-confirm.
+    ///     Returns 200 OK with the new email address, or 409 Conflict if a different account uses
+    ///     it. The new address is not confirmed. To confirm it, use <c>POST
+    ///     /api/auth/confirm/resend</c>.
     /// </remarks>
     [HttpPatch("email")]
     public async Task<ActionResult<ResponseBody<UpdateEmailPayload>>> UpdateEmail(
@@ -197,8 +194,7 @@ public class AuthController(IMediator mediator) : ControllerBase
 
     /// <summary>Changes the authenticated user's password.</summary>
     /// <remarks>
-    ///     Returns 200 OK on success, or 401 Unauthorized if <c>CurrentPassword</c> does not match
-    ///     the account's current password.
+    ///     Returns 200 OK, or 401 Unauthorized if <c>CurrentPassword</c> is incorrect.
     /// </remarks>
     [HttpPatch("password")]
     public async Task<ActionResult<ResponseBody<UpdatePasswordPayload>>> UpdatePassword(
@@ -224,7 +220,7 @@ public class AuthController(IMediator mediator) : ControllerBase
     }
 
     /// <summary>
-    ///    Updates the authenticated user's profile fields (first name, last name, date of birth).
+    ///     Updates the first name, last name and date of birth of the authenticated user.
     /// </summary>
     /// <remarks>Returns 200 OK with the updated profile.</remarks>
     [HttpPatch("profile")]
@@ -251,10 +247,9 @@ public class AuthController(IMediator mediator) : ControllerBase
         );
     }
 
-    /// <summary>Permanently deletes the authenticated user's account.</summary>
+    /// <summary>Deletes the account of the authenticated user permanently.</summary>
     /// <remarks>
-    ///     Returns 200 OK on success, or 409 Conflict if the account still has associated posts,
-    ///     comments, or photos.
+    ///     Returns 200 OK, or 409 Conflict if the account has posts, comments or photos.
     /// </remarks>
     [HttpDelete("account")]
     public async Task<ActionResult<ResponseBody>> DeleteAccount(CancellationToken cancellationToken)

@@ -3,8 +3,8 @@ using FluentValidation;
 namespace Biergarten.Api.Features.Users.Commands.Account.UpdatePassword;
 
 /// <summary>
-///    Validates <see cref="UpdatePasswordCommand" />, mirroring the password rules in
-///    <c>RegisterUserValidator</c>.
+///     Applies the password rules of <c>RegisterUserValidator</c> to
+///     <see cref="UpdatePasswordCommand" />.
 /// </summary>
 public class UpdatePasswordValidator : AbstractValidator<UpdatePasswordCommand>
 {

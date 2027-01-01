@@ -7,14 +7,12 @@ using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Users.Identity;
 
-/// <summary>
-///     Dapper-based implementation of the ASP.NET Core Identity store interfaces consumed by
-///     <see cref="UserManager{TUser}" />, persisting against the existing <c>Auth.UserAccount</c>,
-///     <c>Auth.UserCredential</c>, and <c>Auth.UserVerification</c> tables. No EF Core is used, and
-///     no schema changes were required: normalized name/email are computed on the fly rather than
-///     persisted (the existing unique indexes are already case-insensitive under SQL Server's
-///     default collation).
-/// </summary>
+/// <summary>Implements the ASP.NET Core Identity stores with Dapper.</summary>
+/// <remarks>
+///     The store uses the <c>Auth.UserAccount</c>, <c>Auth.UserCredential</c> and
+///     <c>Auth.UserVerification</c> tables. The store calculates normalized names and emails and
+///     does not save them, because the unique indexes ignore case.
+/// </remarks>
 public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IUserStore<ApplicationUser>,
@@ -28,7 +26,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         """;
 
     /// <remarks>
-    ///    No unmanaged resources to release; each method opens and disposes its own connection.
+    ///     There is nothing to release. Each method opens and disposes its own connection.
     /// </remarks>
     public void Dispose() { }
 
@@ -72,10 +70,10 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Inserts the account and its initial credential in one SQL batch and one transaction.
-    ///     <see cref="UserManager{TUser}" /> already checks username/email uniqueness before
-    ///     calling this method, so the duplicate-key branch here only guards against a genuine race
-    ///     between two concurrent registrations.
+    ///     Inserts the account and its first credential in one SQL batch and one transaction.
+    ///     <see cref="UserManager{TUser}" /> makes sure that the username and email are unique
+    ///     before this call. Thus, a duplicate key occurs only when two registrations run at the
+    ///     same time.
     /// </remarks>
     public async Task<IdentityResult> CreateAsync(
         ApplicationUser user,
@@ -123,7 +121,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         }
         catch (SqlException ex) when (IsDuplicateKeyViolation(ex))
         {
-            // XACT_ABORT has already rolled back the batch.
+            // XACT_ABORT already rolled back the batch.
             return IdentityResult.Failed(
                 new IdentityError
                 {
@@ -138,11 +136,12 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Persists profile field changes and keeps <c>Auth.UserVerification</c> in sync with
-    ///     <see cref="ApplicationUser.EmailConfirmed" />: a row is inserted (idempotently, matching
-    ///     the previous <c>AuthRepository.ConfirmUserAccountAsync</c> behavior) when
-    ///     <see langword="true" />, and removed when <see langword="false" /> -- notably after
-    ///     <see cref="UserManager{TUser}.SetEmailAsync" /> resets confirmation on an email change.
+    ///     Saves the profile fields and makes <c>Auth.UserVerification</c> agree with
+    ///     <see cref="ApplicationUser.EmailConfirmed" />. If the value is <see langword="true" />
+    ///     and there is no verification row, the batch inserts one. If the value is
+    ///     <see langword="false" />, the batch removes the row.
+    ///     <see cref="UserManager{TUser}.SetEmailAsync" /> sets the value to
+    ///     <see langword="false" /> when the email changes.
     /// </remarks>
     public async Task<IdentityResult> UpdateAsync(
         ApplicationUser user,
@@ -153,11 +152,10 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The UPDATE takes an exclusive lock on the account row first, which is also where an
-            // account delete starts its cascade. That lock makes two updates of one account run
-            // one at a time, so two confirmations cannot both insert a verification row.
-            // UserManager can call this more than once with one object, so the new row version
-            // goes back onto the user.
+            // The UPDATE takes an exclusive lock on the account row first, and an account delete
+            // also starts there. Thus, updates of one account run one at a time, and two
+            // confirmations cannot both insert a verification row. UserManager can call this method
+            // more than one time with one object, so the user gets the new row version.
             user.RowVersion = await connection.QuerySingleAsync<byte[]>(
                 new CommandDefinition(
                     """
@@ -212,8 +210,8 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         }
         catch (SqlException ex) when (IsDuplicateKeyViolation(ex))
         {
-            // UserManager checks uniqueness before this call, so this branch only guards against a
-            // race between two requests that take the same username or email.
+            // UserManager makes sure that the names are unique before this call. Thus, this error
+            // occurs only when two requests use the same username or email at the same time.
             return IdentityResult.Failed(
                 new IdentityError
                 {
@@ -233,20 +231,18 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Removes the account's likes and ratings of beers and breweries (closed rows included), its
-    ///     <c>Social.UserFollow</c> rows in both directions, and then the <c>Auth.UserAccount</c> row
-    ///     in one transaction, if the account row still has the
-    ///     <see cref="ApplicationUser.RowVersion" /> that the user was read with. The foreign keys from
-    ///     <c>Auth.UserCredential</c>, <c>Auth.UserVerification</c>, and <c>Social.UserProfile</c>
-    ///     cascade (<c>Social.UserAvatar</c> cascades transitively through
-    ///     <c>Social.UserProfile</c> ). Posts, comments, and photos reference the account with
-    ///     <c>ON DELETE NO ACTION</c> by design: while the account has any of those, the delete fails
-    ///     with a foreign key violation, the whole transaction rolls back (likes, ratings and follows
-    ///     stay), and the violation is surfaced as a failed <see cref="IdentityResult" />.
+    ///     Deletes the account row with its likes, ratings and follows in one transaction. The
+    ///     delete succeeds only if the row still has the <see cref="ApplicationUser.RowVersion" />
+    ///     of the read. <c>ON DELETE CASCADE</c> removes the credentials, the verification, the
+    ///     profile and its avatars.
     ///     <para>
-    ///         The batch locks in one order: the account row, the liked and rated brewery rows, the
-    ///         liked and rated beer rows, and then the child rows. See
-    ///         <c>docs/web/write-design.md</c>, D6.
+    ///         Posts, comments and photos use <c>ON DELETE NO ACTION</c>, so an account that has
+    ///         them cannot be deleted. In that case the transaction rolls back and the method
+    ///         returns a failed <see cref="IdentityResult" />.
+    ///     </para>
+    ///     <para>
+    ///         The batch locks the account row, the liked and rated brewery rows, the liked and
+    ///         rated beer rows, and then the child rows. See <c>docs/web/write-design.md</c>, D6.
     ///     </para>
     /// </remarks>
     public async Task<IdentityResult> DeleteAsync(
@@ -258,14 +254,13 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // Lock order: account, breweries, beers, then the child rows. XLOCK holds the account
-            // row until COMMIT, and the like and rating writers lock that row first, so they wait.
-            // The shared locks on the liked and rated posts make a brewery or beer delete, which
-            // cascades from the post to the same child rows, wait as well. FORCESEEK on the
-            // parent reads and on the like and rating deletes limits their locks to this
-            // account's rows. A follow by another user locks its own account only, so HOLDLOCK on
-            // each follow delete (one index seek) keeps this account's key range locked and a
-            // concurrent follow cannot make the account delete fail with error 547.
+            // Lock order: account, breweries, beers, then the child rows. XLOCK keeps the account
+            // row locked until COMMIT. The like and rating writers lock that row first, so they
+            // wait. The shared locks on the liked and rated posts make a brewery or beer delete
+            // wait, because that delete cascades to the same child rows. FORCESEEK limits the locks
+            // to the rows of this account. A follow by a different user locks only the account of
+            // that user. HOLDLOCK on each follow delete locks the key range of this account, so a
+            // new follow cannot cause error 547.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
@@ -392,14 +387,10 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     For an existing account (<see cref="ApplicationUser.Id" /> already assigned), rotates
-    ///     the credential transactionally -- revoking the previous <c>Auth.UserCredential</c>
-    ///     row(s) and inserting the new hash -- mirroring the previous
-    ///     <c>AuthRepository.RotateCredentialAsync</c> behavior. During registration
-    ///     <see cref="UserManager{TUser}" /> calls this before the account has an ID (i.e. before
-    ///     <see cref="CreateAsync" /> runs); in that case only the in-memory hash is set, and
-    ///     <see cref="CreateAsync" /> writes the initial credential itself as part of its own
-    ///     transaction.
+    ///     For an existing account, one transaction revokes the previous <c>Auth.UserCredential</c>
+    ///     rows and inserts the new hash. During registration, <see cref="UserManager{TUser}" />
+    ///     calls this method before the account has an ID. In that case the method sets only the
+    ///     hash in memory, and <see cref="CreateAsync" /> writes the first credential.
     /// </remarks>
     public async Task SetPasswordHashAsync(
         ApplicationUser user,
@@ -417,9 +408,9 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // No key identifies the active credential, so the account row is the lock that makes
-            // two password changes run one at a time and keeps one active credential. An account
-            // delete cascades to its credentials and also starts at the account row.
+            // No key identifies the active credential, so the batch locks the account row. Thus,
+            // two password changes run one at a time and the account keeps one active credential.
+            // An account delete cascades to the credentials and also starts at the account row.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
@@ -533,9 +524,7 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
         return Task.CompletedTask;
     }
 
-    /// <summary>
-    ///    Loads the active credential hash and verification status onto a freshly queried user.
-    /// </summary>
+    /// <summary>Reads the active password hash and the verification status into a user.</summary>
     private static async Task HydrateAsync(
         DbConnection connection,
         ApplicationUser user,
@@ -571,14 +560,13 @@ public sealed class DapperUserStore(ISqlConnectionFactory connectionFactory)
     }
 
     /// <summary>
-    ///    Determines whether a <see cref="SqlException" /> is a duplicate key violation (SQL Server
-    ///    error 2601 or 2627).
+    ///     Returns <see langword="true" /> for a duplicate key violation (SQL Server error 2601 or
+    ///     2627).
     /// </summary>
     private static bool IsDuplicateKeyViolation(SqlException ex) => ex.Number is 2601 or 2627;
 
     /// <summary>
-    ///    Determines whether a <see cref="SqlException" /> is a foreign key constraint violation
-    ///    (SQL Server error 547).
+    ///     Returns <see langword="true" /> for a foreign key violation (SQL Server error 547).
     /// </summary>
     private static bool IsForeignKeyViolation(SqlException ex) => ex.Number == 547;
 }

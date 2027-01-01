@@ -3,14 +3,12 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Commands.Profile.UpdateBiography;
 
-/// <summary>
-///    Handles <see cref="UpdateBiographyCommand" /> by updating the stored biography.
-/// </summary>
+/// <summary>Handles <see cref="UpdateBiographyCommand" />.</summary>
 public class UpdateBiographyHandler(IUserProfileRepository userProfileRepository)
     : IRequestHandler<UpdateBiographyCommand>
 {
     /// <exception cref="Biergarten.Api.Domain.Exceptions.NotFoundException">
-    ///     Thrown when no user profile exists for the given user account.
+    ///     Thrown when the user account has no profile.
     /// </exception>
     public Task Handle(UpdateBiographyCommand request, CancellationToken cancellationToken) =>
         userProfileRepository.UpdateBiographyAsync(

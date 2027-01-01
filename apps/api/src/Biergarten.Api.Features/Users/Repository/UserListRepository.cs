@@ -5,23 +5,17 @@ using Dapper;
 
 namespace Biergarten.Api.Features.Users.Repository;
 
-/// <summary>
-///     Dapper-based implementation of <see cref="IUserListRepository" />.
-/// </summary>
+/// <summary>Implements user account reads with Dapper.</summary>
 public class UserListRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IUserListRepository
 {
     /// <inheritdoc />
     /// <remarks>
-    ///     Left-joins <c>Social.UserProfile</c>, so <see cref="UserAccount.UserProfile" /> is
-    ///     <c>null</c> for an account whose profile has yet to be created, and left-joins the
-    ///     account's active <c>Social.UserAvatar</c> and <c>Social.UserCoverPhoto</c>
-    ///     (<c>ValidTo IS NULL</c>) with their <c>Media.Photo</c>, so
-    ///     <see cref="UserAccount.UserAvatar" /> and <see cref="UserAccount.UserCoverPhoto" /> are
-    ///     <c>null</c> for an account with no avatar or no cover photo. The profile's optional
-    ///     <c>CityID</c> is left-joined through to its state/province and country, so
-    ///     <see cref="UserProfile.City" /> is <c>null</c> for a profile with no location.
+    ///     Each related row is optional. <see cref="UserAccount.UserProfile" />,
+    ///     <see cref="UserAccount.UserAvatar" />, <see cref="UserAccount.UserCoverPhoto" /> and
+    ///     <see cref="UserProfile.City" /> are <see langword="null" /> when the account has none.
+    ///     The avatar and cover photo are the active ones (<c>ValidTo IS NULL</c>).
     /// </remarks>
     public async Task<UserAccount?> GetByIdAsync(
         Guid id,
@@ -65,12 +59,10 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Always applies pagination via <c>OFFSET</c> /<c>FETCH</c>, ordered by creation date
-    ///     descending. A <c>null</c> <paramref name="limit" /> /<paramref name="offset" /> is
-    ///     treated as "no limit"/"no offset". Joins the same profile, active-photo and location
-    ///     rows as <see cref="GetByIdAsync" />, all of which are part of a public profile. Does not
-    ///     select <c>Email</c> or <c>DateOfBirth</c>: this listing is consumed only as public
-    ///     profiles, so those fields are left at their default rather than read from the database.
+    ///     The query joins the same profile, photo and location rows as
+    ///     <see cref="GetByIdAsync" />. The query does not read <c>Email</c> or <c>DateOfBirth</c>,
+    ///     because this list supplies only public profiles. Those properties keep their default
+    ///     values.
     /// </remarks>
     public async Task<IEnumerable<UserAccount>> GetAllAsync(
         int? limit,
@@ -153,10 +145,13 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
         up.UserProfileID, up.UserAccountID, up.Biography, up.CityID, up.RowVersion
         """;
 
-    // Each photo graph selects the photo's columns ahead of the row that owns it, so every name in
-    // ProfileSplitOn falls on the column that starts its block. Both halves come from the same
-    // Social.ActiveUserAvatar / Social.ActiveUserCoverPhoto row; RowVersion is aliased back from
-    // the view's split PhotoRowVersion/AvatarRowVersion (or CoverRowVersion) columns.
+    /// <summary>The avatar columns.</summary>
+    /// <remarks>
+    ///     The photo columns come before the columns of the avatar row, so that each name in
+    ///     <see cref="ProfileSplitOn" /> is the first column of its block. The view has two row
+    ///     version columns, and each one gets the alias <c>RowVersion</c>.
+    ///     <see cref="CoverPhotoColumns" /> has the same order.
+    /// </remarks>
     private const string AvatarColumns = """
         av.PhotoID, av.UploadedByID, av.Hyperlink, av.UploadedAt, av.PhotoRowVersion AS RowVersion,
         av.UserAvatarID, av.UserProfileID, av.ValidFrom, av.ValidTo, av.AvatarRowVersion AS RowVersion
@@ -200,7 +195,8 @@ public class UserListRepository(ISqlConnectionFactory connectionFactory)
     {
         user.UserProfile = profile;
 
-        // PhotoID comes from the joined Media.Photo rather than the owning row: see AvatarColumns.
+        // The photo block contains PhotoID, so the avatar and cover photo rows do not have it. See
+        // AvatarColumns.
         avatar?.Photo = avatarPhoto;
         avatar?.PhotoId = avatarPhoto?.PhotoId ?? Guid.Empty;
         cover?.Photo = coverPhoto;

@@ -10,13 +10,13 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Biergarten.Api.Features.Users.Commands.Authentication.RegisterUser;
 
-/// <summary>
-///     Handles <see cref="RegisterUserCommand" />: creates the user via
-///     <see cref="UserManager{TUser}" /> (which validates uniqueness and hashes the password),
-///     issues access/refresh/confirmation tokens, and publishes
-///     <see cref="UserRegisteredNotification" /> for Biergarten.Api.Features.Emails to send the confirmation
+/// <summary>Handles <see cref="RegisterUserCommand" />.</summary>
+/// <remarks>
+///     <see cref="UserManager{TUser}" /> makes sure that the username and email are unique, and
+///     hashes the password. The handler then issues the tokens and publishes
+///     <see cref="UserRegisteredNotification" />, so that the Emails slice sends the confirmation
 ///     email.
-/// </summary>
+/// </remarks>
 public class RegisterUserHandler(
     UserManager<ApplicationUser> userManager,
     ITokenService tokenService,
@@ -24,8 +24,8 @@ public class RegisterUserHandler(
 ) : IRequestHandler<RegisterUserCommand, RegistrationPayload>
 {
     /// <exception cref="ConflictException">
-    ///     Thrown when an existing account already has the same username or email address, or when
-    ///     user creation otherwise fails.
+    ///     Thrown when an account has the same username or email address, or when the creation
+    ///     fails for a different reason.
     /// </exception>
     public async Task<RegistrationPayload> Handle(
         RegisterUserCommand request,

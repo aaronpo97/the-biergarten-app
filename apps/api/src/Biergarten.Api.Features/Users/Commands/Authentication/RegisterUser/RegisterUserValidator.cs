@@ -2,10 +2,7 @@ using FluentValidation;
 
 namespace Biergarten.Api.Features.Users.Commands.Authentication.RegisterUser;
 
-/// <summary>
-///     Validates the field-level constraints on <see cref="RegisterUserCommand" />: username format
-///     and length, name lengths, email format, minimum age of 19, and password complexity.
-/// </summary>
+/// <summary>Applies the field rules to <see cref="RegisterUserCommand" />.</summary>
 public class RegisterUserValidator : AbstractValidator<RegisterUserCommand>
 {
     public RegisterUserValidator()

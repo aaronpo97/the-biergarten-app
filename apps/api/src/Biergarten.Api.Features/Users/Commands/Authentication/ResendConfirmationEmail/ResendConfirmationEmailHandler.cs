@@ -6,14 +6,12 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Biergarten.Api.Features.Users.Commands.Authentication.ResendConfirmationEmail;
 
-/// <summary>
-///     Handles <see cref="ResendConfirmationEmailCommand" /> by generating a fresh confirmation
-///     token and publishing <see cref="ConfirmationEmailResendRequestedNotification" /> for
-///     Biergarten.Api.Features.Emails to send it.
-/// </summary>
+/// <summary>Handles <see cref="ResendConfirmationEmailCommand" />.</summary>
 /// <remarks>
-///     Returns silently without sending an email if the user does not exist (to prevent user
-///     enumeration) or if the user's account is already verified.
+///     The handler publishes <see cref="ConfirmationEmailResendRequestedNotification" />, so that
+///     the Emails slice sends the email. If the user does not exist, the handler returns with no
+///     error, so that a caller cannot find which accounts exist. If the account is already
+///     confirmed, the handler sends no email.
 /// </remarks>
 public class ResendConfirmationEmailHandler(
     UserManager<ApplicationUser> userManager,
@@ -28,10 +26,10 @@ public class ResendConfirmationEmailHandler(
     {
         ApplicationUser? user = await userManager.FindByIdAsync(request.UserId.ToString());
         if (user == null)
-            return; // Silent return to prevent user enumeration
+            return;
 
         if (await userManager.IsEmailConfirmedAsync(user))
-            return; // Already confirmed, no-op
+            return;
 
         string confirmationToken = tokenService.GenerateConfirmationToken(user.Id, user.UserName);
         await mediator.Publish(

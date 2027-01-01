@@ -2,10 +2,7 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Notifications;
 
-/// <summary>
-///     Published after a user requests a fresh confirmation link. Handled by Biergarten.Api.Features.Emails to
-///     send the resend confirmation email.
-/// </summary>
+/// <summary>Tells the Emails slice that a user requested a new confirmation link.</summary>
 public record ConfirmationEmailResendRequestedNotification(
     Guid UserId,
     string FirstName,

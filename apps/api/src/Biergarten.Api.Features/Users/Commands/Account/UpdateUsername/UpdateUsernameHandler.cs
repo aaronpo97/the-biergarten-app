@@ -7,14 +7,14 @@ using Microsoft.AspNetCore.Identity;
 namespace Biergarten.Api.Features.Users.Commands.Account.UpdateUsername;
 
 /// <summary>
-///    Handles <see cref="UpdateUsernameCommand" /> via <see cref="UserManager{TUser}" />.
+///     Handles <see cref="UpdateUsernameCommand" /> with <see cref="UserManager{TUser}" />.
 /// </summary>
 public class UpdateUsernameHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<UpdateUsernameCommand, UpdateUsernamePayload>
 {
     /// <exception cref="NotFoundException">Thrown when the account does not exist.</exception>
     /// <exception cref="ConflictException">
-    ///    Thrown when the requested username is already taken.
+    ///     Thrown when a different account uses the username.
     /// </exception>
     public async Task<UpdateUsernamePayload> Handle(
         UpdateUsernameCommand request,

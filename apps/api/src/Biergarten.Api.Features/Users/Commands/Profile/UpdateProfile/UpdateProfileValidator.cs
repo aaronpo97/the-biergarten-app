@@ -3,8 +3,8 @@ using FluentValidation;
 namespace Biergarten.Api.Features.Users.Commands.Profile.UpdateProfile;
 
 /// <summary>
-///    Validates <see cref="UpdateProfileCommand" />, mirroring the profile rules in
-///    <c>RegisterUserValidator</c>.
+///     Applies the profile rules of <c>RegisterUserValidator</c> to
+///     <see cref="UpdateProfileCommand" />.
 /// </summary>
 public class UpdateProfileValidator : AbstractValidator<UpdateProfileCommand>
 {

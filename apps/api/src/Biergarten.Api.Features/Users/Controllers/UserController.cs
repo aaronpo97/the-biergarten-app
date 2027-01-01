@@ -15,27 +15,20 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace Biergarten.Api.Features.Users.Controllers;
 
-/// <summary>
-///     Exposes read endpoints for user accounts.
-/// </summary>
+/// <summary>Provides HTTP endpoints for reading user accounts and following users.</summary>
 /// <remarks>
-///     Every endpoint requires <c>[Authorize(AuthenticationSchemes = "JWT")]</c> except
-///     <see cref="GetPublicProfile" /> and <see cref="GetFollowing" />, both of which are
-///     <see cref="AllowAnonymousAttribute" /> since they only return allowlisted DTOs.
-///     <see cref="GetAuthenticated" /> serves the caller's own account, taken from the access
-///     token. None of <see cref="GetAll" />, <see cref="GetPublicProfile" /> or
-///     <see cref="GetFollowing" /> may expose another user's <c>Email</c> or <c>DateOfBirth</c>.
+///     Requests require JWT authentication unless the endpoint allows anonymous access. Only
+///     <see cref="GetAuthenticated" /> can return <c>Email</c> or <c>DateOfBirth</c>, because it
+///     returns the account of the caller.
 /// </remarks>
 [ApiController]
 [Route("api/[controller]")]
 [Authorize(AuthenticationSchemes = "JWT")]
 public class UserController(IMediator mediator) : ControllerBase
 {
-    /// <summary>
-    ///    Gets a page of user accounts' public profiles, ordered by creation date descending.
-    /// </summary>
-    /// <param name="limit"><c>null</c> for no limit.</param>
-    /// <param name="offset"><c>null</c> for no offset.</param>
+    /// <summary>Gets one page of public profiles, newest account first.</summary>
+    /// <param name="limit">The value <see langword="null" /> means no limit.</param>
+    /// <param name="offset">The value <see langword="null" /> means zero.</param>
     [HttpGet]
     public async Task<ActionResult<IEnumerable<PublicUserProfileDto>>> GetAll(
         [FromQuery] int? limit,
@@ -50,9 +43,9 @@ public class UserController(IMediator mediator) : ControllerBase
         return Ok(users);
     }
 
-    /// <summary>Gets the authenticated caller's own user account.</summary>
+    /// <summary>Gets the user account of the authenticated caller.</summary>
     /// <exception cref="NotFoundException">
-    /// Thrown when no user account exists for the caller's ID, resulting in a 404 response.
+    ///     Thrown when the account of the caller does not exist. The API returns HTTP 404.
     /// </exception>
     [HttpGet("authenticated")]
     public async Task<ActionResult<UserAccountDto>> GetAuthenticated(
@@ -66,14 +59,13 @@ public class UserController(IMediator mediator) : ControllerBase
         return Ok(user);
     }
 
-    /// <summary>Gets the public profile for the user account with the given ID.</summary>
+    /// <summary>Gets the public profile of a user account.</summary>
     /// <remarks>
-    /// This endpoint is anonymous-accessible and requires no ownership. Anyone can view any
-    /// account's public profile. The response includes only fields that are safe to show publicly.
-    /// Unlike <see cref="GetAuthenticated"/>, it never includes <c>Email</c> or <c>DateOfBirth</c>.
+    ///     This endpoint permits anonymous access. The response does not contain <c>Email</c> or
+    ///     <c>DateOfBirth</c>.
     /// </remarks>
     /// <exception cref="NotFoundException">
-    /// Thrown when no user account exists with the given ID. The API returns HTTP status 404.
+    ///     Thrown when the user account does not exist. The API returns HTTP 404.
     /// </exception>
     [HttpGet("{id:guid}/profile")]
     [AllowAnonymous]
@@ -89,6 +81,12 @@ public class UserController(IMediator mediator) : ControllerBase
         return Ok(profile);
     }
 
+    /// <summary>Makes the authenticated user follow a different user.</summary>
+    /// <returns>
+    ///     <c>204 No Content</c>, also when the follow already exists. The response is <c>400 Bad
+    ///     Request</c> if the caller is the target, or <c>404 Not Found</c> if the target does not
+    ///     exist.
+    /// </returns>
     [HttpPut("{id:guid}/follow")]
     public async Task<IActionResult> Follow(Guid id, CancellationToken cancellationToken)
     {
@@ -99,6 +97,8 @@ public class UserController(IMediator mediator) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Removes a follow of the authenticated user.</summary>
+    /// <returns><c>204 No Content</c>, also when the follow does not exist.</returns>
     [HttpDelete("{id:guid}/follow")]
     public async Task<IActionResult> Unfollow(Guid id, CancellationToken cancellationToken)
     {
@@ -109,6 +109,7 @@ public class UserController(IMediator mediator) : ControllerBase
         return NoContent();
     }
 
+    /// <summary>Returns whether the authenticated user follows the specified user.</summary>
     [HttpGet("{id:guid}/follow-status")]
     public async Task<ActionResult<FollowStatusDto>> GetFollowStatus(
         Guid id,
@@ -122,6 +123,20 @@ public class UserController(IMediator mediator) : ControllerBase
         return Ok(status);
     }
 
+    /// <summary>
+    ///     Returns one page of the users that an account follows, newest follow first.
+    /// </summary>
+    /// <remarks>This endpoint permits anonymous access.</remarks>
+    /// <param name="limit">
+    ///     Sets the page size, from 1 to 100. The value <see langword="null" /> means 50. The
+    ///     endpoint changes a value out of this range to the nearest limit.
+    /// </param>
+    /// <param name="offset">
+    ///     Skips this many users. The value <see langword="null" /> means none.
+    /// </param>
+    /// <exception cref="NotFoundException">
+    ///     Thrown when the user account does not exist. The API returns HTTP 404.
+    /// </exception>
     [HttpGet("{id:guid}/following")]
     [AllowAnonymous]
     public async Task<ActionResult<IEnumerable<FollowedUserDto>>> GetFollowing(

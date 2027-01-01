@@ -6,19 +6,17 @@ using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Users.Repository;
 
-/// <summary>
-///     Dapper-based implementation of <see cref="IUserFollowRepository" />.
-/// </summary>
+/// <summary>Implements user follow persistence with Dapper.</summary>
 public class UserFollowRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IUserFollowRepository
 {
     /// <inheritdoc />
     /// <remarks>
-    ///     Locks the row range before checking for an existing relationship, so concurrent calls
-    ///     for the same pair cannot both pass the check and insert a duplicate. The foreign key
-    ///     checks the followed user; the batch looks for that user only after error 547. See
-    ///     <c>docs/web/write-design.md</c>, D4 and D6.
+    ///     The batch locks the key range before it looks for the follow. Thus, two calls for the
+    ///     same pair cannot both insert a row. The foreign key checks the followed user, and the
+    ///     batch looks for that user only after error 547. See <c>docs/web/write-design.md</c>, D4
+    ///     and D6.
     /// </remarks>
     public async Task FollowAsync(
         Guid followerId,

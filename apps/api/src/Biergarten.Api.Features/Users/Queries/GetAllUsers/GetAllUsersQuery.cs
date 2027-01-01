@@ -3,10 +3,8 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Queries.GetAllUsers;
 
-/// <summary>
-///     Requests a page of user accounts' public profiles, ordered by creation date descending.
-/// </summary>
-/// <param name="Limit"><c>null</c> for no limit.</param>
-/// <param name="Offset"><c>null</c> for no offset.</param>
+/// <summary>Requests one page of public profiles, newest account first.</summary>
+/// <param name="Limit">The value <see langword="null" /> means no limit.</param>
+/// <param name="Offset">The value <see langword="null" /> means zero.</param>
 public record GetAllUsersQuery(int? Limit, int? Offset)
     : IRequest<IEnumerable<PublicUserProfileDto>>;

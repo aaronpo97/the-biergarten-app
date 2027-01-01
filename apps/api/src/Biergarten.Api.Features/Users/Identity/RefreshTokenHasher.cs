@@ -3,11 +3,10 @@ using System.Text;
 
 namespace Biergarten.Api.Features.Users.Identity;
 
-/// <summary>Hashes refresh tokens using SHA-256.</summary>
+/// <summary>Hashes refresh tokens with SHA-256.</summary>
 /// <remarks>
-///     Unlike password hashing, refresh tokens are already high-entropy random values, so a fast,
-///     unsalted digest is used -- this keeps lookups a simple equality match on the
-///     <c>Hash</c> column rather than requiring a scan with a per-row verify.
+///     A refresh token is a long random value, so a fast hash without a salt is safe. Thus, a
+///     lookup is an equality match on the <c>Hash</c> column.
 /// </remarks>
 public class RefreshTokenHasher : IRefreshTokenHasher
 {

@@ -7,18 +7,17 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Biergarten.Api.Features.Users.DependencyInjection;
 
-/// <summary>
-///    Registers the services required by Biergarten.Api.Features.Users with the dependency injection container.
-/// </summary>
+/// <summary>Adds Users feature services to the dependency-injection container.</summary>
 public static class FeaturesUsersServiceCollectionExtensions
 {
     /// <summary>
-    ///     Adds <see cref="ITokenService" />, <see cref="IUserListRepository" />,
-    ///     <see cref="IUserProfileRepository" />, <see cref="IRefreshTokenRepository" />,
-    ///     <see cref="IRefreshTokenHasher" />, and ASP.NET Core Identity
-    ///     (<see cref="UserManager{TUser}" /> backed by <see cref="DapperUserStore" /> and
-    ///     <see cref="Argon2PasswordHasher" />) as scoped services.
+    ///     Registers the token services, the repositories and ASP.NET Core Identity as scoped
+    ///     services.
     /// </summary>
+    /// <remarks>
+    ///     <see cref="UserManager{TUser}" /> uses <see cref="DapperUserStore" /> and
+    ///     <see cref="Argon2PasswordHasher" />.
+    /// </remarks>
     public static IServiceCollection AddFeaturesUsers(this IServiceCollection services)
     {
         services.AddScoped<ITokenService, TokenService>();
@@ -30,17 +29,16 @@ public static class FeaturesUsersServiceCollectionExtensions
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IRefreshTokenHasher, RefreshTokenHasher>();
 
-        // AddDefaultTokenProviders() is deliberately not called: it registers
-        // DataProtectorTokenProvider<TUser>, which UserManager's constructor resolves eagerly and which
-        // requires IDataProtectionProvider -- not registered in a plain console-app DI container.
-        // Identity's own token providers are unused here anyway; account confirmation keeps using
-        // its own JWT-based tokens (see ITokenService).
+        // Do not call AddDefaultTokenProviders(). It registers DataProtectorTokenProvider<TUser>,
+        // which requires IDataProtectionProvider. A console application does not register that
+        // service, and the constructor of UserManager fails without it. ITokenService supplies the
+        // tokens for account confirmation.
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;
 
-            // Password/username complexity is already enforced by RegisterUserValidator
-            // (FluentValidation); disable Identity's own checks to avoid duplicated/drifting rules.
+            // RegisterUserValidator enforces the rules for passwords and usernames. The checks of
+            // Identity are off, so that the rules are in only one place.
             options.Password.RequireDigit = false;
             options.Password.RequireLowercase = false;
             options.Password.RequireUppercase = false;

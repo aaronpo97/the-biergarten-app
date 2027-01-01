@@ -8,15 +8,14 @@ using Microsoft.AspNetCore.Identity;
 namespace Biergarten.Api.Features.Users.Commands.Authentication.Login;
 
 /// <summary>
-///     Handles <see cref="LoginCommand" /> by verifying credentials via
-///     <see cref="UserManager{TUser}" /> and issuing access/refresh tokens.
+///     Handles <see cref="LoginCommand" /> with <see cref="UserManager{TUser}" /> and
+///     <see cref="ITokenService" />.
 /// </summary>
 public class LoginHandler(UserManager<ApplicationUser> userManager, ITokenService tokenService)
     : IRequestHandler<LoginCommand, LoginPayload>
 {
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when the username does not match any account or the supplied password does not
-    ///     match the stored hash.
+    ///     Thrown when no account has the username, or when the password is incorrect.
     /// </exception>
     public async Task<LoginPayload> Handle(
         LoginCommand request,

@@ -7,10 +7,7 @@ using Microsoft.AspNetCore.Identity;
 
 namespace Biergarten.Api.Features.Users.Commands.Authentication.ConfirmUser;
 
-/// <summary>
-///     Handles <see cref="ConfirmUserCommand" /> by validating the confirmation token and marking
-///     the corresponding user account as confirmed.
-/// </summary>
+/// <summary>Handles <see cref="ConfirmUserCommand" />.</summary>
 public class ConfirmUserHandler(
     UserManager<ApplicationUser> userManager,
     IUserEmailStore<ApplicationUser> emailStore,
@@ -18,8 +15,8 @@ public class ConfirmUserHandler(
 ) : IRequestHandler<ConfirmUserCommand, ConfirmationPayload>
 {
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when the confirmation token is invalid or expired, or when the associated user
-    ///     account cannot be found.
+    ///     Thrown when the confirmation token is invalid or expired, or when its user account does
+    ///     not exist.
     /// </exception>
     public async Task<ConfirmationPayload> Handle(
         ConfirmUserCommand request,

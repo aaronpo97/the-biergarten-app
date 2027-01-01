@@ -11,8 +11,8 @@ using Microsoft.Extensions.Configuration;
 namespace Biergarten.Api.Features.Users.Services;
 
 /// <summary>
-///     Default implementation of <see cref="ITokenService" /> that generates and validates JWTs
-///     for access, refresh, and confirmation flows using secrets read from configuration.
+///     Implements <see cref="ITokenService" /> with one secret from configuration for each token
+///     type.
 /// </summary>
 public class TokenService : ITokenService
 {
@@ -25,8 +25,8 @@ public class TokenService : ITokenService
     private readonly UserManager<ApplicationUser> _userManager;
 
     /// <exception cref="InvalidOperationException">
-    ///     Thrown when any of the <c>ACCESS_TOKEN_SECRET</c>, <c>REFRESH_TOKEN_SECRET</c>, or
-    ///     <c>CONFIRMATION_TOKEN_SECRET</c> configuration values are not set.
+    ///     Thrown when <c>ACCESS_TOKEN_SECRET</c>, <c>REFRESH_TOKEN_SECRET</c> or
+    ///     <c>CONFIRMATION_TOKEN_SECRET</c> is not set.
     /// </exception>
     public TokenService(
         ITokenInfrastructure tokenInfrastructure,
@@ -76,7 +76,7 @@ public class TokenService : ITokenService
         return token;
     }
 
-    /// <summary>Signs a refresh JWT without persisting it.</summary>
+    /// <summary>Signs a refresh token and does not store it.</summary>
     private string SignRefreshToken(Guid userId, string username)
     {
         DateTime expiresAt = DateTime.UtcNow.AddHours(
@@ -136,13 +136,11 @@ public class TokenService : ITokenService
     }
 
     /// <summary>
-    ///     Validates <paramref name="token" />'s signature/expiry, then confirms it is still on
-    ///     record and active (unrevoked, unexpired) in <c>Auth.UserRefreshToken</c>.
+    ///     Validates a refresh token, and finds its active row in <c>Auth.UserRefreshToken</c>.
     /// </summary>
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when the token fails signature/expiry validation, or when no matching active
-    ///     token is on record -- covering a token that was never issued, was already
-    ///     rotated/revoked, or outlived its database record.
+    ///     Thrown when the token is invalid or expired, or when it has no active row. A token has
+    ///     no active row if it was revoked or if the service did not issue it.
     /// </exception>
     private async Task<(
         ValidatedToken Validated,
@@ -163,19 +161,13 @@ public class TokenService : ITokenService
         return (validated, stored);
     }
 
-    /// <summary>
-    ///     Performs the shared validation logic for access, refresh, and confirmation tokens:
-    ///     validates the JWT signature/expiration, then extracts and parses the user ID and
-    ///     username claims.
-    /// </summary>
+    /// <summary>Validates a token of any type and reads its user ID and username.</summary>
     /// <param name="tokenType">
-    ///     A human-readable label (e.g. "access", "refresh", "confirmation") used in error
-    ///     messages.
+    ///     The name of the token type for error messages, for example "access".
     /// </param>
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when required claims are missing, the user ID claim is not a valid
-    ///     <see cref="Guid" />, or the underlying token validation fails for any other reason (e.g.
-    ///     expired or invalid signature).
+    ///     Thrown when the token is invalid or expired, when a required claim is absent, or when
+    ///     the user ID is not a <see cref="Guid" />.
     /// </exception>
     private async Task<ValidatedToken> ValidateTokenInternalAsync(
         string token,

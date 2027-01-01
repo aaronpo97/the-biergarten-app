@@ -8,7 +8,7 @@ using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Users.Repository;
 
-/// <summary>Dapper-based implementation of <see cref="IRefreshTokenRepository" />.</summary>
+/// <summary>Implements refresh token persistence with Dapper.</summary>
 public class RefreshTokenRepository(
     ISqlConnectionFactory connectionFactory,
     IRefreshTokenHasher refreshTokenHasher
@@ -60,10 +60,10 @@ public class RefreshTokenRepository(
 
         try
         {
-            // An account delete cascades to its tokens, so the batch locks the account row first,
-            // as the cascade does. The shared lock lets rotations of different tokens run at the
-            // same time; the UPDATE's lock on the old token row makes a reuse wait and then fail.
-            // A missing account is an invalid token (401), not 404.
+            // An account delete cascades to its tokens, so the batch also locks the account row
+            // first. The lock is shared, so rotations of different tokens run at the same time. The
+            // UPDATE locks the old token row, so a second use of that token waits and then fails.
+            // An absent account means an invalid token (401), and not 404.
             newToken.UserRefreshTokenId = await connection.ExecuteScalarAsync<Guid>(
                 new CommandDefinition(
                     """
@@ -113,7 +113,7 @@ public class RefreshTokenRepository(
         }
     }
 
-    /// <summary>Inserts <paramref name="refreshToken" /> and returns the generated ID.</summary>
+    /// <summary>Inserts a refresh token and returns its new ID.</summary>
     private static async Task<Guid> InsertRowAsync(
         DbConnection connection,
         DbTransaction? transaction,

@@ -5,11 +5,11 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Commands.Profile.UploadAvatar;
 
-/// <summary>
-///     Handles <see cref="UploadAvatarCommand" />: uploads the photo via
-///     <see cref="UploadPhotoCommand" />, then saves the <see cref="UserAvatar" /> record,
-///     replacing any existing avatar for the user.
-/// </summary>
+/// <summary>Handles <see cref="UploadAvatarCommand" />.</summary>
+/// <remarks>
+///     The handler uploads the file with <see cref="UploadPhotoCommand" /> and then makes the photo
+///     the active avatar.
+/// </remarks>
 public class UploadAvatarHandler(IMediator mediator, IUserProfileRepository userProfileRepository)
     : IRequestHandler<UploadAvatarCommand, Guid>
 {

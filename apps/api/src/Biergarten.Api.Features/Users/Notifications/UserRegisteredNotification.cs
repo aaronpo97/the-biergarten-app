@@ -2,10 +2,7 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Notifications;
 
-/// <summary>
-///     Published after a new user registers. Handled by Biergarten.Api.Features.Emails to send the registration
-///     confirmation email.
-/// </summary>
+/// <summary>Tells the Emails slice that a new user registered.</summary>
 public record UserRegisteredNotification(
     Guid UserId,
     string FirstName,

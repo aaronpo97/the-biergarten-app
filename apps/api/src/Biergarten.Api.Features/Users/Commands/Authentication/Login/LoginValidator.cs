@@ -3,8 +3,7 @@ using FluentValidation;
 namespace Biergarten.Api.Features.Users.Commands.Authentication.Login;
 
 /// <summary>
-///    Validates that <see cref="LoginCommand.Username" /> and <see cref="LoginCommand.Password" />
-///    are present.
+///     Requires <see cref="LoginCommand.Username" /> and <see cref="LoginCommand.Password" />.
 /// </summary>
 public class LoginValidator : AbstractValidator<LoginCommand>
 {

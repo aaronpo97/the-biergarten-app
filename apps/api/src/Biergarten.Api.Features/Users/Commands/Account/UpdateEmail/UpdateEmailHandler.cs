@@ -7,17 +7,19 @@ using Microsoft.AspNetCore.Identity;
 namespace Biergarten.Api.Features.Users.Commands.Account.UpdateEmail;
 
 /// <summary>
-///     Handles <see cref="UpdateEmailCommand" /> via <see cref="UserManager{TUser}" />.
-///     <see cref="UserManager{TUser}.SetEmailAsync" /> also resets <c>EmailConfirmed</c> to
-///     <see langword="false" />, so the user must re-confirm the new address (see
-///     <c>Biergarten.Api.Features.Users.Commands.ResendConfirmationEmail</c>).
+///     Handles <see cref="UpdateEmailCommand" /> with <see cref="UserManager{TUser}" />.
 /// </summary>
+/// <remarks>
+///     <see cref="UserManager{TUser}.SetEmailAsync" /> also sets <c>EmailConfirmed</c> to
+///     <see langword="false" />, so the user must confirm the new address. See
+///     <c>ResendConfirmationEmailCommand</c>.
+/// </remarks>
 public class UpdateEmailHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<UpdateEmailCommand, UpdateEmailPayload>
 {
     /// <exception cref="NotFoundException">Thrown when the account does not exist.</exception>
     /// <exception cref="ConflictException">
-    ///    Thrown when the requested email address is already in use.
+    ///     Thrown when a different account uses the email address.
     /// </exception>
     public async Task<UpdateEmailPayload> Handle(
         UpdateEmailCommand request,

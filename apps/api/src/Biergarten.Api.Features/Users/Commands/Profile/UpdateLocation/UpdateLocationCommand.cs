@@ -2,12 +2,13 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Commands.Profile.UpdateLocation;
 
-/// <summary>Sets the city the given user account's profile shows as its location.</summary>
+/// <summary>Sets the city that the profile of a user account shows as its location.</summary>
 /// <param name="UserAccountId">
-///     The authenticated caller's own ID, extracted from the access token -- never bind this from
-///     client-supplied input.
+///     The ID of the authenticated caller, from the access token. Do not bind this value from
+///     client input.
 /// </param>
 /// <param name="CityId">
-///     A city in <c>Geolocation.City</c>, or <c>null</c> to clear the profile's location.
+///     The ID of a city in <c>Geolocation.City</c>. The value <see langword="null" /> removes the
+///     location.
 /// </param>
 public record UpdateLocationCommand(Guid UserAccountId, Guid? CityId) : IRequest;

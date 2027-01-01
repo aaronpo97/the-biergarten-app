@@ -3,10 +3,10 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Commands.Account.UpdateUsername;
 
-/// <summary>Changes the username of the given user account.</summary>
+/// <summary>Changes the username of a user account.</summary>
 /// <param name="UserAccountId">
-///     The authenticated caller's own ID, extracted from the access token -- never bind this from
-///     client-supplied input.
+///     The ID of the authenticated caller, from the access token. Do not bind this value from
+///     client input.
 /// </param>
 public record UpdateUsernameCommand(Guid UserAccountId, string NewUsername)
     : IRequest<UpdateUsernamePayload>;

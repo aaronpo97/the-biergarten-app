@@ -8,9 +8,7 @@ using Microsoft.Data.SqlClient;
 
 namespace Biergarten.Api.Features.Users.Repository;
 
-/// <summary>
-///     Dapper-based implementation of <see cref="IUserProfileRepository" />.
-/// </summary>
+/// <summary>Implements user profile persistence with Dapper.</summary>
 public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
     : DapperRepository(connectionFactory),
         IUserProfileRepository
@@ -75,8 +73,8 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
 
         try
         {
-            // The city is checked here rather than left to FK_UserProfile_City so an unknown
-            // city reads as a 404 instead of a constraint violation.
+            // The batch checks the city before the foreign key does, so that an unknown city gives
+            // a 404 and not a constraint error.
             await connection.ExecuteAsync(
                 new CommandDefinition(
                     """
@@ -116,8 +114,8 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Closes the profile's active avatar row and opens a new one in one batch, so the
-    ///     filtered unique index always sees exactly one active row.
+    ///     One batch closes the active avatar row and inserts a new one. Thus, the filtered unique
+    ///     index always finds only one active row.
     /// </remarks>
     public async Task SaveAvatarAsync(
         Guid userAccountId,
@@ -179,8 +177,8 @@ public class UserProfileRepository(ISqlConnectionFactory connectionFactory)
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Closes the profile's active cover photo row and opens a new one in one batch, so the
-    ///     filtered unique index always sees exactly one active row.
+    ///     One batch closes the active cover photo row and inserts a new one. Thus, the filtered
+    ///     unique index always finds only one active row.
     /// </remarks>
     public async Task SaveCoverPhotoAsync(
         Guid userAccountId,

@@ -2,25 +2,23 @@ using System.Security.Claims;
 
 namespace Biergarten.Api.Features.Users.Services;
 
-/// <summary>
-///     Identifies the kind of token being generated or validated.
-/// </summary>
+/// <summary>Identifies the purpose of a token.</summary>
 public enum TokenType
 {
-    /// <summary>A short-lived token used to authorize API requests.</summary>
+    /// <summary>A short-lived token that authorizes API requests.</summary>
     AccessToken,
 
-    /// <summary>A long-lived token used to obtain new access tokens.</summary>
+    /// <summary>A long-lived token that gets new access tokens.</summary>
     RefreshToken,
 
-    /// <summary>A short-lived token used to confirm a user's email/account.</summary>
+    /// <summary>A short-lived token that confirms a user account.</summary>
     ConfirmationToken,
 }
 
-/// <summary>Represents the result of successfully validating a token.</summary>
+/// <summary>The identity from a valid token.</summary>
 public record ValidatedToken(Guid UserId, string Username, ClaimsPrincipal Principal);
 
-/// <summary>Represents the result of refreshing a user's session.</summary>
+/// <summary>The new tokens from a token refresh.</summary>
 public record RefreshTokenResult(
     Guid UserId,
     string Username,
@@ -28,10 +26,7 @@ public record RefreshTokenResult(
     string AccessToken
 );
 
-/// <summary>
-///     Defines the expiration windows, in hours, for each type of token issued by
-///     <see cref="ITokenService" />.
-/// </summary>
+/// <summary>The lifetime of each token type, in hours.</summary>
 public static class TokenServiceExpirationHours
 {
     /// <summary>1 hour.</summary>
@@ -44,63 +39,54 @@ public static class TokenServiceExpirationHours
     public const double ConfirmationTokenHours = 0.5;
 }
 
-/// <summary>
-///     Defines operations for generating and validating JWTs used for access, refresh, and account
-///     confirmation.
-/// </summary>
+/// <summary>Generates and validates access, refresh and confirmation tokens.</summary>
 public interface ITokenService
 {
-    /// <summary>
-    ///     Generates a signed access token for the given user, expiring after
-    ///     <see cref="TokenServiceExpirationHours.AccessTokenHours" /> hours.
-    /// </summary>
+    /// <summary>Generates an access token.</summary>
+    /// <remarks>
+    ///     The lifetime is <see cref="TokenServiceExpirationHours.AccessTokenHours" />.
+    /// </remarks>
     string GenerateAccessToken(Guid userId, string username);
 
     /// <summary>
-    ///     Generates a signed refresh token for the given user, expiring after
-    ///     <see cref="TokenServiceExpirationHours.RefreshTokenHours" /> hours, and persists its hash
-    ///     to <c>Auth.UserRefreshToken</c> so it can later be revoked or checked for reuse.
+    ///     Generates a refresh token and stores its hash in <c>Auth.UserRefreshToken</c>.
     /// </summary>
+    /// <remarks>
+    ///     The lifetime is <see cref="TokenServiceExpirationHours.RefreshTokenHours" />. The stored
+    ///     hash lets the service revoke the token.
+    /// </remarks>
     Task<string> GenerateRefreshToken(Guid userId, string username);
 
-    /// <summary>
-    ///     Generates a signed confirmation token for the given user, expiring after
-    ///     <see cref="TokenServiceExpirationHours.ConfirmationTokenHours" /> hours.
-    /// </summary>
+    /// <summary>Generates a confirmation token.</summary>
+    /// <remarks>
+    ///     The lifetime is <see cref="TokenServiceExpirationHours.ConfirmationTokenHours" />.
+    /// </remarks>
     string GenerateConfirmationToken(Guid userId, string username);
 
     /// <summary>
-    ///     Validates a refresh token's signature and expiration, extracts the caller's identity, and
-    ///     confirms the token's hash is still on record in <c>Auth.UserRefreshToken</c> and has not
-    ///     been revoked.
+    ///     Validates the signature and expiry of a refresh token, and checks that its stored row is
+    ///     active.
     /// </summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when the token is missing required claims, has a malformed user ID, otherwise
-    ///     fails validation, or has been revoked or is no longer recognized.
+    ///     Thrown when the token is invalid, expired, revoked or unknown, or when its claims are
+    ///     absent or malformed.
     /// </exception>
     Task<ValidatedToken> ValidateRefreshTokenAsync(string token);
 
-    /// <summary>
-    ///     Validates a confirmation token's signature and expiration and extracts the caller's
-    ///     identity.
-    /// </summary>
+    /// <summary>Validates the signature and expiry of a confirmation token.</summary>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when the token is missing required claims, has a malformed user ID, or otherwise
-    ///     fails validation.
+    ///     Thrown when the token is invalid or expired, or when its claims are absent or malformed.
     /// </exception>
     Task<ValidatedToken> ValidateConfirmationTokenAsync(string token);
 
-    /// <summary>
-    ///     Validates a refresh token, revokes it, and issues a new access/refresh token pair for the
-    ///     associated user.
-    /// </summary>
+    /// <summary>Exchanges a refresh token for a new access token and a new refresh token.</summary>
     /// <remarks>
-    ///     Revoking the presented token on use (rotation) means it cannot be replayed to obtain a
-    ///     second token pair.
+    ///     The method revokes the supplied token, so a caller can use each refresh token only one
+    ///     time.
     /// </remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when the refresh token is invalid, expired, or already revoked, or when the user
-    ///     account it refers to no longer exists.
+    ///     Thrown when the refresh token is invalid, expired or revoked, or when its user account
+    ///     does not exist.
     /// </exception>
     Task<RefreshTokenResult> RefreshTokenAsync(string refreshTokenString);
 }

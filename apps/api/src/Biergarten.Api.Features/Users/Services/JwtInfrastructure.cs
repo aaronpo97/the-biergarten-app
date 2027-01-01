@@ -7,19 +7,15 @@ using JwtRegisteredClaimNames = System.IdentityModel.Tokens.Jwt.JwtRegisteredCla
 
 namespace Biergarten.Api.Features.Users.Services;
 
-/// <summary>
-///     Generates and validates HMAC-SHA256 signed JWTs using <see cref="JsonWebTokenHandler" />.
-/// </summary>
+/// <summary>Signs JWTs with HMAC-SHA256 and validates them.</summary>
 public class JwtInfrastructure : ITokenInfrastructure
 {
     /// <inheritdoc />
     /// <remarks>
-    ///     Sets registered claims <c>sub</c> (userId), <c>unique_name</c> (username), <c>iat</c>
-    ///     (current UTC time), <c>exp</c> (expiry), and <c>jti</c> (a newly generated GUID).
+    ///     The claims are <c>sub</c> (user ID), <c>unique_name</c> (username), <c>iat</c> (current
+    ///     UTC time), <c>exp</c> (expiry) and <c>jti</c> (a new GUID).
     /// </remarks>
-    /// <param name="secret">
-    ///     The symmetric secret used to sign the token, encoded as UTF-8 bytes.
-    /// </param>
+    /// <param name="secret">The symmetric key. The method encodes it as UTF-8.</param>
     public string GenerateJwt(Guid userId, string username, DateTime expiry, string secret)
     {
         JsonWebTokenHandler handler = new();
@@ -54,15 +50,12 @@ public class JwtInfrastructure : ITokenInfrastructure
 
     /// <inheritdoc />
     /// <remarks>
-    ///     Issuer and audience validation are disabled; only the signature and lifetime are
-    ///     validated.
+    ///     The method validates only the signature and the lifetime. It does not validate the
+    ///     issuer or the audience.
     /// </remarks>
-    /// <param name="secret">
-    ///     The symmetric secret used to verify the token's signature, encoded as UTF-8 bytes.
-    /// </param>
+    /// <param name="secret">The symmetric key. The method encodes it as UTF-8.</param>
     /// <exception cref="UnauthorizedException">
-    ///     Thrown when the token is invalid, has no claims identity, is expired, or otherwise fails
-    ///     validation.
+    ///     Thrown when the token is invalid or expired, or when it has no claims.
     /// </exception>
     public async Task<ClaimsPrincipal> ValidateJwtAsync(string token, string secret)
     {

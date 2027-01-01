@@ -2,13 +2,11 @@ using Biergarten.Api.Domain.Entities;
 
 namespace Biergarten.Api.Features.Users.Identity;
 
-/// <summary>
-///     Converts the persistence-agnostic <see cref="UserAccount" /> domain entity into the
-///     <see cref="ApplicationUser" /> shape required by
-///     <see cref="Microsoft.AspNetCore.Identity.UserManager{TUser}" />. Kept here, in
-///     Biergarten.Api.Features.Users, rather than on <see cref="UserAccount" /> itself so the domain layer has no
-///     dependency on ASP.NET Core Identity.
-/// </summary>
+/// <summary>Converts a <see cref="UserAccount" /> into an <see cref="ApplicationUser" />.</summary>
+/// <remarks>
+///     The conversion is in this slice, so that the domain layer does not depend on ASP.NET Core
+///     Identity.
+/// </remarks>
 public static class UserAccountExtensions
 {
     public static ApplicationUser ToApplicationUser(this UserAccount userAccount) =>

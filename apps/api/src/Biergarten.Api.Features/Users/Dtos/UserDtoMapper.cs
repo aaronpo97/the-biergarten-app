@@ -7,13 +7,15 @@ namespace Biergarten.Api.Features.Users.Dtos;
 /// <summary>Converts user domain entities into API response models.</summary>
 public static class UserDtoMapper
 {
-    /// <summary>
-    ///     How long a presigned profile-photo URL stays valid. Long enough to outlive the page that
-    ///     embeds it, short enough that a leaked URL stops working.
-    /// </summary>
+    /// <summary>The time for which a signed photo URL stays valid.</summary>
+    /// <remarks>
+    ///     The time is longer than a page visit, and a leaked URL stops working after it.
+    /// </remarks>
     public static readonly TimeSpan PhotoUrlLifetime = TimeSpan.FromHours(1);
 
-    /// <summary>Converts a user account into the caller's own account representation.</summary>
+    /// <summary>
+    ///     Converts a user account into the representation that only its owner reads.
+    /// </summary>
     public static UserAccountDto ToAccountDto(this UserAccount user) =>
         new(
             UserAccountId: user.UserAccountId,
@@ -26,12 +28,10 @@ public static class UserDtoMapper
             UpdatedAt: user.UpdatedAt
         );
 
-    /// <summary>Converts a user account into its public-profile representation.</summary>
-    /// <param name="user">The account to convert.</param>
+    /// <summary>Converts a user account into its public profile.</summary>
     /// <param name="fileStorageProvider">
-    ///     Signs the download URLs for the account's avatar and cover photo. <c>Photo.Hyperlink</c>
-    ///     holds an object key rather than a URL, so it has to be signed before a client can fetch
-    ///     it.
+    ///     Signs the URLs of the avatar and the cover photo. <c>Photo.Hyperlink</c> contains an
+    ///     object key and not a URL.
     /// </param>
     public static PublicUserProfileDto ToPublicProfileDto(
         this UserAccount user,
@@ -67,9 +67,9 @@ public static class UserDtoMapper
         );
 
     /// <summary>
-    ///     Returns <c>null</c> for a profile with no city, which is what tells a client to fall
-    ///     back to its own default rather than render a location.
+    ///     Returns the location, or <see langword="null" /> for a profile with no city.
     /// </summary>
+    /// <remarks>A client shows its own default for <see langword="null" />.</remarks>
     private static ProfileLocationDto? ToProfileLocationDto(City? city) =>
         city is null
             ? null

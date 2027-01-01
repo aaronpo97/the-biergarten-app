@@ -7,18 +7,22 @@ using Microsoft.AspNetCore.Identity;
 namespace Biergarten.Api.Features.Users.Commands.Account.UpdatePassword;
 
 /// <summary>
-///     Handles <see cref="UpdatePasswordCommand" /> via
-///     <see cref="UserManager{TUser}.ChangePasswordAsync" />, which verifies the current password
-///     before hashing and persisting the new one.
+///     Handles <see cref="UpdatePasswordCommand" /> with
+///     <see cref="UserManager{TUser}.ChangePasswordAsync" />.
 /// </summary>
+/// <remarks>
+///     That method checks the current password before it saves the hash of the new one.
+/// </remarks>
 public class UpdatePasswordHandler(UserManager<ApplicationUser> userManager)
     : IRequestHandler<UpdatePasswordCommand, UpdatePasswordPayload>
 {
     /// <exception cref="NotFoundException">Thrown when the account does not exist.</exception>
     /// <exception cref="UnauthorizedException">
-    ///    Thrown when the current password does not match.
+    ///     Thrown when the current password is incorrect.
     /// </exception>
-    /// <exception cref="ConflictException">Thrown when the update otherwise fails.</exception>
+    /// <exception cref="ConflictException">
+    ///     Thrown when the update fails for a different reason.
+    /// </exception>
     public async Task<UpdatePasswordPayload> Handle(
         UpdatePasswordCommand request,
         CancellationToken cancellationToken

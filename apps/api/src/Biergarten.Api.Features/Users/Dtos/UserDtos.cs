@@ -1,9 +1,9 @@
 namespace Biergarten.Api.Features.Users.Dtos;
 
 /// <summary>
-///     The caller's own account, including private fields such as <c>Email</c> and
-///     <c>DateOfBirth</c>. Never returned for another user.
+///     The account of the caller, with private fields such as <c>Email</c> and <c>DateOfBirth</c>.
 /// </summary>
+/// <remarks>The API does not return this type for a different user.</remarks>
 public record UserAccountDto(
     Guid UserAccountId,
     string Username,
@@ -15,14 +15,12 @@ public record UserAccountDto(
     DateTime? UpdatedAt
 );
 
-/// <summary>
-///     Represents the subset of a user account that is safe to expose on a public profile.
-/// </summary>
+/// <summary>The fields of a user account that are safe to show publicly.</summary>
 /// <param name="CoverPhotoUrl">
-///     A signed URL for the account's current cover photo, or an empty string when it has none.
+///     A signed URL of the cover photo, or an empty string when the account has none.
 /// </param>
 /// <param name="Location">
-///     The city the profile shows as its location, or <c>null</c> when it has none.
+///     The location that the profile shows, or <see langword="null" /> when it has none.
 /// </param>
 public record PublicUserProfileDto(
     Guid UserAccountId,
@@ -38,15 +36,13 @@ public record PublicUserProfileDto(
     int FollowingCount
 );
 
-/// <summary>
-///     A public profile's location: the city it points at, named well enough for a client to label
-///     it and identified well enough for a client to offer it back when editing.
-/// </summary>
+/// <summary>The city that a public profile shows as its location.</summary>
+/// <remarks>A client uses the names as a label and the ID as the value of an edit field.</remarks>
 /// <param name="StateProvinceCode">
-///     The ISO 3166-2 code of the city's state or province, for example <c>US-OR</c>.
+///     The ISO 3166-2 code of the state or province, for example <c>US-OR</c>.
 /// </param>
 /// <param name="CountryCode">
-///     The ISO 3166-1 alpha-2 code of the city's country, for example <c>US</c>.
+///     The ISO 3166-1 alpha-2 code of the country, for example <c>US</c>.
 /// </param>
 public record ProfileLocationDto(
     Guid CityId,
@@ -57,6 +53,10 @@ public record ProfileLocationDto(
     string CountryCode
 );
 
+/// <summary>Represents a user that an account follows.</summary>
+/// <param name="AvatarUrl">
+///     A signed URL of the avatar, or an empty string when the user has none.
+/// </param>
 public record FollowedUserDto(
     Guid UserAccountId,
     string Username,
@@ -66,4 +66,5 @@ public record FollowedUserDto(
     DateTime FollowedAt
 );
 
+/// <summary>Shows whether the caller follows a user.</summary>
 public record FollowStatusDto(bool IsFollowing);

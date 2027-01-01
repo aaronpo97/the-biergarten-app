@@ -10,11 +10,12 @@ namespace Biergarten.Api.Features.Users.Commands.Follows.FollowUser;
 public class FollowUserHandler(IUserFollowRepository userFollowRepository)
     : IRequestHandler<FollowUserCommand>
 {
-    /// <summary>
-    ///     Records the follow. The repository checks in the same batch that the target exists.
-    /// </summary>
-    /// <exception cref="ValidationException">Thrown if the caller tries to follow itself.</exception>
-    /// <exception cref="NotFoundException">Thrown if the target user does not exist.</exception>
+    /// <summary>Records the follow.</summary>
+    /// <remarks>The repository checks in the same batch that the target exists.</remarks>
+    /// <exception cref="ValidationException">
+    ///     Thrown when the caller tries to follow itself.
+    /// </exception>
+    /// <exception cref="NotFoundException">Thrown when the target user does not exist.</exception>
     public async Task Handle(FollowUserCommand request, CancellationToken cancellationToken)
     {
         if (request.FollowerId == request.FollowingId)

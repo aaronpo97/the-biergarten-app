@@ -3,13 +3,10 @@ using MediatR;
 
 namespace Biergarten.Api.Features.Users.Commands.Profile.UpdateProfile;
 
-/// <summary>
-///     Updates the non-credential profile fields (first name, last name, date of birth) of the
-///     given user account.
-/// </summary>
+/// <summary>Updates the first name, last name and date of birth of a user account.</summary>
 /// <param name="UserAccountId">
-///     The authenticated caller's own ID, extracted from the access token -- never bind this from
-///     client-supplied input.
+///     The ID of the authenticated caller, from the access token. Do not bind this value from
+///     client input.
 /// </param>
 public record UpdateProfileCommand(
     Guid UserAccountId,

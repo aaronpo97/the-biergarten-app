@@ -2,13 +2,12 @@ using Biergarten.Api.Domain.Entities;
 
 namespace Biergarten.Api.Features.Users.Repository;
 
-/// <summary>Persists refresh tokens (hashed) against <c>Auth.UserRefreshToken</c>.</summary>
+/// <summary>Stores the hashes of refresh tokens in <c>Auth.UserRefreshToken</c>.</summary>
 public interface IRefreshTokenRepository
 {
     /// <summary>
-    ///     Looks up the stored refresh token matching the SHA-256 hash of
-    ///     <paramref name="token" />, or <see langword="null" /> if none exists, has been revoked,
-    ///     or has expired.
+    ///     Gets the stored row of a refresh token, or <see langword="null" /> if the token is
+    ///     unknown, revoked or expired.
     /// </summary>
     Task<RefreshToken?> GetByTokenAsync(
         string token,
@@ -16,23 +15,23 @@ public interface IRefreshTokenRepository
     );
 
     /// <summary>
-    ///     Inserts <paramref name="refreshToken" />, populating its
-    ///     <see cref="RefreshToken.UserRefreshTokenId" /> with the generated ID.
+    ///     Inserts a refresh token and sets its <see cref="RefreshToken.UserRefreshTokenId" /> to
+    ///     the new ID.
     /// </summary>
     Task AddAsync(RefreshToken refreshToken, CancellationToken cancellationToken = default);
 
     /// <summary>
-    ///     Atomically revokes <paramref name="oldToken" /> and inserts <paramref name="newToken" />
-    ///     in a single transaction, populating <paramref name="newToken" />'s
-    ///     <see cref="RefreshToken.UserRefreshTokenId" /> with the generated ID.
+    ///     Revokes <paramref name="oldToken" /> and inserts <paramref name="newToken" /> in one
+    ///     transaction.
     /// </summary>
     /// <remarks>
-    ///     Rotation either fully succeeds or leaves <paramref name="oldToken" /> unrevoked -- a
-    ///     failure never burns the old token without a replacement on record.
+    ///     The method sets <see cref="RefreshToken.UserRefreshTokenId" /> on
+    ///     <paramref name="newToken" /> to the new ID. If the insert fails,
+    ///     <paramref name="oldToken" /> stays valid.
     /// </remarks>
     /// <exception cref="Biergarten.Api.Domain.Exceptions.UnauthorizedException">
-    ///     Thrown when <paramref name="oldToken" /> was already revoked by another request, in which
-    ///     case no replacement is inserted.
+    ///     Thrown when a different request already revoked <paramref name="oldToken" />. In that
+    ///     case the method inserts no token.
     /// </exception>
     Task RotateAsync(
         RefreshToken oldToken,
