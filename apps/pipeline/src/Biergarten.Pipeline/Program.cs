@@ -156,12 +156,22 @@ internal static partial class Program
             builder.Services.AddSingleton(_ =>
                 options.Pipeline.Seed is int seed ? new Random(seed) : Random.Shared
             );
+            builder.Services.AddSingleton<ICitySamplingStrategy>(
+                provider => new RandomCitySamplingStrategy(provider.GetRequiredService<Random>())
+            );
+            builder.Services.AddSingleton<IUserPersonaStrategy>(
+                provider => new RandomUserPersonaStrategy(provider.GetRequiredService<Random>())
+            );
+            builder.Services.AddSingleton<IBeerStyleStrategy>(
+                provider => new RandomBeerStyleStrategy(provider.GetRequiredService<Random>())
+            );
             builder.Services.AddSingleton<IFoundedYearStrategy>(
                 provider => new RandomFoundedYearStrategy(provider.GetRequiredService<Random>())
             );
             builder.Services.AddSingleton<IBreweryTypeStrategy>(
                 provider => new ShuffledBreweryTypeStrategy(provider.GetRequiredService<Random>())
             );
+            builder.Services.AddSingleton<PipelineStrategies>();
             builder.Services.AddSingleton<PipelineOrchestrator>();
         }
 

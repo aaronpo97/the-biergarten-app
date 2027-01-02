@@ -97,6 +97,9 @@ public class PipelineOrchestratorTests
         IUserAccountProvisioner? userAccountProvisioner = null,
         IBreweryOwnerStrategy? breweryOwnerStrategy = null,
         IReadOnlyList<ExportedUserIdentity>? existingUsers = null,
+        ICitySamplingStrategy? citySamplingStrategy = null,
+        IUserPersonaStrategy? userPersonaStrategy = null,
+        IBeerStyleStrategy? beerStyleStrategy = null,
         IFoundedYearStrategy? foundedYearStrategy = null,
         IBreweryTypeStrategy? breweryTypeStrategy = null
     )
@@ -104,6 +107,8 @@ public class PipelineOrchestratorTests
         exporter
             .Setup(e => e.GetUserIdentitiesAsync(It.IsAny<CancellationToken>()))
             .ReturnsAsync(existingUsers ?? []);
+        // One Random for every strategy, as in Program.cs.
+        Random random = new(1);
         return new(
             curatedData.Object,
             enrichment ?? new MockEnrichmentService(),
@@ -111,12 +116,18 @@ public class PipelineOrchestratorTests
             addresses ?? new MockAddressService(),
             exporter.Object,
             userAccountProvisioner ?? UserAccountProvisioner().Object,
-            breweryOwnerStrategy ?? new RoundRobinBreweryOwnerStrategy(),
-            foundedYearStrategy ?? new RandomFoundedYearStrategy(new Random(1)),
-            breweryTypeStrategy ?? new ShuffledBreweryTypeStrategy(new Random(1)),
+            new PipelineStrategies(
+                breweryOwnerStrategy ?? new RoundRobinBreweryOwnerStrategy(),
+                citySamplingStrategy ?? new RandomCitySamplingStrategy(random),
+                userPersonaStrategy ?? new RandomUserPersonaStrategy(random),
+                beerStyleStrategy ?? new RandomBeerStyleStrategy(random),
+                foundedYearStrategy ?? new RandomFoundedYearStrategy(random),
+                breweryTypeStrategy ?? new ShuffledBreweryTypeStrategy(random)
+            ),
             options,
             NullLogger<PipelineOrchestrator>.Instance,
-            new FakeTimeProvider(new DateTimeOffset(2026, 11, 8, 0, 0, 0, TimeSpan.Zero))
+            new FakeTimeProvider(new DateTimeOffset(2026, 11, 8, 0, 0, 0, TimeSpan.Zero)),
+            random
         );
     }
 

@@ -12,7 +12,7 @@ flowchart LR
 
     Run --> ExpInit["IExportService.InitializeAsync()<br/>SqlServerExportService seeds Metadata.GenerationBatchStatus if missing; if --truncate, clears Generated.Beer/Brewery/User, Metadata.GenerationRequest/GenerationBatch, and Reference.City, and keeps Metadata.SystemPrompt"]
     ExpInit --> ExpStyles["IExportService.ExportBeerStylesAsync(curatedData.LoadBeerStyles())<br/>inserts the missing Reference.BeerStyle rows by StyleName, idempotent on every run"]
-    ExpStyles --> SampleLoc["PipelineOrchestrator.SampleCities()<br/>ICuratedDataService.LoadCities(), pick-and-remove sample of --location-count (default 10)"]
+    ExpStyles --> SampleLoc["PipelineOrchestrator.SampleCities()<br/>ICuratedDataService.LoadCities(), ICitySamplingStrategy.Sample(cities, --location-count (default 10))"]
 
     SampleLoc --> EnrichLoop{For each sampled City}
     EnrichLoop --> GetContext["IEnrichmentService.GetLocationContextAsync(city)<br/>WikipediaEnrichmentService reads each pinned revision in city.Sources (wp:&lt;lang&gt;:&lt;revid&gt;) from the in-run memory, then the .cache/wikipedia file cache, then the &lt;lang&gt;.wikipedia.org REST API, sharing a 1 req/sec rate limiter with Nominatim; MockEnrichmentService (--mocked) returns fixed text instead"]
@@ -29,7 +29,7 @@ flowchart LR
     UserLoop --> SampleName["NameSampler.Sample(forenamesByCountry, surnamesByCountry, city.Iso31661, random)"]
     SampleName --> NamesAvail{Names available for country?}
     NamesAvail -- no --> SkipCity2[Log warning, skip city] --> UserLoop
-    NamesAvail -- yes --> SamplePersona["Sample UserPersona (uniform random)"]
+    NamesAvail -- yes --> SamplePersona["IUserPersonaStrategy.Select(personas)"]
     SamplePersona --> UserGen["IDataGenerator.PrepareUser(city, persona, name)<br/>IExportService.BeginGenerationRequestAsync saves the user prompt, then GenerationCall.RunAsync starts<br/>ChatClientDataGenerator requests schema-constrained JSON via IChatClient (--openai/--ollama), retries up to 3 attempts with the validation error replayed as feedback; MockDataGenerator (--mocked) returns deterministic hash-based output instead"]
 
     UserGen --> UserGenDone{Generation successful?}
@@ -71,7 +71,7 @@ flowchart LR
 
     CompleteBrewBatch --> BeginBeerBatch["IExportService.BeginGenerationBatchAsync('Beer', generator.ModelName, generator.BeerSystemPrompt, exported breweries x BeersPerBrewery)"]
     BeginBeerBatch --> BeerLoop{For each exported brewery}
-    BeerLoop --> BeerStyles["BeerSelectionStrategy.SelectStyles(styles, BeersPerBrewery, random)<br/>IDataGenerator.PrepareBeer(brewery, style, usedNames); same retry/validation path as user generation"]
+    BeerLoop --> BeerStyles["IBeerStyleStrategy.SelectStyles(styles, BeersPerBrewery)<br/>IDataGenerator.PrepareBeer(brewery, style, usedNames); same retry/validation path as user generation"]
     BeerStyles --> BeerGenDone{Generation successful?}
     BeerGenDone -- yes --> BeerExport["IExportService.ProcessBeerAsync(BeerRecord)<br/>insert Generated.Beer in its own transaction"]
     BeerGenDone -- no --> BeerSkip["FailGenerationRequestAsync records the error; log warning, count a skipped beer"] --> BeerLoop

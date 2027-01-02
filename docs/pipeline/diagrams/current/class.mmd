@@ -11,6 +11,9 @@ classDiagram
         -IAddressService addressService
         -IExportService exporter
         -IBreweryOwnerStrategy breweryOwnerStrategy
+        -ICitySamplingStrategy citySamplingStrategy
+        -IUserPersonaStrategy userPersonaStrategy
+        -IBeerStyleStrategy beerStyleStrategy
         -IFoundedYearStrategy foundedYearStrategy
         -IBreweryTypeStrategy breweryTypeStrategy
         -IUserAccountProvisioner userAccountProvisioner
@@ -71,9 +74,31 @@ classDiagram
         +ProvisionAsync(cancellationToken) Task~ProvisionedUserAccount~
     }
 
-    class BeerSelectionStrategy {
-        <<static>>
-        +SelectStyles(styles, count, random) IReadOnlyList~BeerStyle~
+    class IBeerStyleStrategy {
+        <<interface>>
+        +SelectStyles(styles, count) IReadOnlyList~BeerStyle~
+    }
+
+    class RandomBeerStyleStrategy {
+        +SelectStyles(styles, count) IReadOnlyList~BeerStyle~
+    }
+
+    class IUserPersonaStrategy {
+        <<interface>>
+        +Select(personas) UserPersona
+    }
+
+    class RandomUserPersonaStrategy {
+        +Select(personas) UserPersona
+    }
+
+    class ICitySamplingStrategy {
+        <<interface>>
+        +Sample(cities, count) IReadOnlyList~City~
+    }
+
+    class RandomCitySamplingStrategy {
+        +Sample(cities, count) IReadOnlyList~City~
     }
 
     class ICuratedDataService {
@@ -408,7 +433,12 @@ classDiagram
     PipelineOrchestrator *-- IExportService : owns
     PipelineOrchestrator *-- IBreweryOwnerStrategy : owns
     PipelineOrchestrator *-- IUserAccountProvisioner : owns
-    PipelineOrchestrator ..> BeerSelectionStrategy : uses
+    PipelineOrchestrator *-- IBeerStyleStrategy : owns
+    PipelineOrchestrator *-- IUserPersonaStrategy : owns
+    PipelineOrchestrator *-- ICitySamplingStrategy : owns
+    IBeerStyleStrategy <|.. RandomBeerStyleStrategy : implements
+    IUserPersonaStrategy <|.. RandomUserPersonaStrategy : implements
+    ICitySamplingStrategy <|.. RandomCitySamplingStrategy : implements
     IUserAccountProvisioner <|.. UserAccountProvisioner : implements
     PipelineOrchestrator ..> CoordinateJitter : uses
     PipelineOrchestrator ..> UserIdentity : uses

@@ -4,7 +4,7 @@ using Biergarten.Pipeline.Orchestration;
 
 namespace Biergarten.Pipeline.Tests.Orchestration;
 
-public class BeerSelectionStrategyTests
+public class RandomBeerStyleStrategyTests
 {
     private static readonly BeerStyle[] Styles =
     [
@@ -17,10 +17,9 @@ public class BeerSelectionStrategyTests
     [Fact]
     public void SelectStyles_ReturnsTheRequestedNumberOfDistinctStyles()
     {
-        IReadOnlyList<BeerStyle> selected = BeerSelectionStrategy.SelectStyles(
+        IReadOnlyList<BeerStyle> selected = new RandomBeerStyleStrategy(new Random(1)).SelectStyles(
             Styles,
-            3,
-            new Random(1)
+            3
         );
 
         selected.Should().HaveCount(3);
@@ -31,15 +30,13 @@ public class BeerSelectionStrategyTests
     [Fact]
     public void SelectStyles_WithTheSameSeed_ReturnsTheSameStyles()
     {
-        IReadOnlyList<BeerStyle> first = BeerSelectionStrategy.SelectStyles(
+        IReadOnlyList<BeerStyle> first = new RandomBeerStyleStrategy(new Random(42)).SelectStyles(
             Styles,
-            2,
-            new Random(42)
+            2
         );
-        IReadOnlyList<BeerStyle> second = BeerSelectionStrategy.SelectStyles(
+        IReadOnlyList<BeerStyle> second = new RandomBeerStyleStrategy(new Random(42)).SelectStyles(
             Styles,
-            2,
-            new Random(42)
+            2
         );
 
         first.Should().Equal(second);
@@ -48,10 +45,9 @@ public class BeerSelectionStrategyTests
     [Fact]
     public void SelectStyles_WhenCountEqualsPoolSize_ReturnsEveryStyle()
     {
-        IReadOnlyList<BeerStyle> selected = BeerSelectionStrategy.SelectStyles(
+        IReadOnlyList<BeerStyle> selected = new RandomBeerStyleStrategy(new Random(7)).SelectStyles(
             Styles,
-            Styles.Length,
-            new Random(7)
+            Styles.Length
         );
 
         selected.Should().BeEquivalentTo(Styles);
@@ -61,7 +57,7 @@ public class BeerSelectionStrategyTests
     public void SelectStyles_WithTooFewStyles_ThrowsNamingBothCounts()
     {
         InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
-            BeerSelectionStrategy.SelectStyles(Styles, 5, new Random(1))
+            new RandomBeerStyleStrategy(new Random(1)).SelectStyles(Styles, 5)
         );
 
         exception.Message.Should().Contain("5").And.Contain("4");
@@ -73,7 +69,7 @@ public class BeerSelectionStrategyTests
     public void SelectStyles_WithNonPositiveCount_Throws(int count)
     {
         Assert.Throws<ArgumentOutOfRangeException>(() =>
-            BeerSelectionStrategy.SelectStyles(Styles, count, new Random(1))
+            new RandomBeerStyleStrategy(new Random(1)).SelectStyles(Styles, count)
         );
     }
 }

@@ -97,18 +97,19 @@ concurrency would actually buy here and what it would take.
 
 ## 3. Policy / strategy layer
 
-Partly built. Brewery ownership (`IBreweryOwnerStrategy`,
-`RoundRobinBreweryOwnerStrategy`) and beer style selection
-(`BeerSelectionStrategy`) are strategy types in `Orchestration/`. City sampling
-and context selection are inline:
+Partly built. Brewery ownership (`IBreweryOwnerStrategy`), beer style selection
+(`IBeerStyleStrategy`), user persona selection (`IUserPersonaStrategy`), city
+sampling (`ICitySamplingStrategy`), brewery founding year (`IFoundedYearStrategy`)
+and brewery type (`IBreweryTypeStrategy`) are injectable strategy interfaces in
+`Orchestration/`. Each has one implementation today. Context selection is inline:
 
 - [ ] `WikipediaEnrichmentService.GetLocationContextAsync` reads the
       revisions that each city cites in `locations.json`; no `ContextStrategy`
       seam exists to vary the sources per entity type.
-- [ ] `PipelineOrchestrator.SampleCities()` is an inline pick-and-remove loop
-      over a `List<City>` copy; no `SamplingStrategy` seam exists to swap in
-      weighted or stratified sampling.
-- [x] `BeerSelectionStrategy.SelectStyles` picks `--beers-per-brewery` distinct
+- [x] `PipelineOrchestrator.SampleCities()` calls `ICitySamplingStrategy`.
+      `RandomCitySamplingStrategy` picks different cities at random. A weighted
+      or stratified strategy needs a new class and one registration.
+- [x] `IBeerStyleStrategy.SelectStyles` (`RandomBeerStyleStrategy`) picks `--beers-per-brewery` distinct
       styles per brewery, uniformly at random from the curated styles, using the
       run's seeded `Random`. It does not yet weight by persona
       `style_affinities` or by brewery character, because breweries carry no
@@ -240,7 +241,7 @@ and context selection are inline:
       policy (fail the batch vs. log-and-skip) — would serve all three with the
       same behavior.
 - [ ] Routing decisions sit inline inside a worker's loop rather than as their
-      own filter stage — `BeerSelectionStrategy.SelectStyles` (a static class today) runs as a step
+      own filter stage — `IBeerStyleStrategy.SelectStyles` runs as a step
       inside the beer loop in `GenerateBeersAsync`, not a filter ahead of it. The orchestrator's
       job should be wiring filters together, not performing selection logic
       itself.

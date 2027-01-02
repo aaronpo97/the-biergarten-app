@@ -31,9 +31,7 @@ public sealed partial class PipelineOrchestrator(
     IAddressService addressService,
     IExportService exporter,
     IUserAccountProvisioner userAccountProvisioner,
-    IBreweryOwnerStrategy breweryOwnerStrategy,
-    IFoundedYearStrategy foundedYearStrategy,
-    IBreweryTypeStrategy breweryTypeStrategy,
+    PipelineStrategies strategies,
     ApplicationOptions options,
     ILogger<PipelineOrchestrator> logger,
     TimeProvider? timeProvider = null,
@@ -225,16 +223,10 @@ public sealed partial class PipelineOrchestrator(
     private IReadOnlyList<City> SampleCities()
     {
         IReadOnlyList<City> all = curatedData.LoadCities();
-        int count = Math.Min(options.Pipeline.LocationCount, all.Count);
-        List<City> pool = [.. all];
-        List<City> sampled = new(count);
-
-        for (int index = 0; index < count; index++)
-        {
-            int pick = _random.Next(pool.Count);
-            sampled.Add(pool[pick]);
-            pool.RemoveAt(pick);
-        }
+        IReadOnlyList<City> sampled = strategies.CitySampling.Sample(
+            all,
+            options.Pipeline.LocationCount
+        );
 
         LogSampled(sampled.Count, all.Count);
         return sampled;
@@ -280,7 +272,7 @@ public sealed partial class PipelineOrchestrator(
                 continue;
             }
 
-            UserPersona persona = personas[_random.Next(personas.Count)];
+            UserPersona persona = strategies.UserPersona.Select(personas);
 
             try
             {
@@ -340,14 +332,14 @@ public sealed partial class PipelineOrchestrator(
                     + "to own them."
             );
 
-        BreweryBriefSelector briefs = new(_random, foundedYearStrategy, breweryTypeStrategy);
+        BreweryBriefSelector briefs = new(_random, strategies.FoundedYear, strategies.BreweryType);
         int generated = 0;
         int skipped = 0;
 
         foreach (EnrichedCity city in cities)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            UserRecord owner = breweryOwnerStrategy.SelectOwner(users, generated);
+            UserRecord owner = strategies.BreweryOwner.SelectOwner(users, generated);
             try
             {
                 BreweryBrief brief = briefs.Next();
@@ -434,10 +426,9 @@ public sealed partial class PipelineOrchestrator(
 
         foreach (ExportedBrewery brewery in breweries)
         {
-            IReadOnlyList<BeerStyle> selected = BeerSelectionStrategy.SelectStyles(
+            IReadOnlyList<BeerStyle> selected = strategies.BeerStyle.SelectStyles(
                 styles,
-                options.Pipeline.BeersPerBrewery,
-                _random
+                options.Pipeline.BeersPerBrewery
             );
             List<string> usedNames = [];
 
