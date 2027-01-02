@@ -1,7 +1,7 @@
 using System.Globalization;
 using System.Text;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Derivation;
 
 /// <summary>Builds the website of a generated brewery.</summary>
 /// <remarks>

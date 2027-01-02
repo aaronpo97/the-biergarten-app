@@ -8,6 +8,7 @@ using Biergarten.Pipeline.Infrastructure.Generation;
 using Biergarten.Pipeline.Infrastructure.Options;
 using Biergarten.Pipeline.Orchestration;
 using Biergarten.Pipeline.Orchestration.Stages;
+using Biergarten.Pipeline.Orchestration.Strategies;
 using Biergarten.Security;
 using Biergarten.Storage;
 using Microsoft.Extensions.AI;

@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>Selects each persona at random with equal probability.</summary>
 /// <param name="random">The source of the picks. If it has a seed, the result is repeatable.</param>

@@ -1,7 +1,7 @@
 using AwesomeAssertions;
-using Biergarten.Pipeline.Orchestration;
+using Biergarten.Pipeline.Orchestration.Strategies;
 
-namespace Biergarten.Pipeline.Tests.Orchestration;
+namespace Biergarten.Pipeline.Tests.Orchestration.Strategies;
 
 public class BreweryStrategyTests
 {

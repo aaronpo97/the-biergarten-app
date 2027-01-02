@@ -1,6 +1,7 @@
 using Biergarten.Pipeline.Domain.Models.Breweries;
+using Biergarten.Pipeline.Orchestration.Strategies;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Derivation;
 
 /// <summary>Selects the <see cref="BreweryBrief" /> of each brewery in a run.</summary>
 /// <remarks>

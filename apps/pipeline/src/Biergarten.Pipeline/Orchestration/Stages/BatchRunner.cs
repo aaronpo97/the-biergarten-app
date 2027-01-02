@@ -2,7 +2,7 @@ using System.Data.Common;
 using Biergarten.Pipeline.Infrastructure.Export;
 using Biergarten.Pipeline.Infrastructure.Generation;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Stages;
 
 /// <summary>
 ///     Tracks generation batches and requests in the export service, so that a failed run keeps

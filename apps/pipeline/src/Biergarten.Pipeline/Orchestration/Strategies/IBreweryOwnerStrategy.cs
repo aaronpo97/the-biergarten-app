@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>
 ///     Selects the user who owns each generated brewery and posts it in the application.

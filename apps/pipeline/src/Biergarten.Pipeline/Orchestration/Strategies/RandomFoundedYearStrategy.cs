@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>Selects each founding year at random, with equal probability for each year.</summary>
 public sealed class RandomFoundedYearStrategy : IFoundedYearStrategy

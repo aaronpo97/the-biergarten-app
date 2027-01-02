@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Derivation;
 
 /// <summary>
 ///     Moves coordinates by a random distance and direction, so that the breweries of a city are

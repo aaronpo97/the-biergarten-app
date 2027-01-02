@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>
 ///     Draws each entry one time in a random order, and shuffles again after the last entry.

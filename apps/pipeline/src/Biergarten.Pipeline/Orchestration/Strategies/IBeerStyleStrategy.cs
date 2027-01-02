@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Beers;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>Selects the styles of the beers of a brewery.</summary>
 public interface IBeerStyleStrategy

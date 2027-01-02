@@ -260,7 +260,7 @@ classDiagram
             +GenerateFollows(users, random) IReadOnlyList~FollowRecord~
         }
     }
-    note for DomainPolicy "No Policy-shaped folder exists under the pipeline today. Orchestration/ holds BeerSelectionStrategy (a static class) and IBreweryOwnerStrategy with RoundRobinBreweryOwnerStrategy. The Wikipedia sources of each city are data in locations.json. City sampling is inline code."
+    note for DomainPolicy "No Policy-shaped folder exists under the pipeline today. Orchestration/Strategies/ holds the selection strategy interfaces and their implementations. The Wikipedia sources of each city are data in locations.json. City sampling is inline code."
 
     namespace InfrastructureDataPreloading {
         class ICuratedDataService {

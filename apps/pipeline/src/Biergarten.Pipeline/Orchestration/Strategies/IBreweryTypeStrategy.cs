@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>Selects the type of each generated brewery.</summary>
 public interface IBreweryTypeStrategy

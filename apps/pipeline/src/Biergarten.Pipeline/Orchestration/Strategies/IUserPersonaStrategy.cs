@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>Selects the persona of each generated user.</summary>
 public interface IUserPersonaStrategy

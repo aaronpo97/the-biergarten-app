@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Derivation;
 
 /// <summary>Makes the email address, username and date of birth of a generated user.</summary>
 public static class UserIdentity

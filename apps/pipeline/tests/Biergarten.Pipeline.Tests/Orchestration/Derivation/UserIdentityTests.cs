@@ -1,8 +1,8 @@
 using AwesomeAssertions;
 using Biergarten.Pipeline.Domain.Models.Users;
-using Biergarten.Pipeline.Orchestration;
+using Biergarten.Pipeline.Orchestration.Derivation;
 
-namespace Biergarten.Pipeline.Tests.Orchestration;
+namespace Biergarten.Pipeline.Tests.Orchestration.Derivation;
 
 public class UserIdentityTests
 {

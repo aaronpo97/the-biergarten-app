@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Users;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>
 ///     Gives each brewery to the next user in export order, and starts again after the last user.

@@ -101,7 +101,7 @@ Partly built. Brewery ownership (`IBreweryOwnerStrategy`), beer style selection
 (`IBeerStyleStrategy`), user persona selection (`IUserPersonaStrategy`), city
 sampling (`ICitySamplingStrategy`), brewery founding year (`IFoundedYearStrategy`)
 and brewery type (`IBreweryTypeStrategy`) are injectable strategy interfaces in
-`Orchestration/`. Each has one implementation today. Context selection is inline:
+`Orchestration/Strategies/`. Each has one implementation today. Context selection is inline:
 
 - [ ] `WikipediaEnrichmentService.GetLocationContextAsync` reads the
       revisions that each city cites in `locations.json`; no `ContextStrategy`

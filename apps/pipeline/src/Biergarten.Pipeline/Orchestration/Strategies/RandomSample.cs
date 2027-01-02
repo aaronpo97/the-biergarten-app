@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>Selects entries at random.</summary>
 internal static class RandomSample

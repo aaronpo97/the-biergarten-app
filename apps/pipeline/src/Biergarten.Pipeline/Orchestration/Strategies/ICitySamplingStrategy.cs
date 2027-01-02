@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Cities;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>Selects the cities of a run.</summary>
 public interface ICitySamplingStrategy

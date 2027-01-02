@@ -1,6 +1,6 @@
 using Biergarten.Pipeline.Domain.Models.Beers;
 
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>Selects different styles at random with equal probability.</summary>
 /// <param name="random">The source of the picks. If it has a seed, the result is repeatable.</param>

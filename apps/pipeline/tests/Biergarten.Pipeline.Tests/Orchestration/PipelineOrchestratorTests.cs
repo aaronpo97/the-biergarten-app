@@ -12,6 +12,7 @@ using Biergarten.Pipeline.Infrastructure.Generation;
 using Biergarten.Pipeline.Infrastructure.Options;
 using Biergarten.Pipeline.Orchestration;
 using Biergarten.Pipeline.Orchestration.Stages;
+using Biergarten.Pipeline.Orchestration.Strategies;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Moq;

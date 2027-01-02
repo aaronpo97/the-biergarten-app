@@ -1,4 +1,4 @@
-namespace Biergarten.Pipeline.Orchestration;
+namespace Biergarten.Pipeline.Orchestration.Strategies;
 
 /// <summary>
 ///     Uses each brewery type one time in a random order before it repeats a type, so the types

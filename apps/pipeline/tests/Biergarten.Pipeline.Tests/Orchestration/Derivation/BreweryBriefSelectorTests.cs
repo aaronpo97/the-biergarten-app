@@ -1,9 +1,10 @@
 using AwesomeAssertions;
 using Biergarten.Pipeline.Domain.Models.Breweries;
-using Biergarten.Pipeline.Orchestration;
+using Biergarten.Pipeline.Orchestration.Derivation;
+using Biergarten.Pipeline.Orchestration.Strategies;
 using Moq;
 
-namespace Biergarten.Pipeline.Tests.Orchestration;
+namespace Biergarten.Pipeline.Tests.Orchestration.Derivation;
 
 public class BreweryBriefSelectorTests
 {
