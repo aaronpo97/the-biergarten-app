@@ -59,11 +59,11 @@ concurrency would actually buy here and what it would take.
       word boundary and does not record which extracts it cut.
 - [ ] No `GeneratedCheckin`, `GeneratedRating`, or `GeneratedFollow` — check-in,
       rating, and follow generation don't exist.
-- [x] `PipelineOrchestrator` keeps the `BreweryID` that `ProcessBreweryAsync`
+- [x] `BreweryStage` keeps the `BreweryID` that `ProcessBreweryAsync`
       returns, as `ExportedBrewery` entries, so beer generation can
       foreign-key back to its brewery.
 - [ ] Nothing captures the database-assigned integer `UserID` after insert.
-      `ProcessUserAsync` returns it, but `PipelineOrchestrator` discards the
+      `ProcessUserAsync` returns it, but `UserStage` discards the
       result immediately. The run keeps each `UserRecord` with its provisioned
       `UserAccountId` (a `Guid`), which the brewery stage uses as the owner key.
       Check-in and rating generation need a key to foreign-key back to the user
@@ -160,8 +160,8 @@ and brewery type (`IBreweryTypeStrategy`) are injectable strategy interfaces in
       (`PIPELINE_DB_NAME`), which is separate from the app database.
 - [x] One `Metadata.GenerationBatch` row per entity type per run, tracking
       requested/generated/accepted/rejected counts and a
-      Pending/Running/Completed/Failed status. `PipelineOrchestrator`'s
-      `RunGenerationBatchAsync` helper marks the batch `Failed` (with the
+      Pending/Running/Completed/Failed status. `BatchRunner.RunAsync`
+      marks the batch `Failed` (with the
       exception message recorded) if generation throws before completing,
       instead of leaving it stuck `Running` forever.
 - [x] One `Metadata.GenerationRequest` row per attempt to generate a record,
@@ -216,7 +216,7 @@ and brewery type (`IBreweryTypeStrategy`) are injectable strategy interfaces in
       Two of that pattern's standard considerations apply directly here: **error
       handling** — each filter has to decide whether a failure fails the whole
       pipeline or gets logged and skipped (today's per-city `try`/`catch` in
-      `GenerateUsersAsync`/`GenerateBreweriesAsync` already does the latter, and
+      `UserStage`/`BreweryStage` already does the latter, and
       that choice needs to carry over per-worker, not just per-city) — and
       **context and state** — any state a filter loads from outside its own
       channel (the city-context cache, the export connection) must be safe for
@@ -242,7 +242,7 @@ and brewery type (`IBreweryTypeStrategy`) are injectable strategy interfaces in
       same behavior.
 - [ ] Routing decisions sit inline inside a worker's loop rather than as their
       own filter stage — `IBeerStyleStrategy.SelectStyles` runs as a step
-      inside the beer loop in `GenerateBeersAsync`, not a filter ahead of it. The orchestrator's
+      inside the beer loop in `BeerStage`, not a filter ahead of it. The orchestrator's
       job should be wiring filters together, not performing selection logic
       itself.
 - [ ] In the planned design, `userPool`/`breweryPool`/`beerPool` are mutable
@@ -264,12 +264,12 @@ and brewery type (`IBreweryTypeStrategy`) are injectable strategy interfaces in
       failed geocode lookups are lower-priority variations on the same pattern —
       worth revisiting if throughput or reproducibility become real
       requirements, not before.
-- [ ] `PipelineOrchestrator` draws from one `Random _random` instance for the
-      whole run (`Orchestration/PipelineOrchestrator.cs:38-40`). With `--seed`,
+- [ ] The run shares one `Random` instance (`HostApplicationBuilderExtensions.cs`), which `UserStage` and
+      `BreweryStage` receive. With `--seed`,
       this is a seeded instance that only one caller at a time can use safely.
       Without `--seed`, it is `Random.Shared`, which is thread-safe. Once
       Checkin and Follow generation run
-      as concurrent `Task`s (§6), both draw from `_random`; access needs at
+      as concurrent `Task`s (§6), both draw from that `Random`; access needs at
       least a lock so it doesn't corrupt internal state, but no amount of
       locking keeps `--seed` byte-reproducible once two workers race for the
       next draw — the draw order depends on I/O scheduling, not just the seed.
@@ -286,7 +286,7 @@ and brewery type (`IBreweryTypeStrategy`) are injectable strategy interfaces in
       every LLM round-trip blocks the next iteration instead of overlapping with
       export. A producer/LLM-worker/SQL-worker split is the fix, once the
       [Suggested build order](#suggested-build-order) reaches that stage.
-- [x] `RunGenerationBatchAsync` already separates "begin the batch", "do the
+- [x] `BatchRunner.RunAsync` already separates "begin the batch", "do the
       work", and "complete or fail the batch" into one reusable helper — the
       shape a future concurrent-per-phase run would hang off of, since the batch
       bookkeeping doesn't care whether `generate` runs one city at a time or
@@ -388,7 +388,7 @@ environment's object storage, and loads the result into the app database —
 all inside `apps/pipeline/src/Biergarten.Pipeline.TransformLoad/Program.cs`;
 there's no separate restore project.
 
-- [x] The generator assigns one owner to each brewery. `PipelineOrchestrator`
+- [x] The generator assigns one owner to each brewery. `BreweryStage`
       calls the injected `IBreweryOwnerStrategy` with the users that the run
       exported. `SqlServerExportService` writes the owner to
       `Generated.Brewery.PostedByUserAccountID`, which has a foreign key to

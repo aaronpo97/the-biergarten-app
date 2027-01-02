@@ -5,33 +5,58 @@ config:
 
 classDiagram
     class PipelineOrchestrator {
-        -ICuratedDataService curatedData
-        -IEnrichmentService enrichment
-        -IDataGenerator generator
-        -IAddressService addressService
-        -IExportService exporter
-        -IBreweryOwnerStrategy breweryOwnerStrategy
-        -ICitySamplingStrategy citySamplingStrategy
-        -IUserPersonaStrategy userPersonaStrategy
-        -IBeerStyleStrategy beerStyleStrategy
-        -IFoundedYearStrategy foundedYearStrategy
-        -IBreweryTypeStrategy breweryTypeStrategy
-        -IUserAccountProvisioner userAccountProvisioner
+        -PipelineServices services
+        -PipelineStrategies strategies
         -ApplicationOptions options
+        -UserStage userStage
+        -BreweryStage breweryStage
+        -BeerStage beerStage
         -ILogger~PipelineOrchestrator~ logger
-        -TimeProvider timeProvider
-        -Random _random
         +RunAsync(cancellationToken) Task~PipelineResult~
         -SampleCities() IReadOnlyList~City~
-        -RunGenerationBatchAsync(entityType, systemPrompt, recordsRequested, generate, cancellationToken) Task~(int, int)~
-        -GenerateUsersAsync(cities, exportedUsers, batchId, cancellationToken) Task~(int, int)~
-        -GenerateBreweriesAsync(cities, users, exportedBreweries, batchId, cancellationToken) Task~(int, int)~
-        -GenerateBeersAsync(breweries, styles, batchId, cancellationToken) Task~(int, int)~
-        -ResolveAddressAsync(city, cancellationToken) Task~BreweryAddress~
-        -IsSkippable(exception) bool$
-        -RunRequestAsync~T, TResult~(batchId, call, export, cancellationToken) Task~TResult~
+        -EnrichCitiesAsync(cities, cancellationToken) Task~EnrichedCities~
     }
-    note for PipelineOrchestrator "GenerateBreweriesAsync calls ResolveAddressAsync, which jitters each brewery's address via CoordinateJitter.WithinRange(), uniformly within 5km of the city centre, and then reverse-geocodes the jittered coordinates via addressService. GenerateUsersAsync does no jitter. Users carry no coordinate pair at all."
+
+    class PipelineServices {
+        <<record>>
+        +ICuratedDataService CuratedData
+        +IEnrichmentService Enrichment
+        +IDataGenerator Generator
+        +IAddressService Addresses
+        +IExportService Exporter
+        +IUserAccountProvisioner UserAccounts
+    }
+
+    class PipelineStrategies {
+        <<record>>
+        +IBreweryOwnerStrategy BreweryOwner
+        +ICitySamplingStrategy CitySampling
+        +IUserPersonaStrategy UserPersona
+        +IBeerStyleStrategy BeerStyle
+        +IFoundedYearStrategy FoundedYear
+        +IBreweryTypeStrategy BreweryType
+    }
+
+    class BatchRunner {
+        +RunAsync(entityType, systemPrompt, recordsRequested, generate, cancellationToken) Task~BatchCounts~
+        +RunRequestAsync~T, TResult~(batchId, call, export, cancellationToken) Task~TResult~
+        +IsSkippable(exception) bool$
+    }
+
+    class UserStage {
+        +RunAsync(cities, cancellationToken) Task~UserStageResult~
+    }
+
+    class BreweryStage {
+        +RunAsync(cities, users, cancellationToken) Task~BreweryStageResult~
+        -ResolveAddressAsync(city, cancellationToken) Task~BreweryAddress~
+    }
+
+    class BeerStage {
+        +RunAsync(breweries, styles, beersPerBrewery, cancellationToken) Task~BatchCounts~
+    }
+
+    note for BreweryStage "ResolveAddressAsync jitters each brewery's address via CoordinateJitter.WithinRange(), uniformly within 5km of the city centre, and then reverse-geocodes the jittered coordinates via the address service. UserStage does no jitter. Users carry no coordinate pair at all."
 
     class PipelineResult {
         <<record>>
@@ -426,35 +451,43 @@ classDiagram
         +int? MaxIbu
     }
 
-    PipelineOrchestrator *-- ICuratedDataService : owns
-    PipelineOrchestrator *-- IEnrichmentService : owns
-    PipelineOrchestrator *-- IDataGenerator : owns
-    PipelineOrchestrator *-- IAddressService : owns
-    PipelineOrchestrator *-- IExportService : owns
-    PipelineOrchestrator *-- IBreweryOwnerStrategy : owns
-    PipelineOrchestrator *-- IUserAccountProvisioner : owns
-    PipelineOrchestrator *-- IBeerStyleStrategy : owns
-    PipelineOrchestrator *-- IUserPersonaStrategy : owns
-    PipelineOrchestrator *-- ICitySamplingStrategy : owns
+    PipelineOrchestrator *-- PipelineServices : owns
+    PipelineOrchestrator *-- PipelineStrategies : owns
+    PipelineOrchestrator *-- UserStage : owns
+    PipelineOrchestrator *-- BreweryStage : owns
+    PipelineOrchestrator *-- BeerStage : owns
+    PipelineServices o-- ICuratedDataService
+    PipelineServices o-- IEnrichmentService
+    PipelineServices o-- IDataGenerator
+    PipelineServices o-- IAddressService
+    PipelineServices o-- IExportService
+    PipelineServices o-- IUserAccountProvisioner
+    PipelineStrategies o-- IBreweryOwnerStrategy
+    PipelineStrategies o-- ICitySamplingStrategy
+    PipelineStrategies o-- IUserPersonaStrategy
+    PipelineStrategies o-- IBeerStyleStrategy
+    PipelineStrategies o-- IFoundedYearStrategy
+    PipelineStrategies o-- IBreweryTypeStrategy
+    UserStage *-- BatchRunner : owns
+    BreweryStage *-- BatchRunner : owns
+    BeerStage *-- BatchRunner : owns
+    UserStage ..> UserIdentity : uses
+    UserStage ..> NameSampler : uses
+    BreweryStage ..> CoordinateJitter : uses
+    BreweryStage ..> BreweryBriefSelector : uses
     IBeerStyleStrategy <|.. RandomBeerStyleStrategy : implements
     IUserPersonaStrategy <|.. RandomUserPersonaStrategy : implements
     ICitySamplingStrategy <|.. RandomCitySamplingStrategy : implements
     IUserAccountProvisioner <|.. UserAccountProvisioner : implements
-    PipelineOrchestrator ..> CoordinateJitter : uses
-    PipelineOrchestrator ..> UserIdentity : uses
     PipelineOrchestrator ..> PipelineResult : returns
-    PipelineOrchestrator ..> BreweryBriefSelector : uses
     BreweryBriefSelector ..> BreweryBrief : creates
     BreweryBriefSelector *-- IFoundedYearStrategy : owns
     BreweryBriefSelector *-- IBreweryTypeStrategy : owns
     IFoundedYearStrategy <|.. RandomFoundedYearStrategy : implements
     IBreweryTypeStrategy <|.. ShuffledBreweryTypeStrategy : implements
-    PipelineOrchestrator *-- IFoundedYearStrategy : owns
-    PipelineOrchestrator *-- IBreweryTypeStrategy : owns
     IDataGenerator ..> GenerationCall : returns
 
     ICuratedDataService <|.. CuratedJsonDataService : implements
-    PipelineOrchestrator ..> NameSampler : uses
     RateLimitingHandler ..> RequestThrottle : waits on
 
     IEnrichmentService <|.. WikipediaEnrichmentService : implements

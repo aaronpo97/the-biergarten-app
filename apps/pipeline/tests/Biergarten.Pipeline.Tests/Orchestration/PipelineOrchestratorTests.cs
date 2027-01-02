@@ -11,6 +11,7 @@ using Biergarten.Pipeline.Infrastructure.Export;
 using Biergarten.Pipeline.Infrastructure.Generation;
 using Biergarten.Pipeline.Infrastructure.Options;
 using Biergarten.Pipeline.Orchestration;
+using Biergarten.Pipeline.Orchestration.Stages;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Time.Testing;
 using Moq;
@@ -109,25 +110,46 @@ public class PipelineOrchestratorTests
             .ReturnsAsync(existingUsers ?? []);
         // One Random for every strategy, as in Program.cs.
         Random random = new(1);
-        return new(
+        IDataGenerator dataGenerator = generator ?? new MockDataGenerator();
+        PipelineServices services = new(
             curatedData.Object,
             enrichment ?? new MockEnrichmentService(),
-            generator ?? new MockDataGenerator(),
+            dataGenerator,
             addresses ?? new MockAddressService(),
             exporter.Object,
-            userAccountProvisioner ?? UserAccountProvisioner().Object,
-            new PipelineStrategies(
-                breweryOwnerStrategy ?? new RoundRobinBreweryOwnerStrategy(),
-                citySamplingStrategy ?? new RandomCitySamplingStrategy(random),
-                userPersonaStrategy ?? new RandomUserPersonaStrategy(random),
-                beerStyleStrategy ?? new RandomBeerStyleStrategy(random),
-                foundedYearStrategy ?? new RandomFoundedYearStrategy(random),
-                breweryTypeStrategy ?? new ShuffledBreweryTypeStrategy(random)
-            ),
+            userAccountProvisioner ?? UserAccountProvisioner().Object
+        );
+        PipelineStrategies strategies = new(
+            breweryOwnerStrategy ?? new RoundRobinBreweryOwnerStrategy(),
+            citySamplingStrategy ?? new RandomCitySamplingStrategy(random),
+            userPersonaStrategy ?? new RandomUserPersonaStrategy(random),
+            beerStyleStrategy ?? new RandomBeerStyleStrategy(random),
+            foundedYearStrategy ?? new RandomFoundedYearStrategy(random),
+            breweryTypeStrategy ?? new ShuffledBreweryTypeStrategy(random)
+        );
+        BatchRunner batches = new(exporter.Object, dataGenerator);
+        FakeTimeProvider time = new(new DateTimeOffset(2026, 11, 8, 0, 0, 0, TimeSpan.Zero));
+        return new(
+            services,
+            strategies,
             options,
-            NullLogger<PipelineOrchestrator>.Instance,
-            new FakeTimeProvider(new DateTimeOffset(2026, 11, 8, 0, 0, 0, TimeSpan.Zero)),
-            random
+            new UserStage(
+                services,
+                strategies,
+                batches,
+                random,
+                time,
+                NullLogger<UserStage>.Instance
+            ),
+            new BreweryStage(
+                services,
+                strategies,
+                batches,
+                random,
+                NullLogger<BreweryStage>.Instance
+            ),
+            new BeerStage(services, strategies, batches, NullLogger<BeerStage>.Instance),
+            NullLogger<PipelineOrchestrator>.Instance
         );
     }
 

@@ -6,7 +6,7 @@ flowchart LR
     Start([start]) --> ParseArgs["Program.cs: root.Parse(args)"]
     ParseArgs --> ArgsValid{Arguments valid?}
     ArgsValid -- no --> LogErr[Print error / usage] --> Stop1([stop, exit 1])
-    ArgsValid -- yes --> BuildHost["Program.cs: Host.CreateApplicationBuilder()<br/>binds IExportService and ICuratedDataService for each backend<br/>--mocked / --openai / --ollama select IEnrichmentService, IDataGenerator and IAddressService"]
+    ArgsValid -- yes --> BuildHost["Program.cs: Host.CreateApplicationBuilder()<br/>HostApplicationBuilderExtensions.AddPipelineServices binds IExportService and ICuratedDataService for each backend<br/>--mocked / --openai / --ollama select IEnrichmentService, IDataGenerator and IAddressService"]
     BuildHost --> CreateOrch["Program.cs: host.Services.GetRequiredService&lt;PipelineOrchestrator&gt;()"]
     CreateOrch --> Run["PipelineOrchestrator.RunAsync()"]
 

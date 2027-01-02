@@ -502,7 +502,7 @@ In non-`--mocked` runs, `NominatimAddressService` reverse-geocodes the pair agai
 OpenStreetMap/Nominatim database. `AddressLine1` and `PostalCode` are then a real nearby address,
 but not the address of an actual brewery. `--mocked` runs use the fixed placeholder address of
 `MockAddressService`, which comes from no real registry. When the lookup fails or returns no street
-address, `PipelineOrchestrator` logs a warning (`LogGeocodeMissing`) and writes
+address, `BreweryStage` logs a warning (`LogGeocodeMissing`) and writes
 `AddressLine1 = "Address unavailable"` with an empty `PostalCode`. The `NominatimAddressService` row
 in the [pipeline overview](../../pipeline/) documents this fallback.
 
