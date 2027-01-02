@@ -168,6 +168,10 @@ public sealed partial class ChatClientDataGenerator(
             {brief.EndingPlace}
             ## BREWING METHOD:
             {brief.BrewingMethod}
+            ## FOUNDED:
+            {brief.FoundedYear}
+            ## BREWERY TYPE:
+            {brief.BreweryType}
             ## CONTEXT:
             {context}
             """;

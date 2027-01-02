@@ -95,9 +95,16 @@ public class PipelineOrchestratorTests
         IAddressService? addresses = null,
         IDataGenerator? generator = null,
         IUserAccountProvisioner? userAccountProvisioner = null,
-        IBreweryOwnerStrategy? breweryOwnerStrategy = null
-    ) =>
-        new(
+        IBreweryOwnerStrategy? breweryOwnerStrategy = null,
+        IReadOnlyList<ExportedUserIdentity>? existingUsers = null,
+        IFoundedYearStrategy? foundedYearStrategy = null,
+        IBreweryTypeStrategy? breweryTypeStrategy = null
+    )
+    {
+        exporter
+            .Setup(e => e.GetUserIdentitiesAsync(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(existingUsers ?? []);
+        return new(
             curatedData.Object,
             enrichment ?? new MockEnrichmentService(),
             generator ?? new MockDataGenerator(),
@@ -105,10 +112,65 @@ public class PipelineOrchestratorTests
             exporter.Object,
             userAccountProvisioner ?? UserAccountProvisioner().Object,
             breweryOwnerStrategy ?? new RoundRobinBreweryOwnerStrategy(),
+            foundedYearStrategy ?? new RandomFoundedYearStrategy(new Random(1)),
+            breweryTypeStrategy ?? new ShuffledBreweryTypeStrategy(new Random(1)),
             options,
             NullLogger<PipelineOrchestrator>.Instance,
             new FakeTimeProvider(new DateTimeOffset(2026, 11, 8, 0, 0, 0, TimeSpan.Zero))
         );
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheDatabaseHasTheSameUser_AddsANumberToTheUsernameAndEmail()
+    {
+        List<UserRecord> users = [];
+        Mock<IExportService> exporter = new();
+        exporter
+            .Setup(e => e.ProcessUserAsync(It.IsAny<UserRecord>(), It.IsAny<CancellationToken>()))
+            .Callback((UserRecord record, CancellationToken _) => users.Add(record));
+        Mock<ICuratedDataService> curatedData = CuratedData(CityIn("Montréal"));
+
+        await Build(curatedData, exporter, OptionsFor(1))
+            .RunAsync(TestContext.Current.CancellationToken);
+        UserRecord first = users.Single();
+        ExportedUserIdentity existing = new(
+            first.Profile.Username.ToUpperInvariant(),
+            first.Email.ToUpperInvariant()
+        );
+        await Build(curatedData, exporter, OptionsFor(1), existingUsers: [existing])
+            .RunAsync(TestContext.Current.CancellationToken);
+
+        users.Should().HaveCount(2);
+        users[1].Profile.Username.Should().Be($"{first.Profile.Username}_2");
+        users[1].Email.Should().Be("marie.tremblay_2@thebiergarten.app");
+    }
+
+    [Fact]
+    public async Task RunAsync_WhenTheUserIdentitiesCannotBeRead_FailsTheUserBatch()
+    {
+        Mock<IExportService> exporter = new();
+        PipelineOrchestrator orchestrator = Build(
+            CuratedData(CityIn("Montréal")),
+            exporter,
+            OptionsFor(1)
+        );
+        exporter
+            .Setup(e => e.GetUserIdentitiesAsync(It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new InvalidOperationException("read failed"));
+
+        Func<Task> run = () => orchestrator.RunAsync(TestContext.Current.CancellationToken);
+
+        await run.Should().ThrowAsync<InvalidOperationException>().WithMessage("read failed");
+        exporter.Verify(
+            e =>
+                e.FailGenerationBatchAsync(
+                    It.IsAny<Guid>(),
+                    "read failed",
+                    It.IsAny<CancellationToken>()
+                ),
+            Times.Once
+        );
+    }
 
     [Fact]
     public async Task RunAsync_GeneratesOneBreweryAndOneUserPerCity()

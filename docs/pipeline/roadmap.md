@@ -392,7 +392,9 @@ there's no separate restore project.
       exported. `SqlServerExportService` writes the owner to
       `Generated.Brewery.PostedByUserAccountID`, which has a foreign key to
       `Generated.User`. `Load.LoadBreweries` copies this value to
-      `BreweryPost.PostedByID`. `RoundRobinBreweryOwnerStrategy` is the
+      `BreweryPost.PostedByID`. It also copies the founding year and website, and
+      finds the `BreweryType` row by the staged type name; a name with no match stops
+      the load. `RoundRobinBreweryOwnerStrategy` is the
       registered strategy. If a run has breweries to generate but exported no
       users, the brewery batch fails.
 - [ ] Add a strategy that weights the assignment by `Generated.User`'s activity
@@ -426,7 +428,7 @@ there's no separate restore project.
       user that is not loaded yet belongs to a different account.
 
       A regenerated pipeline database gives each user a new `UserAccountID` and
-      each brewery a new `BreweryPostID`, and usernames and emails are unique only in one pipeline run. If it uses
+      each brewery a new `BreweryPostID`, and usernames and emails are unique only in one pipeline database. If it uses
       the username or email of a loaded account again, the load raises an error
       and rolls back. `--mocked` runs use a small set of usernames, so load
       regenerated `--mocked` data into an empty application database.

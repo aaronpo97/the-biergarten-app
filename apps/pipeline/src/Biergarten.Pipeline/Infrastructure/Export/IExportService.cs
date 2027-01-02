@@ -99,6 +99,15 @@ public interface IExportService : IAsyncDisposable
     /// </remarks>
     Task<int> ProcessBeerAsync(BeerRecord record, CancellationToken cancellationToken = default);
 
+    /// <summary>Gets the username and email of each user in the staging database.</summary>
+    /// <remarks>
+    ///     A run that does not clear the database must not use these values again.
+    /// </remarks>
+    /// <returns>The identities, or an empty list when there are no users.</returns>
+    Task<IReadOnlyList<ExportedUserIdentity>> GetUserIdentitiesAsync(
+        CancellationToken cancellationToken = default
+    );
+
     /// <summary>Saves a generated user.</summary>
     /// <remarks>
     ///     If the city is new in this run, the method also creates its reference row.

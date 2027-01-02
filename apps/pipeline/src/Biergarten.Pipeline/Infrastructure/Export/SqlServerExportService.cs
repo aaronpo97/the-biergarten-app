@@ -251,12 +251,12 @@ public sealed partial class SqlServerExportService(
                 INSERT INTO [Generated].[Brewery]
                     ([CityID], [NameEn], [DescriptionEn], [NameLocal], [DescriptionLocal],
                      [AddressLine1], [PostalCode], [Longitude], [Latitude], [PostedByUserAccountID],
-                     [GenerationRequestID])
+                     [GenerationRequestID], [FoundedYear], [BreweryType], [Website])
                 OUTPUT INSERTED.[BreweryID]
                 VALUES
                     (@CityId, @NameEn, @DescriptionEn, @NameLocal, @DescriptionLocal,
                      @AddressLine1, @PostalCode, @Longitude, @Latitude, @PostedByUserAccountId,
-                     @GenerationRequestId);
+                     @GenerationRequestId, @FoundedYear, @BreweryType, @Website);
                 """;
             int breweryId = await Connection.QuerySingleAsync<int>(
                 new CommandDefinition(
@@ -274,6 +274,9 @@ public sealed partial class SqlServerExportService(
                         record.Address.Latitude,
                         record.PostedByUserAccountId,
                         record.GenerationRequestId,
+                        record.FoundedYear,
+                        record.BreweryType,
+                        record.Website,
                     },
                     transaction,
                     cancellationToken: cancellationToken
@@ -344,6 +347,20 @@ public sealed partial class SqlServerExportService(
             await RollbackQuietlyAsync(transaction);
             throw;
         }
+    }
+
+    /// <inheritdoc />
+    public async Task<IReadOnlyList<ExportedUserIdentity>> GetUserIdentitiesAsync(
+        CancellationToken cancellationToken = default
+    )
+    {
+        const string select = "SELECT [Username], [Email] FROM [Generated].[User];";
+        return
+        [
+            .. await Connection.QueryAsync<ExportedUserIdentity>(
+                new CommandDefinition(select, cancellationToken: cancellationToken)
+            ),
+        ];
     }
 
     /// <inheritdoc />
@@ -446,9 +463,10 @@ public sealed partial class SqlServerExportService(
 
     /// <summary>Returns the ID of the city.</summary>
     /// <remarks>
-    ///     If the method inserted a new <c>Reference.City</c> row, it also returns the key for the
-    ///     cache. Add that key to <c>_cityIds</c> only after the transaction commits. If the
-    ///     transaction rolls back, an earlier entry would point to a row that does not exist.
+    ///     If the city is not in the cache, the method updates its <c>Reference.City</c> row or
+    ///     inserts a new one, and also returns the key for the cache. Add that key to
+    ///     <c>_cityIds</c> only after the transaction commits. If the transaction rolls back, an
+    ///     earlier entry could point to a row that does not exist.
     /// </remarks>
     private async Task<(int CityId, CityKey? PendingKey)> ResolveCityIdAsync(
         City city,
@@ -460,20 +478,39 @@ public sealed partial class SqlServerExportService(
         if (_cityIds.TryGetValue(key, out int cachedId))
             return (cachedId, null);
 
-        const string insertCity = """
-            INSERT INTO [Reference].[City]
-                ([CityName], [StateProvince], [Iso3166_2], [Country], [Iso3166_1],
-                 [Longitude], [Latitude], [LocalLanguagesJson],
-                 [PostalCodeCountryFormatRegex], [PostalCodeCityRegexJson])
-            OUTPUT INSERTED.[CityID]
-            VALUES
-                (@CityName, @StateProvince, @Iso3166_2, @Country, @Iso3166_1,
-                 @Longitude, @Latitude, @LocalLanguagesJson,
-                 @PostalCodeCountryFormatRegex, @PostalCodeCityRegexJson);
+        // The range lock prevents an insert of the same city by a different run after the update.
+        const string upsertCity = """
+            UPDATE [Reference].[City] WITH (UPDLOCK, HOLDLOCK)
+            SET [Iso3166_1] = @Iso3166_1,
+                [Longitude] = @Longitude,
+                [Latitude] = @Latitude,
+                [LocalLanguagesJson] = @LocalLanguagesJson,
+                [PostalCodeCountryFormatRegex] = @PostalCodeCountryFormatRegex,
+                [PostalCodeCityRegexJson] = @PostalCodeCityRegexJson
+            WHERE [CityName] = @CityName
+                AND [StateProvince] = @StateProvince
+                AND [Iso3166_2] = @Iso3166_2
+                AND [Country] = @Country;
+
+            IF @@ROWCOUNT = 0
+                INSERT INTO [Reference].[City]
+                    ([CityName], [StateProvince], [Iso3166_2], [Country], [Iso3166_1],
+                     [Longitude], [Latitude], [LocalLanguagesJson],
+                     [PostalCodeCountryFormatRegex], [PostalCodeCityRegexJson])
+                VALUES
+                    (@CityName, @StateProvince, @Iso3166_2, @Country, @Iso3166_1,
+                     @Longitude, @Latitude, @LocalLanguagesJson,
+                     @PostalCodeCountryFormatRegex, @PostalCodeCityRegexJson);
+
+            SELECT [CityID] FROM [Reference].[City]
+            WHERE [CityName] = @CityName
+                AND [StateProvince] = @StateProvince
+                AND [Iso3166_2] = @Iso3166_2
+                AND [Country] = @Country;
             """;
         int cityId = await Connection.QuerySingleAsync<int>(
             new CommandDefinition(
-                insertCity,
+                upsertCity,
                 new
                 {
                     city.CityName,

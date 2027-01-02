@@ -12,7 +12,13 @@ namespace Biergarten.Pipeline.Orchestration;
 /// <param name="random">
 ///     The source of the shuffles. If it has a seed, the result is repeatable.
 /// </param>
-public sealed class BreweryBriefSelector(Random random)
+/// <param name="foundedYears">Selects the founding year of each brewery.</param>
+/// <param name="breweryTypes">Selects the type of each brewery.</param>
+public sealed class BreweryBriefSelector(
+    Random random,
+    IFoundedYearStrategy foundedYears,
+    IBreweryTypeStrategy breweryTypes
+)
 {
     /// <summary>Gets all the opening subjects.</summary>
     public static IReadOnlyList<string> Openings { get; } =
@@ -93,23 +99,8 @@ public sealed class BreweryBriefSelector(Random random)
             _openings.Draw(),
             _buildingDetails.Draw(),
             _endingPlaces.Draw(),
-            _brewingMethods.Draw()
+            _brewingMethods.Draw(),
+            foundedYears.Next(),
+            breweryTypes.Next()
         );
-
-    private sealed class ShuffledDeck(IReadOnlyList<string> entries, Random random)
-    {
-        private readonly string[] _order = [.. entries];
-        private int _next = entries.Count;
-
-        public string Draw()
-        {
-            if (_next == _order.Length)
-            {
-                random.Shuffle(_order);
-                _next = 0;
-            }
-
-            return _order[_next++];
-        }
-    }
 }

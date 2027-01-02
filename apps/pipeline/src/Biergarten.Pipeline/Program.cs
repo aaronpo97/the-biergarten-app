@@ -152,6 +152,16 @@ internal static partial class Program
                 builder.AddGenerationServices(options);
 
             builder.Services.AddSingleton<IBreweryOwnerStrategy, RoundRobinBreweryOwnerStrategy>();
+            // One Random for the run, so a seed makes every selection repeatable.
+            builder.Services.AddSingleton(_ =>
+                options.Pipeline.Seed is int seed ? new Random(seed) : Random.Shared
+            );
+            builder.Services.AddSingleton<IFoundedYearStrategy>(
+                provider => new RandomFoundedYearStrategy(provider.GetRequiredService<Random>())
+            );
+            builder.Services.AddSingleton<IBreweryTypeStrategy>(
+                provider => new ShuffledBreweryTypeStrategy(provider.GetRequiredService<Random>())
+            );
             builder.Services.AddSingleton<PipelineOrchestrator>();
         }
 

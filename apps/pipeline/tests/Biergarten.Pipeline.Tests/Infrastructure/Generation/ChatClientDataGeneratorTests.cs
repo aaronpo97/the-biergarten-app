@@ -49,7 +49,9 @@ public class ChatClientDataGeneratorTests
         "a sound from the street",
         "a staircase",
         "the side door",
-        "open fermentation"
+        "open fermentation",
+        1998,
+        "Brewpub"
     );
 
     private static readonly UserPersona Persona = new(
@@ -111,6 +113,8 @@ public class ChatClientDataGeneratorTests
         userPrompt.Should().Contain("## BUILDING DETAIL:\na staircase");
         userPrompt.Should().Contain("## ENDING PLACE:\nthe side door");
         userPrompt.Should().Contain("## BREWING METHOD:\nopen fermentation");
+        userPrompt.Should().Contain("## FOUNDED:\n1998");
+        userPrompt.Should().Contain("## BREWERY TYPE:\nBrewpub");
         userPrompt.Should().Contain("## CONTEXT:");
 
         userPrompt

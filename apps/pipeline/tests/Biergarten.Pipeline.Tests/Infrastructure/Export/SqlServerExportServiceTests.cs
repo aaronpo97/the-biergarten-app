@@ -66,7 +66,10 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
                 "Une description."
             ),
             ownerId,
-            requestId
+            requestId,
+            1998,
+            "Brewpub",
+            "https://brewery.example.com"
         );
 
     private static UserRecord UserIn(City city, string username, Guid requestId) =>
@@ -152,6 +155,37 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         row.AddressLine1.Should().Be("12 Rue Saint-Paul");
         row.CityName.Should().Be("Montréal");
         row.PostedByUserAccountId.Should().Be(ownerId);
+    }
+
+    [Fact]
+    public async Task ProcessBreweryAsync_WritesFoundedYearTypeAndWebsite()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(cancellationToken);
+        Guid ownerId = await SeedOwnerAsync(service);
+        Guid requestId = await BeginRequestAsync(service, "Brewery", cancellationToken);
+
+        int breweryId = await service.ProcessBreweryAsync(
+            BreweryIn(Montreal, "Harbourwall Brewing", ownerId, requestId),
+            cancellationToken
+        );
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        var row = await connection.QuerySingleAsync<(
+            short FoundedYear,
+            string BreweryType,
+            string Website
+        )>(
+            """
+            SELECT [FoundedYear], [BreweryType], [Website]
+            FROM [Generated].[Brewery] WHERE [BreweryID] = @BreweryId;
+            """,
+            new { BreweryId = breweryId }
+        );
+        row.Should().Be(((short)1998, "Brewpub", "https://brewery.example.com"));
     }
 
     [Fact]
@@ -271,6 +305,42 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
     }
 
     [Fact]
+    public async Task ProcessUserAsync_WithACityFromAnEarlierRun_UpdatesAndReusesTheRow()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using (SqlServerExportService firstRun = CreateService())
+        {
+            await firstRun.InitializeAsync(cancellationToken);
+            await SeedOwnerAsync(firstRun);
+        }
+
+        await using SqlConnection connection = new(fixture.ConnectionString);
+        int firstCityId = await connection.QuerySingleAsync<int>(
+            "SELECT [CityID] FROM [Reference].[City];"
+        );
+
+        await using SqlServerExportService secondRun = CreateService(truncate: false);
+        await secondRun.InitializeAsync(cancellationToken);
+        Guid requestId = await BeginRequestAsync(secondRun, "User", cancellationToken);
+        int userId = await secondRun.ProcessUserAsync(
+            UserIn(Montreal with { Latitude = 45.5 }, "marie", requestId),
+            cancellationToken
+        );
+
+        var city = await connection.QuerySingleAsync<(int CityId, decimal Latitude)>(
+            "SELECT [CityID], [Latitude] FROM [Reference].[City];"
+        );
+        int userCityId = await connection.QuerySingleAsync<int>(
+            "SELECT [CityID] FROM [Generated].[User] WHERE [UserID] = @UserId;",
+            new { UserId = userId }
+        );
+        city.Should().Be((firstCityId, 45.5m));
+        userCityId.Should().Be(firstCityId);
+    }
+
+    [Fact]
     public async Task ProcessUserAsync_RoundTripsProfileAndDerivedFields()
     {
         Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
@@ -308,6 +378,47 @@ public class SqlServerExportServiceTests(PipelineDatabaseFixture fixture)
         row.ActivityWeight.Should().Be(0.62);
         row.Email.Should().Be("marie_saison@example.test");
         DateOnly.FromDateTime(row.DateOfBirth).Should().Be(new DateOnly(1991, 4, 17));
+    }
+
+    [Fact]
+    public async Task GetUserIdentitiesAsync_ReturnsTheUsersOfAnEarlierRun()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using SqlServerExportService first = CreateService();
+        await first.InitializeAsync(cancellationToken);
+        (await first.GetUserIdentitiesAsync(cancellationToken)).Should().BeEmpty();
+        await SeedOwnerAsync(first);
+
+        await using SqlServerExportService next = CreateService(truncate: false);
+        await next.InitializeAsync(cancellationToken);
+
+        (await next.GetUserIdentitiesAsync(cancellationToken))
+            .Should()
+            .Equal(new ExportedUserIdentity("brewery_owner", "brewery_owner@example.test"));
+    }
+
+    [Fact]
+    public async Task ProcessUserAsync_WithAUsernameInUse_Throws()
+    {
+        Assert.SkipWhen(fixture.SkipReason is not null, fixture.SkipReason ?? string.Empty);
+
+        CancellationToken cancellationToken = TestContext.Current.CancellationToken;
+        await using SqlServerExportService service = CreateService();
+        await service.InitializeAsync(cancellationToken);
+        await SeedOwnerAsync(service);
+        Guid requestId = await BeginRequestAsync(service, "User", cancellationToken);
+        UserRecord duplicate = UserIn(Montreal, "brewery_owner", requestId) with
+        {
+            Email = "other@example.test",
+        };
+
+        SqlException exception = await Assert.ThrowsAsync<SqlException>(() =>
+            service.ProcessUserAsync(duplicate, cancellationToken)
+        );
+
+        exception.Message.Should().Contain("AK_GeneratedUserUsername");
     }
 
     [Fact]

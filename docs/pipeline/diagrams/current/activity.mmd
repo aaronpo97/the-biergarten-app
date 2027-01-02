@@ -23,7 +23,7 @@ flowchart LR
     SkipCity1 ~~~ BeginUserBatch
     StoreEnriched ~~~ BeginUserBatch
 
-    BeginUserBatch --> LoadUserData["ICuratedDataService: LoadPersonas / LoadForenamesByCountry / LoadSurnamesByCountry<br/>each memoized after first parse; no in-memory substitute for --mocked, these files are always read from disk"]
+    BeginUserBatch --> LoadUserData["IExportService.GetUserIdentitiesAsync() reads the usernames and emails already in Generated.User<br/>ICuratedDataService: LoadPersonas / LoadForenamesByCountry / LoadSurnamesByCountry<br/>each memoized after first parse; no in-memory substitute for --mocked, these files are always read from disk"]
 
     LoadUserData --> UserLoop{For each sampled City}
     UserLoop --> SampleName["NameSampler.Sample(forenamesByCountry, surnamesByCountry, city.Iso31661, random)"]
@@ -37,7 +37,7 @@ flowchart LR
     UserGenDone -- no --> UserGenFail["FailGenerationRequestAsync records the error; log warning: generation failed, skipping"] --> UserLoop
     UserGenDone -- "GenerationEndpointException or DbException" --> FailUserBatch
 
-    UserPostProc --> UserExport["IExportService.ProcessUserAsync(UserRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.User (FK CityID, GenerationRequestID) in its own transaction"]
+    UserPostProc --> UserExport["IExportService.ProcessUserAsync(UserRecord)<br/>reuse cached CityID or upsert Reference.City and cache its id; insert Generated.User (FK CityID, GenerationRequestID) in its own transaction"]
     UserExport --> UserExportFail{Exception during insert?}
     UserExportFail -- "yes, DbException" --> FailUserBatch
     UserExportFail -- no --> UserLoop
@@ -60,7 +60,7 @@ flowchart LR
     BrewJitter --> BrewGeocode["IAddressService.ReverseGeocodeAsync(longitude, latitude)<br/>NominatimAddressService hits the live Nominatim API (shares the 1 req/sec limiter with Wikipedia) and returns null on failure; MockAddressService (--mocked) returns a fixed placeholder address instead"]
     BrewGeocode --> BrewGeocodeFailed{Geocode resolved?}
     BrewGeocodeFailed -- no --> BrewPlaceholder["Log warning: could not reverse geocode; use placeholder AddressLine1, empty PostalCode"] --> BrewExport
-    BrewGeocodeFailed -- yes --> BrewExport["IExportService.ProcessBreweryAsync(BreweryRecord)<br/>reuse cached CityID or insert Reference.City and cache its id; insert Generated.Brewery (FK CityID, PostedByUserAccountID, GenerationRequestID) in its own transaction"]
+    BrewGeocodeFailed -- yes --> BrewExport["IExportService.ProcessBreweryAsync(BreweryRecord)<br/>reuse cached CityID or upsert Reference.City and cache its id; insert Generated.Brewery (FK CityID, PostedByUserAccountID, GenerationRequestID) in its own transaction"]
     BrewExport --> BrewExportFail{Exception during insert?}
     BrewExportFail -- "yes, DbException" --> FailBrewBatch["IExportService.FailGenerationBatchAsync(batchId, exception.Message), then rethrows"] --> Stop1
     BrewExportFail -- no --> BrewLoop

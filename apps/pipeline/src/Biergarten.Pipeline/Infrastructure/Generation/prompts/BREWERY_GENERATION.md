@@ -39,6 +39,14 @@ You will receive the inputs like this:
 
 [The brewing method that the description must explain]
 
+## FOUNDED:
+
+[The year the brewery was founded]
+
+## BREWERY TYPE:
+
+[Microbrewery, Brewpub, Large-scale, or Contract]
+
 ## CONTEXT:
 
 [Numbered source extracts about the city, its region and its beer culture. Each
@@ -104,6 +112,15 @@ The story must be deeply tied to the provided geographic and cultural info.
 Weave in one or two specific historical or cultural details that ground the
 brewery in its place, enough to feel local, not so much that it reads like a
 history lesson.
+
+### BREWERY FACTS:
+
+The story must agree with FOUNDED and BREWERY TYPE. State no other founding year.
+You do not have to name the year or the type. A Microbrewery is small. A Brewpub
+sells its beer where it brews it. A Large-scale brewery supplies a wide market. A
+Contract brewery brews its recipes in the equipment of another brewer. For a
+Contract brewery, the building in the story is the place where it shares that
+equipment.
 
 ### TECHNICAL BREWING DETAIL:
 

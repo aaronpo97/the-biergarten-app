@@ -32,15 +32,17 @@ public sealed partial class PipelineOrchestrator(
     IExportService exporter,
     IUserAccountProvisioner userAccountProvisioner,
     IBreweryOwnerStrategy breweryOwnerStrategy,
+    IFoundedYearStrategy foundedYearStrategy,
+    IBreweryTypeStrategy breweryTypeStrategy,
     ApplicationOptions options,
     ILogger<PipelineOrchestrator> logger,
-    TimeProvider? timeProvider = null
+    TimeProvider? timeProvider = null,
+    Random? random = null
 )
 {
     private const string PlaceholderAddressLine1 = "Address unavailable";
-    private readonly Random _random = options.Pipeline.Seed is int seed
-        ? new Random(seed)
-        : Random.Shared;
+    private readonly Random _random =
+        random ?? (options.Pipeline.Seed is int seed ? new Random(seed) : Random.Shared);
     private readonly TimeProvider _timeProvider = timeProvider ?? TimeProvider.System;
 
     /// <summary>Runs the pipeline and exports beer styles, users, breweries and beers.</summary>
@@ -251,8 +253,18 @@ public sealed partial class PipelineOrchestrator(
 
         var forenames = curatedData.LoadForenamesByCountry();
         var surnames = curatedData.LoadSurnamesByCountry();
-        HashSet<string> usedEmailLocalParts = [];
-        HashSet<string> usedUsernames = [];
+        IReadOnlyList<ExportedUserIdentity> existing = await exporter.GetUserIdentitiesAsync(
+            cancellationToken
+        );
+        // The database collation is not case-sensitive, so its unique constraints ignore case.
+        HashSet<string> usedEmails = new(
+            existing.Select(user => user.Email),
+            StringComparer.OrdinalIgnoreCase
+        );
+        HashSet<string> usedUsernames = new(
+            existing.Select(user => user.Username),
+            StringComparer.OrdinalIgnoreCase
+        );
         DateOnly today = DateOnly.FromDateTime(_timeProvider.GetUtcNow().UtcDateTime);
         int generated = 0;
         int skipped = 0;
@@ -287,7 +299,7 @@ public sealed partial class PipelineOrchestrator(
                             city,
                             name,
                             profile,
-                            UserIdentity.BuildEmail(name, usedEmailLocalParts),
+                            UserIdentity.BuildEmail(name, usedEmails),
                             UserIdentity.GenerateDateOfBirth(_random, today),
                             requestId,
                             account.UserAccountId,
@@ -328,7 +340,7 @@ public sealed partial class PipelineOrchestrator(
                     + "to own them."
             );
 
-        BreweryBriefSelector briefs = new(_random);
+        BreweryBriefSelector briefs = new(_random, foundedYearStrategy, breweryTypeStrategy);
         int generated = 0;
         int skipped = 0;
 
@@ -338,9 +350,10 @@ public sealed partial class PipelineOrchestrator(
             UserRecord owner = breweryOwnerStrategy.SelectOwner(users, generated);
             try
             {
+                BreweryBrief brief = briefs.Next();
                 ExportedBrewery exported = await RunRequestAsync(
                     batchId,
-                    generator.PrepareBrewery(city, briefs.Next()),
+                    generator.PrepareBrewery(city, brief),
                     async (brewery, requestId) =>
                     {
                         BreweryAddress address = await ResolveAddressAsync(
@@ -348,7 +361,15 @@ public sealed partial class PipelineOrchestrator(
                             cancellationToken
                         );
                         int breweryId = await exporter.ProcessBreweryAsync(
-                            new BreweryRecord(address, brewery, owner.UserAccountId, requestId),
+                            new BreweryRecord(
+                                address,
+                                brewery,
+                                owner.UserAccountId,
+                                requestId,
+                                brief.FoundedYear,
+                                brief.BreweryType,
+                                BreweryWebsite.For(brewery.NameEn)
+                            ),
                             cancellationToken
                         );
                         return new ExportedBrewery(breweryId, city.City, brewery);

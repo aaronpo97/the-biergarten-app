@@ -11,6 +11,8 @@ classDiagram
         -IAddressService addressService
         -IExportService exporter
         -IBreweryOwnerStrategy breweryOwnerStrategy
+        -IFoundedYearStrategy foundedYearStrategy
+        -IBreweryTypeStrategy breweryTypeStrategy
         -IUserAccountProvisioner userAccountProvisioner
         -ApplicationOptions options
         -ILogger~PipelineOrchestrator~ logger
@@ -55,7 +57,7 @@ classDiagram
 
     class UserIdentity {
         <<static>>
-        +BuildEmail(name, usedLocalParts) string
+        +BuildEmail(name, usedEmails) string
         +BuildUsername(candidate, usedUsernames) string
         +GenerateDateOfBirth(random, today) DateOnly
     }
@@ -223,6 +225,7 @@ classDiagram
         +CompleteGenerationBatchAsync(batchId, generated, accepted, rejected, cancellationToken) Task
         +FailGenerationBatchAsync(batchId, errorMessage, cancellationToken) Task
         +ProcessBreweryAsync(record, cancellationToken) Task~int~
+        +GetUserIdentitiesAsync(cancellationToken) Task~IReadOnlyList~ExportedUserIdentity~~
         +ProcessUserAsync(record, cancellationToken) Task~int~
         +ProcessBeerAsync(record, cancellationToken) Task~int~
         +FinalizeAsync(cancellationToken) Task
@@ -239,6 +242,7 @@ classDiagram
         +CompleteGenerationBatchAsync(...) Task
         +FailGenerationBatchAsync(...) Task
         +ProcessBreweryAsync(record, cancellationToken) Task~int~
+        +GetUserIdentitiesAsync(cancellationToken) Task~IReadOnlyList~ExportedUserIdentity~~
         +ProcessUserAsync(record, cancellationToken) Task~int~
         +ProcessBeerAsync(record, cancellationToken) Task~int~
         +FinalizeAsync(cancellationToken) Task
@@ -261,10 +265,30 @@ classDiagram
         +string BuildingDetail
         +string EndingPlace
         +string BrewingMethod
+        +short FoundedYear
+        +string BreweryType
     }
 
     class BreweryBriefSelector {
         +Next() BreweryBrief
+    }
+
+    class IFoundedYearStrategy {
+        <<interface>>
+        +Next() short
+    }
+
+    class RandomFoundedYearStrategy {
+        +Next() short
+    }
+
+    class IBreweryTypeStrategy {
+        <<interface>>
+        +Next() string
+    }
+
+    class ShuffledBreweryTypeStrategy {
+        +Next() string
     }
 
     class City {
@@ -316,6 +340,9 @@ classDiagram
         +GeneratedBrewery Brewery
         +Guid PostedByUserAccountId
         +Guid GenerationRequestId
+        +short FoundedYear
+        +string BreweryType
+        +string Website
     }
 
     class GeneratedBrewery {
@@ -388,6 +415,12 @@ classDiagram
     PipelineOrchestrator ..> PipelineResult : returns
     PipelineOrchestrator ..> BreweryBriefSelector : uses
     BreweryBriefSelector ..> BreweryBrief : creates
+    BreweryBriefSelector *-- IFoundedYearStrategy : owns
+    BreweryBriefSelector *-- IBreweryTypeStrategy : owns
+    IFoundedYearStrategy <|.. RandomFoundedYearStrategy : implements
+    IBreweryTypeStrategy <|.. ShuffledBreweryTypeStrategy : implements
+    PipelineOrchestrator *-- IFoundedYearStrategy : owns
+    PipelineOrchestrator *-- IBreweryTypeStrategy : owns
     IDataGenerator ..> GenerationCall : returns
 
     ICuratedDataService <|.. CuratedJsonDataService : implements

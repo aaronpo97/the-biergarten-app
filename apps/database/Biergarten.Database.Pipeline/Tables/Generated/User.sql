@@ -20,6 +20,7 @@ CREATE TABLE [Generated].[User] (
    [GenerationRequestID]     UNIQUEIDENTIFIER NOT NULL,
    [GeneratedAt]             DATETIME2        DEFAULT SYSUTCDATETIME() NOT NULL,
    CONSTRAINT PK_GeneratedUser PRIMARY KEY ([UserID]),
+   CONSTRAINT AK_GeneratedUserUsername UNIQUE ([Username]),
    CONSTRAINT AK_GeneratedUserEmail UNIQUE ([Email]),
    CONSTRAINT AK_GeneratedUserUserAccountID UNIQUE ([UserAccountID]),
    CONSTRAINT AK_GeneratedUserAvatarPhotoID UNIQUE ([AvatarPhotoID]),

@@ -15,36 +15,40 @@ public static class UserIdentity
     /// <summary>
     ///     Builds an address of the form <c>firstname.lastname@thebiergarten.app</c>.
     /// </summary>
-    /// <remarks>If the local part is not unique in this run, the method adds a number.</remarks>
-    /// <param name="usedLocalParts">
-    ///     The local parts that this run already uses. The method adds the new one.
+    /// <remarks>
+    ///     If the address is not unique, the method adds <c>_2</c>, <c>_3</c> and so on to the local part.
+    /// </remarks>
+    /// <param name="usedEmails">
+    ///     The addresses that are already in use. The method adds the new one.
     /// </param>
-    public static string BuildEmail(SampledName name, HashSet<string> usedLocalParts)
+    public static string BuildEmail(SampledName name, HashSet<string> usedEmails)
     {
         string baseLocalPart = $"{Sanitize(name.FirstName)}.{Sanitize(name.LastName)}";
-        string localPart = baseLocalPart;
-        uint suffix = 1;
-        while (usedLocalParts.Contains(localPart))
+        string email = $"{baseLocalPart}@{EmailDomain}";
+        ushort suffix = 2;
+        while (usedEmails.Contains(email))
         {
-            localPart = $"{baseLocalPart}{suffix}";
+            email = $"{baseLocalPart}_{suffix}@{EmailDomain}";
             suffix++;
         }
-        usedLocalParts.Add(localPart);
-        return $"{localPart}@{EmailDomain}";
+        usedEmails.Add(email);
+        return email;
     }
 
-    /// <summary>Returns a username that is unique in this run.</summary>
-    /// <remarks>If <paramref name="candidate" /> is not unique, the method adds a number.</remarks>
+    /// <summary>Returns a username that is not in use.</summary>
+    /// <remarks>
+    ///     If <paramref name="candidate" /> is not unique, the method adds <c>_2</c>, <c>_3</c> and so on.
+    /// </remarks>
     /// <param name="usedUsernames">
-    ///     The usernames that this run already uses. The method adds the new one.
+    ///     The usernames that are already in use. The method adds the new one.
     /// </param>
     public static string BuildUsername(string candidate, HashSet<string> usedUsernames)
     {
         string username = candidate;
-        uint suffix = 1;
+        uint suffix = 2;
         while (usedUsernames.Contains(username))
         {
-            username = $"{candidate}{suffix}";
+            username = $"{candidate}_{suffix}";
             suffix++;
         }
         usedUsernames.Add(username);
