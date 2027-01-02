@@ -43,7 +43,8 @@ Active areas in the repository:
 
 - .NET 10 backend (vertical-slice architecture with MediatR) + SQL Server
 - React 19 website (React Router 8 + Vite)
-- Shared Biergarten theme system + Storybook coverage
+- Shared Biergarten design system: four colour themes, responsive layouts for phone,
+  tablet and desktop, and Storybook coverage
 - Auth flows and account/email integration (local Mailpit in dev compose)
 - Photo upload to S3-compatible object storage (local SeaweedFS in dev compose)
 - Beer catalog: list, read, create, edit and delete beer posts (API and website).

@@ -14,13 +14,13 @@ lists what's real vs. filler, and what backend work closes each gap.
 
 ### Featured brewery
 
-| Field                                | Status | Source                                     | Gap                                                                               |
-| ------------------------------------ | ------ | ------------------------------------------ | --------------------------------------------------------------------------------- |
-| Name, description, address, location | ✅     | `GET /api/brewery/featured` (`BreweryDto`) |                                                                                   |
-| "Editorially featured" selection     | ✅     | `GET /api/brewery/featured`                |                                                                                   |
-| Founded year                         | ❌     | none                                       | No founding-date column (distinct from `CreatedAt`, which is post-creation time). |
-| Beers listed count                   | ❌     | none                                       | `BreweryDto.beerCount` serves the count; the featured card does not read it yet.  |
-| House style                          | ❌     | none                                       | No style/tag field, and no aggregate over a brewery's beers' styles.              |
+| Field                                | Status | Source                                     | Gap                                                                              |
+| ------------------------------------ | ------ | ------------------------------------------ | -------------------------------------------------------------------------------- |
+| Name, description, address, location | ✅     | `GET /api/brewery/featured` (`BreweryDto`) |                                                                                  |
+| "Editorially featured" selection     | ✅     | `GET /api/brewery/featured`                |                                                                                  |
+| Founded year                         | ⚠️     | `FILLER_BREWERY_STATS`                     | `BreweryDto.foundedYear` exists; the featured card does not read it yet.         |
+| Beers listed count                   | ❌     | none                                       | `BreweryDto.beerCount` serves the count; the featured card does not read it yet. |
+| House style                          | ❌     | none                                       | No style/tag field, and no aggregate over a brewery's beers' styles.             |
 
 ### Breweries near you
 
@@ -63,12 +63,12 @@ lists what's real vs. filler, and what backend work closes each gap.
 
 ### Likes, ratings, comments
 
-| Field                       | Status | Source                         | Gap                                                                                                                                                                             |
-| --------------------------- | ------ | ------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Brewery like/unlike + count | ❌     | Local component state          | No like concept in the schema. Needs a join table (composite `BreweryPostId`/`UserAccountId`, like `UserFollow`).                                                               |
-| Your rating (1–5) + average | ❌     | Local component state          | No brewery rating table/endpoint.                                                                                                                                               |
-| Comments (list + post)      | ❌     | `FILLER_COMMENTS`, local state | No `BreweryPostComment` table. `BeerPostComment` is a close precedent (comment + 1–5 `CHECK`-constrained rating + FKs) but is unused and targets `BeerPost`, not `BreweryPost`. |
-| Per-comment like toggle     | ❌     | Local component state          | No "like a comment" concept; needs a join table alongside a new `BreweryPostComment` table.                                                                                     |
+| Field                       | Status | Source                                       | Gap                                                                                                                                                                             |
+| --------------------------- | ------ | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Brewery like/unlike + count | ❌     | Local component state                        | No like concept in the schema. Needs a join table (composite `BreweryPostId`/`UserAccountId`, like `UserFollow`).                                                               |
+| Your rating (1–5) + average | ✅     | `PUT /api/brewery/{id}/rating`; `BreweryDto` | `BreweryDto` serves `yourRating`, `averageRating` and `ratingCount`.                                                                                                            |
+| Comments (list + post)      | ❌     | `FILLER_COMMENTS`, local state               | No `BreweryPostComment` table. `BeerPostComment` is a close precedent (comment + 1–5 `CHECK`-constrained rating + FKs) but is unused and targets `BeerPost`, not `BreweryPost`. |
+| Per-comment like toggle     | ❌     | Local component state                        | No "like a comment" concept; needs a join table alongside a new `BreweryPostComment` table.                                                                                     |
 
 ## Cross-cutting: the Beers slice
 
@@ -83,10 +83,10 @@ reads a brewery's beers from `GET /api/brewery/{id}/beers`. Still open:
 2. ~~Founding year, type and website~~ Done: `BreweryDto` serves them, and the detail page reads them.
 3. ~~Tagline field on `BreweryPost`~~ Dropped: the nearby list shows no note.
 4. ~~Stand up a `Beers` slice in `Biergarten.Api.Features`~~ Done: `GET /api/brewery/{id}/beers` serves a brewery's beers. `BreweryDto.beerCount` serves the count, and the index card does not read it yet.
-5. `GET /api/brewery/count`.
+5. ~~`GET /api/brewery/count`~~ Done: `/breweries` reads it.
 6. A geocoding/place-search endpoint for manual location entry.
 7. `BreweryPostLike` join table + command/query/controller (toggle, read count/liked-by-current-user); public GET, JWT-required toggle, mirroring `BreweryController`'s `[AllowAnonymous]`-on-reads pattern.
-8. `BreweryPostRating` table (1–5, `CHECK`-constrained like `BeerPostComment.Rating`) + aggregate query for average/count.
+8. ~~Brewery ratings~~ Done: the detail page saves a rating and reads the count.
 9. `BreweryPostComment` table (mirroring `BeerPostComment.sql`, FK'd to `BreweryPost`) + `BreweryPostCommentLike` join table, plus command/query/controller for both.
 10. (Product decision, not code) a configured default region to fall back to instead of the featured brewery's coordinates.
 

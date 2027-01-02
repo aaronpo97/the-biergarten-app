@@ -70,7 +70,7 @@ once beers are exposed over the API.
 | Style counts per region              | ❌     | Seeded PRNG                                                                                                       | The `GROUP BY` described above.                                                                                                                              |
 | Reader's own region                  | ⚠️     | Browser geolocation, matched to the nearest region by haversine                                                   | Works, but matches the _nearest listed region_, not the region the reader is inside. A reverse-geocoding or point-in-polygon endpoint would make it exact.   |
 | Region boundaries                    | ❌     | Circle markers sized by listings                                                                                  | A true choropleth needs subdivision GeoJSON, which the app doesn't ship. Markers were chosen so the section works without it.                                |
-| Logged-in reader's home region       | ❌     | Not attempted                                                                                                     | `Social.UserProfile` has only `Biography`. A home-city or home-region column would skip the geolocation prompt entirely for signed-in readers.               |
+| Logged-in reader's home region       | ❌     | Not attempted                                                                                                     | `Social.UserProfile.CityID` exists, and this page does not read it. Reading it would skip the geolocation prompt entirely for signed-in readers.             |
 
 ### Style explorer (matchmaker, filters, grid)
 
@@ -132,7 +132,7 @@ lands:
 
 | Field                          | Status | Source                   | Gap                                                                         |
 | ------------------------------ | ------ | ------------------------ | --------------------------------------------------------------------------- |
-| Beers brewed to this style     | ❌     | `FILLER_STYLE_BEERS`     | `GET /api/beer?styleId=` or similar. Blocked on the beers feature.          |
+| Beers brewed to this style     | ❌     | `FILLER_STYLE_BEERS`     | `GET /api/beer?styleId=` or similar. The page does not call it yet.         |
 | Breweries known for this style | ❌     | `FILLER_STYLE_BREWERIES` | Aggregate over the same join, grouped by `BrewedByID`. Needs no new tables. |
 
 Both lists are identical on every style page, which is the clearest available
@@ -172,8 +172,7 @@ flag and its UI note can both come out.
 1. Widen `Beer.BeerStyle` with `MinAbv`, `MaxAbv`, `MinIbu`, `MaxIbu` and
    `WikipediaLink`, and carry them through the seeder from
    `apps/pipeline/src/Biergarten.Pipeline/Infrastructure/CuratedData/Json/beer-styles.json`. Largest payoff per unit of work.
-2. Stand up a `Beers` slice in `Biergarten.Api.Features`: query, DTO and controller for beer styles
-   (list and by-slug), following the `Breweries` slice pattern.
+2. Extend `GET /api/beer-style` in the `Beers` slice with the new columns and a by-slug query.
 3. Add `MinSrm`/`MaxSrm` to `BeerStyle`, sourced from a published guideline.
 4. Add a family concept: a `Family` column, or `ParentBeerStyleID` for a
    hierarchy.
@@ -187,9 +186,9 @@ flag and its UI note can both come out.
    (a child table or a delimited column).
 9. Add original and final gravity, so the sweetness axis and the dry/sweet
    glossary entry can come out of their unmeasured state.
-10. Optional, and it improves the region feature most: a home region on
-    `Social.UserProfile`, and a reverse-geocoding endpoint so an anonymous
-    reader's coordinates resolve to the region they are actually in.
+10. Optional, and it improves the region feature most: read the reader's home city from
+    `Social.UserProfile`, and add a reverse-geocoding endpoint so an anonymous reader's
+    coordinates resolve to the region they are in.
 
 Once these land, the swap is: replace the filler imports in
 `routes/beer-styles.tsx` and `routes/beer-style-detail.tsx` with loader calls

@@ -33,7 +33,7 @@ persists through the `biergarten-theme` cookie that the root loader reads.
 
 ## Footer
 
-✅ Fully real: swaps Login for Dashboard from the session that
+✅ Fully real: swaps Sign in for Dashboard from the session that
 `getOptionalAuth` resolves in the route loader.
 
 ## Loader resilience

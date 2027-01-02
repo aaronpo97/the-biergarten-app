@@ -454,6 +454,21 @@ The website uses semantic DaisyUI theme tokens backed by four Biergarten themes:
 
 All component styling should prefer semantic tokens such as `primary`,
 `success`, `surface`, and `highlight` instead of hard-coded color values.
+The themes differ by colour only.
+The `biergarten-theme` cookie stores the choice, and the root loader puts it on `<html>`.
+
+### Design system
+
+`apps/web/app/app.css` defines the shared type, shape and layout values.
+
+| Item        | Value                                                                  |
+| ----------- | ---------------------------------------------------------------------- |
+| Fonts       | Bricolage Grotesque for headings and card titles, Public Sans for body |
+| Headings    | `text-display`, `text-hero`, `text-page`, `text-form`, `text-section`  |
+| Radius      | 6px buttons, 8px inputs, 14px cards                                    |
+| Breakpoints | `xs` 420px, `tablet` 600px, `split` 820px, `aside` 900px, `lg` 1024px  |
+| Navigation  | Inline links from 1024px, and a menu button below that width           |
+| Controls    | 36px, and 40px on touch screens (`control-field`)                      |
 
 ## Security architecture
 
