@@ -31,6 +31,7 @@ const harbourline: Brewery = {
     averageRating: 4,
     ratingCount: 76,
     yourRating: null,
+    beerCount: 14,
     featuredDates: [],
     foundedYear: 2014,
     breweryType: 'Microbrewery',
@@ -54,6 +55,7 @@ const oldMill: Brewery = {
     averageRating: 3.5,
     ratingCount: 12,
     yourRating: null,
+    beerCount: 1,
     featuredDates: [],
     foundedYear: 2014,
     breweryType: 'Microbrewery',
@@ -71,6 +73,7 @@ const cedarAndHop: Brewery = {
     averageRating: null,
     ratingCount: 0,
     yourRating: null,
+    beerCount: 0,
     featuredDates: [],
     foundedYear: 2014,
     breweryType: 'Microbrewery',
@@ -111,8 +114,9 @@ export const WithBreweries: Story = {
         await expect(links).toHaveLength(3);
         await expect(links[0]).toHaveAttribute('href', '/breweries/brewery-1');
 
-        // see HOME_HANDOFF.md — the counts are filler until the beers API exists.
         await expect(canvas.getByText('14 beers')).toBeInTheDocument();
+        await expect(canvas.getByText('1 beer')).toBeInTheDocument();
+        await expect(canvas.getByText('0 beers')).toBeInTheDocument();
     },
 };
 

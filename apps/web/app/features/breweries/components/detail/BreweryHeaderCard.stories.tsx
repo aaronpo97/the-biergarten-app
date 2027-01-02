@@ -32,6 +32,7 @@ const brewery: Brewery = {
     averageRating: 4,
     ratingCount: 76,
     yourRating: null,
+    beerCount: 14,
     featuredDates: [],
     foundedYear: 2014,
     breweryType: 'Microbrewery',

@@ -51,4 +51,23 @@ public class GetAllBreweriesHandlerTests
             .Should()
             .BeEquivalentTo(breweries.Select(b => b.BreweryPostId));
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(7)]
+    public async Task Handle_ReturnsTheBeerCount_OfEachBrewery(int beerCount)
+    {
+        _repoMock
+            .Setup(r => r.GetAllAsync(null, null))
+            .ReturnsAsync([
+                new BreweryPost { BreweryPostId = Guid.NewGuid(), BeerCount = beerCount },
+            ]);
+
+        IEnumerable<BreweryDto> result = await _handler.Handle(
+            new GetAllBreweriesQuery(null, null),
+            CancellationToken.None
+        );
+
+        result.Should().ContainSingle().Which.BeerCount.Should().Be(beerCount);
+    }
 }

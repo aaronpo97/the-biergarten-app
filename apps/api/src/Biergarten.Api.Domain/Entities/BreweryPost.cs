@@ -32,5 +32,6 @@ public sealed class BreweryPost
     public double? AverageRating { get; set; }
     public int RatingCount { get; set; }
     public int? YourRating { get; set; }
+    public int BeerCount { get; set; }
     public IReadOnlyList<DateOnly> FeaturedDates { get; set; } = [];
 }

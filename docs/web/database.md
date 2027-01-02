@@ -48,7 +48,8 @@ Biergarten.Database.Application
   │     └── PostDeployment.sql
   └── Views
         ├── Beer          (BeerPostAverageRating, BeerPostActiveRating, BeerPostLikeCount)
-        ├── Brewery       (BreweryPostAverageRating, BreweryPostActiveRating, BreweryPostFeaturedDates)
+        ├── Brewery       (BreweryPostAverageRating, BreweryPostActiveRating, BreweryPostFeaturedDates,
+        │                  BreweryPostBeerCount)
         ├── Geolocation   (CityDetail)
         └── Social        (ActiveUserAvatar, ActiveUserCoverPhoto)
 ```
@@ -61,6 +62,8 @@ The rating views (`BreweryPostAverageRating`, `BreweryPostActiveRating` and thei
 equivalents) read the active ratings of a post, and `BeerPostLikeCount` counts its active likes.
 `BreweryPostFeaturedDates` lists the UTC days up to today on which each brewery was featured.
 The list, get-by-id, featured and update queries read `featuredDates` from this view.
+The same queries read `beerCount` from `BreweryPostBeerCount`, which counts the beer posts of each brewery.
+That view has no row for a brewery without beers, so the queries change the missing value to 0.
 The `/breweries` page reads the featured brewery from `GET /api/brewery/featured`.
 The page shows the date of the feature when the newest of the `featuredDates` is the current UTC day.
 

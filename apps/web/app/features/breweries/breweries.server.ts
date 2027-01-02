@@ -36,6 +36,7 @@ export interface Brewery {
     website: string | null;
     ratingCount: number;
     yourRating: number | null;
+    beerCount: number;
 }
 
 export interface SimplifiedBrewery {

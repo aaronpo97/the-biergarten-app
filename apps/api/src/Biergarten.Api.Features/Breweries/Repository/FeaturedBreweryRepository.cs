@@ -54,6 +54,7 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
                     , [bt].[Description] AS [BreweryType]
                     , [bp].[Website]
                     , [fd].[FeaturedDates]
+                    , ISNULL([bc].[BeerCount], 0) AS [BeerCount]
                     , [bpl].[BreweryPostLocationID]
                     , [bpl].[AddressLine1]
                     , [bpl].[AddressLine2]
@@ -81,6 +82,8 @@ public class FeaturedBreweryRepository(ISqlConnectionFactory connectionFactory)
                     ON [pr].[BreweryPostID] = [bp].[BreweryPostID]
                 LEFT JOIN [Brewery].[BreweryPostFeaturedDates] [fd]
                     ON [fd].[BreweryPostID] = [bp].[BreweryPostID]
+                LEFT JOIN [Brewery].[BreweryPostBeerCount] [bc]
+                    ON [bc].[BreweryPostID] = [bp].[BreweryPostID]
                 LEFT JOIN [Brewery].[BreweryPostActiveRating] [ubr]
                     ON [ubr].[BreweryPostID] = [bp].[BreweryPostID]
                     AND [ubr].[RatedByID] = @RequestingUserId

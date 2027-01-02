@@ -42,6 +42,7 @@ const featuredWithoutCoordinates: Brewery = {
     website: 'https://brewery.example.com',
     ratingCount: 0,
     yourRating: null,
+    beerCount: 14,
 };
 
 const Harness = () => {

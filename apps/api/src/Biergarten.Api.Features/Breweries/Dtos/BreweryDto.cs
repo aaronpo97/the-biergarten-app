@@ -49,6 +49,7 @@ public record BreweryLocationDto(
 /// <param name="BreweryTypeId">The ID of the brewery type, or null when it is unknown.</param>
 /// <param name="BreweryType">The name of the brewery type, or null when it is unknown.</param>
 /// <param name="Website">The URL of the brewery website, or null when it is unknown.</param>
+/// <param name="BeerCount">The number of beer posts of the brewery.</param>
 public record BreweryDto(
     Guid BreweryPostId,
     Guid PostedById,
@@ -65,7 +66,8 @@ public record BreweryDto(
     short? FoundedYear,
     int? BreweryTypeId,
     string? BreweryType,
-    string? Website
+    string? Website,
+    int BeerCount
 );
 
 /// <summary>Represents one result of a brewery location search.</summary>

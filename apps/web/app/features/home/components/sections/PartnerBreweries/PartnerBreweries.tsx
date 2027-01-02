@@ -1,6 +1,5 @@
 import { Link } from 'react-router';
 import type { Brewery } from '../../../../breweries/breweries.server';
-import { FILLER_BEER_COUNTS } from '../../../utils/filler-beer-counts';
 import { formatCityState } from '../../../../breweries/utils/format-address';
 
 interface PartnerBreweriesProps {
@@ -29,7 +28,7 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
             <p className="m-0 text-[var(--color-muted)]">No breweries have been posted yet.</p>
         ) : (
             <div className="grid gap-4 grid-cols-[repeat(auto-fit,minmax(min(100%,16rem),1fr))]">
-                {breweries.map((brewery, index) => (
+                {breweries.map((brewery) => (
                     <div key={brewery.breweryPostId} className="card bg-base-100 shadow-sm">
                         <div className="card-body gap-3 p-4">
                             <div className="flex items-start justify-between gap-3">
@@ -37,7 +36,7 @@ const PartnerBreweries = ({ breweries }: PartnerBreweriesProps) => (
                                     {brewery.breweryName}
                                 </h3>
                                 <span className="badge border-base-300 bg-base-300 whitespace-nowrap">
-                                    {FILLER_BEER_COUNTS[index % FILLER_BEER_COUNTS.length]} beers
+                                    {brewery.beerCount} {brewery.beerCount === 1 ? 'beer' : 'beers'}
                                 </span>
                             </div>
 

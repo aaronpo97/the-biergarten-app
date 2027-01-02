@@ -38,6 +38,35 @@ Scenario: Retrieve an existing brewery by ID
     Then the response has HTTP status 200
     And the response JSON should have "breweryName" equal "Test Brewery"
 
+Scenario: A brewery with no beers has a beer count of zero
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    Then every brewery read should show a beer count of 0
+
+Scenario: The beer count includes each beer of the brewery
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And the brewery has a beer
+    And the brewery has a beer
+    And I rate the brewery 4
+    Then every brewery read should show a beer count of 2
+
+Scenario: Updating a brewery returns its beer count
+    Given I have an existing account
+    And I am logged in
+    And a city exists
+    And I have created a brewery
+    And the brewery has a beer
+    When I update the brewery with values:
+        | BreweryName      | Description          |
+        | Renamed Brewery  | An updated description |
+    Then the response has HTTP status 200
+    And the returned brewery should show a beer count of 1
+
 Scenario: Retrieving a non-existent brewery returns not found
     When I retrieve a brewery by a non-existent ID
     Then the response has HTTP status 404

@@ -487,6 +487,34 @@ public class BrewerySteps(ScenarioContext scenario) : ApiStepsBase(scenario)
         return doc.RootElement.GetProperty("payload").Clone();
     }
 
+    [Then("every brewery read should show a beer count of {int}")]
+    public async Task ThenEveryBreweryReadShouldShowABeerCountOf(int expectedCount)
+    {
+        JsonElement byId = await GetBreweryPayloadAsync();
+        byId.GetProperty("beerCount").GetInt32().Should().Be(expectedCount);
+
+        await SendAsync(new HttpRequestMessage(HttpMethod.Get, "/api/brewery"));
+        using JsonDocument doc = JsonDocument.Parse(Scenario.Get<string>(ResponseBodyKey));
+        doc.RootElement.GetProperty("payload")
+            .EnumerateArray()
+            .Single(b => b.GetProperty("breweryPostId").GetGuid() == GetCreatedBreweryPostId())
+            .GetProperty("beerCount")
+            .GetInt32()
+            .Should()
+            .Be(expectedCount);
+    }
+
+    [Then("the returned brewery should show a beer count of {int}")]
+    public void ThenTheReturnedBreweryShouldShowABeerCountOf(int expectedCount)
+    {
+        using JsonDocument doc = JsonDocument.Parse(Scenario.Get<string>(ResponseBodyKey));
+        doc.RootElement.GetProperty("payload")
+            .GetProperty("beerCount")
+            .GetInt32()
+            .Should()
+            .Be(expectedCount);
+    }
+
     [Then("retrieving the brewery by ID should show your rating as {int}")]
     public async Task ThenRetrievingTheBreweryByIdShouldShowYourRatingAs(int expectedRating)
     {

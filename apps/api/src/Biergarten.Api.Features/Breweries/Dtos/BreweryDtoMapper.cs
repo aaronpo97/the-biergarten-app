@@ -46,7 +46,8 @@ public static class BreweryDtoMapper
             brewery.FoundedYear,
             brewery.BreweryTypeId,
             brewery.BreweryType,
-            brewery.Website
+            brewery.Website,
+            brewery.BeerCount
         );
 
     /// <summary>Converts a brewery post into its representation for location searches.</summary>
